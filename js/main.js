@@ -2427,12 +2427,13 @@ class AphynLiesGame {
         });
     }
 
-    // Block 7: Narrative Interactive Shop with UNIDAD-M3R (Robot Merchant) + Saphyniel Banter (exactly 3 items, NO square menu!)
-    openShopPanel() {
+    // Block 7: Narrative Interactive Shop with UNIDAD-M3R (Robot Merchant) + Saphyniel Banter (never repeats intro after buying!)
+    openShopPanel(skipIntro = false) {
         const ps = this.pasilloState;
         if (!ps.shopStock) ps.shopStock = buildPasilloShopStock();
         const stock = ps.shopStock;
         const goldNow = this.run?.gold || 0;
+        const hasRemaining = stock.some((it) => !it.sold);
 
         const choices = stock.map((item) => {
             const label = item.sold
@@ -2442,16 +2443,18 @@ class AphynLiesGame {
                 label,
                 onPick: () => {
                     if (item.sold) {
-                        setTimeout(() => this.ui.showVN([
-                            { speaker: "UNIDAD-M3R", portrait: "robot", text: "Beep-bop. Ese artículo ya está en tu nave, cliente." }
-                        ], `TIENDA // ${this.run.gold} ORO`, () => this.openShopPanel(), { inPerson: true }), 10);
+                        setTimeout(() => this.openShopPanel(true), 10);
                         return;
                     }
                     if (this.run.gold < item.cost) {
-                        setTimeout(() => this.ui.showVN([
-                            { speaker: "UNIDAD-M3R", portrait: "robot", text: `Fondos insuficientes, piloto. Necesitas ${item.cost} de Oro (tienes ${this.run.gold}).` },
-                            { speaker: "SAPHYNIEL", portrait: "smug", text: "¿Sin oro suficiente? Qué pena... mejor regresa a saquear cofres." }
-                        ], `TIENDA // ${this.run.gold} ORO`, () => this.openShopPanel(), { inPerson: true }), 10);
+                        const brokeLines = ps.shopBrokeCommented
+                            ? [{ speaker: "UNIDAD-M3R", portrait: "robot", text: `Saldo insuficiente (${this.run.gold}/${item.cost} Oro).` }]
+                            : [
+                                { speaker: "UNIDAD-M3R", portrait: "robot", text: `Fondos insuficientes, piloto. Necesitas ${item.cost} de Oro (tienes ${this.run.gold}).` },
+                                { speaker: "SAPHYNIEL", portrait: "smug", text: "¿Sin oro suficiente? Qué pena... mejor regresa a saquear cofres." }
+                            ];
+                        ps.shopBrokeCommented = true;
+                        setTimeout(() => this.ui.showVN(brokeLines, `TIENDA // ${this.run.gold} ORO`, () => this.openShopPanel(true), { inPerson: true }), 10);
                         return;
                     }
                     this.run.gold -= item.cost;
@@ -2464,15 +2467,29 @@ class AphynLiesGame {
                     this.syncHUD(false);
                     this.ui.toast(`Comprado: ${item.title}`);
 
+                    const anyLeft = stock.some((it) => !it.sold);
                     setTimeout(() => this.ui.showVN([
                         { speaker: "UNIDAD-M3R", portrait: "robot", text: item.robotPitch },
                         { speaker: "SAPHYNIEL", portrait: item.saphyPortrait || "neutral", text: item.saphyReact }
-                    ], `COMPRA // ${this.run.gold} ORO`, () => this.openShopPanel(), { inPerson: true }), 10);
+                    ], `COMPRA // ${this.run.gold} ORO`, anyLeft ? () => this.openShopPanel(true) : null, { inPerson: true }), 10);
                 }
             };
         });
-        choices.push({ label: "Solo miraba, gracias...", onPick: () => {} });
+        choices.push({ label: hasRemaining ? "Solo miraba, gracias..." : "Salir de la tienda", onPick: () => {} });
 
+        if (skipIntro || ps.shopGreeted) {
+            this.ui.showVN([{
+                speaker: "UNIDAD-M3R",
+                portrait: "robot",
+                text: hasRemaining
+                    ? `¿Algo más del inventario, piloto? Saldo actual: ${goldNow} de Oro.`
+                    : "Inventario agotado por este pasillo. ¡Buena suerte en la siguiente sala, cliente!",
+                choices
+            }], `UNIDAD-M3R // ${goldNow} ORO`, null, { inPerson: true });
+            return;
+        }
+
+        ps.shopGreeted = true;
         this.ui.showVN([
             {
                 speaker: "UNIDAD-M3R",
