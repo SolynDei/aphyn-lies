@@ -1,0 +1,705 @@
+// Menus, Splash Intro, Easter Eggs, Modals, Scene Transitions & Victory/Death Screens
+
+import { persistSave, hasExistingSave } from "../core/save.js";
+import { decryptText } from "./reactbits.js";
+import { iconHtml } from "./icons.js";
+
+// Show Fullscreen Recommendation Prompt BEFORE the Lampyris Games splash logo
+export function bootStartupSequence(g) {
+    if (!document.fullscreenElement) {
+        maybeShowFullscreenPrompt(g);
+    } else {
+        playLampyrisIntro(g);
+    }
+}
+
+export function maybeShowFullscreenPrompt(g) {
+    if (g.fullscreenPromptShown || document.fullscreenElement) return;
+    g.fullscreenPromptShown = true;
+    const m = document.getElementById("fullscreen-modal");
+    if (!m) { playLampyrisIntro(g); return; }
+    if (g.isTouch) {
+        document.getElementById("fs-kicker").textContent = "MÓVIL // HORIZONTAL 16:9";
+        document.getElementById("fs-title").textContent = "MODO HORIZONTAL Y PANTALLA COMPLETA";
+        document.getElementById("fs-desc").textContent = "Este juego se juega en horizontal con cruceta izquierda invisible (mover), cruceta derecha (apuntar y disparar) y botón de habilidad/interactuar.";
+    } else {
+        document.getElementById("fs-kicker").textContent = "PANTALLA // 16:9 NATIVO";
+        document.getElementById("fs-title").textContent = "PANTALLA COMPLETA RECOMENDADA";
+        document.getElementById("fs-desc").textContent = "Para disfrutar APHYN LIES con su escala 16:9 exacta y sin distracciones del navegador, se recomienda jugar en pantalla completa.";
+    }
+    m.classList.remove("hidden");
+    m.setAttribute("aria-hidden", "false");
+}
+
+export function closeFullscreenPrompt() {
+    const m = document.getElementById("fullscreen-modal");
+    if (!m) return;
+    m.classList.add("hidden");
+    m.setAttribute("aria-hidden", "true");
+}
+
+export function isFullscreenPromptOpen() {
+    const m = document.getElementById("fullscreen-modal");
+    return Boolean(m && !m.classList.contains("hidden"));
+}
+
+export function runSceneTransition(midAction) {
+    const cur = document.getElementById("scene-transition");
+    if (!cur) { midAction?.(); return; }
+    cur.classList.add("active");
+    setTimeout(() => {
+        try {
+            midAction?.();
+        } finally {
+            setTimeout(() => cur.classList.remove("active"), 140);
+        }
+    }, 420);
+}
+
+// Full-Screen Black Stage Title Card for Búnker Rooms (1-1..3-5, Bosses) & Pasillos (PASILLO → X-Y)
+const FLOOR_NAMES = {
+    1: "PISO 1 // EL TABLERO",
+    2: "PISO 2 // BÚNKER PROFUNDO",
+    3: "PISO 3 // EL NÚCLEO"
+};
+const ROOM_NAMES = {
+    1: ["APERTURA DE PEONES", "GALERÍA DE MÁRMOL", "BALUARTE DE LA TORRE", "GAMBITO DEL CABALLO", "ANTESALA DEL JAQUE"],
+    2: ["ESLABONES DEL ABISMO", "CORREDOR DE SOMBRAS", "CÁMARA DE VIGILANCIA", "PRISIÓN SILENCIOSA", "UMBRAL DE LAS CADENAS"],
+    3: ["MEMORIA FRAGMENTADA", "ECOS DEL REFUGIO", "ARCHIVO CORRUPTO", "NÚCLEO DEL OLVIDO", "ÚLTIMO LATIDO"]
+};
+const REWARD_SUBTITLES = {
+    boon: "DESCANSO // BENDICIÓN DE SAPHYNIEL",
+    shop: "DESCANSO // TIENDA DE UNIDAD-M3R",
+    flower: "DESCANSO // FLORERO DE CRISTAL",
+    gold: "DESCANSO // COFRE DEL BÚNKER"
+};
+
+export function getRoomCardInfo(floor, room, isBoss = false, isMinigame = false) {
+    const kicker = FLOOR_NAMES[floor] || `PISO ${floor} // BÚNKER`;
+    if (isBoss) {
+        const bossNames = { 1: "EL PEÓN DEL TABLERO", 2: "EL PEÓN REAL", 3: "TRONO DE APHYL" };
+        return {
+            kicker,
+            code: `${floor}-JEFE`,
+            name: bossNames[floor] || `JEFE DEL PISO ${floor}`,
+            variant: "is-boss"
+        };
+    }
+    if (isMinigame) {
+        return {
+            kicker,
+            code: `${floor}-${room}`,
+            name: "BRECHA DE VUELO // MINIJUEGO",
+            variant: ""
+        };
+    }
+    const list = ROOM_NAMES[floor] || ROOM_NAMES[1];
+    return {
+        kicker,
+        code: `${floor}-${room}`,
+        name: list[Math.max(0, Math.min(list.length - 1, room - 1))] || `SALA ${room}`,
+        variant: ""
+    };
+}
+
+export function getPasilloCardInfo(door) {
+    const nextCode = door.isBoss ? `JEFE ${door.nextFloor}` : `${door.nextFloor}-${door.nextRoom}`;
+    const kicker = door.isBoss ? `ANTESALA // PISO ${door.nextFloor}` : "PASILLO INTERMEDIO";
+    const sub = door.isBoss
+        ? (door.reward === "shop" ? "ANTESALA DEL JEFE // TIENDA DE UNIDAD-M3R" : "ANTESALA DEL JEFE // BENDICIÓN DE SAPHYNIEL")
+        : (REWARD_SUBTITLES[door.reward] || "ZONA DE DESCANSO");
+    return {
+        kicker,
+        code: `PASILLO → ${nextCode}`,
+        name: sub,
+        variant: "is-pasillo"
+    };
+}
+
+export function runStageTransition(g, cardInfo, midAction) {
+    if (g.isTransitioningRoom) return;
+    g.isTransitioningRoom = true;
+    g.isFiringPrimary = false;
+
+    const card = document.getElementById("stage-card");
+    const kickerEl = document.getElementById("stage-card-kicker");
+    const codeEl = document.getElementById("stage-card-code");
+    const nameEl = document.getElementById("stage-card-name");
+    if (!card) {
+        try { midAction?.(); } finally { g.isTransitioningRoom = false; }
+        return;
+    }
+
+    g.audio.playSfx("tvglitch");
+    card.classList.remove("hidden", "active", "is-boss", "is-pasillo");
+    if (cardInfo?.variant) card.classList.add(cardInfo.variant);
+    if (kickerEl) kickerEl.textContent = cardInfo?.kicker || "BÚNKER";
+    if (codeEl) codeEl.textContent = cardInfo?.code || "1-1";
+    if (nameEl) nameEl.textContent = cardInfo?.name || "";
+    card.setAttribute("aria-hidden", "false");
+
+    requestAnimationFrame(() => card.classList.add("active"));
+
+    setTimeout(() => {
+        try {
+            midAction?.();
+        } finally {
+            g.audio.playSfx("stage_card");
+            if (codeEl) decryptText(codeEl, cardInfo?.code || "1-1", 260);
+            if (nameEl) decryptText(nameEl, cardInfo?.name || "", 320);
+        }
+        setTimeout(() => {
+            card.classList.remove("active");
+            g.isTransitioningRoom = false;
+            setTimeout(() => {
+                card.classList.add("hidden");
+                card.setAttribute("aria-hidden", "true");
+            }, 280);
+        }, 980);
+    }, 220);
+}
+
+// Crisp Zoom + TV Glitch transition for Hub <-> Greenhouse switches
+export function runRoomGlitchTransition(g, midAction) {
+    if (g.isTransitioningRoom) return;
+    g.isTransitioningRoom = true;
+    g.isFiringPrimary = false;
+    const fx = document.getElementById("room-glitch-fx");
+    g.audio.playSfx("tvglitch");
+    g.r2d.addChroma(6);
+
+    g.canvas.classList.remove("room-zoom-in");
+    g.canvas.classList.add("room-zoom-out");
+    if (fx) {
+        fx.classList.remove("active");
+        void fx.offsetWidth;
+        fx.classList.add("active");
+    }
+
+    setTimeout(() => {
+        try {
+            midAction?.();
+        } finally {
+            g.r2d.addChroma(5);
+            g.canvas.classList.remove("room-zoom-out");
+            g.canvas.classList.add("room-zoom-in");
+            void g.canvas.offsetWidth;
+            requestAnimationFrame(() => {
+                g.canvas.classList.remove("room-zoom-in");
+            });
+            setTimeout(() => {
+                fx?.classList.remove("active");
+                g.isTransitioningRoom = false;
+            }, 260);
+        }
+    }, 220);
+}
+
+export function playLampyrisIntro(g) {
+    const splash = document.getElementById("splash-intro");
+    const pressScreen = document.getElementById("press-start-screen");
+    const loadFill = document.getElementById("press-load-fill");
+    const pressCta = document.getElementById("press-cta-txt");
+    if (!splash) { showMainMenu(g); return; }
+    splash.classList.remove("hidden", "fade-out");
+
+    let splashDone = false;
+    const goToPressScreen = () => {
+        if (splashDone) return;
+        splashDone = true;
+        splash.classList.add("fade-out");
+        pressScreen.classList.remove("hidden");
+        g.audio.playBgm("menu", { intense: false });
+        requestAnimationFrame(() => {
+            pressScreen.classList.add("visible");
+            decryptText(document.getElementById("press-title-txt"), "APHYN LIES", 460);
+            setTimeout(() => { if (loadFill) loadFill.style.width = "100%"; }, 80);
+            setTimeout(() => { if (pressCta) pressCta.classList.add("ready"); }, 820);
+        });
+        setTimeout(() => splash.classList.add("hidden"), 680);
+    };
+
+    const timer = setTimeout(goToPressScreen, 2100);
+    splash.addEventListener("pointerdown", () => {
+        clearTimeout(timer);
+        g.audio.unlock();
+        goToPressScreen();
+    }, { once: true });
+
+    let enteredMenu = false;
+    pressScreen.addEventListener("pointerdown", () => {
+        if (enteredMenu) return;
+        enteredMenu = true;
+        g.audio.unlock();
+        g.audio.playBgm("menu", { intense: false });
+        g.audio.playSfx("thunder");
+
+        const flash = document.getElementById("lightning-flash");
+        if (flash) {
+            flash.classList.remove("strike");
+            void flash.offsetWidth;
+            flash.classList.add("strike");
+        }
+
+        setTimeout(() => {
+            g.audio.setMenuIntensity(true, 0.28);
+            pressScreen.classList.add("fade-out");
+            showMainMenu(g, true);
+            setTimeout(() => pressScreen.classList.add("hidden"), 320);
+        }, 75);
+    });
+}
+
+export function showMainMenu(g, withThunderShake = false) {
+    const menu = document.getElementById("title-screen");
+    refreshMenuButtons(g);
+    menu.classList.remove("hidden", "thunder-hit", "saphy-grab", "saphy-poke");
+    requestAnimationFrame(() => {
+        menu.classList.add("visible");
+        if (withThunderShake) menu.classList.add("thunder-hit");
+    });
+}
+
+// Easter Egg: clicking Saphyniel repeatedly on the Main Menu makes her grab/tilt the menus!
+export function initSaphyMenuEasterEgg(g) {
+    const hit = document.getElementById("saphy-menu-hitbox");
+    const menu = document.getElementById("title-screen");
+    if (!hit || !menu) return;
+    let pokes = 0;
+    let resetT = null;
+
+    hit.addEventListener("click", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        if (menu.classList.contains("saphy-grab")) {
+            menu.classList.remove("saphy-poke");
+            void menu.offsetWidth;
+            menu.classList.add("saphy-poke");
+            g.audio.playSfx("laugh");
+            return;
+        }
+        pokes += 1;
+        clearTimeout(resetT);
+        resetT = setTimeout(() => { pokes = 0; }, 7000);
+
+        menu.classList.remove("saphy-poke");
+        void menu.offsetWidth;
+        menu.classList.add("saphy-poke");
+        g.audio.beep(280 + pokes * 70, 0.05, "sawtooth", 0.04);
+
+        if (pokes >= 6) {
+            pokes = 0;
+            g.audio.playSfx("boom");
+            setTimeout(() => g.audio.playSfx("laugh"), 90);
+            const fx = document.getElementById("room-glitch-fx");
+            if (fx) {
+                fx.classList.remove("active");
+                void fx.offsetWidth;
+                fx.classList.add("active");
+                setTimeout(() => fx.classList.remove("active"), 480);
+            }
+            menu.classList.add("saphy-grab");
+            g.audio.setMusicStems({ a: 0.65, b: 1.0, c: 0.95, tempoMult: 1.08, rampSec: 0.35 });
+            g.save.stats.saphyCameraEgg = true;
+            persistSave(g.save);
+        }
+    });
+}
+
+// Easter Egg: 7 clicks on "APHYN LIES" rearranges letters into "SAPHYNIEL"
+export function initTitleEasterEgg(g) {
+    const btn = document.getElementById("title-easter-btn");
+    const wrap = document.getElementById("title-letters");
+    if (!btn || !wrap) return;
+
+    const baseChars = ["A", "P", "H", "Y", "N", " ", "L", "I", "E", "S"];
+    const altOrder = [9, 0, 1, 2, 3, 4, 7, 8, 6];
+    const spans = baseChars.map((ch, idx) => {
+        const s = document.createElement("span");
+        s.className = ch === " " ? "title-char space" : "title-char";
+        s.textContent = ch === " " ? "\u00A0" : ch;
+        s.dataset.idx = String(idx);
+        wrap.appendChild(s);
+        return s;
+    });
+
+    let clicks = 0;
+    let resetTimer = null;
+    let animating = false;
+
+    const animateReorder = (orderedIndices, hideSpace) => {
+        const before = new Map();
+        spans.forEach((s) => before.set(s, s.getBoundingClientRect().left));
+        spans[5].style.display = hideSpace ? "none" : "inline-block";
+        orderedIndices.forEach((i) => wrap.appendChild(spans[i]));
+        const sc = window.__vpScale || 1;
+        spans.forEach((s) => {
+            if (s.style.display === "none") return;
+            const afterLeft = s.getBoundingClientRect().left;
+            const dx = ((before.get(s) ?? afterLeft) - afterLeft) / sc;
+            s.style.transition = "none";
+            s.style.transform = `translateX(${dx}px)`;
+        });
+        void wrap.offsetWidth;
+        spans.forEach((s) => {
+            if (s.style.display === "none") return;
+            s.style.transition = "";
+            s.style.transform = "translateX(0)";
+        });
+    };
+
+    btn.addEventListener("click", () => {
+        g.audio.unlock();
+        if (animating) return;
+        clicks += 1;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { clicks = 0; }, 8000);
+
+        btn.classList.remove("glitch-hit");
+        void btn.offsetWidth;
+        btn.classList.add("glitch-hit");
+        g.audio.beep(260 + clicks * 55, 0.055, "square", 0.04);
+
+        if (clicks >= 7) {
+            clicks = 0;
+            animating = true;
+            g.save.titleSecretFound = true;
+            persistSave(g.save);
+            btn.classList.add("revealed");
+            animateReorder(altOrder, true);
+            [440, 415, 349, 293].forEach((f, k) => setTimeout(() => g.audio.beep(f, 0.22, "triangle", 0.06), k * 90));
+            setTimeout(() => {
+                btn.classList.remove("revealed");
+                animateReorder([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], false);
+                setTimeout(() => { animating = false; }, 650);
+            }, 2600);
+        }
+    });
+}
+
+export function refreshMenuButtons(g) {
+    const hasSave = hasExistingSave(g.save);
+    const midRun = Boolean(g.save.activeRun);
+    const inPasillo = midRun && g.save.lastSafeZone?.type === "pasillo" && g.save.lastSafeZone.door;
+
+    document.getElementById("btn-menu-continue").classList.toggle("hidden", !hasSave);
+    document.getElementById("btn-menu-refugio").classList.toggle("hidden", !hasSave);
+    document.getElementById("btn-menu-new").classList.toggle("hidden", !hasSave);
+    document.getElementById("btn-menu-start").classList.toggle("hidden", hasSave);
+
+    const statusTxt = document.getElementById("menu-status-text");
+    if (hasSave) {
+        document.getElementById("menu-continue-meta").textContent = inPasillo
+            ? `PISO ${g.save.lastSafeZone.door.nextFloor} · PASILLO`
+            : `INTENTO #${Math.max(1, g.save.attempts)}`;
+        document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INTENTO" : "BASE SEGURA";
+        if (statusTxt) statusTxt.textContent = `INTENTO #${Math.max(1, g.save.attempts)} // FLORES: ${g.save.flores} // AFINIDAD: ${g.save.affinity}`;
+    } else {
+        if (statusTxt) statusTxt.textContent = "REFUGIO // EN ESPERA";
+    }
+}
+
+export function openConfirmModal(g, { kicker = "CONFIRMACIÓN", title = "¿CONTINUAR?", desc = "", okLabel = "ACEPTAR", danger = false, onConfirm = null }) {
+    document.getElementById("confirm-kicker").textContent = kicker;
+    decryptText(document.getElementById("confirm-title"), title, 220);
+    document.getElementById("confirm-desc").textContent = desc;
+    const okBtn = document.getElementById("confirm-ok-btn");
+    okBtn.textContent = okLabel;
+    okBtn.className = `confirm-btn ok ${danger ? "danger" : ""}`;
+    g.confirmAction = onConfirm;
+    const m = document.getElementById("confirm-modal");
+    m.classList.remove("hidden");
+    m.setAttribute("aria-hidden", "false");
+    g.audio.beep(520, 0.045, "triangle", 0.03);
+}
+
+export function closeConfirmModal(g) {
+    const m = document.getElementById("confirm-modal");
+    m.classList.add("hidden");
+    m.setAttribute("aria-hidden", "true");
+    g.confirmAction = null;
+}
+
+export function isConfirmOpen() {
+    const m = document.getElementById("confirm-modal");
+    return Boolean(m && !m.classList.contains("hidden"));
+}
+
+export function syncSettingsUI(g) {
+    const volPct = Math.round((g.save.settings?.volume ?? 0.55) * 100);
+    document.getElementById("set-vol-range").value = String(volPct);
+    document.getElementById("set-vol-label").textContent = `${volPct}%`;
+    document.getElementById("set-audio-toggle").textContent = g.audio.enabled ? "ACTIVO" : "SILENCIADO";
+    const bgmBtn = document.getElementById("set-bgm-toggle");
+    if (bgmBtn) bgmBtn.textContent = (g.save.settings?.uniqueBgm === true) ? "MP3 ÚNICO" : "ORQUESTAL";
+    const tm = g.save.settings?.touchMode || "auto";
+    document.getElementById("set-touch-mode").textContent = tm === "on" ? "SIEMPRE" : (tm === "off" ? "OCULTO" : "AUTO");
+    const crtBtn = document.getElementById("set-crt-toggle");
+    if (crtBtn) crtBtn.textContent = (g.save.settings?.crtEnabled !== false) ? "ACTIVO" : "APAGADO";
+    document.getElementById("set-return-menu-row").classList.toggle("hidden", g.mode === "TITLE");
+}
+
+export function openSettingsModal(g) {
+    syncSettingsUI(g);
+    const m = document.getElementById("settings-modal");
+    m.classList.remove("hidden");
+    m.setAttribute("aria-hidden", "false");
+}
+
+export function closeSettingsModal() {
+    const m = document.getElementById("settings-modal");
+    m.classList.add("hidden");
+    m.setAttribute("aria-hidden", "true");
+}
+
+export function returnToMainMenu(g) {
+    if (g.run) g.saveRunCheckpoint();
+    closeSettingsModal();
+    closeConfirmModal(g);
+    g.ui.closeVN();
+    g.ui.closePanel();
+    runSceneTransition(() => {
+        g.mode = "TITLE";
+        g.audio.playBgm("menu", { intense: true });
+        document.getElementById("hud-layer").classList.add("hidden");
+        document.getElementById("result-screen").classList.add("hidden");
+        document.getElementById("mobile-controls").classList.add("hidden");
+        g.syncCrtVisibility();
+        showMainMenu(g, false);
+    });
+}
+
+export function startFromMenu(g, forceRefugio = false) {
+    g.audio.unlock();
+    g.audio.playSfx("seal");
+    const menu = document.getElementById("title-screen");
+    runSceneTransition(() => {
+        menu.classList.remove("visible");
+        menu.classList.add("hidden");
+        document.getElementById("hud-layer").classList.remove("hidden");
+
+        const canResumePasillo = !forceRefugio
+            && g.save.activeRun?.run
+            && g.save.lastSafeZone?.type === "pasillo"
+            && g.save.lastSafeZone.door;
+
+        if (canResumePasillo) {
+            g.run = structuredClone(g.save.activeRun.run);
+            g.ship.offCd = g.save.activeRun.offCd || 0;
+            g.ship.defCd = g.save.activeRun.defCd || 0;
+            g.enterPasillo(g.save.lastSafeZone.door, Boolean(g.save.lastSafeZone.claimed));
+        } else {
+            g.enterRefugio(true);
+        }
+        g.applyTouchVisibility();
+        g.syncCrtVisibility();
+    });
+}
+
+// Stage 1-3 Cinematic Death Sequence: Explosion -> Dramatic Slow-Mo -> Scenario Darkens -> Emergency Teleport Beam to Refugio!
+export function triggerDeath(g, killerName) {
+    if (g.mode === "DYING" || g.mode === "RESULT") return;
+    g.mode = "DYING";
+    g.isFiringPrimary = false;
+    g.ship.dead = true;
+    g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+
+    // 1. Ship Explosion + Heavy Hit-Stop + Slow-Mo + Shattered 9S Debris
+    g.hitStop = 0.095;
+    g.r2d.addShake(18);
+    g.r2d.addChroma(11);
+    g.r2d.addFlash(0.55, "255, 240, 238");
+    g.r2d.spawnRing(g.ship.x, g.ship.y, "#ffffff", 135);
+    g.r2d.spawnRing(g.ship.x, g.ship.y, "#ff384c", 96);
+    g.r2d.spawnRing(g.ship.x, g.ship.y, "#e5c158", 64);
+    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#f4f2ea", 26, 280);
+    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#ff384c", 22, 235);
+    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#e5c158", 14, 190);
+    for (let k = 0; k < 24; k++) {
+        const a = (Math.PI * 2 * k) / 24 + Math.random() * 0.3;
+        const sp = 90 + Math.random() * 210;
+        g.r2d.spawnShipPixelShard(g.ship.x, g.ship.y, Math.cos(a) * sp, Math.sin(a) * sp, k % 3 === 0);
+    }
+
+    g.audio.playSfx("death_explode");
+    g.audio.setMusicStems({ a: 0.25, b: 0.0001, c: 0.0001, tempoMult: 0.78, rampSec: 0.8 });
+
+    g.deathSeq = {
+        t: 0,
+        x: g.ship.x,
+        y: g.ship.y,
+        killerName: killerName || "Búnker",
+        darkness: 0,
+        beamPhase: 0,
+        coreLift: 0,
+        teleportStarted: false,
+        coreGone: false
+    };
+
+    g.save.lastDeath = { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" };
+    g.events.emit("onPlayerDeath", { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" });
+    document.getElementById("hud-layer")?.classList.add("hud-combat-minimal");
+    if (g.minimapWrap) g.minimapWrap.classList.add("hidden");
+    if (g.scannerLayer) g.scannerLayer.classList.add("hidden");
+}
+
+export function updateDeathCinematic(g, rawDt) {
+    const ds = g.deathSeq;
+    if (!ds) return;
+    ds.t += rawDt;
+
+    // Stage 2 (0.28s -> 1.35s): Scenario fades into deep lunar darkness around the glowing core
+    if (ds.t > 0.28) {
+        ds.darkness = Math.min(0.93, (ds.t - 0.28) / 1.0);
+    }
+
+    // Stage 3 (1.30s -> 2.18s): Emergency Teleportation Beam locks onto core & extracts it to Refugio!
+    if (ds.t >= 1.30) {
+        if (!ds.teleportStarted) {
+            ds.teleportStarted = true;
+            g.audio.playSfx("teleport_recall");
+            g.r2d.spawnRing(ds.x, ds.y, "#9ce6f2", 95);
+            g.r2d.addShake(6);
+        }
+        const u = Math.min(1, (ds.t - 1.30) / 0.82);
+        ds.beamPhase = u;
+        ds.coreLift = u * u * 520;
+        if (Math.random() < 0.75) {
+            g.r2d.spawnParticles(ds.x + (Math.random() - 0.5) * 26, ds.y - ds.coreLift * 0.25, "#9ce6f2", 2, 95);
+        }
+        if (u >= 0.92 && !ds.coreGone) {
+            ds.coreGone = true;
+            g.r2d.addFlash(0.45, "215, 245, 255");
+            g.r2d.spawnRing(ds.x, ds.y, "#ffffff", 110);
+        }
+    }
+
+    // Stage 4 (2.35s): Reveal Overhauled Defeat Screen!
+    if (ds.t >= 2.35) {
+        const killer = ds.killerName;
+        g.deathSeq = null;
+        showDefeatScreen(g, killer);
+    }
+}
+
+const DEFEAT_QUOTES = [
+    "«El vínculo de emergencia te trajo entero... casi. Descansa un segundo en el Refugio.» — SAPHYNIEL",
+    "«Cada intento deja grietas nuevas en el Búnker. Vuelve a intentarlo cuando estés listo.» — SAPHYNIEL",
+    "«Tu oro se quedó allá abajo, pero las Flores y Obsequios siempre vuelven a salvo.» — SAPHYNIEL",
+    "«Aún te queda camino por recorrer, piloto. Las cámaras ya te están esperando arriba.» — SAPHYNIEL"
+];
+
+export function showDefeatScreen(g, killerName) {
+    g.mode = "RESULT";
+    const lostGold = g.run?.gold || 0;
+    const sectorCode = g.roomState.isBossRoom ? `${g.roomState.floor}-JEFE` : `${g.roomState.floor}-${g.roomState.room}`;
+    g.clearActiveRun();
+    g.syncCrtVisibility();
+
+    const panel = document.getElementById("result-panel");
+    if (panel) {
+        panel.classList.remove("is-victory");
+        panel.classList.add("is-defeat");
+    }
+    document.getElementById("result-kicker").textContent = `RETORNO DE EMERGENCIA // INTENTO #${g.save.attempts}`;
+    const sectorEl = document.getElementById("result-sector");
+    if (sectorEl) sectorEl.textContent = `SECTOR ${sectorCode}`;
+    decryptText(document.getElementById("result-title"), "CONEXIÓN PERDIDA", 340);
+    const causeEl = document.getElementById("result-cause");
+    if (causeEl) causeEl.textContent = `CAUSA DE DESTRUCCIÓN: ${(killerName || "BÚNKER").toUpperCase()}`;
+    document.getElementById("result-desc").textContent = `Tu nave fue reconstruida mediante teletransporte de emergencia hacia el Refugio Lunar desde el sector ${sectorCode}.`;
+    document.getElementById("result-stats").innerHTML = `
+        <div class="result-tel-card lost">
+            <div class="result-tel-head">PERDIDO EN EL BÚNKER</div>
+            <div class="result-tel-chips">
+                <span class="hud-chip gold">${iconHtml("gold")} ${lostGold} ORO</span>
+            </div>
+        </div>
+        <div class="result-tel-card saved">
+            <div class="result-tel-head">RECUPERADO AL REFUGIO</div>
+            <div class="result-tel-chips">
+                <span class="hud-chip flower">${iconHtml("flower")} ${g.save.flores} FLORES</span>
+                <span class="hud-chip">${iconHtml("flower")} ${g.save.seeds || 0} SEMILLAS</span>
+                <span class="hud-chip gift">${iconHtml("gift")} ${g.save.gifts.length} OBSEQUIOS</span>
+            </div>
+        </div>
+    `;
+    const quoteEl = document.getElementById("result-quote");
+    if (quoteEl) quoteEl.textContent = DEFEAT_QUOTES[g.save.attempts % DEFEAT_QUOTES.length];
+    const ctaLbl = document.getElementById("result-cta-lbl");
+    if (ctaLbl) ctaLbl.textContent = "RECONSTRUIR EN EL REFUGIO";
+    document.getElementById("result-screen").classList.remove("hidden");
+}
+
+export function triggerVictory(g, endingType = "normal") {
+    g.mode = "RESULT";
+    g.save.clears += 1;
+    g.save.lastDeath = null;
+    if (!g.save.stats.endingsSeen.includes(endingType)) {
+        g.save.stats.endingsSeen.push(endingType);
+    }
+
+    let kicker = `FINAL NORMAL // INTENTO #${g.save.attempts}`;
+    let title = "APHYL DERROTADA";
+    let cause = "SECTOR 3-JEFE COMPLETADO";
+    let desc = "Has completado los 3 pisos del Búnker y derrotado a Aphyl... pero el Refugio aún guarda silencios, muros agrietados y secretos por descubrir.";
+    let quote = "«Impresionante, piloto... aunque todavía no has visto todo lo que esconde este lugar.»";
+    let flowerReward = 5;
+
+    if (endingType === "destroy") {
+        g.audio.playSpecialTrack("assets/audio/bgm/ending.mp3", 0.55);
+        kicker = `FINAL SECRETO A // INTENTO #${g.save.attempts}`;
+        title = "SILENCIO ROTO";
+        cause = "CADENAS DE SAPHYNIEL DESTRUIDAS";
+        desc = "Rompiste las cadenas de Saphyniel y pusiste fin al ciclo del Búnker. Las cámaras se apagaron para siempre... pero en el Refugio vacío, una última flor sigue brillando.";
+        quote = "«...Al fin silencio. Gracias, piloto.»";
+        flowerReward = 10;
+    } else if (endingType === "save") {
+        g.audio.playSpecialTrack("assets/audio/bgm/ending.mp3", 0.55);
+        kicker = `FINAL SECRETO B // INTENTO #${g.save.attempts}`;
+        title = "ALBA SOBRE LA LUNA";
+        cause = "SELLOS DEL REFUGIO LIBERADOS";
+        desc = "Elegiste extender la mano en lugar de destruirla. Los sellos del Refugio se desvanecen por fin, y por primera vez miran juntos la Tierra desde la cúpula del Invernadero.";
+        quote = "«No sabía que la Tierra brillara tanto cuando no estás sola mirándola.» — SAPHYNIEL";
+        flowerReward = 12;
+    } else {
+        g.audio.playBgm("victory");
+    }
+
+    g.save.flores += flowerReward;
+    g.events.emit("onRunVictory", { endingType, flowerReward });
+    g.clearActiveRun();
+    g.syncCrtVisibility();
+
+    const panel = document.getElementById("result-panel");
+    if (panel) {
+        panel.classList.remove("is-defeat");
+        panel.classList.add("is-victory");
+    }
+    document.getElementById("result-kicker").textContent = kicker;
+    const sectorEl = document.getElementById("result-sector");
+    if (sectorEl) sectorEl.textContent = "3-JEFE";
+    decryptText(document.getElementById("result-title"), title, 360);
+    const causeEl = document.getElementById("result-cause");
+    if (causeEl) causeEl.textContent = cause;
+    document.getElementById("result-desc").textContent = desc;
+    document.getElementById("result-stats").innerHTML = `
+        <div class="result-tel-card saved">
+            <div class="result-tel-head">RECOMPENSA PERMANENTE</div>
+            <div class="result-tel-chips">
+                <span class="hud-chip flower">${iconHtml("flower")} +${flowerReward} FLORES</span>
+            </div>
+        </div>
+        <div class="result-tel-card">
+            <div class="result-tel-head">ARCHIVO DE FINALES</div>
+            <div class="result-tel-chips">
+                <span class="hud-chip strong">FINALES VISTOS: ${g.save.stats.endingsSeen.length}/3</span>
+            </div>
+        </div>
+    `;
+    const quoteEl = document.getElementById("result-quote");
+    if (quoteEl) quoteEl.textContent = quote;
+    const ctaLbl = document.getElementById("result-cta-lbl");
+    if (ctaLbl) ctaLbl.textContent = "VOLVER AL REFUGIO";
+    document.getElementById("result-screen").classList.remove("hidden");
+}

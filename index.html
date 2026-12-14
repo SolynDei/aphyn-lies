@@ -30,6 +30,15 @@
 
         <!-- CORTINA DE TRANSICIÓN CINEMÁTICA + DESTELLO DE RAYO + GLITCH TV ENTRE SALAS -->
         <div id="scene-transition" class="scene-transition" aria-hidden="true"></div>
+        <div id="stage-card" class="stage-card hidden" aria-hidden="true">
+            <div class="stage-card-inner">
+                <div class="stage-card-kicker" id="stage-card-kicker">PISO 1 // EL TABLERO</div>
+                <div class="stage-card-line"></div>
+                <div class="stage-card-code" id="stage-card-code">1-1</div>
+                <div class="stage-card-line"></div>
+                <div class="stage-card-name" id="stage-card-name">APERTURA DE PEONES</div>
+            </div>
+        </div>
         <div id="lightning-flash" class="lightning-flash" aria-hidden="true"></div>
         <div id="room-glitch-fx" class="room-glitch-fx" aria-hidden="true">
             <div class="rg-noise"></div>
@@ -129,13 +138,30 @@
                             <span class="vn-speaker" id="vn-speaker">SAPHYNIEL</span>
                             <span class="vn-meta" id="vn-meta">REFUGIO</span>
                         </div>
+                        <div class="vn-tools">
+                            <button type="button" class="vn-tool-btn" id="vn-log-btn" title="Historial de diálogos"><span data-ico="log"></span><span>LOG</span></button>
+                        </div>
                         <div class="vn-bubble-body">
                             <div class="vn-jagged-tail" aria-hidden="true"></div>
                             <p class="vn-text" id="vn-text"></p>
-                            <div class="vn-next-arrow" aria-hidden="true"></div>
+                            <div class="vn-next-arrow" id="vn-next-arrow" aria-hidden="true"></div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- MODAL DE HISTORIAL DE DIÁLOGOS (VN LOG) -->
+        <div id="vn-log-modal" class="panel-modal hidden" aria-hidden="true">
+            <div class="panel-box vn-log-box">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker">REGISTRO DE TRANSMISIONES</div>
+                        <h2>HISTORIAL DE DIÁLOGOS</h2>
+                    </div>
+                    <button type="button" class="hud-btn" id="vn-log-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                </div>
+                <div class="vn-log-list" id="vn-log-list"></div>
             </div>
         </div>
 
@@ -228,10 +254,10 @@
                     </div>
                     <div class="setting-row">
                         <div>
-                            <strong>BGM Único</strong>
-                            <small>Banda sonora curada de alta fidelidad con transiciones (por defecto usa synth 8-16 bits).</small>
+                            <strong>BGM Único (MP3)</strong>
+                            <small>Por defecto usa la banda sonora orquestal adaptativa multi-capa (piano, cuerdas y capas reactivas).</small>
                         </div>
-                        <button type="button" class="hud-btn" id="set-bgm-toggle">8-BIT</button>
+                        <button type="button" class="hud-btn" id="set-bgm-toggle">ORQUESTAL</button>
                     </div>
                     <div class="setting-row">
                         <div>
@@ -265,14 +291,20 @@
             </div>
         </div>
 
-        <!-- PANTALLA DE MUERTE / FINAL -->
+        <!-- PANTALLA DE MUERTE / FINAL MEJORADA -->
         <div id="result-screen" class="screen-overlay hidden">
-            <div class="title-card rb-spotlight">
-                <div class="title-kicker" id="result-kicker">CONEXIÓN INTERRUMPIDA</div>
-                <h2 class="title-main" id="result-title">INTENTO FALLIDO</h2>
-                <p class="title-sub" id="result-desc"></p>
-                <div class="result-stats" id="result-stats"></div>
-                <button type="button" class="cta-btn" id="btn-return-refugio"><span data-ico="play"></span><span>VOLVER AL REFUGIO</span></button>
+            <div class="result-panel rb-spotlight" id="result-panel">
+                <div class="result-top-bar">
+                    <span class="result-pulse-dot" aria-hidden="true"></span>
+                    <span class="result-kicker" id="result-kicker">RETORNO DE EMERGENCIA // REFUGIO LUNAR</span>
+                    <span class="result-sector-badge" id="result-sector">1-1</span>
+                </div>
+                <h2 class="result-title" id="result-title">CONEXIÓN PERDIDA</h2>
+                <div class="result-cause" id="result-cause"></div>
+                <p class="result-desc" id="result-desc"></p>
+                <div class="result-telemetry" id="result-stats"></div>
+                <blockquote class="result-quote" id="result-quote"></blockquote>
+                <button type="button" class="cta-btn result-cta" id="btn-return-refugio"><span data-ico="play"></span><span id="result-cta-lbl">RECONSTRUIR EN EL REFUGIO</span></button>
             </div>
         </div>
 
