@@ -11,7 +11,7 @@ import {
     SKILL_COOLDOWNS, GIFT_CATALOG, GIFT_IDS,
     PERMANENT_UPGRADES, BOONS_CATALOG, buildPasilloShopStock,
     LORE_LOGS, hasUnlockedSecretTruth,
-    getIntroDialogue, getReactiveRefugioDialogue, getCorridorDialogue,
+    getIntroDialogue, getRefugioHubGreeting, getReactiveRefugioDialogue, getCorridorDialogue,
     getSecretRevealDialogue, getSecretFinaleChoiceDialogue
 } from "./data/game-data.js";
 
@@ -55,6 +55,7 @@ class AphynLiesGame {
         this.pasilloState = null;
         this.keys = {};
         this.joy = { x: 0, y: 0, active: false };
+        this.aimStick = { x: 0, y: 0, active: false, angle: 0 };
         this.isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
 
         this.ship = {
@@ -126,7 +127,7 @@ class AphynLiesGame {
         this.refreshMenuButtons();
         this.syncSettingsUI();
         this.syncCrtVisibility();
-        this.playLampyrisIntro();
+        this.bootStartupSequence();
 
         this.lastTime = performance.now();
         requestAnimationFrame((t) => this.loop(t));
@@ -194,22 +195,33 @@ class AphynLiesGame {
             this.audio.unlock();
             await requestFsLandscape();
             this.closeFullscreenPrompt();
+            this.playLampyrisIntro();
         });
         document.getElementById("fs-continue-btn")?.addEventListener("click", () => {
             this.audio.unlock();
             this.closeFullscreenPrompt();
+            this.playLampyrisIntro();
         });
+    }
+
+    // Show Fullscreen Recommendation Prompt BEFORE the Lampyris Games splash logo!
+    bootStartupSequence() {
+        if (!document.fullscreenElement) {
+            this.maybeShowFullscreenPrompt();
+        } else {
+            this.playLampyrisIntro();
+        }
     }
 
     maybeShowFullscreenPrompt() {
         if (this.fullscreenPromptShown || document.fullscreenElement) return;
         this.fullscreenPromptShown = true;
         const m = document.getElementById("fullscreen-modal");
-        if (!m) return;
+        if (!m) { this.playLampyrisIntro(); return; }
         if (this.isTouch) {
             document.getElementById("fs-kicker").textContent = "MÓVIL // HORIZONTAL 16:9";
             document.getElementById("fs-title").textContent = "MODO HORIZONTAL Y PANTALLA COMPLETA";
-            document.getElementById("fs-desc").textContent = "Este juego se juega únicamente en horizontal con cruceta de 8 direcciones. Activa pantalla completa para aprovechar toda la pantalla.";
+            document.getElementById("fs-desc").textContent = "Este juego se juega en horizontal con cruceta izquierda invisible (mover), cruceta derecha (apuntar y disparar) y botón de habilidad/interactuar.";
         } else {
             document.getElementById("fs-kicker").textContent = "PANTALLA // 16:9 NATIVO";
             document.getElementById("fs-title").textContent = "PANTALLA COMPLETA RECOMENDADA";
@@ -283,6 +295,7 @@ class AphynLiesGame {
         const loadFill = document.getElementById("press-load-fill");
         const pressCta = document.getElementById("press-cta-txt");
         if (!splash) { this.showMainMenu(); return; }
+        splash.classList.remove("hidden", "fade-out");
 
         let splashDone = false;
         const goToPressScreen = () => {
@@ -338,7 +351,6 @@ class AphynLiesGame {
         requestAnimationFrame(() => {
             menu.classList.add("visible");
             if (withThunderShake) menu.classList.add("thunder-hit");
-            setTimeout(() => this.maybeShowFullscreenPrompt(), 480);
         });
     }
 
@@ -773,97 +785,127 @@ class AphynLiesGame {
     }
 
     bindMobileTouch() {
-        // Native 8-Direction Tactile D-Pad (Cruceta)
-        const zone = document.getElementById("dpad-zone");
-        const cells = Array.from(document.querySelectorAll(".dpad-cell[data-dir]"));
-        const DIRS = [
-            { id: "e",  x: 1,      y: 0 },
-            { id: "se", x: 0.7071, y: 0.7071 },
-            { id: "s",  x: 0,      y: 1 },
-            { id: "sw", x: -0.7071,y: 0.7071 },
-            { id: "w",  x: -1,     y: 0 },
-            { id: "nw", x: -0.7071,y: -0.7071 },
-            { id: "n",  x: 0,      y: -1 },
-            { id: "ne", x: 0.7071, y: -0.7071 }
-        ];
-        let ptrId = null;
+        // 1. INVISIBLE LEFT FLOATING MOVE PAD (touch anywhere on bottom-left to move smoothly!)
+        const moveZone = document.getElementById("touch-move-zone");
+        const ghostPad = document.getElementById("ghost-pad");
+        const ghostNub = document.getElementById("ghost-nub");
+        const moveMaxR = 46;
+        let movePtrId = null;
+        let moveOriginX = 0, moveOriginY = 0;
 
-        const highlightDir = (dirId) => {
-            for (const el of cells) el.classList.toggle("active", el.dataset.dir === dirId);
-        };
-
-        const updateDpad = (clientX, clientY) => {
-            if (!zone) return;
-            const rect = zone.getBoundingClientRect();
-            const dx = clientX - (rect.left + rect.width / 2);
-            const dy = clientY - (rect.top + rect.height / 2);
-            if (Math.hypot(dx, dy) < 14) {
-                this.joy.x = 0; this.joy.y = 0;
-                highlightDir(null);
-                return;
-            }
-            const ang = Math.atan2(dy, dx);
-            const idx = (Math.round(ang / (Math.PI / 4)) + 8) % 8;
-            const d = DIRS[idx];
-            this.joy.x = d.x;
-            this.joy.y = d.y;
-            highlightDir(d.id);
-        };
-
-        zone?.addEventListener("pointerdown", (e) => {
-            ptrId = e.pointerId;
+        moveZone?.addEventListener("pointerdown", (e) => {
+            if (movePtrId !== null) return;
+            movePtrId = e.pointerId;
             this.joy.active = true;
-            zone.setPointerCapture?.(ptrId);
-            updateDpad(e.clientX, e.clientY);
+            moveZone.setPointerCapture?.(movePtrId);
+            const rect = moveZone.getBoundingClientRect();
+            const sc = window.__vpScale || 1;
+            moveOriginX = e.clientX;
+            moveOriginY = e.clientY;
+            if (ghostPad) {
+                ghostPad.style.left = `${(e.clientX - rect.left) / sc}px`;
+                ghostPad.style.top = `${(e.clientY - rect.top) / sc}px`;
+                ghostPad.classList.add("active");
+            }
+            if (ghostNub) ghostNub.style.transform = "translate(-50%, -50%)";
         });
-        zone?.addEventListener("pointermove", (e) => {
-            if (e.pointerId === ptrId) updateDpad(e.clientX, e.clientY);
+        moveZone?.addEventListener("pointermove", (e) => {
+            if (e.pointerId !== movePtrId) return;
+            const sc = window.__vpScale || 1;
+            let dx = (e.clientX - moveOriginX) / sc;
+            let dy = (e.clientY - moveOriginY) / sc;
+            const d = Math.hypot(dx, dy);
+            if (d > moveMaxR) { dx = (dx / d) * moveMaxR; dy = (dy / d) * moveMaxR; }
+            this.joy.x = d > 6 ? dx / moveMaxR : 0;
+            this.joy.y = d > 6 ? dy / moveMaxR : 0;
+            if (ghostNub) ghostNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
         });
-        const release = (e) => {
-            if (e.pointerId !== ptrId) return;
-            ptrId = null;
+        const releaseMove = (e) => {
+            if (e.pointerId !== movePtrId) return;
+            movePtrId = null;
             this.joy.active = false;
             this.joy.x = 0; this.joy.y = 0;
-            highlightDir(null);
+            ghostPad?.classList.remove("active");
+            if (ghostNub) ghostNub.style.transform = "translate(-50%, -50%)";
         };
-        zone?.addEventListener("pointerup", release);
-        zone?.addEventListener("pointercancel", release);
+        moveZone?.addEventListener("pointerup", releaseMove);
+        moveZone?.addEventListener("pointercancel", releaseMove);
 
-        // Contextual Right-Side Action Buttons: DISPARAR/HABILIDAD in combat, INTERACTUAR/RECHAZAR in safe zones & VN!
-        document.getElementById("mob-btn-off")?.addEventListener("pointerdown", (e) => {
+        // 2. RIGHT AIM & FIRE TWIN-STICK PAD (tilt to aim flashlight + ship AND shoot continuously!)
+        const aimZone = document.getElementById("aim-pad-zone");
+        const aimRing = document.getElementById("aim-pad-ring");
+        const aimNub = document.getElementById("aim-pad-nub");
+        const aimMaxR = 44;
+        let aimPtrId = null;
+
+        const updateAim = (clientX, clientY) => {
+            if (!aimZone) return;
+            const rect = aimZone.getBoundingClientRect();
+            const sc = window.__vpScale || 1;
+            let dx = (clientX - (rect.left + rect.width / 2)) / sc;
+            let dy = (clientY - (rect.top + rect.height / 2)) / sc;
+            const d = Math.hypot(dx, dy);
+            if (d > aimMaxR) { dx = (dx / d) * aimMaxR; dy = (dy / d) * aimMaxR; }
+            if (aimNub) aimNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+            if (d > 8) {
+                this.aimStick.x = dx / aimMaxR;
+                this.aimStick.y = dy / aimMaxR;
+                this.aimStick.angle = Math.atan2(dy, dx) + Math.PI / 2;
+            }
+            if (this.mode === "COMBAT" && !this.ui.isBusy()) {
+                this.isFiringPrimary = true;
+                aimRing?.classList.add("firing");
+            }
+        };
+
+        aimZone?.addEventListener("pointerdown", (e) => {
+            e.stopPropagation();
+            this.audio.unlock();
+            if (aimPtrId !== null) return;
+            aimPtrId = e.pointerId;
+            this.aimStick.active = true;
+            aimZone.setPointerCapture?.(aimPtrId);
+            updateAim(e.clientX, e.clientY);
+        });
+        aimZone?.addEventListener("pointermove", (e) => {
+            if (e.pointerId !== aimPtrId) return;
+            updateAim(e.clientX, e.clientY);
+        });
+        const releaseAim = (e) => {
+            if (e.pointerId !== aimPtrId) return;
+            aimPtrId = null;
+            this.aimStick.active = false;
+            this.aimStick.x = 0; this.aimStick.y = 0;
+            this.isFiringPrimary = false;
+            aimRing?.classList.remove("firing");
+            if (aimNub) aimNub.style.transform = "translate(-50%, -50%)";
+        };
+        aimZone?.addEventListener("pointerup", releaseAim);
+        aimZone?.addEventListener("pointercancel", releaseAim);
+
+        // 3. SINGLE CONTEXTUAL BUTTON: SKILL (in Combat/Minigame) OR INTERACT (in Refugio/Invernadero/Pasillo/VN)!
+        document.getElementById("mob-btn-action")?.addEventListener("pointerdown", (e) => {
             e.stopPropagation();
             this.audio.unlock();
             if (this.ui.isBusy()) { this.ui.advanceVN(); return; }
-            if (this.mode === "COMBAT") this.isFiringPrimary = true;
-            this.handleLeftAction();
-        });
-        document.getElementById("mob-btn-off")?.addEventListener("pointerup", () => { this.isFiringPrimary = false; });
-        document.getElementById("mob-btn-off")?.addEventListener("pointercancel", () => { this.isFiringPrimary = false; });
-        document.getElementById("mob-btn-def")?.addEventListener("pointerdown", (e) => {
-            e.stopPropagation();
-            this.audio.unlock();
-            if (this.ui.isBusy()) { this.ui.closeVN(); this.ui.closePanel(); }
-            else this.handleRightAction();
+            if (this.mode === "COMBAT") this.handleRightAction();
+            else this.handleLeftAction();
         });
     }
 
     syncMobileButtons() {
         const isCombat = this.mode === "COMBAT";
         const sk = this.getEquippedSkill();
-        const offLbl = document.getElementById("mob-off-lbl");
-        const defLbl = document.getElementById("mob-def-lbl");
-        const offIco = document.getElementById("mob-off-ico");
-        const defIco = document.getElementById("mob-skill-ico");
+        const actLbl = document.getElementById("mob-action-lbl");
+        const actIco = document.getElementById("mob-action-ico");
+        const aimZone = document.getElementById("aim-pad-zone");
+        if (aimZone) aimZone.classList.toggle("hidden", !isCombat);
         if (isCombat) {
-            if (offLbl) offLbl.textContent = "DISPARAR";
-            if (defLbl) defLbl.textContent = sk === "shield" ? "ESCUDO" : "RAILGUN";
-            if (offIco) offIco.innerHTML = ICONS.play || "";
-            if (defIco) defIco.innerHTML = ICONS[sk === "shield" ? "shield" : "railgun"] || "";
+            if (actLbl) actLbl.textContent = sk === "shield" ? "ESCUDO" : "RAILGUN";
+            if (actIco) actIco.innerHTML = ICONS[sk === "shield" ? "shield" : "railgun"] || "";
         } else {
-            if (offLbl) offLbl.textContent = "INTERACTUAR";
-            if (defLbl) defLbl.textContent = "RECHAZAR";
-            if (offIco) offIco.innerHTML = ICONS.play || "";
-            if (defIco) defIco.innerHTML = ICONS.close || "";
+            if (actLbl) actLbl.textContent = "INTERACTUAR";
+            if (actIco) actIco.innerHTML = ICONS.play || "";
         }
     }
 
@@ -1206,10 +1248,11 @@ class AphynLiesGame {
             ? "Ofrecer 3 Flores (Soborno activo)"
             : `Ofrecer 3 Flores (${this.save.flores}/3)`;
 
+        const greet = getRefugioHubGreeting(this.save);
         this.ui.showVN([{
             speaker: "SAPHYNIEL",
-            portrait: this.save.affinity >= 2 ? "happy" : "neutral",
-            text: "¿Qué necesitas, piloto? Te escucho desde la pantalla... procura no entretenerme demasiado.",
+            portrait: greet.portrait,
+            text: greet.text,
             choices: [
                 {
                     label: "Hablar con Saphyniel",
@@ -2643,7 +2686,9 @@ class AphynLiesGame {
             } else {
                 if (this.enemies.length > 0) this.updateEnemyVisibility();
                 this.updateCombatLockOn();
-                if (this.lockedEnemy) {
+                if (this.aimStick.active) {
+                    this.ship.angle = this.aimStick.angle;
+                } else if (this.lockedEnemy) {
                     this.ship.angle = Math.atan2(this.lockedEnemy.y - this.ship.y, this.lockedEnemy.x - this.ship.x) + Math.PI / 2;
                 } else if (this.mouseView.active) {
                     const mw = this.r2d.viewportToWorld(this.mouseView.x, this.mouseView.y);

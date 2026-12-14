@@ -81,30 +81,27 @@
             </div>
         </div>
 
-        <!-- CONTROLES TÁCTILES NATIVOS MÓVILES (CRUCETA 8 DIRECCIONES + DISPARAR/HABILIDAD/INTERACTUAR) -->
+        <!-- CONTROLES TÁCTILES NATIVOS MÓVILES: CRUCETA INVISIBLE (MOVER) + CRUCETA APUNTAR/DISPARAR + HABILIDAD/INTERACTUAR -->
         <div id="mobile-controls" class="mobile-controls hidden">
-            <div class="dpad-zone" id="dpad-zone" aria-label="Cruceta de 8 direcciones">
-                <div class="dpad-cross" id="dpad-cross">
-                    <span class="dpad-cell" data-dir="nw">↖</span>
-                    <span class="dpad-cell cardinal" data-dir="n">▲</span>
-                    <span class="dpad-cell" data-dir="ne">↗</span>
-                    <span class="dpad-cell cardinal" data-dir="w">◀</span>
-                    <span class="dpad-cell center" id="dpad-center"></span>
-                    <span class="dpad-cell cardinal" data-dir="e">▶</span>
-                    <span class="dpad-cell" data-dir="sw">↙</span>
-                    <span class="dpad-cell cardinal" data-dir="s">▼</span>
-                    <span class="dpad-cell" data-dir="se">↘</span>
+            <div class="touch-move-zone" id="touch-move-zone" aria-label="Zona invisible de movimiento">
+                <div class="ghost-pad" id="ghost-pad">
+                    <div class="ghost-nub" id="ghost-nub"></div>
                 </div>
             </div>
-            <div class="mob-actions">
-                <button type="button" class="mob-btn off" id="mob-btn-off">
-                    <span id="mob-off-ico" data-ico="play"></span>
-                    <span id="mob-off-lbl">DISPARAR</span>
+            <div class="mob-right-cluster">
+                <button type="button" class="mob-btn action" id="mob-btn-action">
+                    <span id="mob-action-ico" data-ico="railgun"></span>
+                    <span id="mob-action-lbl">RAILGUN</span>
                 </button>
-                <button type="button" class="mob-btn def" id="mob-btn-def">
-                    <span id="mob-skill-ico" data-ico="railgun"></span>
-                    <span id="mob-def-lbl">HABILIDAD</span>
-                </button>
+                <div class="aim-pad-zone" id="aim-pad-zone" aria-label="Cruceta de apuntado y disparo">
+                    <div class="aim-pad-ring" id="aim-pad-ring">
+                        <span class="aim-tick n"></span>
+                        <span class="aim-tick s"></span>
+                        <span class="aim-tick e"></span>
+                        <span class="aim-tick w"></span>
+                        <div class="aim-pad-nub" id="aim-pad-nub"></div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -157,8 +154,8 @@
             </div>
         </div>
 
-        <!-- ETAPA 1: INTRO SPLASH LAMPYRIS GAMES -->
-        <div id="splash-intro" class="splash-intro">
+        <!-- ETAPA 1: INTRO SPLASH LAMPYRIS GAMES (ARRANCA DESPUÉS DEL AVISO DE PANTALLA COMPLETA) -->
+        <div id="splash-intro" class="splash-intro hidden">
             <div class="splash-inner">
                 <img src="assets/img/lampyrislogo.png" alt="Lampyris Games" class="splash-logo">
                 <div class="splash-sub">LAMPYRIS GAMES</div>
@@ -296,8 +293,8 @@
             </div>
         </div>
 
-        <!-- AVISO DE PANTALLA COMPLETA AL INICIO (PC Y MÓVIL — DETECTA SI YA ESTÁ ACTIVA) -->
-        <div id="fullscreen-modal" class="panel-modal confirm-modal hidden" aria-hidden="true">
+        <!-- AVISO DE PANTALLA COMPLETA ANTES DEL LOGO DE LAMPYRIS GAMES -->
+        <div id="fullscreen-modal" class="panel-modal confirm-modal fs-startup-modal hidden" aria-hidden="true">
             <div class="panel-box confirm-box rb-spotlight">
                 <div class="panel-head">
                     <div>

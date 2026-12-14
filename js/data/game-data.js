@@ -482,34 +482,108 @@ export function getReactiveRefugioDialogue(save, isDirectChat = false) {
     return getReturnDialogue(save);
 }
 
+// Dynamic rotating opening line & portrait when talking to Saphyniel's Refugio screen (uses wide expression variety!)
+let refugioGreetCursor = 0;
+export function getRefugioHubGreeting(save) {
+    const pool = [
+        { portrait: "sleepy",    text: "*bostezo...* ¿Ya regresaste tan pronto, piloto? Me quedé medio dormida esperando a que pasaras de la sala 2." },
+        { portrait: "smug",      text: "¿Qué necesitas, piloto? Te escucho desde la pantalla... procura no entretenerme demasiado." },
+        { portrait: "surprised", text: "¡Oh! Justo iba a ajustar las cámaras de la esquina. ¿Traes Flores nuevas o solo vienes a charlar?" },
+        { portrait: "deadpan",   text: "Aquí estoy. La transmisión sigue estable... al menos mejor que el casco de tu nave." },
+        { portrait: "confused",  text: "Hmm... ¿por qué me miras así a través del monitor? ¿Tienes algo guardado o solo vienes a preguntar cosas?" },
+        { portrait: "happy",     text: "Me alegra verte entero en el Refugio, piloto. ¿Bajamos otro intento o charlamos un momento?" },
+        { portrait: "actually",  text: "Téc-ni-ca-men-te deberías estar cultivando en el Invernadero o bajando al Búnker, pero te concedo un minuto." },
+        { portrait: "flustered", text: "¡Ah—! Ehm, sí, hola piloto. No estaba haciendo nada raro detrás de la pantalla, ¿qué se te ofrece?" },
+        { portrait: "excited",   text: "¿Escuché el sonido de Flores en la escotilla o me estoy ilusionando otra vez? ¡Dime qué necesitas!" },
+        { portrait: "neutral",   text: "Canal del Refugio abierto. Habla, ofrece Flores o enséñame qué encontraste allá abajo." }
+    ];
+    if ((save?.affinity || 0) >= 3 && refugioGreetCursor % 3 === 0) {
+        refugioGreetCursor++;
+        return { portrait: "flustered", text: "V-vaya, otra vez por aquí... Digo, no es que estuviera esperándote ni nada, piloto. ¿Qué necesitas?" };
+    }
+    const pick = pool[refugioGreetCursor % pool.length];
+    refugioGreetCursor++;
+    return pick;
+}
+
+// Rotating multi-line Refugio banter pool ensuring ALL 15 Saphyniel expressions shine regularly!
+let refugioBanterIdx = 0;
+const REFUGIO_BANTER_POOL = [
+    [
+        { speaker: "SAPHYNIEL", portrait: "sleepy", text: "A veces me pregunto si en la Tierra todavía hace calor... Desde esta base lunar todo se siente tan silencioso." },
+        { speaker: "SAPHYNIEL", portrait: "surprised", text: "¡Oye, no pongas esa cara! No estoy nostálgica ni nada, solo divago mientras vigilo el Búnker." }
+    ],
+    [
+        { speaker: "SAPHYNIEL", portrait: "confused", text: "¿Alguna vez te has preguntado cómo caben tantas piezas de ajedrez gigantes en el Piso 1?" },
+        { speaker: "SAPHYNIEL", portrait: "actually", text: "Téc-ni-ca-men-te el tablero se reconfigura cada vez que bajas las escaleras. Por eso nunca ves la misma sala dos veces." }
+    ],
+    [
+        { speaker: "SAPHYNIEL", portrait: "shocked", text: "¡Espera! ¿Escuchaste ese crujido cerca de las escaleras del norte? Ah... no, era solo el filtro del Invernadero." },
+        { speaker: "SAPHYNIEL", portrait: "flustered", text: "¡No te rías! Incluso yo puedo sobresaltarme cuando la base entera está a oscuras." }
+    ],
+    [
+        { speaker: "SAPHYNIEL", portrait: "angry", text: "El robot ese de los pasillos —UNIDAD-M3R— no para de vender cosas sin pedirme permiso." },
+        { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Si algún día te susurra algún secreto raro, prométeme que le desconectas la antena por mí." }
+    ],
+    [
+        { speaker: "SAPHYNIEL", portrait: "excited", text: "¿Ya subiste hasta el ventanal norte del Invernadero? Si te pegas al vidrio se ve toda la Tierra flotando." },
+        { speaker: "SAPHYNIEL", portrait: "sad", text: "...Es mi parte favorita de toda la Luna, aunque yo solo pueda verla desde las cámaras." }
+    ],
+    [
+        { speaker: "SAPHYNIEL", portrait: "smug", text: "Admito algo: aguantas más que los últimos diez pilotos que pasaron por aquí." },
+        { speaker: "SAPHYNIEL", portrait: "happy", text: "No te confíes demasiado, pero... supongo que no me aburro tanto contigo dando vueltas." }
+    ]
+];
+
 export function getReturnDialogue(save) {
     if (save.lastDeath) {
         const { floor, room, killer } = save.lastDeath;
         const k = (killer || "Búnker").toLowerCase();
         let quip = `Intento #${save.attempts} terminado en el Piso ${floor}, Sala ${room}... (${killer || "Búnker"}).`;
         let expr = save.attempts >= 3 ? "smug" : "worried";
+        let followExpr = "neutral";
+        let followText = "El oro se quedó allá abajo, pero tus Flores, Semillas y Obsequios volvieron contigo. Pásate por el Invernadero o la escotilla antes de bajar de nuevo.";
 
         if (k.includes("caballo")) {
-            quip = `¿Aplastado por un Caballo Saltador en la Sala ${room}? Cuando veas el círculo rojo en el suelo, muévete, piloto.`;
-            expr = "actually";
+            quip = `¡¿Aplastado por un Caballo Saltador en la Sala ${room}?! Ese salto hizo temblar hasta mi monitor.`;
+            expr = "shocked";
+            followExpr = "actually";
+            followText = "Cuando veas el círculo rojo en el suelo, sal de ahí al instante: ese pisotón quita 2 corazones enteros.";
         } else if (k.includes("torre") || k.includes("pesado")) {
-            quip = `Esos disparos pesados de la Torre quitan 2 corazones de golpe. Menudo susto te pegaste en la Sala ${room}.`;
+            quip = `¡Auch! Un cañonazo pesado de 2 de daño en la Sala ${room}... Eso dolió hasta verlo por cámara.`;
             expr = "surprised";
+            followExpr = "serious";
+            followText = "Cuando la Torre brille en cruz roja y dorada, busca una columna de mármol o activa tu habilidad.";
+        } else if (k.includes("peón") || k.includes("asalto")) {
+            quip = `¿Te alcanzó la embestida de un Peón en la Sala ${room}? ¡Y eso que te dibuja la línea antes de lanzarse!`;
+            expr = "deadpan";
+            followExpr = "smug";
+            followText = "Usa las trampas del suelo a tu favor: esos Peones corren tan ciegos que caen solitos en los pinchos.";
+        } else if (k.includes("alfil")) {
+            quip = `¿Acorralado por los disparos en X de un Alfil? Qué ángulo más traicionero.`;
+            expr = "confused";
+            followExpr = "happy";
+            followText = "Recuerda que puedes destruir las columnas con tu Railgun o usar los barriles explosivos para abrirte espacio.";
+        } else if (k.includes("trampa")) {
+            quip = "¡Pisar tus propias trampas de suelo! Piloto, parpadean en amarillo antes de sacar los pinchos...";
+            expr = "angry";
+            followExpr = "sleepy";
+            followText = "Tómate un respiro aquí en el Refugio antes de volver a bajar, que te noto distraído.";
         } else if (k.includes("barril")) {
-            quip = "¿En serio volaste por los aires con tu propio barril explosivo? Necesito guardar esa grabación de la cámara.";
+            quip = "¿En serio volaste por los aires con tu propio barril explosivo? ¡Necesito guardar esa grabación de la cámara!";
             expr = "excited";
+            followExpr = "flustered";
+            followText = "D-digo... qué tragedia. Mantén distancia cuando hagas explotar barriles en cadena, ¿vale?";
         } else if (k.includes("brecha") || k.includes("vuelo")) {
             quip = "Las brechas de vuelo lateral no perdonan un mal giro. Tu Railgun puede abrir hueco en los pilares si te ves encerrado.";
             expr = "serious";
+            followExpr = "worried";
+            followText = "No te rindas: al llegar al 100% de la brecha la recompensa del cofre siempre merece la pena.";
         }
 
         return [
             { speaker: "SAPHYNIEL", portrait: expr, text: quip },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "neutral",
-                text: "El oro se quedó allá abajo, pero tus Flores, Semillas y Obsequios volvieron contigo. Pásate por el Invernadero o la escotilla antes de bajar de nuevo."
-            }
+            { speaker: "SAPHYNIEL", portrait: followExpr, text: followText }
         ];
     }
     if (save.clears > 0) {
@@ -519,21 +593,26 @@ export function getReturnDialogue(save) {
             text: `Ya derrotaste a Aphyl ${save.clears} ${save.clears === 1 ? "vez" : "veces"}... y aun así sigues buscando grietas en el Búnker. ¿Qué intentas descubrir?`
         }];
     }
-    return [{
-        speaker: "SAPHYNIEL",
-        portrait: "sleepy",
-        text: "Si necesitas una ventaja extra en tu próximo descenso, pasa 3 Flores por la escotilla. Acepto sobornos razonables."
-    }];
+    const banter = REFUGIO_BANTER_POOL[refugioBanterIdx % REFUGIO_BANTER_POOL.length];
+    refugioBanterIdx++;
+    return banter;
 }
 
 export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, save) {
     if (isBeforeBoss) {
         if (floor < 3) {
-            return [{
-                speaker: "SAPHYNIEL",
-                portrait: "serious",
-                text: `Detrás de esa puerta está el tablero del Piso ${floor}. El Peón parece inofensivo... hasta que llega al otro extremo y se corona. Prepárate bien antes de cruzar.`
-            }];
+            return [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "serious",
+                    text: `Detrás de esa puerta está el tablero del Piso ${floor}. El Peón parece inofensivo... hasta que llega al otro extremo y se corona.`
+                },
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "worried",
+                    text: "Recoge todo en este pasillo y no bajes la guardia cuando cambie de forma."
+                }
+            ];
         }
         if (hasUnlockedSecretTruth(save)) {
             return [
@@ -549,41 +628,48 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
                 }
             ];
         }
-        return [{
-            speaker: "SAPHYNIEL",
-            portrait: "worried",
-            text: "Este es el último pasillo antes de Aphyl. No esperaba verte llegar tan lejos en este intento... procura no parpadear ahí dentro."
-        }];
+        return [
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "surprised",
+                text: "¿De verdad llegaste al último pasillo antes de Aphyl? No esperaba verte tan entero a estas alturas."
+            },
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "worried",
+                text: "Procura no parpadear ahí dentro... el Piso 3 no perdona ni un segundo."
+            }
+        ];
     }
 
     const byReward = {
-        shop: {
-            portrait: "smug",
-            text: "Ah, la chatarra ambulante instaló su puesto aquí. Aprovecha para gastar tu oro antes de morir... y dile que deje de susurrarte cosas."
-        },
-        flower: {
-            portrait: "excited",
-            text: "¡Oh, Flores Lunares frescas en este pasillo! Guárdalas bien, esas sí vuelven contigo al Refugio... tienen un aroma increíble."
-        },
-        boon: {
-            portrait: "happy",
-            text: "Te guardé una bendición personal en este pasillo. Acércate, elige una y procura no desperdiciarla en la siguiente sala."
-        },
-        gold: {
-            portrait: "actually",
-            text: "Un cofre de oro olvidado en el pasillo. Téc-ni-ca-men-te pertenece al Búnker, pero nadie va a reclamarlo si llegas a la próxima tienda."
-        }
+        shop: [
+            { portrait: "deadpan", text: "Ah, la chatarra ambulante instaló su puesto aquí. Aprovecha para gastar tu oro antes de morir..." },
+            { portrait: "confused", text: "...¿Por qué siempre te mira con tanta complicidad cuando pasas? Qué robot más raro." }
+        ],
+        flower: [
+            { portrait: "excited", text: "¡Oh, Flores Lunares frescas en este pasillo! Guárdalas bien, esas sí vuelven contigo al Refugio..." },
+            { portrait: "flustered", text: "N-no me mires así, solo digo que tienen un aroma muy agradable. Nada más." }
+        ],
+        boon: [
+            { portrait: "happy", text: "Llegaste justo a tiempo. Te guardé una bendición personal en este pasillo." },
+            { portrait: "smug", text: "Elige bien y demuéstrame que valió la pena invertir en ti en este intento." }
+        ],
+        gold: [
+            { portrait: "actually", text: "Un cofre de oro olvidado en el pasillo. Téc-ni-ca-men-te pertenece al Búnker, pero nadie lo reclamará." },
+            { portrait: "sleepy", text: "Recógelo y sigue adelante, que esperar aquí de pie me da sueño." }
+        ]
     };
 
-    const pick = byReward[rewardType] || {
-        portrait: save.attempts > 2 ? "smug" : "neutral",
-        text: `Un respiro entre salas del Piso ${floor}. Cuando estés listo, cruza hacia la Sala ${nextRoom}.`
-    };
+    const pick = byReward[rewardType];
+    if (pick) {
+        return pick.map((line) => ({ speaker: "SAPHYNIEL", portrait: line.portrait, text: line.text }));
+    }
 
     return [{
         speaker: "SAPHYNIEL",
-        portrait: pick.portrait,
-        text: pick.text
+        portrait: save.attempts > 2 ? "smug" : "neutral",
+        text: `Un respiro entre salas del Piso ${floor}. Cuando estés listo, cruza hacia la Sala ${nextRoom}.`
     }];
 }
 

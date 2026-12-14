@@ -408,59 +408,104 @@ html, body {
     font-weight: 800;
 }
 
-/* Native Mobile Controls: 8-Direction D-Pad + Contextual Action Buttons */
+/* Native Mobile Twin-Pad Controls: Invisible Left Move Pad + Right Aim/Fire Pad + 1 Skill/Interact Button */
 .mobile-controls { position: absolute; inset: 0; pointer-events: none; z-index: 32; }
-.dpad-zone {
+.touch-move-zone {
     position: absolute;
-    left: 26px;
-    bottom: 24px;
-    width: 162px;
-    height: 162px;
+    left: 0;
+    bottom: 0;
+    width: 46%;
+    height: 66%;
     pointer-events: auto;
     touch-action: none;
 }
-.dpad-cross {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    gap: 4px;
-    padding: 6px;
-    background: rgba(8, 9, 13, 0.66);
-    border: 2px solid var(--bd-soft);
-    box-shadow: 4px 4px 0 rgba(8, 9, 12, 0.85);
+/* Invisible until touched — subtle floating ring appears right under thumb */
+.ghost-pad {
+    position: absolute;
+    width: 126px;
+    height: 126px;
+    margin-left: -63px;
+    margin-top: -63px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(244, 242, 234, 0.24);
+    background: rgba(12, 13, 18, 0.18);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    pointer-events: none;
 }
-.dpad-cell {
+.ghost-pad.active { opacity: 1; }
+.ghost-nub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(244, 242, 234, 0.45);
+    border: 1.5px solid rgba(244, 242, 234, 0.72);
+    transform: translate(-50%, -50%);
+}
+
+.mob-right-cluster {
+    position: absolute;
+    right: 26px;
+    bottom: 24px;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(24, 26, 36, 0.72);
-    border: 1.5px solid rgba(220, 214, 194, 0.25);
-    color: rgba(244, 242, 234, 0.45);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 700;
-    transition: background 0.08s, color 0.08s, border-color 0.08s;
+    align-items: flex-end;
+    gap: 18px;
+    pointer-events: none;
 }
-.dpad-cell.cardinal {
-    background: rgba(34, 37, 50, 0.88);
-    border-color: var(--bd-soft);
-    color: var(--ink);
-    font-size: 15px;
+.aim-pad-zone {
+    width: 146px;
+    height: 146px;
+    pointer-events: auto;
+    touch-action: none;
+    display: grid;
+    place-items: center;
 }
-.dpad-cell.center {
-    background: rgba(14, 15, 22, 0.92);
-    border-color: rgba(220, 214, 194, 0.22);
+.aim-pad-ring {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    border: 2px solid var(--bd);
+    background: rgba(10, 11, 16, 0.62);
+    box-shadow: 0 0 0 2px #08090c;
 }
-.dpad-cell.active {
+.aim-pad-ring.firing {
+    border-color: #ffffff;
+    background: rgba(220, 214, 194, 0.16);
+}
+.aim-tick {
+    position: absolute;
+    background: var(--bd-soft);
+}
+.aim-tick.n { top: 8px; left: 50%; width: 2px; height: 12px; transform: translateX(-50%); }
+.aim-tick.s { bottom: 8px; left: 50%; width: 2px; height: 12px; transform: translateX(-50%); }
+.aim-tick.e { right: 8px; top: 50%; width: 12px; height: 2px; transform: translateY(-50%); }
+.aim-tick.w { left: 8px; top: 50%; width: 12px; height: 2px; transform: translateY(-50%); }
+.aim-pad-nub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
     background: var(--ink);
-    color: #08090c;
+    border: 2.5px solid #08090c;
+    box-shadow: 0 0 12px rgba(244, 242, 234, 0.35);
+    transform: translate(-50%, -50%);
+}
+.aim-pad-ring.firing .aim-pad-nub {
+    background: #ff4858;
     border-color: #ffffff;
 }
-.mob-actions { position: absolute; right: 26px; bottom: 26px; display: flex; gap: 14px; pointer-events: auto; }
-.mob-btn {
-    width: 88px; height: 88px;
+
+.mob-btn.action {
+    pointer-events: auto;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 18px;
     border: 2px solid var(--bd);
     background: rgba(12, 13, 18, 0.9);
     box-shadow: 4px 4px 0 rgba(8, 9, 12, 0.85);
@@ -468,14 +513,19 @@ html, body {
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.5px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    letter-spacing: 0.6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     cursor: pointer;
     touch-action: none;
 }
-.mob-btn:active { background: var(--ink); color: #08090c; transform: translate(2px, 2px); }
-.mob-btn.off { border-color: var(--gold); color: var(--gold); }
-.mob-btn.def { border-color: var(--bd); color: var(--bd); }
+.mob-btn.action:active { background: var(--ink); color: #08090c; transform: translate(2px, 2px); }
+
+/* Startup Fullscreen Prompt sits ABOVE splash intro so it always shows BEFORE Lampyris Games logo */
+.fs-startup-modal { z-index: 195 !important; background: rgba(4, 5, 8, 0.96); }
 
 /* Mandatory Horizontal Orientation Guard on Phones */
 .orientation-guard {
@@ -1077,7 +1127,7 @@ html, body {
     transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .menu-screen.visible { opacity: 1; }
-/* Easter egg: Saphyniel se vuelve loca y sujeta/inclina la cámara del menú */
+/* Easter egg: Saphyniel agarra la pantalla e inclina SOLO los menús (fondo 100% recto, cero esquinas negras!) */
 .saphy-menu-hitbox {
     position: absolute;
     left: 60%;
@@ -1087,41 +1137,36 @@ html, body {
     z-index: 3;
     pointer-events: auto;
 }
-.menu-screen.saphy-poke {
+.menu-screen.saphy-poke .menu-content {
     animation: saphyPokeJitter 0.16s linear;
 }
 @keyframes saphyPokeJitter {
     0%   { transform: translate(0, 0); }
-    35%  { transform: translate(-4px, 2px); }
-    70%  { transform: translate(4px, -2px); }
+    35%  { transform: translate(-5px, 2px); }
+    70%  { transform: translate(5px, -2px); }
     100% { transform: translate(0, 0); }
-}
-.menu-screen.saphy-grab {
-    animation: saphyCameraSlam 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 .menu-screen.saphy-grab .menu-bg {
     background-image: url("../assets/img/saphymainmenueasteregg.jpeg");
     background-position: center center;
-    transform: scale(1.04) !important;
+    transform: scale(1.01) !important;
     filter: contrast(1.08) brightness(0.98) !important;
 }
 .menu-screen.saphy-grab .menu-vignette {
     background: linear-gradient(90deg, rgba(6, 7, 10, 0.92) 0%, rgba(6, 7, 10, 0.68) 38%, rgba(6, 7, 10, 0.12) 64%, rgba(6, 7, 10, 0.25) 100%);
 }
 .menu-screen.saphy-grab .menu-content {
-    transform: rotate(-5.2deg) translate(-12px, 14px);
-    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: saphyMenuTiltSlam 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 .menu-screen.saphy-grab .menu-frame-lines {
-    transform: rotate(-4.5deg) scale(1.04);
-    border-color: rgba(232, 72, 88, 0.42);
-    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+    border-color: rgba(232, 72, 88, 0.48);
+    transition: border-color 0.25s ease;
 }
-@keyframes saphyCameraSlam {
-    0%   { transform: rotate(0deg) scale(1); }
-    30%  { transform: rotate(-7.5deg) scale(1.05) translate(-8px, 6px); }
-    65%  { transform: rotate(-4.2deg) scale(1.02) translate(3px, -2px); }
-    100% { transform: rotate(-5.2deg) scale(1.03); }
+@keyframes saphyMenuTiltSlam {
+    0%   { transform: rotate(0deg) translate(0, 0); }
+    32%  { transform: rotate(-8.2deg) translate(-10px, 16px); }
+    68%  { transform: rotate(-4.4deg) translate(-4px, 8px); }
+    100% { transform: rotate(-5.8deg) translate(-8px, 12px); }
 }
 .menu-bg {
     position: absolute;
