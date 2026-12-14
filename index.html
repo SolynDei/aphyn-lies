@@ -2,22 +2,340 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <link rel="icon" type="image/png" href="assets/img/icon.png">
     <title>APHYN LIES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-    <canvas id="game-canvas"></canvas>
-    <div class="hud-overlay">
-        <span class="hud-title">APHYN LIES</span>
-        <span class="hud-tag">LAMPYRIS GAMES // PROTOTIPO</span>
+    <!-- ESCENARIO FIJO 16:9 (1280x720) INMUNE AL ZOOM DEL NAVEGADOR Y ESCALA DE WINDOWS -->
+    <div id="game-viewport" class="game-viewport">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- OVERLAY CRT (SOLO AFECTA AL CANVAS, DEBAJO DE TODAS LAS FUENTES PIXEL NATIVAS) -->
+        <div id="crt-overlay" class="crt-overlay hidden" aria-hidden="true">
+            <div class="crt-scanlines"></div>
+            <div class="crt-vignette"></div>
+            <div id="low-hp-vignette" class="low-hp-vignette"></div>
+        </div>
+
+        <!-- ESCÁNER INTEGRADO DE LA NAVE (ENCIMA DEL CRT — LÍNEA INCLINADA -> 180° + ICONO SVG + DATOS) -->
+        <div id="scanner-layer" class="scanner-layer hidden" aria-hidden="true">
+            <svg id="scanner-svg" class="scanner-svg" viewBox="0 0 1280 720" width="1280" height="720"></svg>
+            <div id="scanner-cards" class="scanner-cards"></div>
+        </div>
+
+        <!-- CORTINA DE TRANSICIÓN CINEMÁTICA + DESTELLO DE RAYO + GLITCH TV ENTRE SALAS -->
+        <div id="scene-transition" class="scene-transition" aria-hidden="true"></div>
+        <div id="lightning-flash" class="lightning-flash" aria-hidden="true"></div>
+        <div id="room-glitch-fx" class="room-glitch-fx" aria-hidden="true">
+            <div class="rg-noise"></div>
+            <div class="rg-bars"></div>
+        </div>
+
+        <!-- HUD PRINCIPAL (EN COMBATE: SOLO MINIMAPA EN ORILLA + MENÚ + VIDA AL DAÑO; AL LIMPIAR SALEN FLORES, ORO Y MÁS) -->
+        <div id="hud-layer" class="hud-layer hidden">
+            <div class="hud-top">
+                <div class="hud-left-cluster hud-peace-only">
+                    <div class="hud-chip strong" id="hud-location">REFUGIO</div>
+                    <div class="hud-chip" id="hud-attempt">INTENTO #1</div>
+                    <div class="hud-chip heart" id="hud-hp-top" title="Vida"><span data-ico="heart"></span><span class="hp-x">×</span><span id="hud-hp-num">4</span></div>
+                    <div class="hud-chip" id="hud-skill-chip"><span id="hud-skill-ico" data-ico="railgun"></span><span id="hud-skill-name">RAILGUN</span></div>
+                </div>
+                <div class="hud-right-cluster">
+                    <div class="hud-chip gold hud-peace-only" title="Oro"><span data-ico="gold"></span><span id="hud-gold">0</span></div>
+                    <div class="hud-chip flower hud-peace-only" title="Flores"><span data-ico="flower"></span><span id="hud-flowers">0</span></div>
+                    <div class="hud-chip gift hud-peace-only" title="Obsequios"><span data-ico="gift"></span><span id="hud-gifts">0</span></div>
+                    <div class="hud-chip heart hud-peace-only" title="Afinidad"><span data-ico="heart"></span><span id="hud-affinity">0</span></div>
+                    <button type="button" class="hud-btn hud-peace-only" id="btn-mute" title="Audio"><span data-ico="soundOn"></span><span>ON</span></button>
+                    <button type="button" class="hud-btn" id="btn-hud-menu" title="Menú"><span data-ico="settings"></span><span>MENÚ</span></button>
+                </div>
+            </div>
+
+            <!-- BARRA DE JEFE / MINIJEFE -->
+            <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+                <div class="boss-bar-head">
+                    <span class="boss-title-row"><span data-ico="crown"></span><span id="boss-bar-name">TABLERO</span></span>
+                    <span id="boss-bar-phase">100%</span>
+                </div>
+                <div class="boss-bar-track">
+                    <div id="boss-bar-fill" class="boss-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- HUD INFERIOR: BENDICIONES (SOLO FUERA DE COMBATE) + MINIMAPA EN LA ORILLA -->
+            <div class="hud-bottom">
+                <div class="hud-player-box hud-peace-only">
+                    <div class="boons-row" id="hud-boons"></div>
+                </div>
+                <div id="minimap-wrap" class="minimap-wrap hidden">
+                    <div class="minimap-head">
+                        <span>MAPA</span>
+                        <span id="minimap-tag">ACTIVO</span>
+                    </div>
+                    <canvas id="minimap-canvas" width="160" height="104"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROLES TÁCTILES NATIVOS MÓVILES (CRUCETA 8 DIRECCIONES + DISPARAR/HABILIDAD/INTERACTUAR) -->
+        <div id="mobile-controls" class="mobile-controls hidden">
+            <div class="dpad-zone" id="dpad-zone" aria-label="Cruceta de 8 direcciones">
+                <div class="dpad-cross" id="dpad-cross">
+                    <span class="dpad-cell" data-dir="nw">↖</span>
+                    <span class="dpad-cell cardinal" data-dir="n">▲</span>
+                    <span class="dpad-cell" data-dir="ne">↗</span>
+                    <span class="dpad-cell cardinal" data-dir="w">◀</span>
+                    <span class="dpad-cell center" id="dpad-center"></span>
+                    <span class="dpad-cell cardinal" data-dir="e">▶</span>
+                    <span class="dpad-cell" data-dir="sw">↙</span>
+                    <span class="dpad-cell cardinal" data-dir="s">▼</span>
+                    <span class="dpad-cell" data-dir="se">↘</span>
+                </div>
+            </div>
+            <div class="mob-actions">
+                <button type="button" class="mob-btn off" id="mob-btn-off">
+                    <span id="mob-off-ico" data-ico="play"></span>
+                    <span id="mob-off-lbl">DISPARAR</span>
+                </button>
+                <button type="button" class="mob-btn def" id="mob-btn-def">
+                    <span id="mob-skill-ico" data-ico="railgun"></span>
+                    <span id="mob-def-lbl">HABILIDAD</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- VISUAL NOVEL / DIÁLOGOS (ESTILO PERSONA 5 x RADIO/ESCÁNER NIER) -->
+        <div id="vn-overlay" class="vn-overlay hidden" aria-hidden="true">
+            <div class="vn-stage">
+                <div class="vn-portrait-col">
+                    <div class="vn-radio-bar">
+                        <span class="vn-radio-dot"></span>
+                        <span>RADIO // 142.85</span>
+                        <span class="vn-radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="vn-portrait-frame">
+                        <img id="vn-portrait" class="vn-portrait" src="assets/img/portraits/saphy_neutral.png" alt="Saphyniel">
+                        <div class="vn-portrait-scan" aria-hidden="true"></div>
+                    </div>
+                </div>
+                <div class="vn-right-col">
+                    <div class="vn-choices-wrap hidden" id="vn-choices-wrap">
+                        <div class="vn-choices-backdrop" aria-hidden="true"></div>
+                        <div class="vn-choices" id="vn-choices"></div>
+                    </div>
+                    <div class="vn-p5-box">
+                        <div class="vn-nameplate">
+                            <span class="vn-speaker" id="vn-speaker">SAPHYNIEL</span>
+                            <span class="vn-meta" id="vn-meta">REFUGIO</span>
+                        </div>
+                        <div class="vn-bubble-body">
+                            <div class="vn-jagged-tail" aria-hidden="true"></div>
+                            <p class="vn-text" id="vn-text"></p>
+                            <div class="vn-next-arrow" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DE ELECCIÓN (BENDICIONES / TIENDA / ALTAR DE FLORES / OBSEQUIOS) -->
+        <div id="panel-modal" class="panel-modal hidden" aria-hidden="true">
+            <div class="panel-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker" id="panel-kicker">REFUGIO</div>
+                        <h2 id="panel-title">ALTAR</h2>
+                    </div>
+                    <button type="button" class="hud-btn" id="panel-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                </div>
+                <p class="panel-desc" id="panel-desc"></p>
+                <div class="panel-grid" id="panel-grid"></div>
+            </div>
+        </div>
+
+        <!-- ETAPA 1: INTRO SPLASH LAMPYRIS GAMES -->
+        <div id="splash-intro" class="splash-intro">
+            <div class="splash-inner">
+                <img src="assets/img/lampyrislogo.png" alt="Lampyris Games" class="splash-logo">
+                <div class="splash-sub">LAMPYRIS GAMES</div>
+            </div>
+        </div>
+
+        <!-- ETAPA 2: PANTALLA DE INICIO (CADENA EN EL SUELO + TÍTULO GRANDE + HAZ CLIC PARA EMPEZAR) -->
+        <div id="press-start-screen" class="press-start-screen hidden">
+            <div class="press-bg-chains"></div>
+            <div class="press-mask-right"></div>
+            <div class="press-scan-grid"></div>
+            <div class="press-center">
+                <div class="press-ornament"></div>
+                <h1 class="press-title" id="press-title-txt">APHYN LIES</h1>
+                <div class="press-load-track"><div class="press-load-fill" id="press-load-fill"></div></div>
+                <div class="press-cta" id="press-cta-txt">HAZ CLIC PARA EMPEZAR</div>
+            </div>
+        </div>
+
+        <!-- ETAPA 3: MENÚ PRINCIPAL CON WALLPAPER COMPLETO (SAPHYNIEL APARECE AQUÍ) -->
+        <div id="title-screen" class="menu-screen hidden">
+            <div class="menu-bg" id="menu-bg"></div>
+            <div class="menu-vignette"></div>
+            <div class="menu-frame-lines" aria-hidden="true"></div>
+            <div id="saphy-menu-hitbox" class="saphy-menu-hitbox" aria-hidden="true"></div>
+            <div class="menu-content">
+                <div class="menu-brand-row">
+                    <span class="menu-brand-line"></span>
+                    <span class="menu-kicker">LAMPYRIS GAMES</span>
+                </div>
+
+                <button type="button" id="title-easter-btn" class="menu-title-btn" aria-label="Aphyn Lies">
+                    <span class="menu-title-letters" id="title-letters"></span>
+                </button>
+                <div class="menu-divider"></div>
+                <p class="menu-tagline">Tres pisos bajo el silencio. Un refugio que recuerda cada intento.</p>
+
+                <nav class="menu-nav" aria-label="Menú principal">
+                    <button type="button" class="menu-btn primary rb-spotlight hidden" id="btn-menu-continue" style="--i:0"><span class="menu-cursor"></span><span data-ico="play"></span><span>CONTINUAR</span><small id="menu-continue-meta"></small></button>
+                    <button type="button" class="menu-btn primary rb-spotlight" id="btn-menu-start" style="--i:0"><span class="menu-cursor"></span><span data-ico="play"></span><span>INICIAR PARTIDA</span></button>
+                    <button type="button" class="menu-btn rb-spotlight hidden" id="btn-menu-refugio" style="--i:1"><span class="menu-cursor"></span><span data-ico="portal"></span><span>REFUGIO</span><small id="menu-refugio-meta"></small></button>
+                    <button type="button" class="menu-btn rb-spotlight hidden" id="btn-menu-new" style="--i:2"><span class="menu-cursor"></span><span data-ico="restart"></span><span>NUEVA PARTIDA</span></button>
+                    <button type="button" class="menu-btn danger rb-spotlight" id="btn-menu-exit" style="--i:3"><span class="menu-cursor"></span><span data-ico="exit"></span><span>SALIR</span></button>
+                </nav>
+
+                <div class="menu-status-strip" id="menu-status-strip">
+                    <span class="status-dot"></span>
+                    <span id="menu-status-text">REFUGIO // EN ESPERA</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DE AJUSTES -->
+        <div id="settings-modal" class="panel-modal hidden" aria-hidden="true">
+            <div class="panel-box settings-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker">CONFIGURACIÓN</div>
+                        <h2>AJUSTES</h2>
+                    </div>
+                    <button type="button" class="hud-btn" id="settings-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                </div>
+                <div class="settings-list">
+                    <div class="setting-row">
+                        <div>
+                            <strong>Audio</strong>
+                            <small>Activa o silencia la banda sonora y efectos.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-audio-toggle">ACTIVO</button>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>BGM Único</strong>
+                            <small>Banda sonora curada de alta fidelidad con transiciones (por defecto usa synth 8-16 bits).</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-bgm-toggle">8-BIT</button>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Volumen maestro</strong>
+                            <small id="set-vol-label">55%</small>
+                        </div>
+                        <input type="range" id="set-vol-range" min="0" max="100" step="5" value="55">
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Controles en pantalla</strong>
+                            <small>Visibilidad de controles táctiles.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-touch-mode">AUTO</button>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Filtro CRT & Pixel</strong>
+                            <small>Scanlines, fósforo y aberración cromática en el escenario.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-crt-toggle">ACTIVO</button>
+                    </div>
+                    <div class="setting-row hidden" id="set-return-menu-row">
+                        <div>
+                            <strong>Volver al Menú Principal</strong>
+                            <small>Tu progreso permanente del Refugio queda guardado.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-return-menu-btn">IR AL MENÚ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE MUERTE / FINAL -->
+        <div id="result-screen" class="screen-overlay hidden">
+            <div class="title-card rb-spotlight">
+                <div class="title-kicker" id="result-kicker">CONEXIÓN INTERRUMPIDA</div>
+                <h2 class="title-main" id="result-title">INTENTO FALLIDO</h2>
+                <p class="title-sub" id="result-desc"></p>
+                <div class="result-stats" id="result-stats"></div>
+                <button type="button" class="cta-btn" id="btn-return-refugio"><span data-ico="play"></span><span>VOLVER AL REFUGIO</span></button>
+            </div>
+        </div>
+
+        <!-- MODAL DE CONFIRMACIÓN IN-GAME (CERO VENTANAS DEL NAVEGADOR) -->
+        <div id="confirm-modal" class="panel-modal confirm-modal hidden" aria-hidden="true">
+            <div class="panel-box confirm-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker" id="confirm-kicker">CONFIRMACIÓN</div>
+                        <h2 id="confirm-title">¿CONTINUAR?</h2>
+                    </div>
+                </div>
+                <p class="panel-desc" id="confirm-desc"></p>
+                <div class="confirm-actions">
+                    <button type="button" class="confirm-btn cancel" id="confirm-cancel-btn">CANCELAR</button>
+                    <button type="button" class="confirm-btn ok" id="confirm-ok-btn">ACEPTAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AVISO DE PANTALLA COMPLETA AL INICIO (PC Y MÓVIL — DETECTA SI YA ESTÁ ACTIVA) -->
+        <div id="fullscreen-modal" class="panel-modal confirm-modal hidden" aria-hidden="true">
+            <div class="panel-box confirm-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker" id="fs-kicker">PANTALLA // 16:9 NATIVO</div>
+                        <h2 id="fs-title">PANTALLA COMPLETA RECOMENDADA</h2>
+                    </div>
+                </div>
+                <p class="panel-desc" id="fs-desc">Para disfrutar APHYN LIES con su escala 16:9 exacta y sin distracciones, se recomienda jugar en pantalla completa.</p>
+                <div class="confirm-actions">
+                    <button type="button" class="confirm-btn cancel" id="fs-continue-btn">CONTINUAR ASÍ</button>
+                    <button type="button" class="confirm-btn ok" id="fs-enter-btn">PANTALLA COMPLETA</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-banner" class="toast-banner"></div>
+
+        <!-- CURSOR PROPIO DEL JUEGO + FIJADOR TRIANGULAR DE 3 VECTORES EN COMBATE -->
+        <div id="custom-cursor" class="custom-cursor hidden" aria-hidden="true">
+            <svg id="cursor-svg" width="84" height="84" viewBox="-42 -42 84 84"></svg>
+        </div>
     </div>
-    <script src="js/engine/input.js"></script>
-    <script src="js/engine/loop.js"></script>
-    <script src="js/entities/player.js"></script>
-    <script src="js/scenes/title.js"></script>
-    <script src="js/scenes/stage.js"></script>
-    <script src="js/main.js"></script>
+
+    <!-- BLOQUEO HORIZONTAL OBLIGATORIO PARA TELÉFONOS EN VERTICAL -->
+    <div id="orientation-guard" class="orientation-guard hidden" aria-hidden="true">
+        <div class="orient-card">
+            <svg width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="#dcd6c2" stroke-width="2.2">
+                <rect x="6" y="13" width="36" height="22" rx="3"/>
+                <line x1="36" y1="20" x2="36" y2="28"/>
+                <path d="M18 8c5-3 12-2 16 2" stroke="#d8b458"/>
+                <polyline points="34,6 34,11 29,11" stroke="#d8b458"/>
+            </svg>
+            <h2>GIRA TU DISPOSITIVO A HORIZONTAL</h2>
+            <p>APHYN LIES está diseñado únicamente para jugarse en modo horizontal (16:9) y pantalla completa.</p>
+            <button type="button" class="orient-btn" id="orient-fs-btn">ACTIVAR HORIZONTAL Y PANTALLA COMPLETA</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
