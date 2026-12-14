@@ -331,8 +331,8 @@ export class Renderer2D {
         }
         ctx.restore();
 
-        // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS (COMBAT ROOMS ONLY) ===
-        if (arenaMode === "combat" || arenaMode === "chess") {
+        // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS (COMBAT ROOMS ONLY, SKIPPED IN DEBUG FULLBRIGHT) ===
+        if ((arenaMode === "combat" || arenaMode === "chess") && !state.debugFlags?.fullBright) {
             this.lighting.applyToBuffer(ctx, state, originX, originY, scale, nowSec);
         }
 
@@ -355,6 +355,24 @@ export class Renderer2D {
         if (arenaMode === "combat" || arenaMode === "chess") {
             drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec);
             drawLastEnemyArrows(ctx, ship, enemies);
+        }
+
+        // Debug Hitboxes & Secret Alcove Overlay
+        if (state.debugFlags?.showHitboxes) {
+            ctx.save();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = "#9ce6f2";
+            ctx.beginPath(); ctx.arc(ship.x, ship.y, 12, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = "#ff4455";
+            for (const e of enemies) {
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2); ctx.stroke();
+            }
+            if (voxelMap?.secretAlcove) {
+                const a = voxelMap.secretAlcove;
+                ctx.strokeStyle = "#00ffaa";
+                ctx.strokeRect(a.x - 24, a.y - 24, 48, 48);
+            }
+            ctx.restore();
         }
 
         for (const bm of this.beams) {

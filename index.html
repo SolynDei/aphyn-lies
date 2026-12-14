@@ -342,6 +342,22 @@
             </div>
         </div>
 
+        <!-- MODAL DE MODO DEBUG (SE DESBLOQUEA CON CÓDIGO KONAMI Y SE ABRE CON [T]) -->
+        <button type="button" id="debug-badge" class="debug-badge hidden" title="Abrir Menú Debug (T)">DEBUG [T]</button>
+        <div id="debug-modal" class="panel-modal hidden" aria-hidden="true">
+            <div class="panel-box debug-box">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker">CONSOLA DE DESARROLLO // KONAMI ACTIVO</div>
+                        <h2>MODO DEBUG [T]</h2>
+                    </div>
+                    <button type="button" class="hud-btn" id="debug-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                </div>
+                <div class="debug-live-status" id="debug-live-status">MODO: —</div>
+                <div class="debug-body" id="debug-body"></div>
+            </div>
+        </div>
+
         <div id="toast-banner" class="toast-banner"></div>
 
         <!-- CURSOR PROPIO DEL JUEGO + FIJADOR TRIANGULAR DE 3 VECTORES EN COMBATE -->

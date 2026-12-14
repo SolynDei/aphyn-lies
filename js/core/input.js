@@ -80,7 +80,7 @@ export function bindInputs(g) {
     // Use mousedown/mouseup so pressing Right-Click while HOLDING Left-Click fires the skill WITHOUT stopping primary fire!
     g.canvas.addEventListener("mousedown", (e) => {
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.ui.isBusy() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         if (e.button === 0) {
             if (g.mode === "COMBAT") g.isFiringPrimary = true;
             g.handleLeftAction();
@@ -92,7 +92,7 @@ export function bindInputs(g) {
     g.canvas.addEventListener("pointerdown", (e) => {
         if (e.pointerType !== "touch") return;
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.ui.isBusy() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         g.handleLeftAction();
     });
     window.addEventListener("mouseup", (e) => {

@@ -1,0 +1,454 @@
+// APHYN LIES — Developer Debug Mode (js/core/debug.js)
+// Secret Activation (works EVERYWHERE): ↑ ↑ ↓ ↓ ← → ← → Fire(LMB) Skill(RMB)
+// Toggle Menu once unlocked: Key [T]
+
+import { persistSave } from "./save.js";
+import { GIFT_IDS } from "../data/catalog.js";
+import { getIntroDialogue } from "../dialogue/prologue.js";
+import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
+import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
+import { getFirstShopMeetingLines } from "../dialogue/shop.js";
+import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
+import { startMinigameRoom } from "../gameplay/minigame.js";
+import { openBoonPicker } from "../gameplay/hub-zones.js";
+
+const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
+
+export class DebugController {
+    constructor(game) {
+        this.g = game;
+        this.unlocked = false;
+        this.selectedFloor = 1;
+        this.seqBuf = [];
+        this.lastInputAt = 0;
+
+        this.flags = {
+            godMode: false,
+            instantCd: false,
+            fullBright: false,
+            oneHitKill: false,
+            showHitboxes: false
+        };
+
+        this.modal = document.getElementById("debug-modal");
+        this.body = document.getElementById("debug-body");
+        this.statusEl = document.getElementById("debug-live-status");
+        this.badgeEl = document.getElementById("debug-badge");
+
+        this.bindKonamiListeners();
+        this.bindModalControls();
+    }
+
+    isOpen() {
+        return Boolean(this.modal && !this.modal.classList.contains("hidden"));
+    }
+
+    pushKonamiToken(token) {
+        const now = performance.now();
+        if (now - this.lastInputAt > 4500) this.seqBuf = [];
+        this.lastInputAt = now;
+        this.seqBuf.push(token);
+        if (this.seqBuf.length > KONAMI_SEQ.length) this.seqBuf.shift();
+
+        if (this.seqBuf.length === KONAMI_SEQ.length && KONAMI_SEQ.every((t, i) => this.seqBuf[i] === t)) {
+            this.seqBuf = [];
+            this.unlock();
+        }
+    }
+
+    bindKonamiListeners() {
+        window.addEventListener("keydown", (e) => {
+            if (this.unlocked && e.code === "KeyT" && !e.repeat) {
+                e.preventDefault();
+                this.toggleModal();
+                return;
+            }
+            if (this.isOpen() && e.code === "Escape") {
+                e.preventDefault();
+                this.closeModal();
+                return;
+            }
+            if (e.repeat) return;
+
+            if (e.code === "ArrowUp" || e.code === "KeyW") this.pushKonamiToken("U");
+            else if (e.code === "ArrowDown" || e.code === "KeyS") this.pushKonamiToken("D");
+            else if (e.code === "ArrowLeft" || e.code === "KeyA") this.pushKonamiToken("L");
+            else if (e.code === "ArrowRight" || e.code === "KeyD") this.pushKonamiToken("R");
+            else if (e.code === "Space" || e.code === "KeyZ" || e.code === "KeyJ") this.pushKonamiToken("FIRE");
+            else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyX" || e.code === "KeyK") this.pushKonamiToken("SKILL");
+        }, true);
+
+        // Capture mouse clicks globally (works on Title, Refugio, Combat, Modals, everywhere!)
+        window.addEventListener("mousedown", (e) => {
+            if (e.button === 0) this.pushKonamiToken("FIRE");
+            else if (e.button === 2) this.pushKonamiToken("SKILL");
+        }, true);
+    }
+
+    bindModalControls() {
+        document.getElementById("debug-close-btn")?.addEventListener("click", () => this.closeModal());
+        this.modal?.addEventListener("pointerdown", (e) => {
+            if (e.button === 2 || e.target === this.modal) {
+                e.stopPropagation();
+                this.closeModal();
+            }
+        });
+        this.badgeEl?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (this.unlocked) this.toggleModal();
+        });
+    }
+
+    unlock() {
+        this.unlocked = true;
+        this.badgeEl?.classList.remove("hidden");
+        this.g.audio.unlock();
+        this.g.audio.playSfx("seal");
+        this.g.ui.toast("MODO DEBUG ACTIVADO // PULSA [T] PARA ABRIR");
+    }
+
+    disable() {
+        this.unlocked = false;
+        this.flags = { godMode: false, instantCd: false, fullBright: false, oneHitKill: false, showHitboxes: false };
+        this.badgeEl?.classList.add("hidden");
+        this.closeModal();
+        this.g.ui.toast("Modo Debug desactivado");
+    }
+
+    toggleModal() {
+        if (this.isOpen()) this.closeModal();
+        else this.openModal();
+    }
+
+    openModal() {
+        if (!this.modal) return;
+        this.g.isFiringPrimary = false;
+        this.renderMenu();
+        this.modal.classList.remove("hidden");
+        this.modal.setAttribute("aria-hidden", "false");
+        this.g.audio.beep(720, 0.045, "triangle", 0.03);
+    }
+
+    closeModal() {
+        if (!this.modal) return;
+        this.modal.classList.add("hidden");
+        this.modal.setAttribute("aria-hidden", "true");
+    }
+
+    ensureGameVisible() {
+        document.getElementById("splash-intro")?.classList.add("hidden");
+        document.getElementById("press-start-screen")?.classList.add("hidden");
+        document.getElementById("title-screen")?.classList.add("hidden");
+        document.getElementById("result-screen")?.classList.add("hidden");
+        document.getElementById("fullscreen-modal")?.classList.add("hidden");
+        document.getElementById("hud-layer")?.classList.remove("hidden");
+        this.g.ui.closeVN();
+        this.g.ui.closePanel();
+        this.g.closeSettingsModal();
+        this.g.closeConfirmModal();
+    }
+
+    ensureRunExists() {
+        const g = this.g;
+        if (!g.run) {
+            const maxHp = Math.max(3, 1 + (g.save.upgrades.maxHp || 0) + (g.save.unlockedWing ? 1 : 0));
+            g.run = {
+                hp: maxHp, maxHp, tookDamage: false,
+                gold: 100, minigameDoneThisRun: false,
+                damageMult: 1, fireRateMult: 1, moveSpeed: 320,
+                offCdMult: 1, defCdMult: 1, railDmgMult: 1, shieldDurBonus: 0,
+                boons: []
+            };
+        }
+    }
+
+    jumpToRoom(floor, room, isBoss = false) {
+        this.ensureGameVisible();
+        this.ensureRunExists();
+        this.closeModal();
+        this.g.loadRoom(floor, room, isBoss);
+        this.g.applyTouchVisibility();
+        this.g.syncCrtVisibility();
+    }
+
+    jumpToMinigame(floor) {
+        this.ensureGameVisible();
+        this.ensureRunExists();
+        this.closeModal();
+        this.g.mode = "COMBAT";
+        this.g.pasilloState = null;
+        this.g.ship.dead = false;
+        this.g.deathSeq = null;
+        this.g.clearRoomObjects();
+        startMinigameRoom(this.g, floor, 2);
+        this.g.applyTouchVisibility();
+        this.g.syncCrtVisibility();
+    }
+
+    jumpToPasillo(rewardType, isBoss = false) {
+        this.ensureGameVisible();
+        this.ensureRunExists();
+        this.closeModal();
+        this.g.enterPasillo({
+            nextFloor: this.selectedFloor,
+            nextRoom: isBoss ? 6 : 2,
+            isBoss,
+            reward: rewardType
+        }, false);
+        this.g.applyTouchVisibility();
+        this.g.syncCrtVisibility();
+    }
+
+    renderMenu() {
+        if (!this.body) return;
+        const g = this.g;
+        const f = this.flags;
+        const audio = g.audio;
+        const stems = audio?.stemTargets || { a: 0, b: 0, c: 0 };
+
+        if (this.statusEl) {
+            const hpTxt = g.run ? `${g.run.hp}/${g.run.maxHp}` : "—";
+            const sec = g.mode === "COMBAT" ? `${g.roomState.floor}-${g.roomState.isBossRoom ? "JEFE" : g.roomState.room}` : g.mode;
+            this.statusEl.textContent = `MODO: ${sec} | HP: ${hpTxt} | ENEMIGOS: ${g.enemies.length} | BGM: ${audio.currentKey || "—"} (A:${stems.a.toFixed(1)} B:${stems.b.toFixed(1)} C:${stems.c.toFixed(1)} · ×${audio.tempoMult.toFixed(2)})`;
+        }
+
+        this.body.innerHTML = `
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">1. TOGGLES EN VIVO</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn ${f.godMode ? "on" : ""}" data-act="toggle_god">GOD MODE: ${f.godMode ? "ON" : "OFF"}</button>
+                    <button class="dbg-btn ${f.instantCd ? "on" : ""}" data-act="toggle_cd">RECARGA INSTANTÁNEA: ${f.instantCd ? "ON" : "OFF"}</button>
+                    <button class="dbg-btn ${f.fullBright ? "on" : ""}" data-act="toggle_light">ILUMINAR SALAS: ${f.fullBright ? "ON" : "OFF"}</button>
+                    <button class="dbg-btn ${f.oneHitKill ? "on" : ""}" data-act="toggle_ohk">ONE-HIT KILL: ${f.oneHitKill ? "ON" : "OFF"}</button>
+                    <button class="dbg-btn ${f.showHitboxes ? "on" : ""}" data-act="toggle_hb">VER HITBOXES: ${f.showHitboxes ? "ON" : "OFF"}</button>
+                    <button class="dbg-btn" data-act="swap_skill">HABILIDAD: ${g.getEquippedSkill().toUpperCase()}</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS Y PISOS</div>
+                <div class="dbg-row">
+                    <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
+                    <button class="dbg-btn" data-act="tp_inv">INVERNADERO</button>
+                    <button class="dbg-btn" data-act="tp_menu">MENÚ PRINCIPAL</button>
+                    <span class="dbg-sep"></span>
+                    <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">PISO 1</button>
+                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">PISO 2</button>
+                    <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">PISO 3</button>
+                </div>
+                <div class="dbg-grid" style="margin-top:6px;">
+                    <button class="dbg-btn" data-act="tp_r1">SALA ${this.selectedFloor}-1</button>
+                    <button class="dbg-btn" data-act="tp_r2">SALA ${this.selectedFloor}-2</button>
+                    <button class="dbg-btn" data-act="tp_r3">SALA ${this.selectedFloor}-3</button>
+                    <button class="dbg-btn" data-act="tp_r4">SALA ${this.selectedFloor}-4</button>
+                    <button class="dbg-btn" data-act="tp_r5">SALA ${this.selectedFloor}-5</button>
+                    <button class="dbg-btn danger" data-act="tp_boss">JEFE PISO ${this.selectedFloor}</button>
+                    <button class="dbg-btn" data-act="tp_mg">MINIJUEGO VUELO</button>
+                    <button class="dbg-btn" data-act="tp_pas_boon">PASILLO BENDICIÓN</button>
+                    <button class="dbg-btn" data-act="tp_pas_shop">PASILLO TIENDA</button>
+                    <button class="dbg-btn" data-act="tp_pas_flower">PASILLO FLORES</button>
+                    <button class="dbg-btn" data-act="tp_pas_gold">PASILLO ORO</button>
+                    <button class="dbg-btn" data-act="tp_pas_boss">PASILLO PRE-JEFE</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">3. ACCIONES DE COMBATE Y VIDA</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="clear_room">LIMPIAR SALA YA</button>
+                    <button class="dbg-btn" data-act="open_boon">ELEGIR BENDICIÓN</button>
+                    <button class="dbg-btn" data-act="set_low_hp">FORZAR POCA VIDA (1♥)</button>
+                    <button class="dbg-btn" data-act="heal_full">CURAR + MAX HP (+3)</button>
+                    <button class="dbg-btn" data-act="breach_secret">ABRIR MURO SECRETO</button>
+                    <button class="dbg-btn danger" data-act="test_death">PROBAR MUERTE CINEMÁTICA</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">4. RECURSOS, PROGRESO Y DESBLOQUEOS</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="add_gold">+500 ORO</button>
+                    <button class="dbg-btn" data-act="add_flowers">+25 FLORES</button>
+                    <button class="dbg-btn" data-act="add_seeds">+10 SEMILLAS</button>
+                    <button class="dbg-btn" data-act="add_gifts">+3 OBSEQUIOS</button>
+                    <button class="dbg-btn" data-act="add_aff">+5 AFINIDAD</button>
+                    <button class="dbg-btn" data-act="unlock_armory">ABRIR ARMERÍA</button>
+                    <button class="dbg-btn" data-act="bloom_garden">MADURAR INVERNADERO</button>
+                    <button class="dbg-btn" data-act="unlock_truth">DESBLOQUEAR RUTA SECRETA</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">5. ESCENAS VN, FINALES Y LIMPIEZA</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="vn_intro">VN: PRÓLOGO</button>
+                    <button class="dbg-btn" data-act="vn_inv">VN: 1ª INVERNADERO</button>
+                    <button class="dbg-btn" data-act="vn_pas">VN: 1ª PASILLO</button>
+                    <button class="dbg-btn" data-act="vn_shop">VN: 1ª TIENDA</button>
+                    <button class="dbg-btn" data-act="vn_reveal">VN: REVELACIÓN</button>
+                    <button class="dbg-btn" data-act="vn_finale">VN: DECISIÓN FINAL</button>
+                    <button class="dbg-btn" data-act="end_normal">FINAL NORMAL</button>
+                    <button class="dbg-btn" data-act="end_destroy">FINAL SECRETO A</button>
+                    <button class="dbg-btn" data-act="end_save">FINAL SECRETO B</button>
+                    <button class="dbg-btn" data-act="reset_seen">RESET DIÁLOGOS VISTOS</button>
+                    <button class="dbg-btn danger" data-act="disable_debug">DESACTIVAR MODO DEBUG</button>
+                </div>
+            </div>
+        `;
+
+        this.body.querySelectorAll("[data-act]").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.runAction(btn.getAttribute("data-act"));
+            });
+        });
+    }
+
+    runAction(act) {
+        const g = this.g;
+        g.audio.beep(640, 0.04, "triangle", 0.03);
+
+        switch (act) {
+            // Toggles
+            case "toggle_god": this.flags.godMode = !this.flags.godMode; break;
+            case "toggle_cd":
+                this.flags.instantCd = !this.flags.instantCd;
+                if (this.flags.instantCd) { g.ship.offCd = 0; g.ship.defCd = 0; g.ship.skillReadyPct = 1; }
+                break;
+            case "toggle_light": this.flags.fullBright = !this.flags.fullBright; break;
+            case "toggle_ohk": this.flags.oneHitKill = !this.flags.oneHitKill; break;
+            case "toggle_hb": this.flags.showHitboxes = !this.flags.showHitboxes; break;
+            case "swap_skill":
+                g.save.equippedSkill = g.getEquippedSkill() === "railgun" ? "shield" : "railgun";
+                persistSave(g.save); g.syncHUD(false); g.syncMobileButtons();
+                break;
+
+            // Teleportation
+            case "sel_f1": this.selectedFloor = 1; break;
+            case "sel_f2": this.selectedFloor = 2; break;
+            case "sel_f3": this.selectedFloor = 3; break;
+            case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "tp_inv": this.ensureGameVisible(); this.closeModal(); g.enterInvernadero(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "tp_menu": this.closeModal(); g.returnToMainMenu(); return;
+            case "tp_r1": this.jumpToRoom(this.selectedFloor, 1, false); return;
+            case "tp_r2": this.jumpToRoom(this.selectedFloor, 2, false); return;
+            case "tp_r3": this.jumpToRoom(this.selectedFloor, 3, false); return;
+            case "tp_r4": this.jumpToRoom(this.selectedFloor, 4, false); return;
+            case "tp_r5": this.jumpToRoom(this.selectedFloor, 5, false); return;
+            case "tp_boss": this.jumpToRoom(this.selectedFloor, 6, true); return;
+            case "tp_mg": this.jumpToMinigame(this.selectedFloor); return;
+            case "tp_pas_boon": this.jumpToPasillo("boon", false); return;
+            case "tp_pas_shop": this.jumpToPasillo("shop", false); return;
+            case "tp_pas_flower": this.jumpToPasillo("flower", false); return;
+            case "tp_pas_gold": this.jumpToPasillo("gold", false); return;
+            case "tp_pas_boss": this.jumpToPasillo("shop", true); return;
+
+            // Combat Actions
+            case "clear_room":
+                if (g.mode === "COMBAT") {
+                    g.enemies = []; g.pendingSpawns = [];
+                    g.roomState.wave = g.roomState.maxWaves;
+                    if (!g.roomState.cleared) g.onRoomCleared();
+                    g.ui.toast("DEBUG: Sala limpiada");
+                } else g.ui.toast("Solo funciona dentro de una sala de combate");
+                this.closeModal();
+                return;
+            case "open_boon":
+                this.ensureRunExists();
+                this.closeModal();
+                openBoonPicker(g);
+                return;
+            case "set_low_hp":
+                this.ensureRunExists();
+                if (g.run.maxHp < 3) g.run.maxHp = 3;
+                g.run.hp = 1; g.run.tookDamage = true;
+                g.hpAlertTimer = 3.0;
+                g.syncHUD(false);
+                g.ui.toast("DEBUG: 1 corazón (música frenética activa en combate)");
+                break;
+            case "heal_full":
+                this.ensureRunExists();
+                g.run.maxHp += 3; g.run.hp = g.run.maxHp; g.run.tookDamage = false;
+                g.syncHUD(false);
+                g.ui.toast(`DEBUG: HP ${g.run.hp}/${g.run.maxHp}`);
+                break;
+            case "breach_secret":
+                if (g.voxelMap?.secretAlcove) {
+                    g.voxelMap.secretAlcove.opened = true;
+                    g.voxelMap.secretAlcove.claimed = false;
+                    g.r2d.spawnRing(g.voxelMap.secretAlcove.x, g.voxelMap.secretAlcove.y, "#9ce6f2", 90);
+                    g.ui.toast("DEBUG: Cámara secreta abierta en esta sala");
+                } else g.ui.toast("Esta sala no tiene muro secreto");
+                break;
+            case "test_death":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                g.triggerDeath("Prueba Debug");
+                return;
+
+            // Resources & Unlocks
+            case "add_gold": this.ensureRunExists(); g.run.gold += 500; g.syncHUD(false); g.ui.toast("+500 Oro"); break;
+            case "add_flowers": g.save.flores += 25; persistSave(g.save); g.syncHUD(false); g.ui.toast("+25 Flores"); break;
+            case "add_seeds": g.save.seeds = (g.save.seeds || 0) + 10; persistSave(g.save); g.syncHUD(false); g.ui.toast("+10 Semillas"); break;
+            case "add_gifts":
+                for (let i = 0; i < 3; i++) g.save.gifts.push(GIFT_IDS[i % GIFT_IDS.length]);
+                persistSave(g.save); g.syncHUD(false); g.ui.toast("+3 Obsequios");
+                break;
+            case "add_aff": g.save.affinity += 5; persistSave(g.save); g.syncHUD(false); g.ui.toast(`Afinidad: ${g.save.affinity}`); break;
+            case "unlock_armory":
+                g.save.unlockedWing = true; persistSave(g.save);
+                if (g.mode === "REFUGIO") g.enterRefugio(false);
+                g.ui.toast("Armería desbloqueada");
+                break;
+            case "bloom_garden":
+                if (Array.isArray(g.save.garden)) {
+                    g.save.garden.forEach((p) => { p.stage = 3; p.wasWatered = true; p.watered = false; });
+                }
+                persistSave(g.save);
+                if (g.mode === "INVERNADERO") g.enterInvernadero();
+                g.ui.toast("Todas las macetas maduras (Etapa 3)");
+                break;
+            case "unlock_truth":
+                g.save.affinity = Math.max(g.save.affinity, 6);
+                g.save.titleSecretFound = true;
+                g.save.stats.loreFound = 3;
+                g.save.stats.secretsBroken = Math.max(2, g.save.stats.secretsBroken || 0);
+                g.save.stats.flowerSecretSeen = true;
+                persistSave(g.save); g.syncHUD(false);
+                g.ui.toast("Ruta Secreta desbloqueada (entra al Jefe Piso 3)");
+                break;
+
+            // VN Scenes & Endings
+            case "vn_intro": this.closeModal(); g.ui.showVN(getIntroDialogue(), "DEBUG // PRÓLOGO"); return;
+            case "vn_inv": this.closeModal(); g.ui.showVN(getFirstInvernaderoDialogue(), "DEBUG // INVERNADERO"); return;
+            case "vn_pas": this.closeModal(); g.ui.showVN(getFirstPasilloDialogue(), "DEBUG // PASILLO", null, { inPerson: true }); return;
+            case "vn_shop": this.closeModal(); g.ui.showVN(getFirstShopMeetingLines(), "DEBUG // TIENDA", null, { inPerson: true }); return;
+            case "vn_reveal": this.closeModal(); g.ui.showVN(getSecretRevealDialogue(), "DEBUG // VERDAD REVELADA", null, { inPerson: true }); return;
+            case "vn_finale":
+                this.closeModal();
+                g.ui.showVN(
+                    getSecretFinaleChoiceDialogue(() => g.triggerVictory("destroy"), () => g.triggerVictory("save")),
+                    "DEBUG // DECISIÓN FINAL", null, { inPerson: true }
+                );
+                return;
+            case "end_normal": this.ensureGameVisible(); this.closeModal(); g.triggerVictory("normal"); return;
+            case "end_destroy": this.ensureGameVisible(); this.closeModal(); g.triggerVictory("destroy"); return;
+            case "end_save": this.ensureGameVisible(); this.closeModal(); g.triggerVictory("save"); return;
+            case "reset_seen":
+                g.save.seenDialogues = {};
+                g.save.metIntro = false;
+                g.save.stats.sealLoreStage = 0;
+                g.save.stats.flowerSecretSeen = false;
+                g.save.stats.titleEggCommented = false;
+                g.save.stats.cameraEggCommented = false;
+                g.save.stats.lampsCommented = false;
+                g.save.stats.secretWallCommented = false;
+                persistSave(g.save);
+                g.ui.toast("Todos los diálogos de 1ª vez reiniciados");
+                break;
+            case "disable_debug": this.disable(); return;
+        }
+        this.renderMenu();
+    }
+}

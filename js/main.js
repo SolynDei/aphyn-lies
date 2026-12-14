@@ -2,6 +2,7 @@
 // Coordinates EventBus, Audio, Modular Renderer2D, Input, Menus, HUD/Scanner & Gameplay Subsystems.
 
 import { EventBus } from "./core/event-bus.js";
+import { DebugController } from "./core/debug.js";
 import { loadSave, persistSave } from "./core/save.js";
 import {
     initFixed16x9Viewport, initDisplayGuards, bindInputs, syncMobileButtons, getMoveVector
@@ -120,6 +121,7 @@ class AphynLiesGame {
         };
 
         this.injectSvgIcons();
+        this.debug = new DebugController(this);
         initFixed16x9Viewport(this);
         initDisplayGuards(this);
         initReactBitsJuice();
@@ -287,6 +289,13 @@ class AphynLiesGame {
 
     // ================= SPATIAL QUERIES & CORE UPDATE LOOP =================
     updateEnemyVisibility() {
+        if (this.debug?.flags?.fullBright) {
+            for (const e of this.enemies) {
+                e.hasLOS = this.voxelMap.hasLineOfSight(this.ship.x, this.ship.y, e.x, e.y);
+                e.visibleInLight = true;
+            }
+            return;
+        }
         const aimAngle = this.ship.angle - Math.PI / 2;
         for (const e of this.enemies) {
             const dx = e.x - this.ship.x, dy = e.y - this.ship.y;
@@ -331,7 +340,7 @@ class AphynLiesGame {
         }
         this.r2d.updateFx(rawDt, this.ship);
         if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
-        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || isConfirmOpen() || isFullscreenPromptOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
 
         let dt = rawDt;
         if (this.slowMoTimer > 0) {
@@ -567,6 +576,7 @@ class AphynLiesGame {
             chest: this.chest, pendingSpawns: this.pendingSpawns,
             enemies: this.enemies, bullets: this.bullets,
             deathSeq: this.deathSeq,
+            debugFlags: this.debug?.flags,
             targetEnemy: null
         }, nowSec);
         renderScannerOverlay(this);

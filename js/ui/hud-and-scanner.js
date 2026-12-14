@@ -140,7 +140,7 @@ export function renderMinimap(g, nowSec) {
 // ================= SHIP SCANNER OVERLAY (ABOVE CRT, CRISP NON-PIXEL FONTS + SVG) =================
 export function renderScannerOverlay(g) {
     if (!g.scannerSvg || !g.scannerCards || !g.scannerLayer) return;
-    const hide = g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || !document.getElementById("settings-modal").classList.contains("hidden");
+    const hide = g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || !document.getElementById("settings-modal").classList.contains("hidden");
     g.scannerLayer.classList.toggle("hidden", hide);
     if (hide) return;
 
@@ -336,7 +336,7 @@ export function updateCombatLockOn(g) {
 
 export function renderCustomCursor(g, dt, nowSec) {
     if (!g.cursorEl || !g.cursorSvg || !g.mouseView.active) return;
-    const uiOpen = g.ui.isBusy() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden");
+    const uiOpen = g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden");
     const combatReticle = g.mode === "COMBAT" && !uiOpen;
 
     if (!combatReticle) {

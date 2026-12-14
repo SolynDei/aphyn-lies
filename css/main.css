@@ -1243,6 +1243,90 @@ html, body {
     color: #d8b458;
 }
 
+/* Developer Debug Badge & Console Modal (Konami + [T]) */
+.debug-badge {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    z-index: 92;
+    background: rgba(12, 14, 22, 0.92);
+    color: #9ce6f2;
+    border: 1.5px solid #9ce6f2;
+    padding: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #08090c;
+}
+.debug-badge:hover { background: #9ce6f2; color: #08090c; }
+.debug-box {
+    width: 860px;
+    max-width: 94%;
+    max-height: 640px;
+    border-color: #9ce6f2;
+    box-shadow: 8px 8px 0 rgba(156, 230, 242, 0.22);
+}
+.debug-live-status {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #9ce6f2;
+    background: rgba(10, 14, 22, 0.92);
+    border: 1px solid rgba(156, 230, 242, 0.35);
+    padding: 7px 10px;
+    letter-spacing: 0.6px;
+}
+.debug-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.dbg-sec {
+    border: 1px solid rgba(220, 214, 194, 0.18);
+    background: rgba(12, 13, 20, 0.72);
+    padding: 10px 12px;
+}
+.dbg-sec-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: var(--gold);
+    margin-bottom: 8px;
+}
+.dbg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.dbg-sep { width: 1px; height: 22px; background: rgba(220, 214, 194, 0.24); margin: 0 4px; }
+.dbg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 6px;
+}
+.dbg-btn {
+    background: #141724;
+    color: var(--ink);
+    border: 1.5px solid rgba(220, 214, 194, 0.3);
+    padding: 7px 9px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.dbg-btn:hover { background: #22273c; border-color: var(--ink); }
+.dbg-btn.on { background: #9ce6f2; color: #08090c; border-color: #9ce6f2; }
+.dbg-btn.danger { border-color: rgba(255, 68, 85, 0.65); color: #ff808c; }
+.dbg-btn.danger:hover { background: #ff4455; color: #08090c; border-color: #ff4455; }
+
 .cta-btn {
     align-self: center;
     display: inline-flex; align-items: center; gap: 8px;

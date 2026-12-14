@@ -209,9 +209,9 @@ export function firePrimaryWeapon(g) {
 }
 
 export function fireOffensiveSkill(g) {
-    if (g.ship.offCd > 0) { g.ship.offBuffer = 0.14; return; }
+    if (g.ship.offCd > 0 && !g.debug?.flags?.instantCd) { g.ship.offBuffer = 0.14; return; }
     g.ship.offBuffer = 0;
-    g.ship.offCd = g.ship.offMaxCd * g.run.offCdMult;
+    g.ship.offCd = g.debug?.flags?.instantCd ? 0 : (g.ship.offMaxCd * g.run.offCdMult);
 
     const dx = Math.sin(g.ship.angle), dy = -Math.cos(g.ship.angle);
     const len = 1450;
@@ -262,9 +262,9 @@ export function fireOffensiveSkill(g) {
 }
 
 export function fireDefensiveSkill(g) {
-    if (g.ship.defCd > 0) { g.ship.defBuffer = 0.14; return; }
+    if (g.ship.defCd > 0 && !g.debug?.flags?.instantCd) { g.ship.defBuffer = 0.14; return; }
     g.ship.defBuffer = 0;
-    g.ship.defCd = g.ship.defMaxCd * g.run.defCdMult;
+    g.ship.defCd = g.debug?.flags?.instantCd ? 0 : (g.ship.defMaxCd * g.run.defCdMult);
     g.ship.shieldTimer = 0.95 + g.run.shieldDurBonus;
     g.ship.iFrames = Math.max(g.ship.iFrames, g.ship.shieldTimer);
 
@@ -279,7 +279,8 @@ export function fireDefensiveSkill(g) {
 
 export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
     const ev = g.events.emit("onHitDealt", { enemy: e, amount, isCrit });
-    const finalAmt = ev.amount ?? amount;
+    const baseAmt = ev.amount ?? amount;
+    const finalAmt = g.debug?.flags?.oneHitKill ? Math.max(999, baseAmt) : baseAmt;
     e.hp -= finalAmt;
     e.hitFlash = isCrit ? 0.11 : 0.06;
     e.squashX = isCrit ? 1.32 : 1.18; e.squashY = isCrit ? 0.72 : 0.84;
@@ -300,7 +301,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
 }
 
 export function damagePlayer(g, sourceName, dmg = 1) {
-    if (g.ship.iFrames > 0 || g.mode !== "COMBAT") return;
+    if (g.debug?.flags?.godMode || g.ship.iFrames > 0 || g.mode !== "COMBAT") return;
     const amount = Math.max(1, dmg);
     g.run.hp -= amount;
     g.run.tookDamage = true;
@@ -426,7 +427,9 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     g.voxelMap.revealLight(g.ship.x, g.ship.y, g.ship.angle - Math.PI / 2);
 
     const inCombatRoom = !g.roomState.cleared;
-    if (inCombatRoom) {
+    if (g.debug?.flags?.instantCd) {
+        g.ship.offCd = 0; g.ship.defCd = 0;
+    } else if (inCombatRoom) {
         g.ship.offCd = Math.max(0, g.ship.offCd - dt * 0.65);
         g.ship.defCd = Math.max(0, g.ship.defCd - dt * 0.65);
     }
