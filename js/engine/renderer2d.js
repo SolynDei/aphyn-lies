@@ -17,6 +17,9 @@ export class Renderer2D {
         this.darkCanvas = document.createElement("canvas");
         this.dctx = this.darkCanvas.getContext("2d");
 
+        this.lightCanvas = document.createElement("canvas");
+        this.lctx = this.lightCanvas.getContext("2d");
+
         this.pixelMode = true;
         this.pixelFactor = 1.45;
 
@@ -75,6 +78,8 @@ export class Renderer2D {
         this.bufCanvas.height = this.bh;
         this.darkCanvas.width = this.bw;
         this.darkCanvas.height = this.bh;
+        this.lightCanvas.width = this.bw;
+        this.lightCanvas.height = this.bh;
         this.ctx.imageSmoothingEnabled = false;
         this.bctx.imageSmoothingEnabled = false;
     }
@@ -612,19 +617,9 @@ export class Renderer2D {
             ctx.stroke();
         }
 
-        // === FLOOR INTERACTABLES: CONDUCTIVE PUDDLES & FLOOR TRAPS (FLAT 2D) ===
+        // === FLOOR INTERACTABLES: FLOOR TRAPS (FLAT 2D) ===
         if (roomProps.length) {
             this.drawFloorInteractables(ctx, roomProps, nowSec);
-        }
-
-        // Bright pure-white ship halo boost ONLY in dark combat rooms (NOT in lit Refugio/Pasillo/Invernadero!)
-        if (arenaMode === "combat" || arenaMode === "chess") {
-            const grad = ctx.createRadialGradient(ship.x, ship.y, 10, ship.x, ship.y, 138);
-            grad.addColorStop(0, "rgba(255, 255, 255, 0.24)");
-            grad.addColorStop(0.65, "rgba(255, 255, 255, 0.10)");
-            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-            ctx.fillStyle = grad;
-            ctx.fillRect(-arenaW, -arenaH, arenaW * 2, arenaH * 2);
         }
 
         // === DESTRUCTIBLE PIXEL-GRID TERRAIN + SCORCHED PIXELS ===
@@ -652,14 +647,7 @@ export class Renderer2D {
                     ctx.lineWidth = 1.4;
                     ctx.strokeRect(-4, -4, 8, 8);
                 } else {
-                    const flick = 0.88 + Math.sin(nowSec * 7 + l.flickerPhase) * 0.1;
-                    const lg = ctx.createRadialGradient(0, 0, 2, 0, 0, 34 * flick);
-                    lg.addColorStop(0, "rgba(255, 255, 255, 0.34)");
-                    lg.addColorStop(1, "rgba(255, 255, 255, 0)");
-                    ctx.fillStyle = lg;
-                    ctx.beginPath(); ctx.arc(0, 0, 34 * flick, 0, Math.PI * 2); ctx.fill();
-
-                    // Wall mounting bracket arm back into wall
+                    // Wall mounting bracket arm back into wall (light itself is rendered uniformly in the unified non-cumulative light map!)
                     ctx.fillStyle = "#2b2d3a";
                     ctx.fillRect(-nx * 5 - 3, -ny * 5 - 3, 6, 6);
                     // Crisp white wall lamp fixture
@@ -780,10 +768,19 @@ export class Renderer2D {
 
         ctx.restore(); // End pre-darkness world pass
 
-        // === DYNAMIC RAYCAST DARKNESS + INFINITE STRAIGHT-TRIANGLE FLASHLIGHT (COMBAT ONLY; PASILLOS & REFUGIO ARE LIT!) ===
+        // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS (SHIP HALO, WIDER SOFT-EDGE CONE & LAMPS SHARE ONE LAYER!) ===
         if (arenaMode === "combat" || arenaMode === "chess") {
-            this.renderBrightWhiteLightPass(ctx, state, originX, originY, scale, nowSec);
-            this.renderDarknessMask(state, originX, originY, scale, nowSec);
+            this.buildUnifiedLightBuffer(state, originX, originY, scale, nowSec);
+
+            // 1. Apply ONE uniform bright-white boost across ALL lit zones (ZERO stacking where lights overlap!)
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = 0.16;
+            ctx.drawImage(this.lightCanvas, 0, 0);
+            ctx.restore();
+
+            // 2. Apply darkness mask carved cleanly by that EXACT same unified light buffer!
+            this.renderDarknessMask();
             ctx.drawImage(this.darkCanvas, 0, 0);
         }
 
@@ -988,115 +985,104 @@ export class Renderer2D {
         ctx.closePath();
     }
 
-    // Bright, crisp pure-white light illumination: local ship halo + INFINITE NARROW STRAIGHT TRIANGLE flashlight!
-    renderBrightWhiteLightPass(ctx, state, originX, originY, scale, nowSec) {
-        const { ship, voxelMap } = state;
-        const aimAngle = ship.angle - Math.PI / 2;
-        const haloR = 135;
-        const halfSpread = 0.26;
-
-        ctx.save();
-        ctx.translate(originX, originY);
-        ctx.scale(scale, scale);
-        ctx.globalCompositeOperation = "lighter";
-
-        // 1. Infinite narrow straight-edged triangle flashlight beam (uniform crisp white!)
-        ctx.save();
-        this.traceFlashlightTriangle(ctx, voxelMap, ship.x, ship.y, aimAngle, halfSpread, 1900, 44);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.20)";
-        ctx.fill();
-        ctx.restore();
-
-        // 2. Local ship halo
-        ctx.save();
-        this.traceShipHalo(ctx, voxelMap, ship.x, ship.y, haloR, 48);
-        ctx.clip();
-        const haloW = ctx.createRadialGradient(ship.x, ship.y, 10, ship.x, ship.y, haloR);
-        haloW.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-        haloW.addColorStop(0.75, "rgba(255, 255, 255, 0.11)");
-        haloW.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = haloW;
-        ctx.beginPath(); ctx.arc(ship.x, ship.y, haloR, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-
-        // 3. Small crisp white pools on the few remaining intact wall lamps
-        if (voxelMap?.lamps?.length) {
-            for (const l of voxelMap.lamps) {
-                if (l.broken) continue;
-                const r = l.radius * (0.94 + Math.sin(nowSec * 7 + l.flickerPhase) * 0.05);
-                const lg = ctx.createRadialGradient(l.x, l.y, 6, l.x, l.y, r);
-                lg.addColorStop(0, "rgba(255, 255, 255, 0.20)");
-                lg.addColorStop(0.65, "rgba(255, 255, 255, 0.08)");
-                lg.addColorStop(1, "rgba(255, 255, 255, 0)");
-                ctx.fillStyle = lg;
-                ctx.beginPath(); ctx.arc(l.x, l.y, r, 0, Math.PI * 2); ctx.fill();
-            }
-        }
-        ctx.restore();
-    }
-
-    renderDarknessMask(state, originX, originY, scale, nowSec) {
-        const dctx = this.dctx;
+    // Build ONE unified non-cumulative white light buffer for ship halo, wider soft-feathered straight triangle flashlight, & lamps!
+    // White painted over white via source-over NEVER exceeds alpha=1.0 -> ZERO stacking/overexposure where lights overlap!
+    buildUnifiedLightBuffer(state, originX, originY, scale, nowSec) {
+        const lctx = this.lctx;
         const { ship, voxelMap, chest } = state;
 
-        dctx.clearRect(0, 0, this.bw, this.bh);
-        dctx.globalCompositeOperation = "source-over";
-        dctx.fillStyle = "rgba(3, 4, 8, 0.90)";
-        dctx.fillRect(0, 0, this.bw, this.bh);
-
-        dctx.save();
-        dctx.translate(originX, originY);
-        dctx.scale(scale, scale);
-        dctx.globalCompositeOperation = "destination-out";
+        lctx.clearRect(0, 0, this.bw, this.bh);
+        lctx.save();
+        lctx.translate(originX, originY);
+        lctx.scale(scale, scale);
+        lctx.globalCompositeOperation = "source-over";
 
         const aimAngle = ship.angle - Math.PI / 2;
-        const haloR = 135;
-        const halfSpread = 0.26;
+        const haloR = 140;
 
-        // 1A. INFINITE, NARROW, STRAIGHT-TRIANGLE FLASHLIGHT BEAM (100% pure clear cutout, NO curved end!)
-        dctx.save();
-        this.traceFlashlightTriangle(dctx, voxelMap, ship.x, ship.y, aimAngle, halfSpread, 1900, 48);
-        dctx.fillStyle = "rgba(0, 0, 0, 1)";
-        dctx.fill();
-        dctx.restore();
+        // 1. WIDER, INFINITE, SOFT-FEATHERED STRAIGHT TRIANGLE FLASHLIGHT (smoothly degraded outer edges!)
+        // Pre-compute ray distances once across the widest angle span [-0.47, +0.47]
+        const outerHalf = 0.47;
+        const raySteps = 56;
+        const rays = new Array(raySteps + 1);
+        for (let i = 0; i <= raySteps; i++) {
+            const rel = -outerHalf + (outerHalf * 2 * i) / raySteps;
+            const a = aimAngle + rel;
+            const d = this.castRayDist(voxelMap, ship.x, ship.y, a, 1900);
+            rays[i] = { rel, x: ship.x + Math.cos(a) * d, y: ship.y + Math.sin(a) * d };
+        }
+        // Paint concentric nested straight-edge wedges from outer soft feather (0.47) to solid bright core (0.31)
+        const featherBands = [
+            { half: 0.47, alpha: 0.14 },
+            { half: 0.44, alpha: 0.18 },
+            { half: 0.41, alpha: 0.24 },
+            { half: 0.38, alpha: 0.34 },
+            { half: 0.35, alpha: 0.52 },
+            { half: 0.31, alpha: 1.00 }
+        ];
+        for (const band of featherBands) {
+            lctx.beginPath();
+            lctx.moveTo(ship.x, ship.y);
+            for (let i = 0; i <= raySteps; i++) {
+                const r = rays[i];
+                if (Math.abs(r.rel) <= band.half + 0.008) {
+                    lctx.lineTo(r.x, r.y);
+                }
+            }
+            lctx.closePath();
+            lctx.fillStyle = `rgba(255, 255, 255, ${band.alpha})`;
+            lctx.fill();
+        }
 
-        // 1B. Local radial halo around ship
-        dctx.save();
-        this.traceShipHalo(dctx, voxelMap, ship.x, ship.y, haloR, 56);
-        dctx.clip();
-        const halo = dctx.createRadialGradient(ship.x, ship.y, 16, ship.x, ship.y, haloR);
-        halo.addColorStop(0, "rgba(0,0,0,1)");
-        halo.addColorStop(0.78, "rgba(0,0,0,1)");
-        halo.addColorStop(1, "rgba(0,0,0,0)");
-        dctx.fillStyle = halo;
-        dctx.beginPath(); dctx.arc(ship.x, ship.y, haloR, 0, Math.PI * 2); dctx.fill();
-        dctx.restore();
+        // 2. Local radial halo around ship (same unified white layer -> ZERO overlap accumulation!)
+        lctx.save();
+        this.traceShipHalo(lctx, voxelMap, ship.x, ship.y, haloR, 52);
+        lctx.clip();
+        const halo = lctx.createRadialGradient(ship.x, ship.y, 14, ship.x, ship.y, haloR);
+        halo.addColorStop(0, "rgba(255,255,255,1)");
+        halo.addColorStop(0.68, "rgba(255,255,255,1)");
+        halo.addColorStop(1, "rgba(255,255,255,0)");
+        lctx.fillStyle = halo;
+        lctx.beginPath(); lctx.arc(ship.x, ship.y, haloR, 0, Math.PI * 2); lctx.fill();
+        lctx.restore();
 
-        // 2. Reduced Wall-mounted Bunker Lamps (tighter radius, crisp white cutout while intact!)
+        // 3. Reduced Wall-mounted Bunker Lamps (same unified white layer -> identical intensity, ZERO accumulation!)
         if (voxelMap?.lamps?.length) {
             for (const l of voxelMap.lamps) {
                 if (l.broken) continue;
                 const flick = 0.94 + Math.sin(nowSec * 7 + l.flickerPhase) * 0.05;
                 const r = l.radius * flick;
-                const lg = dctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, r);
-                lg.addColorStop(0, "rgba(0,0,0,1)");
-                lg.addColorStop(0.68, "rgba(0,0,0,0.85)");
-                lg.addColorStop(1, "rgba(0,0,0,0)");
-                dctx.fillStyle = lg;
-                dctx.beginPath(); dctx.arc(l.x, l.y, r, 0, Math.PI * 2); dctx.fill();
+                const lg = lctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, r);
+                lg.addColorStop(0, "rgba(255,255,255,1)");
+                lg.addColorStop(0.62, "rgba(255,255,255,0.92)");
+                lg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = lg;
+                lctx.beginPath(); lctx.arc(l.x, l.y, r, 0, Math.PI * 2); lctx.fill();
             }
         }
 
-        // 3. Soft warm glow on Reward Chest (DOORS intentionally stay UNLIT!)
+        // 4. Soft glow on Reward Chest (DOORS intentionally stay UNLIT!)
         if (chest) {
-            const cg = dctx.createRadialGradient(chest.x, chest.y, 8, chest.x, chest.y, 92);
-            cg.addColorStop(0, "rgba(0,0,0,0.88)");
-            cg.addColorStop(1, "rgba(0,0,0,0)");
-            dctx.fillStyle = cg;
-            dctx.beginPath(); dctx.arc(chest.x, chest.y, 92, 0, Math.PI * 2); dctx.fill();
+            const cg = lctx.createRadialGradient(chest.x, chest.y, 8, chest.x, chest.y, 92);
+            cg.addColorStop(0, "rgba(255,255,255,0.92)");
+            cg.addColorStop(1, "rgba(255,255,255,0)");
+            lctx.fillStyle = cg;
+            lctx.beginPath(); lctx.arc(chest.x, chest.y, 92, 0, Math.PI * 2); lctx.fill();
         }
 
-        dctx.restore();
+        lctx.restore();
+    }
+
+    renderDarknessMask() {
+        const dctx = this.dctx;
+        dctx.clearRect(0, 0, this.bw, this.bh);
+        dctx.globalCompositeOperation = "source-over";
+        dctx.fillStyle = "rgba(3, 4, 8, 0.90)";
+        dctx.fillRect(0, 0, this.bw, this.bh);
+        // Carve darkness using the EXACT same unified light buffer in 1 single drawImage!
+        dctx.globalCompositeOperation = "destination-out";
+        dctx.drawImage(this.lightCanvas, 0, 0);
+        dctx.globalCompositeOperation = "source-over";
     }
 
     drawRewardChest(ctx, x, y, opened, openAnim, nowSec) {

@@ -2481,7 +2481,7 @@ class AphynLiesGame {
             },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "actually",
+                portrait: "smug",
                 text: "No dejes que esta chatarra te time... aunque admito que sus módulos sirven para aguantar un poco más allá abajo.",
                 choices
             }
@@ -2577,8 +2577,8 @@ class AphynLiesGame {
             const angToEnemy = Math.atan2(dy, dx);
             let diff = Math.abs(angToEnemy - aimAngle) % (Math.PI * 2);
             if (diff > Math.PI) diff = Math.PI * 2 - diff;
-            // Infinite, narrower straight-triangle flashlight visibility (stopped only by walls via hasLOS!)
-            const inCone = diff <= 0.28 + Math.min(0.12, e.radius / Math.max(40, dist));
+            // Wider soft-edge infinite flashlight visibility (stopped only by walls via hasLOS!)
+            const inCone = diff <= 0.44 + Math.min(0.12, e.radius / Math.max(40, dist));
             const inLamp = this.voxelMap.lamps.some((l) => !l.broken && Math.hypot(e.x - l.x, e.y - l.y) <= l.radius * 0.9);
             e.visibleInLight = inHalo || inCone || inLamp;
         }
@@ -2687,7 +2687,27 @@ class AphynLiesGame {
                 if (this.enemies.length > 0) this.updateEnemyVisibility();
                 this.updateCombatLockOn();
                 if (this.aimStick.active) {
-                    this.ship.angle = this.aimStick.angle;
+                    // Mobile flashlight cone aim-assist: magnetizes cleanly toward enemies inside where your flashlight points!
+                    const stickAim = this.aimStick.angle - Math.PI / 2;
+                    let bestTarget = null, bestScore = Infinity;
+                    for (const e of this.enemies) {
+                        if (!e.hasLOS || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
+                        const ex = e.x - this.ship.x, ey = e.y - this.ship.y;
+                        const angE = Math.atan2(ey, ex);
+                        let diff = Math.abs(angE - stickAim) % (Math.PI * 2);
+                        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+                        if (diff <= 0.42) {
+                            const score = diff * 260 + Math.hypot(ex, ey) * 0.15;
+                            if (score < bestScore) { bestScore = score; bestTarget = e; }
+                        }
+                    }
+                    if (bestTarget) {
+                        this.lockedEnemy = bestTarget;
+                        this.ship.angle = Math.atan2(bestTarget.y - this.ship.y, bestTarget.x - this.ship.x) + Math.PI / 2;
+                    } else {
+                        this.lockedEnemy = null;
+                        this.ship.angle = this.aimStick.angle;
+                    }
                 } else if (this.lockedEnemy) {
                     this.ship.angle = Math.atan2(this.lockedEnemy.y - this.ship.y, this.lockedEnemy.x - this.ship.x) + Math.PI / 2;
                 } else if (this.mouseView.active) {

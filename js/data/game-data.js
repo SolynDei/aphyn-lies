@@ -199,7 +199,7 @@ export const SHOP_TACTICAL_POOL = [
         cost: 34,
         robotPitch: "Reduce el enfriamiento de tu habilidad equipada durante toda esta incursión.",
         saphyReact: "Habilidad más rápida significa menos excusas si vuelves en pedazos.",
-        saphyPortrait: "actually",
+        saphyPortrait: "smug",
         apply(run) { run.offCdMult *= 0.82; run.defCdMult *= 0.82; }
     }
 ];
@@ -293,8 +293,8 @@ export function getIntroDialogue() {
             choices: [
                 {
                     label: "«¿Cuántos pilotos han bajado antes que yo?»",
-                    replyPortrait: "actually",
-                    reply: "Téc-ni-ca-men-te perdí la cuenta hace siglos. Algunos dejaron grietas en los muros, otros solo recuerdos. Veamos cuánto aguantas tú antes de reaparecer aquí."
+                    replyPortrait: "deadpan",
+                    reply: "Perdí la cuenta hace siglos. Algunos dejaron grietas en los muros, otros solo recuerdos. Veamos cuánto aguantas tú antes de reaparecer aquí."
                 },
                 {
                     label: "«¿Por qué hay cuatro cámaras vigilando el Refugio?»",
@@ -391,7 +391,7 @@ export function getReactiveRefugioDialogue(save, isDirectChat = false) {
             },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "actually",
+                portrait: "smug",
                 text: "Si sigues rompiendo bombillas, acabarás peleando completamente a ciegas... aunque debo admitir que se ve dramático desde mi monitor."
             }
         ];
@@ -492,7 +492,7 @@ export function getRefugioHubGreeting(save) {
         { portrait: "deadpan",   text: "Aquí estoy. La transmisión sigue estable... al menos mejor que el casco de tu nave." },
         { portrait: "confused",  text: "Hmm... ¿por qué me miras así a través del monitor? ¿Tienes algo guardado o solo vienes a preguntar cosas?" },
         { portrait: "happy",     text: "Me alegra verte entero en el Refugio, piloto. ¿Bajamos otro intento o charlamos un momento?" },
-        { portrait: "actually",  text: "Téc-ni-ca-men-te deberías estar cultivando en el Invernadero o bajando al Búnker, pero te concedo un minuto." },
+        { portrait: "serious",   text: "Deberías estar cultivando en el Invernadero o bajando al Búnker, pero te concedo un minuto." },
         { portrait: "flustered", text: "¡Ah—! Ehm, sí, hola piloto. No estaba haciendo nada raro detrás de la pantalla, ¿qué se te ofrece?" },
         { portrait: "excited",   text: "¿Escuché el sonido de Flores en la escotilla o me estoy ilusionando otra vez? ¡Dime qué necesitas!" },
         { portrait: "neutral",   text: "Canal del Refugio abierto. Habla, ofrece Flores o enséñame qué encontraste allá abajo." }
@@ -547,7 +547,7 @@ export function getReturnDialogue(save) {
         if (k.includes("caballo")) {
             quip = `¡¿Aplastado por un Caballo Saltador en la Sala ${room}?! Ese salto hizo temblar hasta mi monitor.`;
             expr = "shocked";
-            followExpr = "actually";
+            followExpr = "worried";
             followText = "Cuando veas el círculo rojo en el suelo, sal de ahí al instante: ese pisotón quita 2 corazones enteros.";
         } else if (k.includes("torre") || k.includes("pesado")) {
             quip = `¡Auch! Un cañonazo pesado de 2 de daño en la Sala ${room}... Eso dolió hasta verlo por cámara.`;
@@ -656,7 +656,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
             { portrait: "smug", text: "Elige bien y demuéstrame que valió la pena invertir en ti en este intento." }
         ],
         gold: [
-            { portrait: "actually", text: "Un cofre de oro olvidado en el pasillo. Téc-ni-ca-men-te pertenece al Búnker, pero nadie lo reclamará." },
+            { portrait: "smug", text: "Un cofre de oro olvidado en el pasillo. Pertenece al Búnker, pero dudo que nadie vaya a reclamarlo." },
             { portrait: "sleepy", text: "Recógelo y sigue adelante, que esperar aquí de pie me da sueño." }
         ]
     };

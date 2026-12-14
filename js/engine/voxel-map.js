@@ -657,7 +657,7 @@ export class VoxelMap {
         return { destroyed, brokenLamps };
     }
 
-    revealLight(shipX, shipY, aimAngle, haloR = 140, coneLen = 1900, halfSpread = 0.27) {
+    revealLight(shipX, shipY, aimAngle, haloR = 144, coneLen = 1900, halfSpread = 0.44) {
         // 1. Reveal local ship halo on minimap
         const minC = Math.max(0, Math.floor((shipX - haloR + this.arenaW) / this.cellSize));
         const maxC = Math.min(this.cols - 1, Math.ceil((shipX + haloR + this.arenaW) / this.cellSize));
