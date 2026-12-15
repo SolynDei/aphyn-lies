@@ -11,7 +11,7 @@ import { getFirstShopMeetingLines } from "../dialogue/shop.js";
 import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
 import { startMinigameRoom } from "../gameplay/minigame.js";
 import { openBoonPicker, startSaphyPowerWakeupCinematic } from "../gameplay/hub-zones.js";
-import { resetStartupPrompts } from "../ui/boot-sequence.js";
+import { resetStartupPrompts, launchStartupBriefingVN } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
 
@@ -318,7 +318,8 @@ export class DebugController {
                     <button class="dbg-btn" data-act="end_destroy">FINAL SECRETO A</button>
                     <button class="dbg-btn" data-act="end_save">FINAL SECRETO B</button>
                     <button class="dbg-btn" data-act="reset_seen">RESET DIÁLOGOS VISTOS</button>
-                    <button class="dbg-btn" data-act="reset_startup">RESET AVISOS INICIO (BETA/FS)</button>
+                    <button class="dbg-btn" data-act="reset_startup">RESET AVISOS INICIO (BETA/HW/FS)</button>
+                    <button class="dbg-btn" data-act="test_hw_warn">PROBAR AVISO HW (VN)</button>
                     <button class="dbg-btn danger" data-act="disable_debug">DESACTIVAR MODO DEBUG</button>
                 </div>
             </div>
@@ -547,8 +548,12 @@ export class DebugController {
                 break;
             case "reset_startup":
                 resetStartupPrompts();
-                g.ui.toast("Avisos de inicio (Beta y Pantalla Completa) reiniciados (recarga para ver)");
+                g.ui.toast("Avisos de inicio (Beta, HW y Pantalla Completa) reiniciados");
                 break;
+            case "test_hw_warn":
+                this.closeModal();
+                launchStartupBriefingVN(g, () => g.ui.toast("Fin de prueba de aviso HW"), { forceHwWarn: true });
+                return;
             case "disable_debug": this.disable(); return;
         }
         this.renderMenu();

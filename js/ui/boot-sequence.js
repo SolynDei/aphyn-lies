@@ -1,9 +1,10 @@
-// APHYN LIES — Startup Asset Preloader (Image.decode), HW Acceleration Detector & First-Time "???" VN Briefing
-// Flow: Boot Loading Screen (0%->100%) -> "???" VN (Beta Disclaimer + HW Warning if needed + Fullscreen Choice) -> Lampyris Intro!
+// APHYN LIES — Startup Asset Preloader (Image.decode), Reliable HW Acceleration Detector & "???" VN Briefing
+// Flow: Boot Loading Screen (0%->100%) -> "???" VN (1. Beta Disclaimer -> 2. HW Acceleration Warning -> 3. Fullscreen) -> Lampyris Intro!
 
 import { PORTRAITS } from "../data/game-data.js";
 
 const BETA_SEEN_KEY = "aphyn_lies_beta_disclaimer_v1";
+const HIDE_HW_KEY = "aphyn_lies_hide_hw_prompt_v1";
 const HIDE_FS_KEY = "aphyn_lies_hide_fs_prompt_v1";
 const PRELOADED_CACHE = [];
 
@@ -17,26 +18,32 @@ function setFlag(key) {
 export function resetStartupPrompts() {
     try {
         localStorage.removeItem(BETA_SEEN_KEY);
+        localStorage.removeItem(HIDE_HW_KEY);
         localStorage.removeItem(HIDE_FS_KEY);
     } catch {}
 }
 
-// Detect if browser is rendering via software fallback (Hardware Acceleration disabled!)
+// Reliable Hardware Acceleration detector:
+// 1) Official WebGL `failIfMajorPerformanceCaveat: true` returns NULL whenever Chrome/Edge/Firefox disables GPU acceleration!
+// 2) Fallback regex checks UNMASKED_RENDERER_WEBGL / RENDERER for software drivers (SwiftShader, llvmpipe, Basic Render Driver, etc.).
 export function detectSoftwareRenderer() {
     try {
-        const c = document.createElement("canvas");
-        c.width = 1; c.height = 1;
-        const gl = c.getContext("webgl2") || c.getContext("webgl") || c.getContext("experimental-webgl");
-        if (!gl) return true;
+        const c1 = document.createElement("canvas");
+        c1.width = 1; c1.height = 1;
+        const hwGl = c1.getContext("webgl2", { failIfMajorPerformanceCaveat: true })
+            || c1.getContext("webgl", { failIfMajorPerformanceCaveat: true })
+            || c1.getContext("experimental-webgl", { failIfMajorPerformanceCaveat: true });
+        if (!hwGl) return true;
+
         let rendererStr = "";
-        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        const ext = hwGl.getExtension("WEBGL_debug_renderer_info");
         if (ext) {
-            rendererStr = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+            rendererStr = String(hwGl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
         } else {
-            rendererStr = String(gl.getParameter(gl.RENDERER) || "");
+            rendererStr = String(hwGl.getParameter(hwGl.RENDERER) || "");
         }
-        try { gl.getExtension("WEBGL_lose_context")?.loseContext(); } catch {}
-        return /swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen|angle.*warp/i.test(rendererStr);
+        try { hwGl.getExtension("WEBGL_lose_context")?.loseContext(); } catch {}
+        return /swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen|subzero|angle.*warp/i.test(rendererStr);
     } catch {
         return false;
     }
@@ -114,7 +121,6 @@ async function runPreloadScreen() {
     if (fill) fill.style.width = "100%";
     if (pctEl) pctEl.textContent = "100%";
 
-    // Ensure a crisp minimum 480ms display so the loader feels intentional and smooth
     const elapsed = performance.now() - startAt;
     if (elapsed < 480) {
         await new Promise((r) => setTimeout(r, 480 - elapsed));
@@ -127,74 +133,58 @@ async function runPreloadScreen() {
     }
 }
 
-export async function runBootLoaderAndIntroVN(g, onProceedToSplash) {
-    await runPreloadScreen();
+export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = false, forceAll = false } = {}) {
+    const needsBeta = forceAll || !getFlag(BETA_SEEN_KEY);
+    const swRenderer = forceHwWarn || forceAll || detectSoftwareRenderer();
+    const needsHwWarn = swRenderer && (forceHwWarn || forceAll || !getFlag(HIDE_HW_KEY));
+    const needsFullscreen = !document.fullscreenElement && (forceAll || !getFlag(HIDE_FS_KEY));
 
-    const betaSeen = getFlag(BETA_SEEN_KEY);
-    const hideFsPrompt = getFlag(HIDE_FS_KEY);
-    const needsFullscreen = !document.fullscreenElement && !hideFsPrompt;
-    const swRenderer = detectSoftwareRenderer();
-
-    // If returning player already saw Beta disclaimer, has HW accel, and chose fullscreen or "no volver a mostrar":
-    if (betaSeen && !needsFullscreen && !swRenderer) {
+    // All checks clear -> go straight to Lampyris Games intro!
+    if (!needsBeta && !needsHwWarn && !needsFullscreen) {
         onProceedToSplash();
         return;
     }
 
     let proceeded = false;
+    let spokeEarlier = false;
+    const vnEl = document.getElementById("vn-overlay");
+
     const finishToSplash = () => {
         if (proceeded) return;
         proceeded = true;
-        document.getElementById("vn-overlay")?.classList.remove("vn-startup-mode");
+        vnEl?.classList.remove("vn-startup-mode");
         onProceedToSplash();
     };
 
-    const lines = [];
+    const showStartupVN = (lines, meta, onDone) => {
+        if (vnEl) vnEl.classList.add("vn-startup-mode");
+        g.ui.showVN(lines, meta, onDone);
+    };
 
-    // 1. First-time Mysterious Greeting + Beta Disclaimer from "???"
-    if (!betaSeen) {
-        lines.push(
-            {
-                speaker: "???",
-                portrait: "smug",
-                text: "Hola... todavía no me conoces, pero yo a ti sí. Y créeme: nos veremos muy pronto."
-            },
-            {
-                speaker: "???",
-                portrait: "neutral",
-                text: "Antes de abrir las compuertas, un aviso importante: APHYN LIES se encuentra actualmente en estado Beta. Tu progreso, la historia, el balance y varias mecánicas aún podrían cambiar en futuras versiones."
-            },
-            {
-                speaker: "???",
-                portrait: "happy",
-                text: "Si encuentras algún bug o tienes alguna idea genial, puedes escribirlo directo a mi Discord personal — ¡toda petición y sugerencia es escuchada!"
-            }
-        );
-        setFlag(BETA_SEEN_KEY);
-    }
+    // STEP 3: Fullscreen Recommendation (only if not already fullscreen & not hidden)
+    const runFullscreenStep = () => {
+        if (!needsFullscreen) {
+            finishToSplash();
+            return;
+        }
+        const lead = spokeEarlier
+            ? (g.isTouch
+                ? "Un último detalle: este juego está pensado para jugarse en horizontal 16:9 y pantalla completa. ¿Quieres activarla ahora?"
+                : "Un último detalle antes de empezar: para disfrutar la escala 16:9 exacta sin distracciones, te recomiendo jugar en pantalla completa. ¿Cómo prefieres entrar?")
+            : (g.isTouch
+                ? "Hola de nuevo. Recuerda que en horizontal y pantalla completa se juega mucho mejor. ¿Activamos pantalla completa?"
+                : "Hola de nuevo. Para disfrutar la escala 16:9 exacta sin distracciones, te recomiendo jugar en pantalla completa. ¿Cómo prefieres entrar?");
 
-    // 2. Conditional Hardware Acceleration Warning (ONLY appears if browser software rendering is detected!)
-    if (swRenderer) {
-        lines.push({
+        let handled = false;
+        showStartupVN([{
             speaker: "???",
-            portrait: "worried",
-            text: "Mmm... detecto que tienes la Aceleración por Hardware desactivada en tu navegador (renderizado por software). Te recomiendo activarla en los ajustes de tu navegador para disfrutar una experiencia mucho más fluida."
-        });
-    }
-
-    // 3. Fullscreen Recommendation (with "No volver a mostrar" choice!)
-    if (needsFullscreen) {
-        const fsText = g.isTouch
-            ? "Un último consejo: este juego está diseñado para jugarse en modo horizontal 16:9 y pantalla completa. ¿Quieres activarla ahora?"
-            : "Un último detalle antes de empezar: para disfrutar la escala 16:9 exacta y sin distracciones, te recomiendo jugar en pantalla completa. ¿Cómo prefieres entrar?";
-        lines.push({
-            speaker: "???",
-            portrait: betaSeen ? "neutral" : "excited",
-            text: fsText,
+            portrait: spokeEarlier ? "excited" : "neutral",
+            text: lead,
             choices: [
                 {
                     label: "Activar pantalla completa",
                     onPick: () => {
+                        handled = true;
                         g.audio.unlock();
                         try {
                             if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -210,6 +200,7 @@ export async function runBootLoaderAndIntroVN(g, onProceedToSplash) {
                 {
                     label: "Continuar así",
                     onPick: () => {
+                        handled = true;
                         g.audio.unlock();
                         setTimeout(finishToSplash, 20);
                     }
@@ -217,29 +208,144 @@ export async function runBootLoaderAndIntroVN(g, onProceedToSplash) {
                 {
                     label: "Continuar así (no volver a mostrar)",
                     onPick: () => {
+                        handled = true;
                         g.audio.unlock();
                         setFlag(HIDE_FS_KEY);
                         setTimeout(finishToSplash, 20);
                     }
                 }
             ]
+        }], "PANTALLA // ???", () => {
+            if (!handled) finishToSplash();
         });
-    } else if (lines.length > 0) {
-        // Attach a clean confirmation choice on the final line when fullscreen prompt isn't needed
-        const last = lines[lines.length - 1];
-        last.choices = [
-            {
-                label: "Entendido, iniciar",
-                onPick: () => {
-                    g.audio.unlock();
-                    setTimeout(finishToSplash, 20);
+    };
+
+    // STEP 2: Hardware Acceleration Warning (HIGH PRIORITY — includes "¿Cómo la activo?" guide!)
+    const runHwStep = () => {
+        if (!needsHwWarn) {
+            runFullscreenStep();
+            return;
+        }
+        const intro = spokeEarlier
+            ? "Espera... esto es importante. Detecto que tienes la Aceleración por Hardware desactivada en tu navegador, así que el juego está corriendo por software y puede irte lento."
+            : "Espera un segundo... antes de entrar, detecto que tienes la Aceleración por Hardware desactivada en tu navegador. Sin ella el juego corre por software y puede ir con tirones.";
+        spokeEarlier = true;
+
+        const showHowToEnable = () => {
+            let subHandled = false;
+            showStartupVN([
+                {
+                    speaker: "???",
+                    portrait: "neutral",
+                    text: "Es muy fácil: abre los Ajustes de tu navegador y escribe en el buscador «Aceleración por hardware» o «Aceleración de gráficos»."
+                },
+                {
+                    speaker: "???",
+                    portrait: "happy",
+                    text: "Activa esa opción y reinicia el navegador para que el juego use tu tarjeta gráfica y vaya completamente fluido.",
+                    choices: [
+                        {
+                            label: "Entendido, continuar así",
+                            onPick: () => {
+                                subHandled = true;
+                                g.audio.unlock();
+                                setTimeout(runFullscreenStep, 20);
+                            }
+                        },
+                        {
+                            label: "No volver a mostrar este aviso",
+                            onPick: () => {
+                                subHandled = true;
+                                g.audio.unlock();
+                                setFlag(HIDE_HW_KEY);
+                                setTimeout(runFullscreenStep, 20);
+                            }
+                        }
+                    ]
                 }
+            ], "RENDIMIENTO // ???", () => {
+                if (!subHandled) runFullscreenStep();
+            });
+        };
+
+        let handled = false;
+        showStartupVN([{
+            speaker: "???",
+            portrait: "worried",
+            text: `${intro} Te recomiendo activarla para tener una experiencia mucho más fluida.`,
+            choices: [
+                {
+                    label: "¿Cómo la activo?",
+                    onPick: () => {
+                        handled = true;
+                        g.audio.unlock();
+                        setTimeout(showHowToEnable, 20);
+                    }
+                },
+                {
+                    label: "Continuar así",
+                    onPick: () => {
+                        handled = true;
+                        g.audio.unlock();
+                        setTimeout(runFullscreenStep, 20);
+                    }
+                },
+                {
+                    label: "Continuar así (no volver a mostrar)",
+                    onPick: () => {
+                        handled = true;
+                        g.audio.unlock();
+                        setFlag(HIDE_HW_KEY);
+                        setTimeout(runFullscreenStep, 20);
+                    }
+                }
+            ]
+        }], "ACELERACIÓN POR HARDWARE // ???", () => {
+            if (!handled) runFullscreenStep();
+        });
+    };
+
+    // STEP 1: First-Time Mysterious Greeting + Beta Disclaimer from "???"
+    if (needsBeta) {
+        spokeEarlier = true;
+        setFlag(BETA_SEEN_KEY);
+        const hasFollowUp = needsHwWarn || needsFullscreen;
+        const betaLines = [
+            {
+                speaker: "???",
+                portrait: "smug",
+                text: "Hola... todavía no me conoces, pero yo a ti sí. Y créeme: nos veremos muy pronto."
+            },
+            {
+                speaker: "???",
+                portrait: "neutral",
+                text: "Antes de abrir las compuertas, un aviso importante: APHYN LIES se encuentra actualmente en estado Beta. Tu progreso, la historia, el balance y varias mecánicas aún podrían cambiar."
+            },
+            {
+                speaker: "???",
+                portrait: "happy",
+                text: "Si encuentras algún bug o se te ocurre alguna sugerencia, puedes escribirlo directo a mi Discord personal — ¡toda petición es escuchada!",
+                choices: hasFollowUp ? undefined : [
+                    {
+                        label: "Entendido, iniciar",
+                        onPick: () => {
+                            g.audio.unlock();
+                            setTimeout(finishToSplash, 20);
+                        }
+                    }
+                ]
             }
         ];
+        showStartupVN(betaLines, "TRANSMISIÓN PREVIA // ???", () => {
+            if (hasFollowUp) setTimeout(runHwStep, 20);
+            else finishToSplash();
+        });
+    } else {
+        runHwStep();
     }
+}
 
-    const vnEl = document.getElementById("vn-overlay");
-    if (vnEl) vnEl.classList.add("vn-startup-mode");
-
-    g.ui.showVN(lines, "TRANSMISIÓN PREVIA // ???", finishToSplash);
+export async function runBootLoaderAndIntroVN(g, onProceedToSplash) {
+    await runPreloadScreen();
+    launchStartupBriefingVN(g, onProceedToSplash);
 }
