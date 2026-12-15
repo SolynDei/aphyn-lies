@@ -63,14 +63,6 @@ body.is-mobile .vn-choice-btn {
 body.is-mobile .upg-tile {
     padding: 7px 6px 8px;
 }
-body.is-mobile .menu-news-card {
-    right: 18px;
-    bottom: 16px;
-    width: 274px;
-}
-body.is-mobile .menu-news-thumb {
-    height: 102px;
-}
 
 /* 7. Prevent accidental text selection, callouts & pull-to-refresh bounce on phones */
 body.is-mobile,
