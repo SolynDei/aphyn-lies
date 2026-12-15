@@ -371,45 +371,71 @@ export class VoxelMap {
         this.rebuildCanvas();
     }
 
-    // Organic, non-square Living Refugio layout (beveled corners & cozy architectural alcoves)
-    generateRefugioRoom() {
-        this.grid.fill(CELL_EMPTY);
-        this.hp.fill(0);
+    // Unified Seamless Lunar Base Refugio (Central Hall + Monitoring West + Lounge South + Greenhouse NE + Armory SE!)
+    // Architectural non-boxy rooms: octagonal Central Atrium, domed Greenhouse conservatory & beveled wings!
+    generateRefugioRoom(unlockedGreenhouse = false, unlockedArmory = false) {
+        this.grid.fill(CELL_BORDER);
+        this.hp.fill(255);
         this.explored.fill(1);
         this.lamps = [];
+        this.hideBorderPaint = false;
+        this.theme = "refugio";
 
-        for (let c = 0; c < this.cols; c++) {
-            this.setCellRaw(c, 0, CELL_BORDER, 255);
-            this.setCellRaw(c, this.rows - 1, CELL_BORDER, 255);
-        }
-        for (let r = 0; r < this.rows; r++) {
-            this.setCellRaw(0, r, CELL_BORDER, 255);
-            this.setCellRaw(this.cols - 1, r, CELL_BORDER, 255);
-        }
-
-        // Carve 4 beveled corner bulkheads so the Refugio is octagonal/organic, NOT a shoebox!
-        const bevel = 10;
-        for (let r = 0; r < bevel; r++) {
-            for (let c = 0; c < bevel - r; c++) {
-                this.setCellRaw(c, r, CELL_BORDER, 255);
-                this.setCellRaw(this.cols - 1 - c, r, CELL_BORDER, 255);
-                this.setCellRaw(c, this.rows - 1 - r, CELL_BORDER, 255);
-                this.setCellRaw(this.cols - 1 - c, this.rows - 1 - r, CELL_BORDER, 255);
-            }
-        }
-
-        // Subtle right-wall divider between Invernadero door & Armería door
-        const ribs = [
-            [510, -5, 58, 22]
-        ];
-        for (const [rx, ry, rw, rh] of ribs) {
-            const c0 = Math.max(1, Math.floor((rx + this.arenaW) / this.cellSize));
-            const r0 = Math.max(1, Math.floor((ry + this.arenaH) / this.cellSize));
-            const c1 = Math.min(this.cols - 2, Math.floor((rx + rw + this.arenaW) / this.cellSize));
-            const r1 = Math.min(this.rows - 2, Math.floor((ry + rh + this.arenaH) / this.cellSize));
+        const carveShape = (x0, y0, x1, y1, bevelPx = 0, roundTopPx = 0) => {
+            const c0 = Math.max(2, Math.floor((x0 + this.arenaW) / this.cellSize));
+            const c1 = Math.min(this.cols - 3, Math.floor((x1 + this.arenaW) / this.cellSize));
+            const r0 = Math.max(2, Math.floor((y0 + this.arenaH) / this.cellSize));
+            const r1 = Math.min(this.rows - 3, Math.floor((y1 + this.arenaH) / this.cellSize));
             for (let r = r0; r <= r1; r++) {
-                for (let c = c0; c <= c1; c++) this.setCellRaw(c, r, CELL_BORDER, 255);
+                for (let c = c0; c <= c1; c++) {
+                    const p = this.cellToWorld(c, r);
+                    if (bevelPx > 0) {
+                        const dx = Math.min(p.x - x0, x1 - p.x);
+                        const dy = Math.min(p.y - y0, y1 - p.y);
+                        if (dx + dy < bevelPx) continue;
+                    }
+                    if (roundTopPx > 0 && p.y < y0 + roundTopPx) {
+                        const dyTop = (y0 + roundTopPx) - p.y;
+                        if (p.x < x0 + roundTopPx) {
+                            const dxL = (x0 + roundTopPx) - p.x;
+                            if (Math.hypot(dxL, dyTop) > roundTopPx) continue;
+                        } else if (p.x > x1 - roundTopPx) {
+                            const dxR = p.x - (x1 - roundTopPx);
+                            if (Math.hypot(dxR, dyTop) > roundTopPx) continue;
+                        }
+                    }
+                    this.setCellRaw(c, r, CELL_EMPTY, 0);
+                }
             }
+        };
+
+        // 1. Octagonal Central Atrium + Monumental North Stairway Hall + Warm Side Alcoves
+        carveShape(-360, -315, 360, 260, 88, 0);
+        carveShape(-135, -568, 135, -280, 36, 0);
+        carveShape(-382, -165, 382, 110, 24, 0); // subtle lateral bay recesses
+
+        // 2. West Wing: Command & Monitoring Deck (beveled control room + wide arched corridor)
+        carveShape(-1018, -315, -432, 255, 76, 0);
+        carveShape(-450, -88, -340, 88, 0, 0);
+
+        // 3. South Wing: Cozy Crew Living Quarters & Archive (warm beveled cabin + wide archway)
+        carveShape(-355, 315, 355, 565, 64, 0);
+        carveShape(-128, 240, 128, 332, 0, 0);
+
+        // 4. Northeast Wing: Curved Glass-Dome Lunar Greenhouse (rounded northern conservatory dome!)
+        carveShape(432, -558, 1018, -42, 48, 125);
+        if (unlockedGreenhouse) {
+            carveShape(340, -230, 450, -110, 0, 0);
+        } else {
+            carveShape(340, -230, 374, -110, 0, 0);
+        }
+
+        // 5. Southeast Wing: Hades II-style Tactical Armory Hall (beveled octagonal hall)
+        carveShape(432, 42, 1018, 558, 76, 0);
+        if (unlockedArmory) {
+            carveShape(340, 110, 450, 230, 0, 0);
+        } else {
+            carveShape(340, 110, 374, 230, 0, 0);
         }
 
         this.rebuildCanvas();
@@ -717,6 +743,58 @@ export class VoxelMap {
 
         if (v === CELL_BORDER) {
             if (this.hideBorderPaint) return;
+            if (this.theme === "refugio") {
+                // Architectural Lunar Base Walls: deep lunar void outside, 2-ring structural hull + warm pixel-art trim!
+                let near1 = isExposedEdge;
+                let near2 = false;
+                let near3 = false;
+                if (!near1) {
+                    for (let dr = -3; dr <= 3 && !near2; dr++) {
+                        for (let dc = -3; dc <= 3; dc++) {
+                            if (!this.inBounds(c + dc, r + dr)) continue;
+                            if (!this.isSolidCell(c + dc, r + dr)) {
+                                const dist = Math.max(Math.abs(dc), Math.abs(dr));
+                                if (dist <= 2) { near2 = true; break; }
+                                if (dist === 3) near3 = true;
+                            }
+                        }
+                    }
+                }
+                if (!near1 && !near2 && !near3) {
+                    // Deep exterior lunar bedrock / station hull shadow (no giant blocky purple slab!)
+                    ctx.fillStyle = ((c * 7 + r * 13) % 19 === 0) ? "#0e1118" : "#080a0f";
+                    ctx.fillRect(x, y, 2, 2);
+                    return;
+                }
+                if (near3 && !near2 && !near1) {
+                    // Outer structural hull casing
+                    ctx.fillStyle = "#161922";
+                    ctx.fillRect(x, y, 2, 2);
+                    return;
+                }
+                const wp = this.cellToWorld(c, r);
+                const inGh = wp.x > 415 && wp.y < -20;
+                const inLounge = wp.x > -375 && wp.x < 375 && wp.y > 295;
+                if (near1) {
+                    // Inner architectural molding (glass-cyan frame in Greenhouse, warm wood-brass in Lounge, ivory-gold in Base)
+                    ctx.fillStyle = inGh ? "#8ad2de" : (inLounge ? "#d6b37c" : "#d8d0bc");
+                    ctx.fillRect(x, y, 2, 2);
+                    // Subtle pixel rivet / paneling seam every 4 cells
+                    if ((c + r) % 4 === 0) {
+                        ctx.fillStyle = inGh ? "#4a7d8a" : (inLounge ? "#8c673e" : "#8c8574");
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                    return;
+                }
+                // Middle structural wall body (near2)
+                ctx.fillStyle = inGh
+                    ? (((c + r) & 1) ? "#213238" : "#1c2a30")
+                    : (inLounge
+                        ? (((c + r) & 1) ? "#3b2e28" : "#332722")
+                        : (((c + r) & 1) ? "#2d303d" : "#262935"));
+                ctx.fillRect(x, y, 2, 2);
+                return;
+            }
             if (this.theme === "chess") {
                 // Floor 1 Chess Perimeter: flat-2D slate marble with crisp gold trim!
                 ctx.fillStyle = ((c + r) & 1) ? "#2b2f3d" : "#252936";

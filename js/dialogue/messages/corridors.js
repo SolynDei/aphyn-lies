@@ -1,0 +1,127 @@
+// CHANNEL 3 — IN-PERSON CORRIDOR (PASILLO) DIALOGUES
+// Adapts cleanly to Affinity (cold -> warm), Low HP (disguised concern!), and Boss Doors.
+
+import { addInstability } from "../../core/save.js";
+
+// First time EVER meeting Saphyniel in person inside a Pasillo (cold & operational!)
+export function getFirstPasilloDialogue(save) {
+    return [
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "neutral",
+            meta: "PASILLO // ENCUENTRO PRESENCIAL",
+            text: "Completaste el primer sector. Bienvenido a los pasillos intermedios del Búnker, unidad."
+        },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "deadpan",
+            text: "Fuera del Refugio no aplican los sellos de aislamiento, así que puedo entregarte calibraciones y bendiciones directamente aquí.",
+            choices: [
+                {
+                    label: "«Recibido. Listo para el siguiente sector.»",
+                    replyPortrait: "neutral",
+                    reply: "Eficiente. Recoge lo que haya en este pasillo y cruza la compuerta norte."
+                },
+                {
+                    label: "«¿Cómo llegaste hasta aquí antes que yo?»",
+                    onPick: () => { if (save) addInstability(save, 6); },
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: "serious", text: "Accesos de servicio del Relicario. No son aptos para tu chasis." },
+                        { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Ahorra energía y prepárate para la siguiente sala." }
+                    ]
+                }
+            ]
+        }
+    ];
+}
+
+export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, save, run = null) {
+    const aff = save?.affinity || 0;
+    const isLowHp = Boolean(run && run.tookDamage && run.hp === 1 && run.hp < run.maxHp);
+
+    // Special Channel 2 Reaction inside Pasillo: arriving with only 1 Heart!
+    if (isLowHp) {
+        if (aff >= 3) {
+            return [
+                { speaker: "SAPHYNIEL", portrait: "worried", text: "¡Espera! Tu chasis está echando chispas... ¿de verdad llegaste hasta este pasillo con un solo corazón?" },
+                { speaker: "SAPHYNIEL", portrait: "flustered", text: "N-no te emociones, solo lo digo porque las piezas de repuesto están carísimas. Ten más cuidado en la siguiente puerta, ¿sí?" }
+            ];
+        }
+        return [
+            { speaker: "SAPHYNIEL", portrait: "serious", text: "Tu chasis está en nivel crítico. Un solo impacto más y tendré que activar la extracción de emergencia." },
+            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Si hay reparaciones en la tienda o bendiciones aquí, tómalas antes de avanzar." }
+        ];
+    }
+
+    if (isBeforeBoss) {
+        if (floor === 1) {
+            return [
+                { speaker: "SAPHYNIEL", portrait: "serious", text: "Detrás de esta compuerta está el extremo del Tablero: el Peón que Nunca Coronó." },
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: aff >= 2 ? "worried" : "deadpan",
+                    text: aff >= 2
+                        ? "Parece lento al principio, pero si llega al otro lado se corona y cambia de forma. No bajes la guardia, piloto."
+                        : "Si alcanza el borde del tablero se coronará en una pieza superior. Neutralízalo antes o prepárate para sus cambios de patrón."
+                }
+            ];
+        }
+        if (floor === 2) {
+            return [
+                { speaker: "SAPHYNIEL", portrait: "serious", text: "Has llegado al final de Las Cadenas. La guardiana del piso no te dejará bajar al Núcleo tan fácilmente." },
+                { speaker: "SAPHYNIEL", portrait: "worried", text: "Si escuchas interferencias de radio ahí dentro... ignóralas y concéntrate en esquivar." }
+            ];
+        }
+        return [
+            { speaker: "SAPHYNIEL", portrait: aff >= 3 ? "sad" : "serious", text: aff >= 3 ? "...Llegaste hasta el último pasillo antes de Aphyl. No esperaba verte aquí tan pronto." : "Último pasillo antes de la Antena del Núcleo. Aphyl espera detrás de esa puerta." },
+            { speaker: "SAPHYNIEL", portrait: "worried", text: "Procura no parpadear ahí dentro... el Piso 3 no perdona ni un segundo." }
+        ];
+    }
+
+    // Standard Pasillo banter by reward & Affinity tier
+    if (aff < 2) {
+        const coldMap = {
+            shop: [
+                { portrait: "deadpan", text: "UNIDAD-M3R volvió a instalar su puesto aquí. Si llevas Fichas de Turno, aprovecha para reforzar tu casco." }
+            ],
+            flower: [
+                { portrait: "neutral", text: "Flores Lunares en el pasillo. Recógelas; sobreviven al teletransporte de emergencia." }
+            ],
+            boon: [
+                { portrait: "serious", text: "Tengo una calibración temporal lista para tu núcleo. Selecciona una y continúa la purga." }
+            ],
+            gold: [
+                { portrait: "deadpan", text: "Un cofre de Fichas de Turno olvidado en el corredor. Úsalas con el robot antes de caer." }
+            ]
+        };
+        const pick = coldMap[rewardType];
+        if (pick) return pick.map((l) => ({ speaker: "SAPHYNIEL", portrait: l.portrait, text: l.text }));
+    } else {
+        const warmMap = {
+            shop: [
+                { portrait: "smug", text: "Ah, la chatarra ambulante instaló su puesto otra vez. Aprovecha para gastar tus Fichas antes de que se pierdan." },
+                { portrait: "confused", text: "...¿Por qué siempre te mira con tanta complicidad? Qué robot más raro." }
+            ],
+            flower: [
+                { portrait: "excited", text: "¡Oh, Flores Lunares frescas en este pasillo! Guárdalas bien, esas sí vuelven contigo al Refugio..." },
+                { portrait: "flustered", text: "N-no me mires así, solo digo que se ven muy sanas. Nada más." }
+            ],
+            boon: [
+                { portrait: "happy", text: "Llegaste justo a tiempo, piloto. Te preparé una bendición personal en este pasillo." },
+                { portrait: "smug", text: "Elige bien y demuéstrame que valió la pena invertir en ti." }
+            ],
+            gold: [
+                { portrait: "smug", text: "Un cofre de Fichas de Turno abandonado. Nadie de la vieja estación vendrá a reclamarlas." },
+                { portrait: "sleepy", text: "Recógelas y sigue adelante, que esperar de pie aquí me da sueño." }
+            ]
+        };
+        const pick = warmMap[rewardType];
+        if (pick) return pick.map((l) => ({ speaker: "SAPHYNIEL", portrait: l.portrait, text: l.text }));
+    }
+
+    return [{
+        speaker: "SAPHYNIEL",
+        portrait: aff >= 2 ? "happy" : "neutral",
+        text: `Pasillo estabilizado. Cuando estés listo, cruza hacia el sector ${floor}-${nextRoom}.`
+    }];
+}

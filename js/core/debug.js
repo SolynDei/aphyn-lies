@@ -2,7 +2,7 @@
 // Secret Activation (works EVERYWHERE): ↑ ↑ ↓ ↓ ← → ← → Fire(LMB) Skill(RMB)
 // Toggle Menu once unlocked: Key [T]
 
-import { persistSave } from "./save.js";
+import { persistSave, addInstability } from "./save.js";
 import { GIFT_IDS } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
@@ -10,7 +10,7 @@ import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
 import { getFirstShopMeetingLines } from "../dialogue/shop.js";
 import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
 import { startMinigameRoom } from "../gameplay/minigame.js";
-import { openBoonPicker } from "../gameplay/hub-zones.js";
+import { openBoonPicker, startSaphyPowerWakeupCinematic } from "../gameplay/hub-zones.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
 
@@ -209,7 +209,7 @@ export class DebugController {
         if (this.statusEl) {
             const hpTxt = g.run ? `${g.run.hp}/${g.run.maxHp}` : "—";
             const sec = g.mode === "COMBAT" ? `${g.roomState.floor}-${g.roomState.isBossRoom ? "JEFE" : g.roomState.room}` : g.mode;
-            this.statusEl.textContent = `MODO: ${sec} | HP: ${hpTxt} | ENEMIGOS: ${g.enemies.length} | BGM: ${audio.currentKey || "—"} (A:${stems.a.toFixed(1)} B:${stems.b.toFixed(1)} C:${stems.c.toFixed(1)} · ×${audio.tempoMult.toFixed(2)})`;
+            this.statusEl.textContent = `MODO: ${sec} | HP: ${hpTxt} | CAP: ${g.save.storyChapter || 0} | AFIN: ${g.save.affinity || 0} | INEST: ${g.save.instability || 0}% | BGM: ${audio.currentKey || "—"} (A:${stems.a.toFixed(1)} B:${stems.b.toFixed(1)} C:${stems.c.toFixed(1)})`;
         }
 
         this.body.innerHTML = `
@@ -228,6 +228,7 @@ export class DebugController {
             <div class="dbg-sec">
                 <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS Y PISOS</div>
                 <div class="dbg-row">
+                    <button class="dbg-btn" data-act="tp_prologue">JUGAR PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
                     <button class="dbg-btn" data-act="tp_inv">INVERNADERO</button>
                     <button class="dbg-btn" data-act="tp_menu">MENÚ PRINCIPAL</button>
@@ -272,7 +273,11 @@ export class DebugController {
                     <button class="dbg-btn" data-act="add_seeds">+10 SEMILLAS</button>
                     <button class="dbg-btn" data-act="add_gifts">+3 OBSEQUIOS</button>
                     <button class="dbg-btn" data-act="add_aff">+5 AFINIDAD</button>
-                    <button class="dbg-btn" data-act="unlock_armory">ABRIR ARMERÍA</button>
+                    <button class="dbg-btn" data-act="add_inst">+20 INESTABILIDAD</button>
+                    <button class="dbg-btn" data-act="give_glasses">+LENTES LAB</button>
+                    <button class="dbg-btn" data-act="unlock_armory">ABRIR TODAS PUERTAS + ARMAS</button>
+                    <button class="dbg-btn" data-act="test_saphy_wakeup">DESPERTAR SAPHY (PAN)</button>
+                    <button class="dbg-btn" data-act="complete_restoration">COMPLETAR RESTAURACIÓN</button>
                     <button class="dbg-btn" data-act="bloom_garden">MADURAR INVERNADERO</button>
                     <button class="dbg-btn" data-act="unlock_truth">DESBLOQUEAR RUTA SECRETA</button>
                 </div>
@@ -327,6 +332,7 @@ export class DebugController {
             case "sel_f1": this.selectedFloor = 1; break;
             case "sel_f2": this.selectedFloor = 2; break;
             case "sel_f3": this.selectedFloor = 3; break;
+            case "tp_prologue": this.ensureGameVisible(); this.closeModal(); g.startPrologue(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_inv": this.ensureGameVisible(); this.closeModal(); g.enterInvernadero(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_menu": this.closeModal(); g.returnToMainMenu(); return;
@@ -396,10 +402,39 @@ export class DebugController {
                 persistSave(g.save); g.syncHUD(false); g.ui.toast("+3 Obsequios");
                 break;
             case "add_aff": g.save.affinity += 5; persistSave(g.save); g.syncHUD(false); g.ui.toast(`Afinidad: ${g.save.affinity}`); break;
+            case "add_inst": addInstability(g.save, 20); persistSave(g.save); g.notifyInstability(20); break;
+            case "give_glasses": g.save.gifts.push("lentes_lab"); persistSave(g.save); g.syncHUD(false); g.ui.toast("Recibido: Lentes de Laboratorio"); break;
             case "unlock_armory":
-                g.save.unlockedWing = true; persistSave(g.save);
-                if (g.mode === "REFUGIO") g.enterRefugio(false);
-                g.ui.toast("Armería desbloqueada");
+                g.save.unlockedGreenhouse = true;
+                g.save.unlockedWing = true;
+                g.save.unlockedWeapons = ["pulse", "shotgun", "lance"];
+                g.save.metIntro = true;
+                g.save.refugioPower = 2;
+                g.save.refugioRoomsSeen = { central: true, monitoring: true, lounge: true, greenhouse: true, armory: true };
+                persistSave(g.save);
+                if (g.mode === "REFUGIO") g.enterRefugio(false, false);
+                g.ui.toast("Invernadero, Armería, 3 Armas y Energía desbloqueados");
+                break;
+            case "test_saphy_wakeup":
+                this.ensureGameVisible();
+                this.closeModal();
+                g.save.metIntro = false;
+                g.save.refugioPower = 0;
+                g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
+                g.save.refugioQuest = { cableFound: false, cableInstalled: false, ledParts: 0, tvRepaired: false, micFound: false, micInstalled: false, locatorGiven: false };
+                persistSave(g.save);
+                g.enterRefugio(false, false);
+                setTimeout(() => startSaphyPowerWakeupCinematic(g), 120);
+                return;
+            case "complete_restoration":
+                g.save.metIntro = true;
+                g.save.prologueDone = true;
+                g.save.refugioPower = 2;
+                g.save.refugioRoomsSeen = { central: true, monitoring: true, lounge: true, greenhouse: true, armory: true };
+                g.save.refugioQuest = { cableFound: true, cableInstalled: true, ledParts: 3, tvRepaired: true, micFound: true, micInstalled: true, locatorGiven: true };
+                persistSave(g.save);
+                if (g.mode === "REFUGIO") g.enterRefugio(false, false);
+                g.ui.toast("Restauración completa: Cable + TV LED + Micrófono + Localizador");
                 break;
             case "bloom_garden":
                 if (Array.isArray(g.save.garden)) {
@@ -438,14 +473,20 @@ export class DebugController {
             case "reset_seen":
                 g.save.seenDialogues = {};
                 g.save.metIntro = false;
+                g.save.prologueDone = false;
+                g.save.refugioPower = 0;
+                g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
+                g.save.refugioQuest = { cableFound: false, cableInstalled: false, ledParts: 0, tvRepaired: false, micFound: false, micInstalled: false, locatorGiven: false };
+                g.save.storyChapter = 0;
                 g.save.stats.sealLoreStage = 0;
                 g.save.stats.flowerSecretSeen = false;
                 g.save.stats.titleEggCommented = false;
                 g.save.stats.cameraEggCommented = false;
                 g.save.stats.lampsCommented = false;
                 g.save.stats.secretWallCommented = false;
+                g.save.stats.giftsGiven = {};
                 persistSave(g.save);
-                g.ui.toast("Todos los diálogos de 1ª vez reiniciados");
+                g.ui.toast("Historia, capítulos y diálogos de 1ª vez reiniciados");
                 break;
             case "disable_debug": this.disable(); return;
         }

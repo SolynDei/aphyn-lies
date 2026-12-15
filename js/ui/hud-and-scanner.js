@@ -10,10 +10,17 @@ export function syncHUD(g, animateTitle = false) {
     if (hudLayer) hudLayer.classList.toggle("hud-combat-minimal", inActiveCombat);
 
     const locEl = document.getElementById("hud-location");
-    const nextLoc = g.mode === "REFUGIO"
-        ? "REFUGIO LUNAR"
-        : (g.mode === "INVERNADERO"
-            ? "INVERNADERO · CÚPULA"
+    const refugioWingNames = {
+        central: "REFUGIO // SALÓN CENTRAL",
+        monitoring: "REFUGIO // MONITOREO",
+        greenhouse: "REFUGIO // INVERNADERO LUNAR",
+        armory: "REFUGIO // ARMERÍA",
+        lounge: "REFUGIO // ZONA DE DESCANSO"
+    };
+    const nextLoc = g.mode === "PROLOGUE"
+        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS // 00-B" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR // VACÍO" : "PRÓLOGO // 1-1"))
+        : (g.mode === "REFUGIO"
+            ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
             : (g.mode === "PASILLO"
                 ? `PISO ${g.pasilloState?.floor || g.roomState.floor} · PASILLO`
                 : (g.roomState.isBossRoom ? `PISO ${g.roomState.floor} · JEFE` : `PISO ${g.roomState.floor} · SALA ${g.roomState.room}/5`)));
@@ -216,18 +223,31 @@ export function renderScannerOverlay(g) {
         }
     }
 
-    // D. Refugio, Invernadero & Pasillo: Scan hovered or nearby Station/Prop
-    if (g.mode === "REFUGIO" || g.mode === "INVERNADERO" || g.mode === "PASILLO") {
+    // D. Refugio, Invernadero, Pasillo & Prologue Vault/Empty Refugio: Scan hovered or nearby Station/Prop
+    // Never leak scanner labels for stations inside undiscovered (shrouded) Refugio wings!
+    if (g.mode === "REFUGIO" || g.mode === "INVERNADERO" || g.mode === "PASILLO" || (g.mode === "PROLOGUE" && g.stations.length > 0)) {
+        const isStationShrouded = (st) => {
+            if (g.arenaMode !== "refugio" || g.debug?.flags?.fullBright) return false;
+            const seen = g.save?.refugioRoomsSeen;
+            if (!seen) return false;
+            if (st.x < -410 && !seen.monitoring) return true;
+            if (st.x > 410 && st.y < -20 && !seen.greenhouse) return true;
+            if (st.x > 410 && st.y >= 20 && !seen.armory) return true;
+            if (st.y > 290 && !seen.lounge) return true;
+            return false;
+        };
         let picked = null;
         if (g.mouseView.active) {
             const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
             for (const st of g.stations) {
+                if (isStationShrouded(st)) continue;
                 if (Math.hypot(st.x - mw.x, st.y - mw.y) < 58) { picked = st; break; }
             }
         }
         if (!picked) {
             let bestD = 220;
             for (const st of g.stations) {
+                if (isStationShrouded(st)) continue;
                 const maxD = (st.id === "pasillo_next" || st.id === "portal") ? 175 : 220;
                 const d = Math.hypot(st.x - g.ship.x, st.y - g.ship.y);
                 if (d < Math.min(bestD, maxD)) { bestD = d; picked = st; }

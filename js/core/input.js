@@ -155,7 +155,11 @@ export function bindInputs(g) {
     });
 
     // In-game confirmation modal controls
-    document.getElementById("confirm-cancel-btn").addEventListener("click", () => g.closeConfirmModal());
+    document.getElementById("confirm-cancel-btn").addEventListener("click", () => {
+        const fn = g.confirmCancelAction;
+        g.closeConfirmModal();
+        fn?.();
+    });
     document.getElementById("confirm-ok-btn").addEventListener("click", () => {
         const fn = g.confirmAction;
         g.closeConfirmModal();
@@ -213,7 +217,7 @@ export function bindInputs(g) {
 
     document.getElementById("btn-return-refugio").addEventListener("click", () => {
         document.getElementById("result-screen").classList.add("hidden");
-        g.enterRefugio(true);
+        g.enterRefugio(true, true);
         g.applyTouchVisibility();
         g.syncCrtVisibility();
     });

@@ -4,40 +4,51 @@
 
 import { drawLowPolyCube } from "./entities.js";
 
-export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec) {
+export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camerasAwake = true) {
     const cams = arenaMode === "refugio"
-        ? [[-516, -256], [516, -256], [-516, 256], [516, 256]]
+        ? (arenaW > 700
+            ? [
+                // Unified Lunar Base: Surveillance cameras mounted cleanly inside the beveled/domed wing corners!
+                [-294, -272], [294, -272],    // Central Hall
+                [-956, -262], [-956, 202],    // West Monitoring Wing
+                [-306, 516],  [306, 516],     // South Lounge Wing
+                [488, -482],  [968, -86],     // NE Lunar Greenhouse
+                [488, 504],   [968, 92]       // SE Armory Wing
+            ]
+            : [[-516, -256], [516, -256], [-516, 256], [516, 256]])
         : [
             [-arenaW + 46, -arenaH + 46], [arenaW - 46, -arenaH + 46],
             [-arenaW + 46, arenaH - 46],  [arenaW - 46, arenaH - 46]
         ];
     const isCombat = arenaMode === "combat" || arenaMode === "chess";
     for (const [cx, cy] of cams) {
-        const ang = Math.atan2(ship.y - cy, ship.x - cx);
+        const ang = camerasAwake ? Math.atan2(ship.y - cy, ship.x - cx) : (cx < 0 ? 0.85 : Math.PI - 0.85);
         ctx.save();
         ctx.translate(cx, cy);
         ctx.fillStyle = "#1a1b24";
         ctx.fillRect(-10, -10, 20, 20);
-        ctx.strokeStyle = "rgba(220, 214, 194, 0.35)";
+        ctx.strokeStyle = camerasAwake ? "rgba(220, 214, 194, 0.35)" : "rgba(120, 124, 138, 0.22)";
         ctx.lineWidth = 1.2;
         ctx.strokeRect(-10, -10, 20, 20);
         ctx.save();
         ctx.rotate(ang);
-        ctx.fillStyle = isCombat ? "rgba(232, 72, 88, 0.045)" : "rgba(232, 72, 88, 0.055)";
-        ctx.beginPath();
-        ctx.moveTo(8, 0);
-        ctx.lineTo(isCombat ? 155 : 135, -32);
-        ctx.lineTo(isCombat ? 155 : 135, 32);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#262834";
-        ctx.strokeStyle = "#dcd6c2";
+        if (camerasAwake) {
+            ctx.fillStyle = isCombat ? "rgba(232, 72, 88, 0.045)" : "rgba(232, 72, 88, 0.055)";
+            ctx.beginPath();
+            ctx.moveTo(8, 0);
+            ctx.lineTo(isCombat ? 155 : 135, -32);
+            ctx.lineTo(isCombat ? 155 : 135, 32);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.fillStyle = camerasAwake ? "#262834" : "#181a22";
+        ctx.strokeStyle = camerasAwake ? "#dcd6c2" : "#5e6270";
         ctx.lineWidth = 1.6;
         ctx.fillRect(-8, -6, 18, 12);
         ctx.strokeRect(-8, -6, 18, 12);
         ctx.fillStyle = "#08090c";
         ctx.fillRect(8, -4, 4, 8);
-        if (Math.floor(nowSec * 2.5 + cx) % 2 === 0) {
+        if (camerasAwake && Math.floor(nowSec * 2.5 + cx) % 2 === 0) {
             ctx.fillStyle = "#ff4455";
             ctx.fillRect(3, -3, 3, 3);
         }
@@ -276,32 +287,67 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     }
 
     if (kind === "planter") {
+        // Handcrafted Octagonal Wood & Copper Botanical Planter Bed!
         const stage = st.stage || 0;
         const watered = Boolean(st.watered);
-        ctx.fillStyle = "#3a2d24";
-        ctx.strokeStyle = "#08090c";
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(-28, -20, 56, 40);
-        ctx.strokeRect(-28, -20, 56, 40);
-        ctx.fillStyle = watered ? "#231915" : "#3a2b23";
-        ctx.fillRect(-23, -15, 46, 30);
-        ctx.fillStyle = watered ? "#18100d" : "#2c201a";
-        ctx.fillRect(-19, -8, 38, 3.5);
-        ctx.fillRect(-19, 4, 38, 3.5);
+        const drawOct = (w, h, b) => {
+            ctx.beginPath();
+            ctx.moveTo(-w + b, -h); ctx.lineTo(w - b, -h); ctx.lineTo(w, -h + b);
+            ctx.lineTo(w, h - b);   ctx.lineTo(w - b, h);  ctx.lineTo(-w + b, h);
+            ctx.lineTo(-w, h - b);  ctx.lineTo(-w, -h + b);
+            ctx.closePath();
+        };
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.save(); ctx.translate(2, 4); drawOct(31, 22, 7); ctx.fill(); ctx.restore();
+
+        // Warm cedar wood frame + copper corner rivets
+        drawOct(31, 22, 7);
+        ctx.fillStyle = "#593d2b"; ctx.fill();
+        ctx.strokeStyle = "#120e0b"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#c9935b";
+        for (const [cx, cy] of [[-24, -18], [24, -18], [-24, 18], [24, 18]]) {
+            ctx.fillRect(cx - 2, cy - 2, 4, 4);
+        }
+
+        // Rich loamy lunar soil bed
+        drawOct(25, 16, 5);
+        ctx.fillStyle = watered ? "#1d1410" : "#33251d"; ctx.fill();
+        ctx.strokeStyle = "#241913"; ctx.lineWidth = 1.2; ctx.stroke();
+        // Furrows & soil granules
+        ctx.fillStyle = watered ? "#120b09" : "#261b15";
+        ctx.fillRect(-19, -8, 38, 3);
+        ctx.fillRect(-19, 4, 38, 3);
+        // Tiny moisture indicator crystal on rim
+        ctx.fillStyle = watered ? "#6ee7ff" : "#5e5850";
+        ctx.fillRect(24, -2, 4, 4);
 
         if (stage === 1) {
-            ctx.fillStyle = "#dcd6c2";
-            ctx.fillRect(-11, -7, 4, 4); ctx.fillRect(7, -7, 4, 4); ctx.fillRect(-2, 5, 4, 4);
+            for (const [ox, oy] of [[-12, -6], [10, -6], [-1, 6]]) {
+                ctx.fillStyle = "#dfd8c6";
+                ctx.beginPath(); ctx.arc(ox, oy, 2.4, 0, Math.PI * 2); ctx.fill();
+            }
         } else if (stage === 2) {
-            for (const [ox, oy] of [[-11, -3], [10, -3], [0, 7]]) {
-                ctx.fillStyle = "#5ea878"; ctx.fillRect(ox - 1.5, oy - 7, 3, 9);
-                ctx.fillStyle = "#98dbab"; ctx.fillRect(ox - 5, oy - 9, 4, 3.5); ctx.fillRect(ox + 1, oy - 9, 4, 3.5);
+            for (const [ox, oy] of [[-12, -3], [11, -3], [0, 7]]) {
+                ctx.fillStyle = "#4d9468"; ctx.fillRect(ox - 1.5, oy - 8, 3, 10);
+                ctx.fillStyle = "#8ce0a8";
+                ctx.beginPath(); ctx.ellipse(ox - 4, oy - 7, 4, 2.2, -0.4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(ox + 4, oy - 7, 4, 2.2, 0.4, 0, Math.PI * 2); ctx.fill();
             }
         } else if (stage >= 3) {
-            for (const [ox, oy] of [[-11, -3], [10, -3], [0, 7]]) {
-                ctx.fillStyle = "#5ea878"; ctx.fillRect(ox - 1.5, oy - 7, 3, 9);
-                ctx.fillStyle = "#9ce6f2"; ctx.fillRect(ox - 4.5, oy - 12 + bob * 0.4, 9, 9);
-                ctx.fillStyle = "#ffffff"; ctx.fillRect(ox - 2, oy - 9.5 + bob * 0.4, 4, 4);
+            for (const [ox, oy] of [[-12, -3], [11, -3], [0, 7]]) {
+                const sway = bob * 0.45;
+                ctx.fillStyle = "#4d9468"; ctx.fillRect(ox - 1.5, oy - 9, 3, 11);
+                ctx.fillStyle = "#76c893";
+                ctx.fillRect(ox - 5, oy - 4, 4, 2.5); ctx.fillRect(ox + 1, oy - 4, 4, 2.5);
+                // 4-petal glowing Lunar Blossom
+                ctx.fillStyle = "rgba(156, 230, 242, 0.28)";
+                ctx.beginPath(); ctx.arc(ox, oy - 10 + sway, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#9ce6f2";
+                for (const [px, py] of [[0, -4.5], [4.5, 0], [0, 4.5], [-4.5, 0]]) {
+                    ctx.beginPath(); ctx.arc(ox + px, oy - 10 + sway + py, 3.2, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.fillStyle = "#fff8dc";
+                ctx.beginPath(); ctx.arc(ox, oy - 10 + sway, 2.5, 0, Math.PI * 2); ctx.fill();
             }
         }
         ctx.restore();
@@ -309,43 +355,78 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     }
 
     if (kind === "stairs") {
-        ctx.fillStyle = "#090a0e";
-        ctx.strokeStyle = "#dcd6c2";
-        ctx.lineWidth = 2.4;
-        ctx.fillRect(-66, -34, 132, 82);
-        ctx.strokeRect(-66, -34, 132, 82);
-        const stepColors = ["#30313d", "#262732", "#1d1e28", "#15161e", "#0e0f15", "#08090c"];
+        // Monumental Arched Bunker Stairwell with Stone Balustrades, Velvet Runner & Brass Sconces!
+        ctx.fillStyle = "#07080c";
+        ctx.beginPath();
+        ctx.moveTo(-64, 48); ctx.lineTo(-64, -22);
+        ctx.quadraticCurveTo(0, -46, 64, -22);
+        ctx.lineTo(64, 48); ctx.closePath();
+        ctx.fill();
+
+        const stepColors = ["#353847", "#2b2e3b", "#222430", "#191b24", "#11131a", "#0a0b10"];
         for (let i = 0; i < stepColors.length; i++) {
             const sy = 34 - i * 11;
-            ctx.fillStyle = stepColors[i]; ctx.fillRect(-58, sy, 116, 10);
-            ctx.fillStyle = "rgba(220, 214, 194, 0.25)"; ctx.fillRect(-58, sy + 8, 116, 2);
+            const inset = i * 1.5;
+            ctx.fillStyle = stepColors[i];
+            ctx.fillRect(-56 + inset, sy, 112 - inset * 2, 10);
+            // Velvet burgundy carpet runner descending down the steps
+            ctx.fillStyle = i < 4 ? "#4a2a33" : "#2b171d";
+            ctx.fillRect(-26 + inset * 0.5, sy, 52 - inset, 10);
+            ctx.fillStyle = "rgba(229, 193, 88, 0.35)";
+            ctx.fillRect(-56 + inset, sy + 8.5, 112 - inset * 2, 1.5);
         }
-        ctx.fillStyle = "#dcd6c2";
-        ctx.fillRect(-66, -34, 6, 82);
-        ctx.fillRect(60, -34, 6, 82);
+        // Carved stone balustrades + brass newel posts
+        for (const sx of [-66, 56]) {
+            ctx.fillStyle = "#3a3d4d";
+            ctx.strokeStyle = "#101218";
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(sx, -28, 10, 76);
+            ctx.strokeRect(sx, -28, 10, 76);
+            ctx.fillStyle = "#d8b458";
+            ctx.beginPath(); ctx.arc(sx + 5, 44, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(sx + 5, -26, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
         const pulse = 0.55 + Math.sin(nowSec * 3.5) * 0.35;
-        ctx.strokeStyle = `rgba(244, 242, 234, ${pulse.toFixed(2)})`;
+        ctx.strokeStyle = `rgba(244, 236, 214, ${pulse.toFixed(2)})`;
         ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(0, -24); ctx.lineTo(12, -14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-11, -13); ctx.lineTo(0, -23); ctx.lineTo(11, -13); ctx.stroke();
         ctx.restore();
         return;
     }
 
     if (kind === "flower_chute") {
-        ctx.fillStyle = "#1a1b24";
-        ctx.strokeStyle = "#dcd6c2";
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(-16, -34, 34, 68);
-        ctx.strokeRect(-16, -34, 34, 68);
-        ctx.fillStyle = "#07080c";
-        ctx.fillRect(-8, -20, 18, 40);
-        ctx.strokeStyle = "#9ce6f2";
+        // Pneumatic Brass & Glass Botanical Flower Chute mounted on the West Monitoring Wall!
+        const active = st.icon !== "scan";
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(-16, -34, 38, 72);
+        // Brass mounting backplate
+        ctx.fillStyle = "#2b2f3d";
+        ctx.strokeStyle = active ? "#d8b458" : "#5e6270";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-15, -28); ctx.lineTo(12, -34); ctx.lineTo(18, -26);
+        ctx.lineTo(18, 26);   ctx.lineTo(12, 34);  ctx.lineTo(-15, 28);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Cylindrical glass petal chamber
+        ctx.fillStyle = "#0a0d14";
+        ctx.fillRect(-7, -20, 17, 40);
+        ctx.strokeStyle = active ? "#9ce6f2" : "#4a5060";
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(-8, -20, 18, 40);
-        ctx.fillStyle = "rgba(156, 230, 242, 0.45)";
-        ctx.fillRect(-4, -14, 8, 28);
-        ctx.fillStyle = "#9ce6f2";
-        ctx.fillRect(11, -28, 4, 4);
+        ctx.strokeRect(-7, -20, 17, 40);
+        if (active) {
+            const gl = 0.35 + Math.sin(nowSec * 4) * 0.18;
+            ctx.fillStyle = `rgba(156, 230, 242, ${gl.toFixed(2)})`;
+            ctx.fillRect(-4, -15, 11, 30);
+            // Floating cyan petal motes inside glass tube
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-1, -6 + Math.sin(nowSec * 3) * 7, 4, 4);
+            ctx.fillStyle = "#9ce6f2";
+            ctx.fillRect(10, -27, 4, 4);
+        } else {
+            ctx.fillStyle = "#484c59";
+            ctx.fillRect(10, -27, 4, 4);
+        }
         ctx.restore();
         return;
     }
@@ -382,6 +463,261 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         return;
     }
 
+    if (kind === "dormant_chassis") {
+        // Dormant or shattered identical 9S ship hull under lunar dust (Prologue Vault!)
+        ctx.save();
+        ctx.rotate(st.broken ? 0.42 : (st.x < 0 ? Math.PI / 2 : -Math.PI / 2));
+        ctx.fillStyle = st.broken ? "#383b46" : "#5e6270";
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -19); ctx.lineTo(10, 4); ctx.lineTo(0, 14); ctx.lineTo(-10, 4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        if (st.broken) {
+            ctx.strokeStyle = "#161820";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(7, 5); ctx.stroke();
+            ctx.fillStyle = "#484c59";
+            ctx.fillRect(11, -7, 5, 5); ctx.fillRect(-14, 6, 4, 4);
+        } else {
+            ctx.fillStyle = "#08090c";
+            ctx.beginPath(); ctx.arc(0, 2, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "pulse_pickup") {
+        // Calibrated Pulse Module resting on the empty Refugio rug!
+        const glow = 0.45 + Math.sin(nowSec * 4.2) * 0.25;
+        ctx.fillStyle = `rgba(244, 242, 234, ${(glow * 0.35).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(156, 230, 242, ${glow.toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(-18, -18 + bob * 0.5, 36, 36);
+        ctx.fillStyle = "#f4f2ea";
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-10, -6 + bob * 0.5, 20, 12);
+        ctx.strokeRect(-10, -6 + bob * 0.5, 20, 12);
+        ctx.fillStyle = "#9ce6f2";
+        ctx.fillRect(-4, -2 + bob * 0.5, 8, 4);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "sealed_gate") {
+        // Physical laser-seal gate blocking Greenhouse or Armory corridor until unlocked with Flowers!
+        const pulse = 0.55 + Math.sin(nowSec * 5) * 0.3;
+        ctx.fillStyle = "#181a24";
+        ctx.strokeStyle = "#dcd6c2";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-14, -66, 28, 16); ctx.strokeRect(-14, -66, 28, 16);
+        ctx.fillRect(-14, 50, 28, 16);  ctx.strokeRect(-14, 50, 28, 16);
+        ctx.fillStyle = `rgba(156, 230, 242, ${(pulse * 0.25).toFixed(2)})`;
+        ctx.fillRect(-9, -50, 18, 100);
+        ctx.strokeStyle = `rgba(156, 230, 242, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, -50); ctx.lineTo(-4, 50);
+        ctx.moveTo(4, -50);  ctx.lineTo(4, 50);
+        ctx.stroke();
+        ctx.fillStyle = "#ff4455";
+        ctx.fillRect(-4, -62, 8, 8);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "armory_weapon" || kind === "armory_skill") {
+        // Hades II-style Stepped Octagonal Shrine Pedestal!
+        const equipped = Boolean(st.equipped);
+        const unlocked = st.unlocked !== false;
+        const glowCol = equipped ? "#e5c158" : (unlocked ? "#9ce6f2" : "#6e7285");
+        const pulse = 0.35 + Math.sin(nowSec * 3.8 + st.x * 0.02) * 0.2;
+
+        const drawOctBase = (rx, ry, b) => {
+            ctx.beginPath();
+            ctx.moveTo(-rx + b, -ry); ctx.lineTo(rx - b, -ry); ctx.lineTo(rx, -ry + b);
+            ctx.lineTo(rx, ry - b);   ctx.lineTo(rx - b, ry);  ctx.lineTo(-rx + b, ry);
+            ctx.lineTo(-rx, ry - b);  ctx.lineTo(-rx, -ry + b);
+            ctx.closePath();
+        };
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.save(); ctx.translate(2, 4); drawOctBase(29, 23, 8); ctx.fill(); ctx.restore();
+
+        drawOctBase(29, 23, 8);
+        ctx.fillStyle = "#191c26"; ctx.fill();
+        ctx.strokeStyle = glowCol; ctx.lineWidth = equipped ? 2.6 : 1.8; ctx.stroke();
+
+        // Inner engraved brass/cyan holo-ring
+        ctx.strokeStyle = equipped ? "rgba(229, 193, 88, 0.45)" : "rgba(156, 230, 242, 0.25)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(0, -2, 16, 0, Math.PI * 2); ctx.stroke();
+
+        if (equipped || unlocked) {
+            ctx.fillStyle = equipped ? `rgba(229, 193, 88, ${(pulse * 0.55).toFixed(2)})` : `rgba(156, 230, 242, ${(pulse * 0.35).toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(0, -4, 22, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Floating physical module silhouette
+        ctx.save();
+        ctx.translate(0, -5 + bob * 0.6);
+        ctx.fillStyle = unlocked ? "#f4f2ea" : "#4b4e5e";
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 2;
+        if (st.weaponId === "shotgun") {
+            ctx.fillRect(-15, -5, 24, 10); ctx.strokeRect(-15, -5, 24, 10);
+            ctx.fillRect(7, -8, 9, 5); ctx.fillRect(7, 3, 9, 5);
+        } else if (st.weaponId === "lance") {
+            ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, -4); ctx.lineTo(22, 0); ctx.lineTo(18, 4); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#9ce6f2"; ctx.fillRect(-12, -1.5, 26, 3);
+        } else if (st.skillId === "railgun") {
+            ctx.fillRect(-16, -6, 32, 12); ctx.strokeRect(-16, -6, 32, 12);
+            ctx.fillStyle = "#e5c158"; ctx.fillRect(-12, -2, 24, 4);
+        } else if (st.skillId === "shield") {
+            ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, -7); ctx.lineTo(10, 9); ctx.lineTo(0, 14); ctx.lineTo(-10, 9); ctx.lineTo(-13, -7); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        } else {
+            ctx.fillRect(-12, -5, 24, 10); ctx.strokeRect(-12, -5, 24, 10);
+            ctx.fillStyle = "#9ce6f2"; ctx.fillRect(4, -2, 6, 4);
+        }
+        ctx.restore();
+
+        if (equipped) {
+            ctx.fillStyle = "#e5c158";
+            ctx.fillRect(-14, 16, 28, 3);
+        }
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "curiosity") {
+        // Handcrafted Pixel-Art Environmental Lore Props (zero generic white rectangles!)
+        const ck = st.curiosityKind || "photo";
+        const shimmer = 0.4 + Math.sin(nowSec * 3.4 + st.x) * 0.25;
+        ctx.fillStyle = `rgba(229, 193, 88, ${(shimmer * 0.24).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 1.8;
+        if (ck === "photo") {
+            // Ornate brass picture frame with glass reflection & crew silhouettes
+            ctx.fillStyle = "#c9a458"; ctx.fillRect(-14, -11, 28, 22); ctx.strokeRect(-14, -11, 28, 22);
+            ctx.fillStyle = "#2d3548"; ctx.fillRect(-10, -7, 20, 14);
+            ctx.fillStyle = "#f4f0e4";
+            ctx.beginPath(); ctx.arc(-5, -2, 2.2, 0, Math.PI * 2); ctx.arc(0, -3, 2.4, 0, Math.PI * 2); ctx.arc(5, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(-7, 1, 14, 5);
+        } else if (ck === "clock") {
+            // Brass rimmed analog station clock frozen at 04:17 + yellow sticky note!
+            ctx.fillStyle = "#c9a461"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#f2ece0"; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#181a24"; ctx.lineWidth = 1.7;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(5, 3); ctx.moveTo(0, 0); ctx.lineTo(-2, 6); ctx.stroke();
+            ctx.fillStyle = "#e5c86b"; ctx.fillRect(8, 6, 7, 7); // sticky note
+        } else if (ck === "vending") {
+            // Retro Lunar Cafeteria Vending Machine with rounded top, lit display & colorful cans!
+            ctx.fillStyle = "#2b3244";
+            ctx.beginPath();
+            ctx.moveTo(-16, 20); ctx.lineTo(-16, -15); ctx.quadraticCurveTo(-16, -21, -10, -21);
+            ctx.lineTo(10, -21); ctx.quadraticCurveTo(16, -21, 16, -15); ctx.lineTo(16, 20); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#14222e"; ctx.fillRect(-12, -15, 16, 20);
+            // Tiny pixel drink cans on 3 shelves
+            const canCols = ["#e85d68", "#6ee7ff", "#e5c158", "#7cc496"];
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    ctx.fillStyle = canCols[(r + c) % canCols.length];
+                    ctx.fillRect(-10 + c * 5, -13 + r * 6, 3.5, 4.5);
+                }
+            }
+            ctx.fillStyle = "#e5c158"; ctx.fillRect(7, -12, 5, 9); // coin panel
+            ctx.fillStyle = "#0a0c12"; ctx.fillRect(-11, 9, 22, 7); // pickup flap
+        } else if (ck === "helmets") {
+            // Curved titanium rack holding 3 astronaut flight helmets with cyan visors
+            ctx.fillStyle = "#343846"; ctx.fillRect(-22, -9, 44, 18); ctx.strokeRect(-22, -9, 44, 18);
+            for (const ox of [-13, 0, 13]) {
+                ctx.fillStyle = "#eae4d4"; ctx.beginPath(); ctx.arc(ox, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = "#1c2d3d"; ctx.fillRect(ox - 3.5, -2, 7, 3.5);
+                ctx.fillStyle = "#9ce6f2"; ctx.fillRect(ox - 2.5, -1.5, 3, 1.5);
+            }
+        } else if (ck === "diorama") {
+            // Miniature Brass & Glass Scale Model of the Relicario Lunar Base (on the round oak table!)
+            ctx.fillStyle = "#2b303d"; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#d8b458"; ctx.lineWidth = 1.4;
+            ctx.strokeRect(-8, -5, 10, 10); // central hall mini-block
+            ctx.fillStyle = "rgba(156, 230, 242, 0.55)";
+            ctx.beginPath(); ctx.arc(6, -5, 5.5, 0, Math.PI * 2); ctx.fill(); // miniature NE Greenhouse dome!
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(6, -5, 5.5, -1.8, -0.4); ctx.stroke();
+        } else if (ck === "window") {
+            // Brass Observation Plaque & Mounted Stargazer Binoculars at the Greenhouse Earth Terrace!
+            ctx.fillStyle = "#c9a461";
+            ctx.beginPath(); ctx.arc(0, 4, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#3a4050";
+            ctx.fillRect(-5, -9, 4, 11); ctx.fillRect(1, -9, 4, 11);
+            ctx.strokeRect(-5, -9, 4, 11); ctx.strokeRect(1, -9, 4, 11);
+            ctx.fillStyle = "#9ce6f2";
+            ctx.fillRect(-4, -10, 2.5, 2); ctx.fillRect(2, -10, 2.5, 2);
+        } else if (ck === "mug") {
+            // Open Logbook + Ceramic Relicario Coffee Mug with dried coffee ring!
+            ctx.fillStyle = "#dfd7c5"; ctx.fillRect(-14, -9, 17, 19); ctx.strokeRect(-14, -9, 17, 19);
+            ctx.fillStyle = "#8c3b3b"; ctx.fillRect(-14, -9, 3, 19); // book spine
+            ctx.fillStyle = "#484c59"; ctx.fillRect(-9, -5, 9, 2); ctx.fillRect(-9, 0, 8, 2); ctx.fillRect(-9, 5, 6, 2);
+            // Ceramic mug + handle on right
+            ctx.strokeStyle = "#dcd6c2"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(13, 1, 3.5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+            ctx.fillStyle = "#f4f0e6"; ctx.strokeStyle = "#08090c";
+            ctx.beginPath(); ctx.arc(9, 1, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#4a2c1d"; ctx.beginPath(); ctx.arc(9, 1, 3.2, 0, Math.PI * 2); ctx.fill();
+        } else {
+            // Botanical Field Journal with pressed cyan Lunar Flower petal!
+            ctx.fillStyle = "#5c422f"; ctx.fillRect(-13, -10, 26, 20); ctx.strokeRect(-13, -10, 26, 20);
+            ctx.fillStyle = "#efe8d8"; ctx.fillRect(-10, -8, 9, 16); ctx.fillRect(1, -8, 9, 16);
+            ctx.fillStyle = "#5a625c"; ctx.fillRect(-8, -5, 5, 2); ctx.fillRect(-8, 0, 6, 2);
+            ctx.fillStyle = "#9ce6f2"; ctx.beginPath(); ctx.arc(5.5, -1, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "quest_cable") {
+        // Gleaming Industrial Power Cable pickup (First Pasillo!)
+        const pulse = 0.5 + Math.sin(nowSec * 5) * 0.3;
+        ctx.fillStyle = `rgba(156, 230, 242, ${(pulse * 0.35).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#e5c158";
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, bob * 0.5, 13, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#9ce6f2";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, bob * 0.5, 8, 0.4, Math.PI * 1.85); ctx.stroke();
+        ctx.fillStyle = "#f4f2ea";
+        ctx.fillRect(10, -4 + bob * 0.5, 8, 8);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "quest_mic") {
+        // Comms Microphone pickup (Refugio South Lounge!)
+        const pulse = 0.5 + Math.sin(nowSec * 4.6) * 0.3;
+        ctx.fillStyle = `rgba(229, 193, 88, ${(pulse * 0.35).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#dcd6c2";
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(-5, -13 + bob * 0.5, 10, 14); ctx.strokeRect(-5, -13 + bob * 0.5, 10, 14);
+        ctx.fillStyle = "#9ce6f2";
+        ctx.fillRect(-3, -10 + bob * 0.5, 6, 3);
+        ctx.fillStyle = "#5c6070";
+        ctx.fillRect(-2, 1 + bob * 0.5, 4, 8);
+        ctx.fillRect(-8, 8 + bob * 0.5, 16, 3);
+        ctx.restore();
+        return;
+    }
+
     if (kind === "saphy") {
         const breath = Math.sin(nowSec * 3.6);
         const hopCycle = nowSec % 2.8;
@@ -405,16 +741,76 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
 
         const isGiantTv = st.id === "saphyniel";
         if (isGiantTv) {
-            ctx.fillStyle = "#181922";
-            ctx.strokeStyle = "#dcd6c2";
-            ctx.lineWidth = 3;
-            ctx.fillRect(-118, -76, 236, 136);
-            ctx.strokeRect(-118, -76, 236, 136);
-            ctx.fillStyle = "#090a0f";
+            // Beveled Industrial Broadcast Console Housing + Side Speaker Grilles + Wall Struts!
+            ctx.fillStyle = "#2a2d3a";
+            ctx.fillRect(-86, -88, 14, 16);
+            ctx.fillRect(72, -88, 14, 16);
+            ctx.fillStyle = "rgba(0,0,0,0.48)";
+            ctx.fillRect(-130, -72, 264, 148);
+
+            // Side acoustic speaker pods
+            for (const sx of [-132, 116]) {
+                ctx.fillStyle = "#212430";
+                ctx.strokeStyle = "#0b0d13";
+                ctx.lineWidth = 2;
+                ctx.fillRect(sx, -60, 16, 104);
+                ctx.strokeRect(sx, -60, 16, 104);
+                ctx.fillStyle = "#11131a";
+                for (let gy = -50; gy <= 32; gy += 10) ctx.fillRect(sx + 4, gy, 8, 4);
+            }
+
+            // Beveled outer CRT monitor bezel
+            ctx.beginPath();
+            ctx.moveTo(-108, -76); ctx.lineTo(108, -76); ctx.lineTo(118, -66);
+            ctx.lineTo(118, 50);   ctx.lineTo(108, 60);  ctx.lineTo(-108, 60);
+            ctx.lineTo(-118, 50);  ctx.lineTo(-118, -66);
+            ctx.closePath();
+            ctx.fillStyle = "#181922"; ctx.fill();
+            ctx.strokeStyle = st.tvOff ? "#4a4d5c" : "#dcd6c2";
+            ctx.lineWidth = 2.8; ctx.stroke();
+
+            ctx.fillStyle = st.tvOff ? "#050609" : "#090a0f";
             ctx.fillRect(-108, -66, 216, 114);
-            ctx.strokeStyle = "rgba(220, 214, 194, 0.35)";
+            ctx.strokeStyle = st.tvOff ? "rgba(120, 124, 138, 0.18)" : "rgba(220, 214, 194, 0.35)";
             ctx.lineWidth = 1.5;
             ctx.strokeRect(-108, -66, 216, 114);
+
+            if (st.tvOff) {
+                ctx.fillStyle = "#181922";
+                ctx.strokeStyle = "#08090c";
+                ctx.lineWidth = 2;
+                ctx.fillRect(-94, 60, 188, 22);
+                ctx.strokeRect(-94, 60, 188, 22);
+                ctx.restore();
+                return;
+            }
+
+            if (st.tvAudioOnly) {
+                // TV has auxiliary audio only (LED screen cracked / awaiting 3 LED Parts!)
+                ctx.fillStyle = "#0b1119";
+                ctx.fillRect(-106, -64, 212, 110);
+                // Live cyan audio waveform across the broken monitor
+                ctx.strokeStyle = "#9ce6f2";
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                for (let wx = -92; wx <= 92; wx += 6) {
+                    const amp = 14 + Math.sin(nowSec * 11 + wx * 0.08) * 12;
+                    const wy = -10 + Math.sin(nowSec * 14 + wx * 0.16) * amp;
+                    if (wx === -92) ctx.moveTo(wx, wy);
+                    else ctx.lineTo(wx, wy);
+                }
+                ctx.stroke();
+                // Crack line across glass
+                ctx.strokeStyle = "rgba(244, 242, 234, 0.35)";
+                ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(45, -64); ctx.lineTo(22, -22); ctx.lineTo(38, 12); ctx.lineTo(14, 44); ctx.stroke();
+                ctx.fillStyle = "#22232e"; ctx.strokeStyle = "#08090c"; ctx.lineWidth = 2;
+                ctx.fillRect(-94, 60, 188, 22); ctx.strokeRect(-94, 60, 188, 22);
+                ctx.fillStyle = (Math.floor(nowSec * 4) % 2 === 0) ? "#9ce6f2" : "#3a5c68";
+                ctx.fillRect(92, -58, 7, 7);
+                ctx.restore();
+                return;
+            }
 
             const tvGlow = ctx.createRadialGradient(0, -10, 12, 0, -10, 95);
             tvGlow.addColorStop(0, "rgba(220, 214, 194, 0.15)");
@@ -457,6 +853,18 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             if (isGiantTv) {
                 ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
                 for (let sy2 = -64; sy2 < 46; sy2 += 4) ctx.fillRect(-106, sy2, 212, 1.5);
+                // Channel 1/2/3 "NUEVO MENSAJE" pulsing indicator badge on the Refugio Monitor!
+                if (st.hasNewMessage) {
+                    const pulse = 0.65 + Math.sin(nowSec * 5.5) * 0.35;
+                    ctx.save();
+                    ctx.globalAlpha = pulse;
+                    ctx.fillStyle = st.newMessageChannel === 1 ? "#e5c158" : "#9ce6f2";
+                    ctx.fillRect(-100, -60, 12, 12);
+                    ctx.fillStyle = "#08090c";
+                    ctx.fillRect(-95, -58, 2, 5);
+                    ctx.fillRect(-95, -51, 2, 2);
+                    ctx.restore();
+                }
             }
         } else {
             ctx.strokeStyle = st.color;

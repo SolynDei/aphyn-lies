@@ -168,6 +168,7 @@ export class UIController {
         this.vnQueue = Array.isArray(lines) ? [...lines] : [lines];
         this.vnOnDone = onDone;
         this.vnCurrentMeta = meta;
+        this.vnForceAudioOnly = Boolean(opts?.audioOnly);
         this.vnMeta.textContent = meta;
         this.vnOverlay.classList.toggle("vn-in-person", Boolean(opts?.inPerson));
         this.vnOverlay.classList.remove("hidden");
@@ -217,13 +218,18 @@ export class UIController {
         this.vnChoicesWrap?.classList.add("hidden");
 
         const speaker = cur.speaker || "SAPHYNIEL";
-        const exprKey = cur.portrait || "neutral";
+        const isNarrative = cur.portrait === "none";
+        const isAudioOnly = !isNarrative && (cur.portrait === "audio_only" || (this.vnForceAudioOnly && speaker.toUpperCase().includes("SAPH")));
+        const exprKey = isNarrative ? "none" : (cur.portrait || "neutral");
+        this.vnOverlay.classList.toggle("vn-narrative-only", isNarrative);
+        this.vnOverlay.classList.toggle("vn-audio-only", isAudioOnly);
         if (cur.meta) {
             this.vnCurrentMeta = cur.meta;
             this.vnMeta.textContent = cur.meta;
         }
         decryptText(this.vnSpeaker, speaker, 175);
-        this.applyPortraitExpression(exprKey);
+        if (!isNarrative && !isAudioOnly) this.applyPortraitExpression(exprKey);
+        if (typeof cur.onShow === "function") cur.onShow();
 
         this.vnFullText = String(cur.text || "");
         this.vnCharIndex = 0;
@@ -341,6 +347,8 @@ export class UIController {
         this.stopTypewriter();
         this.closeLogModal();
         if (this.vnOverlay.classList.contains("hidden")) return;
+        this.vnOverlay.classList.remove("vn-narrative-only", "vn-audio-only");
+        this.vnForceAudioOnly = false;
         this.vnOverlay.classList.add("hidden");
         this.vnOverlay.setAttribute("aria-hidden", "true");
         this.vnQueue = [];

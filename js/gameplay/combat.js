@@ -59,6 +59,10 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
     g.pasilloState = null;
     g.ship.dead = false;
     g.deathSeq = null;
+    if (floor > (g.save.highestFloor || 1)) {
+        g.save.highestFloor = floor;
+        persistSave(g.save);
+    }
     g.clearRoomObjects();
 
     // Minijuegos desactivados por ahora — solo salas de combate con enemigos normales + minijefes
@@ -120,7 +124,8 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
 export function queueWaveTelegraphs(g, waveNum) {
     const { floor, room } = g.roomState;
     const isMinibossRoom = !g.roomState.isBossRoom; // Miniboss in EVERY non-boss combat room!
-    const count = 2 + floor + waveNum + (room >= 4 ? 1 : 0);
+    // More enemies simultaneously per wave + +50% HP on ALL enemies!
+    const count = 4 + floor + waveNum + (room >= 3 ? 1 : 0);
     const roomScale = getRoomHpScale(floor, room);
     const kinds = getEnemyPoolForRoom(floor, room);
 
@@ -129,12 +134,12 @@ export function queueWaveTelegraphs(g, waveNum) {
         const kind = kinds[(i + room + waveNum) % kinds.length];
         const cfg = ENEMY_REGISTRY[kind] || { hpMult: 1 };
         const spot = g.voxelMap.findRandomClearSpot(46, g.ship.x, g.ship.y, 215);
-        const baseHp = 2.6 * roomScale * cfg.hpMult;
+        const baseHp = 2.6 * 1.5 * roomScale * cfg.hpMult;
         g.pendingSpawns.push({
             kind, x: spot.x, y: spot.y,
             hp: Math.round(baseHp * 10) / 10,
             bossTitle: null,
-            timer: 1.05 + i * 0.08, maxTimer: 1.05 + i * 0.08
+            timer: 1.0 + i * 0.07, maxTimer: 1.0 + i * 0.07
         });
     }
 
@@ -142,8 +147,8 @@ export function queueWaveTelegraphs(g, waveNum) {
         g.audio.playSfx("alarm");
         const mbSpot = g.voxelMap.findRandomClearSpot(56, g.ship.x, g.ship.y, 260);
         const isF1 = floor === 1;
-        // Reduced, punchy Miniboss HP since one appears in every non-boss combat room (~45% less HP!)
-        const mbHp = Math.round((10 + floor * 4) * (1 + (room - 1) * 0.12));
+        // +50% HP applied over the rebalanced miniboss base!
+        const mbHp = Math.round((10 + floor * 4) * 1.5 * (1 + (room - 1) * 0.12));
         g.pendingSpawns.push({
             kind: isF1 ? "chess_miniboss" : "miniboss",
             x: mbSpot.x, y: mbSpot.y, hp: mbHp,
@@ -173,7 +178,7 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null) {
 
 export function spawnFloorBoss(g, floor) {
     if (floor === 1 || floor === 2) {
-        const hp = floor === 1 ? 56 : 86;
+        const hp = floor === 1 ? 84 : 129; // +50% HP!
         const title = floor === 1 ? "PEÓN DEL TABLERO // PISO 1" : "PEÓN REAL // PISO 2";
         g.enemies.push({
             kind: "chess_boss", piece: "pawn", promoted: false,
@@ -185,7 +190,7 @@ export function spawnFloorBoss(g, floor) {
         g.ui.toast("El Peón avanza hacia el otro extremo para coronarse");
     } else {
         const truth = hasUnlockedSecretTruth(g.save);
-        addEnemy(g, "aphyl", 0, -g.arenaH + 95, truth ? 165 : 125, "APHYL // SOBERANA DEL BÚNKER");
+        addEnemy(g, "aphyl", 0, -g.arenaH + 95, truth ? 248 : 188, "APHYL // SOBERANA DEL BÚNKER");
         const boss = g.enemies[g.enemies.length - 1];
         if (boss) { boss.secretTruth = truth; boss.secretPhase = 0; }
         g.ui.toast("Encuentro final: APHYL");
@@ -194,17 +199,35 @@ export function spawnFloorBoss(g, floor) {
 
 export function firePrimaryWeapon(g) {
     const wep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
-    const nx = Math.sin(g.ship.angle), ny = -Math.cos(g.ship.angle);
-    g.ship.scaleX = 1.13; g.ship.scaleY = 0.88;
-    g.r2d.addCameraPunch(-nx, -ny, 1.15);
+    const baseAng = g.ship.angle - Math.PI / 2;
+    const nx = Math.cos(baseAng), ny = Math.sin(baseAng);
+    const pellets = wep.pellets || 1;
+    const spread = wep.spread || 0;
 
-    g.bullets.push({
-        friendly: true, x: g.ship.x + nx * 20, y: g.ship.y + ny * 20,
-        vx: nx * wep.bulletSpeed, vy: ny * wep.bulletSpeed,
-        dmg: wep.damage * g.run.damageMult,
-        radius: wep.radius, life: 1.65
-    });
-    g.audio.playSfx("shot");
+    g.ship.scaleX = pellets > 1 ? 1.22 : 1.13;
+    g.ship.scaleY = pellets > 1 ? 0.8 : 0.88;
+    g.r2d.addCameraPunch(-nx, -ny, pellets > 1 ? 2.4 : 1.15);
+
+    for (let i = 0; i < pellets; i++) {
+        const offset = pellets > 1 ? (-spread / 2 + (spread * i) / (pellets - 1)) : 0;
+        const a = baseAng + offset;
+        const dx = Math.cos(a), dy = Math.sin(a);
+        g.bullets.push({
+            friendly: true,
+            weaponId: wep.id,
+            x: g.ship.x + dx * 20,
+            y: g.ship.y + dy * 20,
+            vx: dx * wep.bulletSpeed,
+            vy: dy * wep.bulletSpeed,
+            dmg: wep.damage * g.run.damageMult,
+            radius: wep.radius,
+            wallCarveR: wep.wallCarveR || 15,
+            pierceLeft: wep.pierce || 0,
+            hitIds: wep.pierce ? new Set() : null,
+            life: wep.life || 1.65
+        });
+    }
+    g.audio.playSfx(wep.id === "shotgun" ? "hit" : "shot");
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
 
@@ -354,6 +377,18 @@ export function onRoomCleared(g) {
     g.r2d.spawnRing(cSpot.x, cSpot.y, "#e5c158", 85);
     g.r2d.spawnParticles(cSpot.x, cSpot.y, "#e5c158", 16, 175);
 
+    // Guaranteed easy drop: 1 LED Monitor Part per cleared combat room while repairing the Giant TV (0 -> 3)!
+    const rq = g.save.refugioQuest;
+    if (g.save.metIntro && rq && !rq.tvRepaired && (rq.ledParts || 0) < 3) {
+        rq.ledParts = Math.min(3, (rq.ledParts || 0) + 1);
+        persistSave(g.save);
+        const countNow = rq.ledParts;
+        g.r2d.spawnTeleportOrb(cSpot.x, cSpot.y - 24, "flower", "#9ce6f2", () => {
+            g.audio.playSfx("seal");
+            g.ui.toast(`¡Pieza de Monitor LED obtenida (${countNow}/3)!${countNow >= 3 ? " Ya puedes reparar la TV en el Refugio." : ""}`);
+        });
+    }
+
     if (g.roomState.isBossRoom) {
         spawnDoors(g, [{
             nextFloor: g.roomState.floor + 1, nextRoom: 1, isBoss: false,
@@ -471,8 +506,9 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
 
     g.ship.fireTimer = Math.max(0, g.ship.fireTimer - dt);
     if (g.isFiringPrimary && g.ship.fireTimer <= 0) {
+        const wep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
         firePrimaryWeapon(g);
-        g.ship.fireTimer = 0.22 * g.run.fireRateMult;
+        g.ship.fireTimer = (wep.fireInterval || 0.34) * g.run.fireRateMult;
     }
 
     if (g.roomState.isMinigame && !g.roomState.cleared) {
@@ -521,7 +557,8 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
             }
         }
         if (!dead && g.voxelMap.isSolidWorld(b.x, b.y)) {
-            const chipped = g.voxelMap.damageRadius(b.x, b.y, b.friendly ? 15 : 13, 1, 13);
+            const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
+            const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
             checkSecretWallBreach(g);
             g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
             g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", chipped > 0 ? 6 : 3, 110);
@@ -530,10 +567,16 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
         if (!dead && b.friendly) {
             for (const e of g.enemies) {
                 if ((e.jumpOffset || 0) > 22) continue;
+                if (b.hitIds && b.hitIds.has(e)) continue;
                 if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius) {
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    damageEnemy(g, e, b.dmg, false, b.vx / bl, b.vy / bl);
-                    dead = true; break;
+                    damageEnemy(g, e, b.dmg, b.weaponId === "lance", b.vx / bl, b.vy / bl);
+                    if (b.pierceLeft > 0) {
+                        b.pierceLeft -= 1;
+                        b.hitIds?.add(e);
+                    } else {
+                        dead = true; break;
+                    }
                 }
             }
         } else if (!dead && !b.friendly) {

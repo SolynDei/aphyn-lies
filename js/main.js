@@ -10,7 +10,7 @@ import {
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
 import { VoxelMap } from "./engine/voxel-map.js";
-import { SKILL_COOLDOWNS } from "./data/catalog.js";
+import { SKILL_COOLDOWNS, WEAPONS_REGISTRY } from "./data/catalog.js";
 import { UIController } from "./ui/vn-and-panels.js";
 import { ICONS } from "./ui/icons.js";
 import { initReactBitsJuice } from "./ui/reactbits.js";
@@ -31,8 +31,11 @@ import {
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
 import {
-    enterRefugio, enterInvernadero, enterPasillo, interactStation, claimPasilloProp
+    enterRefugio, enterInvernadero, enterPasillo, interactStation, claimPasilloProp, updateRefugioZoneContext
 } from "./gameplay/hub-zones.js";
+import {
+    startPlayablePrologue, enterPrologueDescent, pickupPrologueWeapon, updatePrologueTick
+} from "./gameplay/prologue-mode.js";
 
 const WAVE_TIMEOUT_SEC = 18;
 const SMALL_W = 575, SMALL_H = 315;
@@ -109,9 +112,16 @@ class AphynLiesGame {
         this.skillReadyTimer = 0;
         this.skillReadyBlinkTimer = 0;
         this.confirmAction = null;
+        this.confirmCancelAction = null;
         this.isTransitioningRoom = false;
         this.doorGraceTimer = 0;
         this.deathSeq = null;
+        this.reconstructSeq = null;
+        this.prologue = null;
+        this.refugioZone = "central";
+        this.camPanTarget = null;
+        this.camPanHighlightMonitoring = false;
+        this.powerFlickerAlpha = 0;
         this.lastMusicMood = "";
 
         this.roomState = {
@@ -226,11 +236,15 @@ class AphynLiesGame {
     syncMobileButtons() { syncMobileButtons(this); }
     getMoveVector() { return getMoveVector(this); }
 
-    enterRefugio(triggerDialogue = false, fromInv = false) { enterRefugio(this, triggerDialogue, fromInv); }
+    enterRefugio(triggerDialogue = false, withReconstruct = false) { enterRefugio(this, triggerDialogue, withReconstruct); }
     enterInvernadero() { enterInvernadero(this); }
     enterPasillo(door, claimed = false) { enterPasillo(this, door, claimed); }
     enterDoor(door) {
         this.runStageTransition(getPasilloCardInfo(door), () => this.enterPasillo(door));
+    }
+    startPrologue() { startPlayablePrologue(this); }
+    notifyInstability(delta = 8) {
+        if (delta > 0) this.ui.toast(`INESTABILIDAD DE SOFTWARE ▲ (${this.save.instability || 0}%)`);
     }
 
     startRun() { startRun(this); }
@@ -252,6 +266,20 @@ class AphynLiesGame {
     }
 
     handleLeftAction() {
+        if (this.mode === "PROLOGUE") {
+            if (this.prologue?.stage === "vault" && this.nearestStation?.id === "vault_exit") {
+                this.runStageTransition(
+                    { kicker: "PRÓLOGO // EL TABLERO", code: "0-1", name: "PRIMER DESCENSO (SIN ARMA)", variant: "" },
+                    () => enterPrologueDescent(this)
+                );
+            } else if (this.prologue?.stage === "empty_refugio" && this.nearestStation?.id === "prologue_weapon") {
+                pickupPrologueWeapon(this);
+            } else if (this.prologue?.unarmed) {
+                this.audio.beep(190, 0.05, "square", 0.025);
+                this.ui.toast("Módulo de armamento no instalado");
+            }
+            return;
+        }
         if (this.mode === "REFUGIO" || this.mode === "PASILLO" || this.mode === "INVERNADERO") {
             if (this.nearestStation) interactStation(this, this.nearestStation);
             return;
@@ -262,8 +290,9 @@ class AphynLiesGame {
                 if (nearDoor) { this.enterDoor(nearDoor); return; }
             }
             if (this.ship.fireTimer <= 0) {
+                const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
                 firePrimaryWeapon(this);
-                this.ship.fireTimer = 0.22 * this.run.fireRateMult;
+                this.ship.fireTimer = (wep.fireInterval || 0.34) * this.run.fireRateMult;
             }
         }
     }
@@ -338,8 +367,40 @@ class AphynLiesGame {
             updateDeathCinematic(this, rawDt);
             return;
         }
+        if (this.mode === "PROLOGUE" && this.prologue?.stage === "rescue" && !this.ui.isBusy()) {
+            this.r2d.updateFx(rawDt * 0.45, null);
+            updatePrologueTick(this, rawDt * 0.3, rawDt, nowSec);
+            return;
+        }
+        // Reconstruction Animation when reviving in the Refugio!
+        if (this.reconstructSeq) {
+            this.r2d.updateFx(rawDt, this.ship);
+            this.reconstructSeq.t += rawDt;
+            if (this.reconstructSeq.t >= 0.85 && !this.reconstructSeq.snapped) {
+                this.reconstructSeq.snapped = true;
+                this.r2d.addFlash(0.28, "220, 248, 255");
+                this.r2d.spawnRing(this.ship.x, this.ship.y, "#f4f2ea", 86);
+                this.audio.playSfx("crystal");
+            }
+            if (this.reconstructSeq.t >= 1.08) {
+                this.reconstructSeq = null;
+            }
+            return;
+        }
         this.r2d.updateFx(rawDt, this.ship);
         if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
+
+        // Keep cinematic camera pan gliding smoothly even while VN dialogue is open!
+        if (this.mode === "REFUGIO" && this.scrollCamera && (this.camPanTarget || this.ui.isBusy())) {
+            const maxCamX = Math.max(0, this.arenaW - (1280 / 1.12) * 0.5 + 34);
+            const maxCamY = Math.max(0, this.arenaH - (720 / 1.12) * 0.5 + 46);
+            const tx = this.camPanTarget ? this.camPanTarget.x : this.ship.x;
+            const ty = this.camPanTarget ? this.camPanTarget.y : this.ship.y;
+            const panBlend = 1 - Math.exp(-3.6 * rawDt);
+            this.cam.x += (Math.max(-maxCamX, Math.min(maxCamX, tx)) - this.cam.x) * panBlend;
+            this.cam.y += (Math.max(-maxCamY, Math.min(maxCamY, ty)) - this.cam.y) * panBlend;
+        }
+
         if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
 
         let dt = rawDt;
@@ -409,7 +470,21 @@ class AphynLiesGame {
         }
 
         // Orientation + PC Light Lock-On / Mobile Flashlight Aim-Assist
-        if (this.mode === "COMBAT") {
+        const darkUnpoweredHub = (this.mode === "REFUGIO" && (this.save.refugioPower || 0) === 0)
+            || (this.mode === "PROLOGUE" && this.prologue?.stage === "empty_refugio");
+        if ((this.mode === "PROLOGUE" && (this.prologue?.stage === "vault" || this.prologue?.stage === "descent")) || darkUnpoweredHub) {
+            if (this.enemies.length > 0) this.updateEnemyVisibility();
+            if (this.mouseView.active) {
+                const mw = this.r2d.viewportToWorld(this.mouseView.x, this.mouseView.y);
+                this.ship.angle = Math.atan2(mw.y - this.ship.y, mw.x - this.ship.x) + Math.PI / 2;
+            } else if (moving) {
+                let diff = (Math.atan2(mv.y, mv.x) + Math.PI / 2) - this.ship.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                this.ship.angle += diff * Math.min(1, dt * 18);
+            }
+            if (this.enemies.length > 0) this.updateEnemyVisibility();
+        } else if (this.mode === "COMBAT") {
             if (this.roomState.isMinigame && !this.roomState.cleared) {
                 this.lockedEnemy = null;
                 this.ship.angle = Math.PI / 2;
@@ -463,27 +538,34 @@ class AphynLiesGame {
             }
         }
 
-        // Safe Hub Zones (Refugio, Invernadero, Pasillo)
+        // Playable Prologue Mode
+        if (this.mode === "PROLOGUE") {
+            updatePrologueTick(this, dt, rawDt, nowSec);
+            return;
+        }
+
+        // Safe Hub Zones (Unified Refugio Base & Pasillo)
         if (this.mode === "REFUGIO" || this.mode === "INVERNADERO" || this.mode === "PASILLO") {
-            if (this.mode === "INVERNADERO") {
-                const targetCamY = (this.ship.y < -118 && this.ship.x > -90) ? -225 : 0;
-                this.cam.x = 0;
-                this.cam.y += (targetCamY - this.cam.y) * (1 - Math.exp(-5.5 * dt));
+            if (this.mode === "REFUGIO") {
+                updateRefugioZoneContext(this);
             }
             this.nearestStation = null;
             let bestD = Infinity;
             for (const st of this.stations) {
-                const maxReach = st.id === "saphyniel" ? 148 : 96;
+                const maxReach = st.id === "saphyniel" ? 165 : 96;
                 const d = Math.hypot(st.x - this.ship.x, st.y - this.ship.y);
                 if (d < maxReach && d < bestD) { bestD = d; this.nearestStation = st; }
             }
             if (this.nearestStation) {
-                if (this.doorGraceTimer <= 0 && (this.nearestStation.id === "pasillo_next" || this.nearestStation.id === "inv_exit" || this.nearestStation.id === "greenhouse_door") && bestD < 44) {
+                if (this.doorGraceTimer <= 0 && this.nearestStation.id === "pasillo_next" && bestD < 44) {
                     interactStation(this, this.nearestStation);
                     return;
                 }
                 if (this.nearestStation.id === "pasillo_reward" && !this.nearestStation.claimed && bestD < 52) {
                     claimPasilloProp(this, this.nearestStation);
+                }
+                if ((this.nearestStation.id === "quest_cable" || this.nearestStation.id === "quest_mic") && bestD < 48) {
+                    interactStation(this, this.nearestStation);
                 }
             }
             return;
@@ -505,7 +587,7 @@ class AphynLiesGame {
         let key = `${this.mode}:base`;
         let mix = { a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.45 };
 
-        if (this.mode === "TITLE" || this.mode === "RESULT" || this.mode === "DYING") return;
+        if (this.mode === "TITLE" || this.mode === "RESULT" || this.mode === "DYING" || this.mode === "PROLOGUE") return;
 
         if (this.mode === "PASILLO") {
             const isShopTalk = vnOpen && (sp.includes("UNIDAD") || sp.includes("M3R") || meta.includes("TIENDA") || meta.includes("UNIDAD-M3R") || meta.includes("COMPRA"));
@@ -520,10 +602,21 @@ class AphynLiesGame {
                 mix = { a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.45 };
             }
         } else if (this.mode === "REFUGIO") {
-            if (vnOpen) {
+            if (this.refugioZone === "greenhouse") {
+                if (vnOpen) {
+                    key = "REFUGIO:gh_vn";
+                    mix = { a: 0.45, b: 0.35, c: 1.0, tempoMult: 0.96, rampSec: 0.5 };
+                } else if (this.ship.y < -390) {
+                    key = "REFUGIO:gh_earth_vista";
+                    mix = { a: 0.62, b: 1.0, c: 0.0001, tempoMult: 0.95, rampSec: 0.65 };
+                } else {
+                    key = "REFUGIO:gh_walk";
+                    mix = { a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.5 };
+                }
+            } else if (vnOpen) {
                 key = "REFUGIO:saphy_peace";
                 mix = { a: 0.45, b: 1.0, c: 0.0001, tempoMult: 0.97, rampSec: 0.45 };
-            } else if (panelOpen) {
+            } else if (panelOpen || this.refugioZone === "armory") {
                 key = "REFUGIO:armory_focus";
                 mix = { a: 0.68, b: 0.0001, c: 0.95, tempoMult: 1.02, rampSec: 0.38 };
             } else {
@@ -576,6 +669,13 @@ class AphynLiesGame {
             chest: this.chest, pendingSpawns: this.pendingSpawns,
             enemies: this.enemies, bullets: this.bullets,
             deathSeq: this.deathSeq,
+            reconstructSeq: this.reconstructSeq,
+            prologue: this.prologue,
+            refugioPower: this.prologue ? 0 : (this.save.refugioPower || 0),
+            roomsSeen: this.save.refugioRoomsSeen || null,
+            camPanHighlightMonitoring: Boolean(this.camPanHighlightMonitoring),
+            powerFlickerAlpha: this.powerFlickerAlpha || 0,
+            camerasAwake: this.prologue ? Boolean(this.prologue.camerasAwake) : Boolean(this.save.refugioQuest?.cableInstalled),
             debugFlags: this.debug?.flags,
             targetEnemy: null
         }, nowSec);

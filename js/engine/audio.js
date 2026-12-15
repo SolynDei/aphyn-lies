@@ -787,8 +787,9 @@ export class GameAudio {
             baseHz = 310; wave = "square"; dur = 0.042; vol = 0.026;
             semi = Math.round(semi * 1.5);
             glideRatio = (low.charCodeAt(0) % 2 === 0) ? 1.14 : 0.90;
-        } else if (sp.includes("ARCHIVO") || sp.includes("SISTEMA")) {
-            baseHz = 480; wave = "sine"; dur = 0.038; vol = 0.03; glideRatio = 1.0;
+        } else if (sp.includes("ARCHIVO") || sp.includes("SISTEMA") || sp.includes("OBSERVA")) {
+            baseHz = sp.includes("OBSERVA") ? 410 : 480;
+            wave = "sine"; dur = 0.032; vol = 0.022; glideRatio = 1.0;
         } else if (sp.includes("PILOTO")) {
             baseHz = 385; wave = "triangle"; dur = 0.04; vol = 0.03; glideRatio = 1.03;
         } else {

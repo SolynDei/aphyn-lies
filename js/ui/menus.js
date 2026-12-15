@@ -1,6 +1,7 @@
 // Menus, Splash Intro, Easter Eggs, Modals, Scene Transitions & Victory/Death Screens
 
-import { persistSave, hasExistingSave } from "../core/save.js";
+import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
+import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
 
@@ -391,22 +392,25 @@ export function refreshMenuButtons(g) {
     if (hasSave) {
         document.getElementById("menu-continue-meta").textContent = inPasillo
             ? `PISO ${g.save.lastSafeZone.door.nextFloor} · PASILLO`
-            : `INTENTO #${Math.max(1, g.save.attempts)}`;
-        document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INTENTO" : "BASE SEGURA";
-        if (statusTxt) statusTxt.textContent = `INTENTO #${Math.max(1, g.save.attempts)} // FLORES: ${g.save.flores} // AFINIDAD: ${g.save.affinity}`;
+            : "REFUGIO LUNAR";
+        document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INCURSIÓN" : "BASE SEGURA";
+        if (statusTxt) statusTxt.textContent = `FLORES: ${g.save.flores} // AFINIDAD: ${g.save.affinity}`;
     } else {
         if (statusTxt) statusTxt.textContent = "REFUGIO // EN ESPERA";
     }
 }
 
-export function openConfirmModal(g, { kicker = "CONFIRMACIÓN", title = "¿CONTINUAR?", desc = "", okLabel = "ACEPTAR", danger = false, onConfirm = null }) {
+export function openConfirmModal(g, { kicker = "CONFIRMACIÓN", title = "¿CONTINUAR?", desc = "", okLabel = "ACEPTAR", cancelLabel = "CANCELAR", danger = false, onConfirm = null, onCancel = null }) {
     document.getElementById("confirm-kicker").textContent = kicker;
     decryptText(document.getElementById("confirm-title"), title, 220);
     document.getElementById("confirm-desc").textContent = desc;
     const okBtn = document.getElementById("confirm-ok-btn");
+    const cancelBtn = document.getElementById("confirm-cancel-btn");
     okBtn.textContent = okLabel;
     okBtn.className = `confirm-btn ok ${danger ? "danger" : ""}`;
+    if (cancelBtn) cancelBtn.textContent = cancelLabel;
     g.confirmAction = onConfirm;
+    g.confirmCancelAction = onCancel;
     const m = document.getElementById("confirm-modal");
     m.classList.remove("hidden");
     m.setAttribute("aria-hidden", "false");
@@ -418,6 +422,7 @@ export function closeConfirmModal(g) {
     m.classList.add("hidden");
     m.setAttribute("aria-hidden", "true");
     g.confirmAction = null;
+    g.confirmCancelAction = null;
 }
 
 export function isConfirmOpen() {
@@ -472,28 +477,55 @@ export function returnToMainMenu(g) {
 export function startFromMenu(g, forceRefugio = false) {
     g.audio.unlock();
     g.audio.playSfx("seal");
-    const menu = document.getElementById("title-screen");
-    runSceneTransition(() => {
-        menu.classList.remove("visible");
-        menu.classList.add("hidden");
-        document.getElementById("hud-layer").classList.remove("hidden");
 
-        const canResumePasillo = !forceRefugio
-            && g.save.activeRun?.run
-            && g.save.lastSafeZone?.type === "pasillo"
-            && g.save.lastSafeZone.door;
+    const needsPrologue = !g.save.metIntro && !g.save.prologueDone;
+    const launch = (playPrologue) => {
+        const menu = document.getElementById("title-screen");
+        runSceneTransition(() => {
+            menu.classList.remove("visible");
+            menu.classList.add("hidden");
+            document.getElementById("hud-layer").classList.remove("hidden");
 
-        if (canResumePasillo) {
-            g.run = structuredClone(g.save.activeRun.run);
-            g.ship.offCd = g.save.activeRun.offCd || 0;
-            g.ship.defCd = g.save.activeRun.defCd || 0;
-            g.enterPasillo(g.save.lastSafeZone.door, Boolean(g.save.lastSafeZone.claimed));
-        } else {
-            g.enterRefugio(true);
-        }
-        g.applyTouchVisibility();
-        g.syncCrtVisibility();
-    });
+            const canResumePasillo = !forceRefugio && !playPrologue
+                && g.save.activeRun?.run
+                && g.save.lastSafeZone?.type === "pasillo"
+                && g.save.lastSafeZone.door;
+
+            if (playPrologue) {
+                g.startPrologue();
+            } else if (canResumePasillo) {
+                g.run = structuredClone(g.save.activeRun.run);
+                g.ship.offCd = g.save.activeRun.offCd || 0;
+                g.ship.defCd = g.save.activeRun.defCd || 0;
+                g.enterPasillo(g.save.lastSafeZone.door, Boolean(g.save.lastSafeZone.claimed));
+            } else {
+                g.enterRefugio(true);
+            }
+            g.applyTouchVisibility();
+            g.syncCrtVisibility();
+        });
+    };
+
+    // If the player ALREADY completed the playable prologue previously, let them skip it on New Game!
+    if (needsPrologue && hasCompletedPrologueGlobally()) {
+        openConfirmModal(g, {
+            kicker: "PRÓLOGO COMPLETADO ANTERIORMENTE",
+            title: "¿SALTAR EL PRÓLOGO?",
+            desc: "Ya superaste la Bóveda de Chasis antes. Puedes saltar directo al Refugio o volver a vivir el prólogo jugable.",
+            okLabel: "SALTAR AL REFUGIO",
+            cancelLabel: "JUGAR PRÓLOGO",
+            danger: false,
+            onCancel: () => launch(true),
+            onConfirm: () => {
+                g.save.prologueDone = true;
+                persistSave(g.save);
+                launch(false);
+            }
+        });
+        return;
+    }
+
+    launch(needsPrologue);
 }
 
 // Stage 1-3 Cinematic Death Sequence: Explosion -> Dramatic Slow-Mo -> Scenario Darkens -> Emergency Teleport Beam to Refugio!
@@ -625,7 +657,11 @@ export function showDefeatScreen(g, killerName) {
         </div>
     `;
     const quoteEl = document.getElementById("result-quote");
-    if (quoteEl) quoteEl.textContent = DEFEAT_QUOTES[g.save.attempts % DEFEAT_QUOTES.length];
+    if (quoteEl) {
+        quoteEl.textContent = g.save.metIntro
+            ? DEFEAT_QUOTES[g.save.attempts % DEFEAT_QUOTES.length]
+            : "[SISTEMA // EXTRACCIÓN DE EMERGENCIA COMPLETADA. NINGÚN ENLACE DE VOZ ACTIVO EN EL SECTOR 00.]";
+    }
     const ctaLbl = document.getElementById("result-cta-lbl");
     if (ctaLbl) ctaLbl.textContent = "RECONSTRUIR EN EL REFUGIO";
     document.getElementById("result-screen").classList.remove("hidden");
@@ -640,66 +676,51 @@ export function triggerVictory(g, endingType = "normal") {
     }
 
     let kicker = `FINAL NORMAL // INTENTO #${g.save.attempts}`;
-    let title = "APHYL DERROTADA";
-    let cause = "SECTOR 3-JEFE COMPLETADO";
-    let desc = "Has completado los 3 pisos del Búnker y derrotado a Aphyl... pero el Refugio aún guarda silencios, muros agrietados y secretos por descubrir.";
-    let quote = "«Impresionante, piloto... aunque todavía no has visto todo lo que esconde este lugar.»";
+    let title = "EL MISMO MAÑANA";
+    let cause = "SECTOR 3-JEFE COMPLETADO · REINICIO DE CICLO";
+    let desc = "Neutralizaste la anomalía de la Antena y tu memoria reciente fue reiniciada... pero la memoria residual de tu núcleo conserva tus Flores, mejoras y reliquias al regresar al Refugio.";
+    let quote = "«...¡Oh, vaya! Al fin llega un piloto nuevo desde la Tierra. Me alegra tanto volver a verte.» — SAPHYNIEL";
     let flowerReward = 5;
 
-    if (endingType === "destroy") {
-        g.audio.playSpecialTrack("assets/audio/bgm/ending.mp3", 0.55);
-        kicker = `FINAL SECRETO A // INTENTO #${g.save.attempts}`;
-        title = "SILENCIO ROTO";
-        cause = "CADENAS DE SAPHYNIEL DESTRUIDAS";
-        desc = "Rompiste las cadenas de Saphyniel y pusiste fin al ciclo del Búnker. Las cámaras se apagaron para siempre... pero en el Refugio vacío, una última flor sigue brillando.";
-        quote = "«...Al fin silencio. Gracias, piloto.»";
-        flowerReward = 10;
-    } else if (endingType === "save") {
-        g.audio.playSpecialTrack("assets/audio/bgm/ending.mp3", 0.55);
-        kicker = `FINAL SECRETO B // INTENTO #${g.save.attempts}`;
-        title = "ALBA SOBRE LA LUNA";
-        cause = "SELLOS DEL REFUGIO LIBERADOS";
-        desc = "Elegiste extender la mano en lugar de destruirla. Los sellos del Refugio se desvanecen por fin, y por primera vez miran juntos la Tierra desde la cúpula del Invernadero.";
-        quote = "«No sabía que la Tierra brillara tanto cuando no estás sola mirándola.» — SAPHYNIEL";
-        flowerReward = 12;
-    } else {
-        g.audio.playBgm("victory");
-    }
-
+    g.audio.playBgm("victory");
     g.save.flores += flowerReward;
-    g.events.emit("onRunVictory", { endingType, flowerReward });
+    g.events.emit("onRunVictory", { endingType: "normal", flowerReward });
     g.clearActiveRun();
     g.syncCrtVisibility();
 
-    const panel = document.getElementById("result-panel");
-    if (panel) {
-        panel.classList.remove("is-defeat");
-        panel.classList.add("is-victory");
-    }
-    document.getElementById("result-kicker").textContent = kicker;
-    const sectorEl = document.getElementById("result-sector");
-    if (sectorEl) sectorEl.textContent = "3-JEFE";
-    decryptText(document.getElementById("result-title"), title, 360);
-    const causeEl = document.getElementById("result-cause");
-    if (causeEl) causeEl.textContent = cause;
-    document.getElementById("result-desc").textContent = desc;
-    document.getElementById("result-stats").innerHTML = `
-        <div class="result-tel-card saved">
-            <div class="result-tel-head">RECOMPENSA PERMANENTE</div>
-            <div class="result-tel-chips">
-                <span class="hud-chip flower">${iconHtml("flower")} +${flowerReward} FLORES</span>
+    const showCard = () => {
+        const panel = document.getElementById("result-panel");
+        if (panel) {
+            panel.classList.remove("is-defeat");
+            panel.classList.add("is-victory");
+        }
+        document.getElementById("result-kicker").textContent = kicker;
+        const sectorEl = document.getElementById("result-sector");
+        if (sectorEl) sectorEl.textContent = "3-JEFE";
+        decryptText(document.getElementById("result-title"), title, 360);
+        const causeEl = document.getElementById("result-cause");
+        if (causeEl) causeEl.textContent = cause;
+        document.getElementById("result-desc").textContent = desc;
+        document.getElementById("result-stats").innerHTML = `
+            <div class="result-tel-card saved">
+                <div class="result-tel-head">RECOMPENSA PERMANENTE</div>
+                <div class="result-tel-chips">
+                    <span class="hud-chip flower">${iconHtml("flower")} +${flowerReward} FLORES</span>
+                </div>
             </div>
-        </div>
-        <div class="result-tel-card">
-            <div class="result-tel-head">ARCHIVO DE FINALES</div>
-            <div class="result-tel-chips">
-                <span class="hud-chip strong">FINALES VISTOS: ${g.save.stats.endingsSeen.length}/3</span>
+            <div class="result-tel-card">
+                <div class="result-tel-head">CICLOS COMPLETADOS</div>
+                <div class="result-tel-chips">
+                    <span class="hud-chip strong">CLEARS: ${g.save.clears} · INESTABILIDAD: ${g.save.instability || 0}%</span>
+                </div>
             </div>
-        </div>
-    `;
-    const quoteEl = document.getElementById("result-quote");
-    if (quoteEl) quoteEl.textContent = quote;
-    const ctaLbl = document.getElementById("result-cta-lbl");
-    if (ctaLbl) ctaLbl.textContent = "VOLVER AL REFUGIO";
-    document.getElementById("result-screen").classList.remove("hidden");
+        `;
+        const quoteEl = document.getElementById("result-quote");
+        if (quoteEl) quoteEl.textContent = quote;
+        const ctaLbl = document.getElementById("result-cta-lbl");
+        if (ctaLbl) ctaLbl.textContent = "DESPERTAR EN EL REFUGIO";
+        document.getElementById("result-screen").classList.remove("hidden");
+    };
+
+    g.ui.showVN(getNormalEndingResetDialogue(), "FINAL // EL MISMO MAÑANA", showCard);
 }

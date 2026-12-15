@@ -5,13 +5,55 @@ export const WEAPONS_REGISTRY = {
     pulse: {
         id: "pulse",
         name: "Pulso Estándar",
+        shortName: "PULSO",
         tag: "ARMA // EQUILIBRADA",
-        desc: "Disparos simples, precisos y equilibrados.",
-        fireInterval: 0.22,
-        bulletSpeed: 690,
+        desc: "Disparos simples, precisos y tácticos.",
+        fireInterval: 0.34,
+        bulletSpeed: 520,
         damage: 1.0,
+        pellets: 1,
+        spread: 0,
+        pierce: 0,
+        wallCarveR: 15,
         radius: 3.8,
+        flowerCost: 0,
         unlockedByDefault: true
+    },
+    shotgun: {
+        id: "shotgun",
+        name: "Escopeta de Fragmentos",
+        shortName: "ESCOPETA",
+        tag: "ARMA // DEMOLICIÓN",
+        desc: "Abanico de 5 fragmentos a corta distancia que destroza muros de píxeles.",
+        fireInterval: 0.62,
+        bulletSpeed: 470,
+        damage: 0.72,
+        pellets: 5,
+        spread: 0.36,
+        pierce: 0,
+        wallCarveR: 22,
+        radius: 3.4,
+        life: 0.62,
+        flowerCost: 5,
+        unlockedByDefault: false
+    },
+    lance: {
+        id: "lance",
+        name: "Lanza Láser Ligera",
+        shortName: "LANZA LÁSER",
+        tag: "ARMA // PERFORANTE",
+        desc: "Cadencia pausada; perfora hasta 2 enemigos y abre huecos limpios en muros.",
+        fireInterval: 0.56,
+        bulletSpeed: 740,
+        damage: 1.65,
+        pellets: 1,
+        spread: 0,
+        pierce: 2,
+        wallCarveR: 18,
+        radius: 4.5,
+        life: 1.75,
+        flowerCost: 6,
+        unlockedByDefault: false
     }
 };
 
@@ -65,25 +107,37 @@ export const GIFT_CATALOG = {
         id: "cinta_blanca",
         name: "Cinta Blanca",
         hearts: 1,
+        instability: 8,
         portrait: "flustered",
-        desc: "Una cinta sencilla hallada entre los restos del Búnker.",
-        reaction: "¿Para mí? Qué detalle tan... inusual. Gracias, piloto. Supongo que eres un poco distinto a los anteriores."
+        desc: "Una cinta impecable rescatada del polvo del Búnker. Parece demasiado nueva para llevar siglos ahí.",
+        reaction: "¿De dónde sacaste esto? ...No deberías recoger objetos personales de los sectores inferiores. Dámela."
+    },
+    lentes_lab: {
+        id: "lentes_lab",
+        name: "Lentes de Laboratorio",
+        hearts: 2,
+        instability: 14,
+        portrait: "actually",
+        desc: "Armazón sin aumento rescatado por M3R de Objetos Perdidos. Tiene una pequeña grieta en el puente.",
+        reaction: "«Téc-ni-ca-men-te, unidad, la recalibración lunar exige disciplina...» ...Ella siempre se los quitaba cuando sonreía."
     },
     flor_cristal: {
         id: "flor_cristal",
         name: "Flor de Cristal",
         hearts: 2,
-        portrait: "excited",
-        desc: "Refleja un brillo frío; parece resonar con el Refugio.",
-        reaction: "¡Oh! Esto sí que tiene valor... Me quedaré con ella, y a cambio te dejaré un poco más de margen allá abajo."
+        instability: 10,
+        portrait: "surprised",
+        desc: "Un adorno de vidrio frío que refleja la luz lunar; perteneció al antiguo laboratorio botánico.",
+        reaction: "...Todavía existe una intacta. Pásala por la escotilla con cuidado, unidad. No la rompas."
     },
     reloj_roto: {
         id: "reloj_roto",
         name: "Reloj Detenido",
         hearts: 3,
-        portrait: "surprised",
-        desc: "Sus manecillas marcan siempre la misma hora.",
-        reaction: "...¿Dónde encontraste esto? Pásalo por la escotilla con cuidado. No esperaba que trajeras algo tan preciso."
+        instability: 16,
+        portrait: "sad",
+        desc: "Un reloj de turno con las manecillas congeladas en la misma hora exacta desde hace décadas.",
+        reaction: "...Las 04:17. Todavía conserva esa hora. Déjalo en la escotilla y vuelve a tu puesto, por favor."
     }
 };
 

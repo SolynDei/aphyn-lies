@@ -292,7 +292,8 @@ export class Renderer2D {
             ctx.drawImage(voxelMap.canvas, -arenaW, -arenaH, arenaW * 2, arenaH * 2);
         }
         if (arenaMode === "refugio" || arenaMode === "combat" || arenaMode === "chess") {
-            drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec);
+            const camsAwake = typeof state.camerasAwake === "boolean" ? state.camerasAwake : true;
+            drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake);
         }
         drawWallLamps(ctx, voxelMap?.lamps);
         for (const st of stations) drawStationProp(ctx, st, nowSec, this.sprites);
@@ -319,7 +320,20 @@ export class Renderer2D {
             ctx.restore();
         }
 
-        if (!ship.dead) draw9SShip(ctx, ship, nowSec);
+        // Hide ship during death, or flicker/materialize during Refugio Reconstruction!
+        if (!ship.dead) {
+            if (state.reconstructSeq) {
+                const p = Math.max(0, Math.min(1, (state.reconstructSeq.t - 0.35) / 0.55));
+                if (p > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, p * (Math.floor(nowSec * 36) % 2 === 0 ? 1 : 0.6));
+                    draw9SShip(ctx, ship, nowSec);
+                    ctx.restore();
+                }
+            } else {
+                draw9SShip(ctx, ship, nowSec);
+            }
+        }
 
         for (const p of this.particles) {
             ctx.save();
@@ -331,9 +345,40 @@ export class Renderer2D {
         }
         ctx.restore();
 
-        // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS (COMBAT ROOMS ONLY, SKIPPED IN DEBUG FULLBRIGHT) ===
-        if ((arenaMode === "combat" || arenaMode === "chess") && !state.debugFlags?.fullBright) {
+        // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS ===
+        // Applies in Combat, Prologue Vault, AND Unpowered Refugio (refugioPower === 0 -> use ship flashlight!)
+        const darkRefugio = arenaMode === "refugio" && (state.refugioPower === 0);
+        if ((arenaMode === "combat" || arenaMode === "chess" || arenaMode === "vault" || darkRefugio) && !state.debugFlags?.fullBright) {
             this.lighting.applyToBuffer(ctx, state, originX, originY, scale, nowSec);
+        }
+
+        // === UNDISCOVERED REFUGIO ROOMS SHROUD (Fog-of-War per Wing!) ===
+        if (arenaMode === "refugio" && state.roomsSeen && !state.debugFlags?.fullBright) {
+            ctx.save();
+            ctx.translate(originX, originY);
+            ctx.scale(scale, scale);
+            const wingRects = {
+                monitoring: [-1032, -332, 616, 604],
+                lounge:     [-372, 310, 744, 268],
+                greenhouse: [418, -572, 614, 544],
+                armory:     [418, 28, 614, 544]
+            };
+            for (const [wing, [rx, ry, rw, rh]] of Object.entries(wingRects)) {
+                if (state.roomsSeen[wing]) continue;
+                // Let the cinematic camera pan briefly illuminate the Monitoring room!
+                if (wing === "monitoring" && state.camPanHighlightMonitoring) continue;
+                ctx.fillStyle = "rgba(4, 5, 9, 0.96)";
+                ctx.fillRect(rx, ry, rw, rh);
+            }
+            ctx.restore();
+        }
+
+        // Power-Up Flicker Effect while Saphyniel is restoring auxiliary power!
+        if (arenaMode === "refugio" && state.powerFlickerAlpha > 0.01) {
+            ctx.save();
+            ctx.fillStyle = `rgba(4, 5, 10, ${Math.min(0.95, state.powerFlickerAlpha).toFixed(3)})`;
+            ctx.fillRect(0, 0, this.bw, this.bh);
+            ctx.restore();
         }
 
         // === POST-DARKNESS PASS ===
@@ -353,7 +398,7 @@ export class Renderer2D {
         }
 
         if (arenaMode === "combat" || arenaMode === "chess") {
-            drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec);
+            if (state.camerasAwake !== false) drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec);
             drawLastEnemyArrows(ctx, ship, enemies);
         }
 
@@ -457,6 +502,36 @@ export class Renderer2D {
                 ctx.fillRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
                 ctx.restore();
             }
+        }
+
+        // === SHIP RECONSTRUCTION BEAM ON REVIVING IN REFUGIO ===
+        if (state.reconstructSeq) {
+            const rs = state.reconstructSeq;
+            const cx = originX + rs.x * scale;
+            const cy = originY + rs.y * scale;
+            const u = Math.min(1, rs.t / 1.05);
+            const beamW = Math.max(2, Math.sin(u * Math.PI) * 38 * scale);
+            const alpha = Math.sin(u * Math.PI);
+
+            ctx.save();
+            const bg = ctx.createLinearGradient(cx - beamW, 0, cx + beamW, 0);
+            bg.addColorStop(0, "rgba(156, 230, 242, 0)");
+            bg.addColorStop(0.5, `rgba(220, 248, 255, ${(alpha * 0.85).toFixed(3)})`);
+            bg.addColorStop(1, "rgba(156, 230, 242, 0)");
+            ctx.fillStyle = bg;
+            ctx.fillRect(cx - beamW, 0, beamW * 2, cy + 18 * scale);
+
+            // Converging pixel reconstruction shards spiraling INWARD onto the ship pad!
+            for (let k = 0; k < 16; k++) {
+                const ang = (Math.PI * 2 * k) / 16 + u * 4.5;
+                const rad = Math.max(0, (1 - u) * 78 * scale);
+                const px = cx + Math.cos(ang) * rad;
+                const py = cy + Math.sin(ang) * rad * 0.65 - (1 - u) * 45 * scale;
+                ctx.fillStyle = k % 2 === 0 ? "#9ce6f2" : "#f4f2ea";
+                ctx.globalAlpha = Math.min(1, alpha * 1.2);
+                ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+            }
+            ctx.restore();
         }
 
         // === BLIT PIXEL BUFFER TO 1280x720 MAIN CANVAS ===
