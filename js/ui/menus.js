@@ -4,6 +4,7 @@ import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../c
 import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
+import { closeUpgradesMatrix } from "./upgrades-menu.js";
 
 // Show Fullscreen Recommendation Prompt BEFORE the Lampyris Games splash logo
 export function bootStartupSequence(g) {
@@ -57,32 +58,32 @@ export function runSceneTransition(midAction) {
     }, 420);
 }
 
-// Full-Screen Black Stage Title Card for Búnker Rooms (1-1..3-5, Bosses) & Pasillos (PASILLO → X-Y)
+// Full-Screen Black Stage Title Card for Zonas -> Niveles (1-1..1-3) & Jefes de Zona!
 const FLOOR_NAMES = {
-    1: "PISO 1 // EL TABLERO",
-    2: "PISO 2 // BÚNKER PROFUNDO",
-    3: "PISO 3 // EL NÚCLEO"
+    1: "ZONA 1 // EL TABLERO",
+    2: "ZONA 2 // LAS CADENAS",
+    3: "ZONA 3 // EL NÚCLEO"
 };
 const ROOM_NAMES = {
-    1: ["APERTURA DE PEONES", "GALERÍA DE MÁRMOL", "BALUARTE DE LA TORRE", "GAMBITO DEL CABALLO", "ANTESALA DEL JAQUE"],
-    2: ["ESLABONES DEL ABISMO", "CORREDOR DE SOMBRAS", "CÁMARA DE VIGILANCIA", "PRISIÓN SILENCIOSA", "UMBRAL DE LAS CADENAS"],
-    3: ["MEMORIA FRAGMENTADA", "ECOS DEL REFUGIO", "ARCHIVO CORRUPTO", "NÚCLEO DEL OLVIDO", "ÚLTIMO LATIDO"]
+    1: ["NIVEL 1 · APERTURA DE PEONES", "NIVEL 2 · GALERÍA DE MÁRMOL", "NIVEL 3 · ANTESALA DEL JAQUE"],
+    2: ["NIVEL 1 · ESLABONES DEL ABISMO", "NIVEL 2 · CORREDOR DE SOMBRAS", "NIVEL 3 · UMBRAL DE LAS CADENAS"],
+    3: ["NIVEL 1 · MEMORIA FRAGMENTADA", "NIVEL 2 · ARCHIVO CORRUPTO", "NIVEL 3 · ÚLTIMO LATIDO"]
 };
 const REWARD_SUBTITLES = {
-    boon: "DESCANSO // BENDICIÓN DE SAPHYNIEL",
+    boon: "DESCANSO // MEJORA DE CALIBRACIÓN",
     shop: "DESCANSO // TIENDA DE UNIDAD-M3R",
     flower: "DESCANSO // FLORERO DE CRISTAL",
     gold: "DESCANSO // COFRE DEL BÚNKER"
 };
 
 export function getRoomCardInfo(floor, room, isBoss = false, isMinigame = false) {
-    const kicker = FLOOR_NAMES[floor] || `PISO ${floor} // BÚNKER`;
+    const kicker = FLOOR_NAMES[floor] || `ZONA ${floor} // BÚNKER`;
     if (isBoss) {
-        const bossNames = { 1: "EL PEÓN DEL TABLERO", 2: "EL PEÓN REAL", 3: "TRONO DE APHYL" };
+        const bossNames = { 1: "EL PEÓN DEL TABLERO", 2: "LA ALCAIDE DE ESLABONES", 3: "TRONO DE APHYL" };
         return {
             kicker,
-            code: `${floor}-JEFE`,
-            name: bossNames[floor] || `JEFE DEL PISO ${floor}`,
+            code: `ZONA ${floor} · JEFE`,
+            name: bossNames[floor] || `JEFE DE ZONA ${floor}`,
             variant: "is-boss"
         };
     }
@@ -97,8 +98,8 @@ export function getRoomCardInfo(floor, room, isBoss = false, isMinigame = false)
     const list = ROOM_NAMES[floor] || ROOM_NAMES[1];
     return {
         kicker,
-        code: `${floor}-${room}`,
-        name: list[Math.max(0, Math.min(list.length - 1, room - 1))] || `SALA ${room}`,
+        code: `ZONA ${floor} · ${floor}-${room}`,
+        name: list[Math.max(0, Math.min(list.length - 1, room - 1))] || `NIVEL ${room}`,
         variant: ""
     };
 }
@@ -381,6 +382,7 @@ export function initTitleEasterEgg(g) {
 export function refreshMenuButtons(g) {
     const hasSave = hasExistingSave(g.save);
     const midRun = Boolean(g.save.activeRun);
+    const inDungeon = midRun && g.save.lastSafeZone?.type === "dungeon_level" && g.save.lastSafeZone.door;
     const inPasillo = midRun && g.save.lastSafeZone?.type === "pasillo" && g.save.lastSafeZone.door;
 
     document.getElementById("btn-menu-continue").classList.toggle("hidden", !hasSave);
@@ -390,9 +392,10 @@ export function refreshMenuButtons(g) {
 
     const statusTxt = document.getElementById("menu-status-text");
     if (hasSave) {
-        document.getElementById("menu-continue-meta").textContent = inPasillo
-            ? `PISO ${g.save.lastSafeZone.door.nextFloor} · PASILLO`
-            : "REFUGIO LUNAR";
+        const d = g.save.lastSafeZone?.door;
+        document.getElementById("menu-continue-meta").textContent = inDungeon
+            ? (d.isBoss ? `ZONA ${d.zone} · JEFE` : `ZONA ${d.zone} · NIVEL ${d.level}`)
+            : (inPasillo ? `ZONA ${d.nextFloor} · DESCANSO` : "REFUGIO LUNAR");
         document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INCURSIÓN" : "BASE SEGURA";
         if (statusTxt) statusTxt.textContent = `FLORES: ${g.save.flores} // AFINIDAD: ${g.save.affinity}`;
     } else {
@@ -461,6 +464,9 @@ export function returnToMainMenu(g) {
     if (g.run) g.saveRunCheckpoint();
     closeSettingsModal();
     closeConfirmModal(g);
+    closeUpgradesMatrix();
+    g.closePauseMenu?.();
+    g.closeChangelogModal?.();
     g.ui.closeVN();
     g.ui.closePanel();
     runSceneTransition(() => {
@@ -486,6 +492,10 @@ export function startFromMenu(g, forceRefugio = false) {
             menu.classList.add("hidden");
             document.getElementById("hud-layer").classList.remove("hidden");
 
+            const canResumeDungeon = !forceRefugio && !playPrologue
+                && g.save.activeRun?.run
+                && g.save.lastSafeZone?.type === "dungeon_level"
+                && g.save.lastSafeZone.door;
             const canResumePasillo = !forceRefugio && !playPrologue
                 && g.save.activeRun?.run
                 && g.save.lastSafeZone?.type === "pasillo"
@@ -493,6 +503,12 @@ export function startFromMenu(g, forceRefugio = false) {
 
             if (playPrologue) {
                 g.startPrologue();
+            } else if (canResumeDungeon) {
+                const d = g.save.lastSafeZone.door;
+                g.run = structuredClone(g.save.activeRun.run);
+                g.ship.offCd = g.save.activeRun.offCd || 0;
+                g.ship.defCd = g.save.activeRun.defCd || 0;
+                g.loadRoom(d.zone || 1, d.level || 1, Boolean(d.isBoss));
             } else if (canResumePasillo) {
                 g.run = structuredClone(g.save.activeRun.run);
                 g.ship.offCd = g.save.activeRun.offCd || 0;
@@ -675,11 +691,11 @@ export function triggerVictory(g, endingType = "normal") {
         g.save.stats.endingsSeen.push(endingType);
     }
 
-    let kicker = `FINAL NORMAL // INTENTO #${g.save.attempts}`;
-    let title = "EL MISMO MAÑANA";
-    let cause = "SECTOR 3-JEFE COMPLETADO · REINICIO DE CICLO";
-    let desc = "Neutralizaste la anomalía de la Antena y tu memoria reciente fue reiniciada... pero la memoria residual de tu núcleo conserva tus Flores, mejoras y reliquias al regresar al Refugio.";
-    let quote = "«...¡Oh, vaya! Al fin llega un piloto nuevo desde la Tierra. Me alegra tanto volver a verte.» — SAPHYNIEL";
+    let kicker = "ZONA 1 COMPLETADA // EL TABLERO";
+    let title = "CORONACIÓN DETENIDA";
+    let cause = "ZONA 1 · 3 NIVELES Y EL PEÓN DEL TABLERO SUPERADOS";
+    let desc = "Derrotaste al Peón Jefe de la Zona 1 tras abrirte paso por sus 3 niveles y habitaciones. Por ahora aquí concluye el acceso actual al Búnker; tus Flores, mejoras, habilidades y piezas regresan intactas al Refugio Lunar.";
+    let quote = "«Superaste los tres niveles del Tablero y frenaste la coronación del Peón... Buen trabajo, piloto. Regresa al Refugio por ahora.» — SAPHYNIEL";
     let flowerReward = 5;
 
     g.audio.playBgm("victory");

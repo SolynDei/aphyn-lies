@@ -7,6 +7,7 @@ export const CELL_WALL = 1;
 export const CELL_DAMAGED = 2;
 export const CELL_SCORCHED_WALL = 3;
 export const CELL_SECRET_WALL = 4;
+export const CELL_GATE = 8;
 export const CELL_BORDER = 9;
 
 export class VoxelMap {
@@ -22,7 +23,8 @@ export class VoxelMap {
         this.lamps = [];
         this.secretAlcove = null;
         this.hideBorderPaint = false;
-        this.theme = "bunker"; // "chess" (Floor 1 flat-2D marble/gold) | "bunker"
+        this.isDungeon = false;
+        this.theme = "bunker"; // "chess" (Floor 1 flat-2D marble/gold) | "bunker" | "refugio"
 
         // Offscreen pixel-art terrain cache (dirty-cell updates -> locked 60fps!)
         this.canvas = document.createElement("canvas");
@@ -52,7 +54,7 @@ export class VoxelMap {
     isSolidCell(c, r) {
         if (!this.inBounds(c, r)) return true;
         const v = this.grid[this.idx(c, r)];
-        return v === CELL_WALL || v === CELL_DAMAGED || v === CELL_SCORCHED_WALL || v === CELL_SECRET_WALL || v === CELL_BORDER;
+        return v === CELL_WALL || v === CELL_DAMAGED || v === CELL_SCORCHED_WALL || v === CELL_SECRET_WALL || v === CELL_GATE || v === CELL_BORDER;
     }
 
     isSolidWorld(wx, wy) {
@@ -216,8 +218,8 @@ export class VoxelMap {
         // 4. Fail-safe BFS Connectivity check
         this.ensureConnectivity(0, this.arenaH - 115);
 
-        // 4B. Carve 1 Hidden Secret Alcove sealed by a Cracked Secret Wall (breakable with Railgun or Barrel!)
-        this.carveSecretWallAlcove(floor, room);
+        // 4B. Registros de Archivo disabled in normal combat rooms for now (moving to dedicated lore rooms/zones!)
+        this.secretAlcove = null;
 
         // 5. Fewer wall-mounted Lamps (2-3 max) with reduced light radius!
         this.placeWallMountedLamps(2 + ((room % 2 === 0) ? 1 : 0));
@@ -264,21 +266,47 @@ export class VoxelMap {
         };
     }
 
+    openSecretAlcoveNow() {
+        if (!this.secretAlcove) return false;
+        this.secretAlcove.opened = true;
+        // Shatter the cracked barrier cells cleanly
+        for (const [c, r] of this.secretAlcove.barrierCells) {
+            for (let dc = -1; dc <= 1; dc++) {
+                if (this.inBounds(c + dc, r) && this.grid[this.idx(c + dc, r)] === CELL_SECRET_WALL) {
+                    this.setCellRaw(c + dc, r, CELL_EMPTY, 0);
+                }
+            }
+        }
+        // Carve the hidden cache pocket ONLY upon breaking the cracked wall (prevents visible dead-end stubs!)
+        if (this.secretAlcove.hiddenRect) {
+            const { c0, r0, c1, r1 } = this.secretAlcove.hiddenRect;
+            for (let r = r0; r <= r1; r++) {
+                for (let c = c0; c <= c1; c++) {
+                    if (this.inBounds(c, r)) this.setCellRaw(c, r, CELL_EMPTY, 0);
+                }
+            }
+            for (let r = Math.max(0, r0 - 3); r <= Math.min(this.rows - 1, r1 + 3); r++) {
+                for (let c = Math.max(0, c0 - 3); c <= Math.min(this.cols - 1, c1 + 3); c++) {
+                    this.paintCell(c, r);
+                }
+            }
+        } else {
+            for (const [c, r] of this.secretAlcove.barrierCells) {
+                for (let dr = -2; dr <= 2; dr++) {
+                    for (let dc = -2; dc <= 2; dc++) {
+                        if (this.inBounds(c + dc, r + dr)) this.paintCell(c + dc, r + dr);
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     checkSecretAlcoveOpened() {
         if (!this.secretAlcove || this.secretAlcove.opened) return false;
         const breached = this.secretAlcove.barrierCells.some(([c, r]) => this.grid[this.idx(c, r)] === CELL_EMPTY);
         if (breached) {
-            this.secretAlcove.opened = true;
-            // Shatter the remaining cracked barrier cleanly so ship can fly right inside!
-            for (const [c, r] of this.secretAlcove.barrierCells) {
-                for (let dc = -1; dc <= 1; dc++) {
-                    if (this.inBounds(c + dc, r) && this.grid[this.idx(c + dc, r)] === CELL_SECRET_WALL) {
-                        this.setCellRaw(c + dc, r, CELL_EMPTY, 0);
-                        this.paintCell(c + dc, r);
-                    }
-                }
-            }
-            return true;
+            return this.openSecretAlcoveNow();
         }
         return false;
     }
@@ -373,7 +401,7 @@ export class VoxelMap {
 
     // Unified Seamless Lunar Base Refugio (Central Hall + Monitoring West + Lounge South + Greenhouse NE + Armory SE!)
     // Architectural non-boxy rooms: octagonal Central Atrium, domed Greenhouse conservatory & beveled wings!
-    generateRefugioRoom(unlockedGreenhouse = false, unlockedArmory = false) {
+    generateRefugioRoom(unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false) {
         this.grid.fill(CELL_BORDER);
         this.hp.fill(255);
         this.explored.fill(1);
@@ -418,9 +446,13 @@ export class VoxelMap {
         carveShape(-1018, -315, -432, 255, 76, 0);
         carveShape(-450, -88, -340, 88, 0, 0);
 
-        // 3. South Wing: Cozy Crew Living Quarters & Archive (warm beveled cabin + wide archway)
+        // 3. South Wing: Cozy Crew Living Quarters & Archive (sealed by magnetic door until Saphyniel opens it remotely!)
         carveShape(-355, 315, 355, 565, 64, 0);
-        carveShape(-128, 240, 128, 332, 0, 0);
+        if (unlockedLounge) {
+            carveShape(-128, 240, 128, 332, 0, 0);
+        } else {
+            carveShape(-128, 240, 128, 266, 0, 0);
+        }
 
         // 4. Northeast Wing: Curved Glass-Dome Lunar Greenhouse (rounded northern conservatory dome!)
         carveShape(432, -558, 1018, -42, 48, 125);
@@ -574,6 +606,49 @@ export class VoxelMap {
             if (this.isClearCircle(x, y, clearance)) return { x, y };
         }
         return this.findNearestClearSpot(0, -100, clearance);
+    }
+
+    findClearSpotInRect(x0, y0, x1, y1, clearance = 38, avoidX = null, avoidY = null, minDist = 135) {
+        const minX = x0 + clearance + 10, maxX = x1 - clearance - 10;
+        const minY = y0 + clearance + 10, maxY = y1 - clearance - 10;
+        if (maxX > minX && maxY > minY) {
+            for (let tries = 0; tries < 75; tries++) {
+                const tx = minX + Math.random() * (maxX - minX);
+                const ty = minY + Math.random() * (maxY - minY);
+                if (avoidX !== null && Math.hypot(tx - avoidX, ty - avoidY) < minDist) continue;
+                if (this.isClearCircle(tx, ty, clearance)) return { x: tx, y: ty };
+            }
+        }
+        const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5;
+        return this.findNearestClearSpot(cx, cy, Math.max(24, clearance - 8));
+    }
+
+    setRectBarrier(x0, y0, x1, y1, closed = true) {
+        const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+        const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
+        const c0 = Math.max(1, Math.floor((minX + this.arenaW) / this.cellSize));
+        const c1 = Math.min(this.cols - 2, Math.ceil((maxX + this.arenaW) / this.cellSize) - 1);
+        const r0 = Math.max(1, Math.floor((minY + this.arenaH) / this.cellSize));
+        const r1 = Math.min(this.rows - 2, Math.ceil((maxY + this.arenaH) / this.cellSize) - 1);
+        for (let r = r0; r <= r1; r++) {
+            for (let c = c0; c <= c1; c++) {
+                const i = this.idx(c, r);
+                if (closed) {
+                    if (this.grid[i] === CELL_EMPTY) {
+                        this.grid[i] = CELL_GATE;
+                        this.hp[i] = 255;
+                    }
+                } else if (this.grid[i] === CELL_GATE) {
+                    this.grid[i] = CELL_EMPTY;
+                    this.hp[i] = 0;
+                }
+            }
+        }
+        for (let r = Math.max(0, r0 - 1); r <= Math.min(this.rows - 1, r1 + 1); r++) {
+            for (let c = Math.max(0, c0 - 1); c <= Math.min(this.cols - 1, c1 + 1); c++) {
+                this.paintCell(c, r);
+            }
+        }
     }
 
     resolveCircleCollision(entity, radius = 14) {
@@ -741,8 +816,46 @@ export class VoxelMap {
 
         const isExposedEdge = !this.isSolidCell(c, r - 1) || !this.isSolidCell(c, r + 1) || !this.isSolidCell(c - 1, r) || !this.isSolidCell(c + 1, r);
 
+        if (v === CELL_GATE) {
+            // Temporary Combat Lockdown Laser-Iron Gate across a narrow channel!
+            ctx.fillStyle = ((c + r) & 1) ? "#ff384c" : "#30121a";
+            ctx.fillRect(x, y, 2, 2);
+            if (isExposedEdge) {
+                ctx.fillStyle = "#ffe08a";
+                ctx.fillRect(x, y, 2, 1);
+            }
+            return;
+        }
+
         if (v === CELL_BORDER) {
             if (this.hideBorderPaint) return;
+            if (this.isDungeon) {
+                // Soul Knight Multi-Room Dungeon Shell: deep void outside, 2-cell marble hull + crisp gold inner trim!
+                let near1 = isExposedEdge;
+                let near2 = false;
+                if (!near1) {
+                    for (let dr = -2; dr <= 2 && !near2; dr++) {
+                        for (let dc = -2; dc <= 2; dc++) {
+                            if (!this.inBounds(c + dc, r + dr)) continue;
+                            const nv = this.grid[this.idx(c + dc, r + dr)];
+                            if (nv === CELL_EMPTY || nv === CELL_GATE) { near2 = true; break; }
+                        }
+                    }
+                }
+                if (!near1 && !near2) {
+                    ctx.fillStyle = "#05060a";
+                    ctx.fillRect(x, y, 2, 2);
+                    return;
+                }
+                if (near1) {
+                    ctx.fillStyle = this.theme === "chess" ? "#d8b458" : "#dad4bb";
+                    ctx.fillRect(x, y, 2, 2);
+                    return;
+                }
+                ctx.fillStyle = ((c + r) & 1) ? "#2b2f3d" : "#232734";
+                ctx.fillRect(x, y, 2, 2);
+                return;
+            }
             if (this.theme === "refugio") {
                 // Architectural Lunar Base Walls: deep lunar void outside, 2-ring structural hull + warm pixel-art trim!
                 let near1 = isExposedEdge;

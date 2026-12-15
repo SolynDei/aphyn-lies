@@ -5,11 +5,11 @@ import { LightingSystem } from "./lighting.js";
 import { drawArenaFloor } from "./render-layers/floors.js";
 import {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps, drawDoors,
-    drawSecretAlcoveCache, drawRewardChest, drawFloorInteractables,
+    drawDungeonGates, drawSecretAlcoveCache, drawRewardChest, drawFloorInteractables,
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows
+    draw9SShip, drawPod153, drawSlashArcs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -50,6 +50,7 @@ export class Renderer2D {
         this.floatingTexts = [];
         this.beams = [];
         this.rings = [];
+        this.slashes = [];
         this.teleportOrbs = [];
 
         this.sprites = {
@@ -115,6 +116,7 @@ export class Renderer2D {
         this.floatingTexts.length = 0;
         this.beams.length = 0;
         this.rings.length = 0;
+        this.slashes.length = 0;
         this.teleportOrbs.length = 0;
         this.shake = 0;
         this.punchX = 0;
@@ -181,6 +183,10 @@ export class Renderer2D {
         this.beams.push({ x1, y1, x2, y2, color, life: 0.22, maxLife: 0.22 });
     }
 
+    spawnSlashArc(x, y, angle, range = 108, arc = 1.5, dir = 1, color = "#f4f2ea") {
+        this.slashes.push({ x, y, angle, range, arc, dir, color, life: 0.21, maxLife: 0.21 });
+    }
+
     spawnFloatText(x, y, text, color = "#f4f3ec", isCrit = false) {
         if (this.floatingTexts.length >= 8) this.floatingTexts.shift();
         this.floatingTexts.push({
@@ -219,6 +225,10 @@ export class Renderer2D {
         for (let i = this.beams.length - 1; i >= 0; i--) {
             this.beams[i].life -= dt;
             if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+        }
+        for (let i = this.slashes.length - 1; i >= 0; i--) {
+            this.slashes[i].life -= dt;
+            if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
         }
         for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
             const ft = this.floatingTexts[i];
@@ -260,7 +270,8 @@ export class Renderer2D {
         const offX = VIEW_W / 2, offY = VIEW_H / 2;
         let viewScale = 1.05, camX = 0, camY = 0;
         if (scrollCamera) {
-            viewScale = 1.12; camX = cam.x; camY = cam.y;
+            viewScale = state.dungeon ? 1.04 : 1.12;
+            camX = cam.x; camY = cam.y;
         } else if (arenaMode === "invernadero") {
             viewScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
             camX = cam.x; camY = cam.y;
@@ -291,9 +302,19 @@ export class Renderer2D {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(voxelMap.canvas, -arenaW, -arenaH, arenaW * 2, arenaH * 2);
         }
+        if (state.dungeon) drawDungeonGates(ctx, state.dungeon, nowSec);
         if (arenaMode === "refugio" || arenaMode === "combat" || arenaMode === "chess") {
             const camsAwake = typeof state.camerasAwake === "boolean" ? state.camerasAwake : true;
-            drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake);
+            const activeRm = state.dungeon ? state.dungeon.rooms[state.dungeon.activeRoomId] : null;
+            if (activeRm && arenaMode !== "refugio") {
+                ctx.save();
+                ctx.translate(activeRm.cx, activeRm.cy);
+                const localShip = { x: ship.x - activeRm.cx, y: ship.y - activeRm.cy };
+                drawCornerCameras(ctx, localShip, activeRm.halfW, activeRm.halfH, arenaMode, nowSec, camsAwake);
+                ctx.restore();
+            } else {
+                drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake);
+            }
         }
         drawWallLamps(ctx, voxelMap?.lamps);
         for (const st of stations) drawStationProp(ctx, st, nowSec, this.sprites);
@@ -320,18 +341,21 @@ export class Renderer2D {
             ctx.restore();
         }
 
-        // Hide ship during death, or flicker/materialize during Refugio Reconstruction!
-        if (!ship.dead) {
+        // Hide ship during death or mid-extraction recall beam, or flicker/materialize during Refugio Reconstruction!
+        if (!ship.dead && (!state.recallSeq || state.recallSeq.beamPhase < 0.22)) {
             if (state.reconstructSeq) {
                 const p = Math.max(0, Math.min(1, (state.reconstructSeq.t - 0.35) / 0.55));
                 if (p > 0) {
                     ctx.save();
                     ctx.globalAlpha = Math.min(1, p * (Math.floor(nowSec * 36) % 2 === 0 ? 1 : 0.6));
-                    draw9SShip(ctx, ship, nowSec);
+                    draw9SShip(ctx, ship, nowSec, state.equippedWeapon);
                     ctx.restore();
                 }
             } else {
-                draw9SShip(ctx, ship, nowSec);
+                draw9SShip(ctx, ship, nowSec, state.equippedWeapon);
+            }
+            if (state.equippedWeapon === "pod" && state.pod) {
+                drawPod153(ctx, state.pod, ship, nowSec);
             }
         }
 
@@ -387,7 +411,96 @@ export class Renderer2D {
         ctx.scale(scale, scale);
 
         drawPendingSpawns(ctx, pendingSpawns, nowSec);
+        drawSlashArcs(ctx, this.slashes);
         drawBullets(ctx, bullets, nowSec);
+
+        // Passive Radar Pulse System (subtle sonar sweep + faint light pings on hidden / behind-wall enemies!)
+        if (state.radarSweep) {
+            const sw = state.radarSweep;
+            const u = Math.max(0, Math.min(1, sw.t / sw.maxT));
+            const rNow = u * sw.range;
+            ctx.save();
+            ctx.globalAlpha = (1 - u) * 0.18;
+            ctx.strokeStyle = "#9ce6f2";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, rNow, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+        if (state.radarPings?.length) {
+            for (const p of state.radarPings) {
+                if (p.delay > 0) continue;
+                const u = Math.max(0, Math.min(1, p.age / p.dur));
+                const fade = Math.sin(u * Math.PI);
+                const col = p.isBoss ? "229, 193, 88" : "255, 118, 134";
+                const ringR = 10 + u * 34;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                // Soft light halo showing enemy location through darkness/walls
+                const rg = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+                rg.addColorStop(0, `rgba(${col}, ${(fade * 0.42).toFixed(3)})`);
+                rg.addColorStop(0.55, `rgba(${col}, ${(fade * 0.16).toFixed(3)})`);
+                rg.addColorStop(1, `rgba(${col}, 0)`);
+                ctx.fillStyle = rg;
+                ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+
+                // Thin expanding tactical pulse ring
+                ctx.strokeStyle = `rgba(${col}, ${(fade * 0.62).toFixed(3)})`;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+
+                // Crisp small diamond blip at center
+                ctx.fillStyle = `rgba(255, 245, 240, ${(fade * 0.78).toFixed(3)})`;
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-3, -3, 6, 6);
+                ctx.restore();
+            }
+        }
+
+        // Active Bengala Sonora Beacons
+        if (state.activeFlares?.length) {
+            for (const fl of state.activeFlares) {
+                const pulse = 8 + Math.sin(nowSec * 12) * 2.5;
+                ctx.save();
+                ctx.translate(fl.x, fl.y);
+                ctx.fillStyle = "rgba(255, 226, 154, 0.28)";
+                ctx.beginPath(); ctx.arc(0, 0, pulse * 2.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#ffe29a";
+                ctx.strokeStyle = "#08090c";
+                ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(-2.5, -2.5, 5, 5);
+                ctx.restore();
+            }
+        }
+
+        // Omnivisión Táctica: subtle tactical cyan lock-frame on enemies detected behind solid walls!
+        if (state.lightOptics?.nightVision && enemies?.length) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(156, 230, 242, 0.58)";
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 3]);
+            for (const e of enemies) {
+                if (e.hasLOS) continue;
+                const rr = (e.radius || 18) + 5;
+                ctx.strokeRect(e.x - rr, e.y - rr, rr * 2, rr * 2);
+            }
+            ctx.restore();
+        }
+
+        // EMP Stun Sparks on frozen enemies
+        for (const e of enemies) {
+            if ((e.stunTimer || 0) > 0 && e.visibleInLight !== false) {
+                ctx.save();
+                ctx.strokeStyle = "#9ce6f2";
+                ctx.lineWidth = 1.8;
+                ctx.strokeRect(e.x - e.radius - 3, e.y - e.radius - 3, (e.radius + 3) * 2, (e.radius + 3) * 2);
+                ctx.restore();
+            }
+        }
 
         for (const o of this.teleportOrbs) {
             ctx.save();
@@ -398,8 +511,26 @@ export class Renderer2D {
         }
 
         if (arenaMode === "combat" || arenaMode === "chess") {
-            if (state.camerasAwake !== false) drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec);
+            if (state.camerasAwake !== false) {
+                const activeRm = state.dungeon ? state.dungeon.rooms[state.dungeon.activeRoomId] : null;
+                if (activeRm) {
+                    ctx.save();
+                    ctx.translate(activeRm.cx, activeRm.cy);
+                    drawCombatCameraRecDots(ctx, { x: ship.x - activeRm.cx, y: ship.y - activeRm.cy }, activeRm.halfW, activeRm.halfH, nowSec);
+                    ctx.restore();
+                } else {
+                    drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec);
+                }
+            }
             drawLastEnemyArrows(ctx, ship, enemies);
+        }
+
+        if ((state.chronoTimer || 0) > 0) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(156, 230, 242, 0.42)";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(ship.x, ship.y, 48 + Math.sin(nowSec * 8) * 6, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
         }
 
         // Debug Hitboxes & Secret Alcove Overlay
@@ -439,6 +570,33 @@ export class Renderer2D {
             ctx.restore();
         }
         ctx.restore();
+
+        // === POSITIVE CYAN-WHITE TELEPORTATION EXTRACTION BEAM (VOLVER AL REFUGIO) ===
+        if (state.recallSeq) {
+            const rs = state.recallSeq;
+            const cx = originX + rs.x * scale;
+            const cy = originY + rs.y * scale;
+            const u = rs.beamPhase || 0;
+            const beamW = Math.max(3, (1 - u * 0.72) * 48 * scale);
+
+            ctx.save();
+            const outer = ctx.createLinearGradient(cx - beamW * 1.8, 0, cx + beamW * 1.8, 0);
+            outer.addColorStop(0, "rgba(110, 231, 255, 0)");
+            outer.addColorStop(0.5, `rgba(110, 231, 255, ${(0.52 * (1 - u * 0.35)).toFixed(3)})`);
+            outer.addColorStop(1, "rgba(110, 231, 255, 0)");
+            ctx.fillStyle = outer;
+            ctx.fillRect(cx - beamW * 1.8, 0, beamW * 3.6, cy + 20 * scale);
+
+            ctx.fillStyle = `rgba(244, 252, 255, ${(0.92 * (1 - u * 0.25)).toFixed(3)})`;
+            ctx.fillRect(cx - beamW * 0.38, 0, beamW * 0.76, cy + 12 * scale);
+
+            const liftY = cy - Math.pow(u, 2.2) * (cy + 90);
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(cx, liftY, Math.max(3, (11 - u * 6) * scale), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
 
         // === CINEMATIC DEATH OVERLAY (SCENARIO DARKENS + GLOWING CORE + TELEPORTATION BEAM TO REFUGIO!) ===
         if (state.deathSeq) {

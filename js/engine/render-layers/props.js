@@ -5,6 +5,7 @@
 import { drawLowPolyCube } from "./entities.js";
 
 export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camerasAwake = true) {
+    const cInset = (arenaW >= 360 && arenaMode !== "refugio") ? 74 : 46;
     const cams = arenaMode === "refugio"
         ? (arenaW > 700
             ? [
@@ -17,8 +18,8 @@ export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, 
             ]
             : [[-516, -256], [516, -256], [-516, 256], [516, 256]])
         : [
-            [-arenaW + 46, -arenaH + 46], [arenaW - 46, -arenaH + 46],
-            [-arenaW + 46, arenaH - 46],  [arenaW - 46, arenaH - 46]
+            [-arenaW + cInset, -arenaH + cInset], [arenaW - cInset, -arenaH + cInset],
+            [-arenaW + cInset, arenaH - cInset],  [arenaW - cInset, arenaH - cInset]
         ];
     const isCombat = arenaMode === "combat" || arenaMode === "chess";
     for (const [cx, cy] of cams) {
@@ -58,9 +59,10 @@ export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, 
 }
 
 export function drawCombatCameraRecDots(ctx, ship, arenaW, arenaH, nowSec) {
+    const cInset = arenaW >= 360 ? 74 : 46;
     const cPos = [
-        [-arenaW + 46, -arenaH + 46], [arenaW - 46, -arenaH + 46],
-        [-arenaW + 46, arenaH - 46],  [arenaW - 46, arenaH - 46]
+        [-arenaW + cInset, -arenaH + cInset], [arenaW - cInset, -arenaH + cInset],
+        [-arenaW + cInset, arenaH - cInset],  [arenaW - cInset, arenaH - cInset]
     ];
     for (const [cx, cy] of cPos) {
         if (Math.floor(nowSec * 2.5 + cx) % 2 === 0) {
@@ -170,37 +172,80 @@ export function drawRewardChest(ctx, x, y, opened, nowSec) {
     ctx.restore();
 }
 
+export function drawDungeonGates(ctx, dungeon, nowSec) {
+    if (!dungeon?.rooms) return;
+    const pulse = 0.65 + Math.sin(nowSec * 9) * 0.35;
+    for (const rm of dungeon.rooms) {
+        if (!rm.gates?.length) continue;
+        for (const gt of rm.gates) {
+            if (!gt.closed) continue;
+            ctx.save();
+            const bx = gt.horiz ? (gt.cx - 64) : (gt.x0 + 3);
+            const by = gt.horiz ? (gt.y0 + 3) : (gt.cy - 64);
+            const bw = gt.horiz ? 128 : (gt.x1 - gt.x0 - 6);
+            const bh = gt.horiz ? (gt.y1 - gt.y0 - 6) : 128;
+
+            // Laser-iron lockdown beams spanning flush wall-to-wall across the channel
+            ctx.fillStyle = `rgba(255, 56, 76, ${(0.22 + pulse * 0.2).toFixed(2)})`;
+            ctx.fillRect(bx, by, bw, bh);
+
+            ctx.strokeStyle = gt.isStairsExit ? "#e5c158" : "#ff4d5f";
+            ctx.lineWidth = 2.4;
+            ctx.strokeRect(bx, by, bw, bh);
+
+            // Crisp glowing energy bars inside the gate
+            ctx.fillStyle = gt.isStairsExit ? "#ffe596" : "#ff7080";
+            if (gt.horiz) {
+                ctx.fillRect(bx + 2, gt.cy - 4, bw - 4, 2.5);
+                ctx.fillRect(bx + 2, gt.cy + 2, bw - 4, 2.5);
+            } else {
+                ctx.fillRect(gt.cx - 4, by + 2, 2.5, bh - 4);
+                ctx.fillRect(gt.cx + 2, by + 2, 2.5, bh - 4);
+            }
+            ctx.restore();
+        }
+    }
+}
+
 export function drawFloorInteractables(ctx, roomProps, nowSec) {
     for (const p of roomProps) {
         if (p.kind !== "trap") continue;
-        const r = p.radius;
+        const r = p.radius; // Exact 32px -> 64×64 chessboard square!
+        const spOff = Math.round(r * 0.54);
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.fillStyle = p.state === "active" ? "#42161e" : "#222530";
-        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Flush full-tile metallic trap plate matching exact 64×64 chessboard tile
+        ctx.fillStyle = p.state === "active" ? "#42161e" : "#222633";
+        ctx.fillRect(-r + 1, -r + 1, r * 2 - 2, r * 2 - 2);
+        // Subtle recessed inner bevel matching chessboard square geometry
+        ctx.strokeStyle = "rgba(10, 11, 16, 0.72)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-r + 4, -r + 4, r * 2 - 8, r * 2 - 8);
         ctx.strokeStyle = p.state === "active"
             ? "#ff3b4e"
             : (p.state === "arming"
                 ? ((Math.floor(nowSec * 18) % 2 === 0) ? "#f2cb63" : "#ff4455")
                 : "#d8b458");
-        ctx.lineWidth = p.state === "idle" ? 1.8 : 2.6;
-        ctx.strokeRect(-r, -r, r * 2, r * 2);
+        ctx.lineWidth = p.state === "idle" ? 1.8 : 2.8;
+        ctx.strokeRect(-r + 1, -r + 1, r * 2 - 2, r * 2 - 2);
 
+        const holes = [[-spOff, -spOff], [spOff, -spOff], [-spOff, spOff], [spOff, spOff], [0, 0]];
         ctx.fillStyle = "#0a0b10";
-        for (const [sx, sy] of [[-12, -12], [12, -12], [-12, 12], [12, 12], [0, 0]]) {
-            ctx.fillRect(sx - 3, sy - 3, 6, 6);
+        for (const [sx, sy] of holes) {
+            ctx.fillRect(sx - 4, sy - 4, 8, 8);
         }
         if (p.state === "arming") {
-            ctx.fillStyle = "rgba(242, 203, 99, 0.32)";
-            ctx.fillRect(-r + 3, -r + 3, r * 2 - 6, r * 2 - 6);
+            ctx.fillStyle = "rgba(242, 203, 99, 0.34)";
+            ctx.fillRect(-r + 4, -r + 4, r * 2 - 8, r * 2 - 8);
         } else if (p.state === "active") {
-            for (const [sx, sy] of [[-12, -12], [12, -12], [-12, 12], [12, 12], [0, 0]]) {
+            for (const [sx, sy] of holes) {
                 ctx.fillStyle = "#ff3b4e";
                 ctx.beginPath();
-                ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 6, sy + 5); ctx.lineTo(sx - 6, sy + 5);
+                ctx.moveTo(sx, sy - 11); ctx.lineTo(sx + 7, sy + 6); ctx.lineTo(sx - 7, sy + 6);
                 ctx.closePath(); ctx.fill();
                 ctx.fillStyle = "#ffffff";
-                ctx.fillRect(sx - 1.5, sy - 5, 3, 5);
+                ctx.fillRect(sx - 1.5, sy - 6, 3, 6);
             }
         }
         ctx.restore();
@@ -509,23 +554,31 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     }
 
     if (kind === "sealed_gate") {
-        // Physical laser-seal gate blocking Greenhouse or Armory corridor until unlocked with Flowers!
+        // Physical laser-seal gate (supports vertical E/W gates AND horizontal N/S gates!)
         const pulse = 0.55 + Math.sin(nowSec * 5) * 0.3;
+        const beamCol = st.color || "#9ce6f2";
+        const isHoriz = Boolean(st.horizontal);
+        ctx.save();
+        if (isHoriz) ctx.rotate(Math.PI / 2);
+        const span = isHoriz ? 114 : 50;
         ctx.fillStyle = "#181a24";
         ctx.strokeStyle = "#dcd6c2";
         ctx.lineWidth = 2;
-        ctx.fillRect(-14, -66, 28, 16); ctx.strokeRect(-14, -66, 28, 16);
-        ctx.fillRect(-14, 50, 28, 16);  ctx.strokeRect(-14, 50, 28, 16);
-        ctx.fillStyle = `rgba(156, 230, 242, ${(pulse * 0.25).toFixed(2)})`;
-        ctx.fillRect(-9, -50, 18, 100);
-        ctx.strokeStyle = `rgba(156, 230, 242, ${pulse.toFixed(2)})`;
+        ctx.fillRect(-14, -span - 16, 28, 16); ctx.strokeRect(-14, -span - 16, 28, 16);
+        ctx.fillRect(-14, span, 28, 16);       ctx.strokeRect(-14, span, 28, 16);
+        ctx.fillStyle = st.horizontal ? "rgba(229, 193, 88, 0.22)" : `rgba(156, 230, 242, ${(pulse * 0.25).toFixed(2)})`;
+        ctx.fillRect(-9, -span, 18, span * 2);
+        ctx.strokeStyle = beamCol;
+        ctx.globalAlpha = pulse;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(-4, -50); ctx.lineTo(-4, 50);
-        ctx.moveTo(4, -50);  ctx.lineTo(4, 50);
+        ctx.moveTo(-4, -span); ctx.lineTo(-4, span);
+        ctx.moveTo(4, -span);  ctx.lineTo(4, span);
         ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = "#ff4455";
-        ctx.fillRect(-4, -62, 8, 8);
+        ctx.fillRect(-4, -span - 12, 8, 8);
+        ctx.restore();
         ctx.restore();
         return;
     }
@@ -574,12 +627,58 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, -4); ctx.lineTo(22, 0); ctx.lineTo(18, 4); ctx.closePath();
             ctx.fill(); ctx.stroke();
             ctx.fillStyle = "#9ce6f2"; ctx.fillRect(-12, -1.5, 26, 3);
+        } else if (st.weaponId === "katana") {
+            // Contrato Virtuoso: White Blade + Obsidian-Black Tsuba & Wrapped Hilt
+            ctx.save();
+            ctx.rotate(-0.42);
+            ctx.fillStyle = unlocked ? "#ffffff" : "#4b4e5e";
+            ctx.beginPath();
+            ctx.moveTo(-8, -2); ctx.lineTo(19, -2.5); ctx.lineTo(23, 0); ctx.lineTo(17, 2); ctx.lineTo(-8, 2);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#0c0d12";
+            ctx.fillRect(-10, -5.5, 3.2, 11);
+            ctx.fillStyle = "#181922";
+            ctx.fillRect(-20, -2, 10, 4);
+            ctx.fillStyle = "#f4f2ea";
+            ctx.fillRect(-18, -1, 2, 2); ctx.fillRect(-14, -1, 2, 2);
+            ctx.restore();
+        } else if (st.weaponId === "pod") {
+            // Pod 9J Pedestal Sprite (Obsidian Black & Crimson Red Pod + antenna + tiny arms!)
+            ctx.strokeStyle = unlocked ? "#5c6070" : "#4b4e5e";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(4, -9); ctx.lineTo(6, -16); ctx.stroke();
+            ctx.fillStyle = unlocked ? "#ff3b4e" : "#6e7285";
+            ctx.fillRect(5, -17, 2.5, 2.5);
+            ctx.fillStyle = unlocked ? "#161820" : "#3a3d4c";
+            ctx.strokeStyle = "#050609"; ctx.lineWidth = 1.8;
+            ctx.fillRect(-9, -9, 18, 15); ctx.strokeRect(-9, -9, 18, 15);
+            ctx.fillStyle = "#08090e"; ctx.fillRect(-6, -5, 12, 5);
+            ctx.fillStyle = unlocked ? "#ff3b4e" : "#5e6270"; ctx.fillRect(-4, -3.5, 8, 2);
+            ctx.fillStyle = unlocked ? "#b82234" : "#4b4e5e"; ctx.fillRect(-5, 2.5, 10, 1.5);
+            ctx.strokeStyle = unlocked ? "#3c404e" : "#5e6270"; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-5, 6); ctx.lineTo(-8, 12); ctx.lineTo(-5, 14);
+            ctx.moveTo(5, 6); ctx.lineTo(8, 12); ctx.lineTo(5, 14);
+            ctx.stroke();
         } else if (st.skillId === "railgun") {
             ctx.fillRect(-16, -6, 32, 12); ctx.strokeRect(-16, -6, 32, 12);
-            ctx.fillStyle = "#e5c158"; ctx.fillRect(-12, -2, 24, 4);
+            ctx.fillStyle = unlocked ? "#e5c158" : "#6e7285"; ctx.fillRect(-12, -2, 24, 4);
         } else if (st.skillId === "shield") {
             ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, -7); ctx.lineTo(10, 9); ctx.lineTo(0, 14); ctx.lineTo(-10, 9); ctx.lineTo(-13, -7); ctx.closePath();
             ctx.fill(); ctx.stroke();
+        } else if (st.skillId === "flare") {
+            ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = unlocked ? "#ffe29a" : "#6e7285";
+            ctx.fillRect(-2, -13, 4, 5); ctx.fillRect(-2, 8, 4, 5);
+            ctx.fillRect(-13, -2, 5, 4); ctx.fillRect(8, -2, 5, 4);
+        } else if (st.skillId === "emp") {
+            ctx.beginPath();
+            ctx.moveTo(3, -14); ctx.lineTo(-9, 2); ctx.lineTo(-1, 2); ctx.lineTo(-3, 14); ctx.lineTo(9, -2); ctx.lineTo(1, -2);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (st.skillId === "chrono") {
+            ctx.beginPath(); ctx.arc(0, 1, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = unlocked ? "#08090c" : "#8c92a4"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, -5); ctx.moveTo(0, 1); ctx.lineTo(5, 3); ctx.stroke();
         } else {
             ctx.fillRect(-12, -5, 24, 10); ctx.strokeRect(-12, -5, 24, 10);
             ctx.fillStyle = "#9ce6f2"; ctx.fillRect(4, -2, 6, 4);

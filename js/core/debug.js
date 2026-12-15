@@ -3,7 +3,7 @@
 // Toggle Menu once unlocked: Key [T]
 
 import { persistSave, addInstability } from "./save.js";
-import { GIFT_IDS } from "../data/catalog.js";
+import { GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
 import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
@@ -144,6 +144,9 @@ export class DebugController {
         document.getElementById("hud-layer")?.classList.remove("hidden");
         this.g.ui.closeVN();
         this.g.ui.closePanel();
+        document.getElementById("upgrades-modal")?.classList.add("hidden");
+        this.g.closePauseMenu?.();
+        this.g.closeChangelogModal?.();
         this.g.closeSettingsModal();
         this.g.closeConfirmModal();
     }
@@ -151,12 +154,36 @@ export class DebugController {
     ensureRunExists() {
         const g = this.g;
         if (!g.run) {
-            const maxHp = Math.max(3, 1 + (g.save.upgrades.maxHp || 0) + (g.save.unlockedWing ? 1 : 0));
+            const up = g.save.upgrades || {};
+            const maxHp = Math.max(60, (1 + (up.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * 20);
+            const lightRank = Math.max(0, Math.min(4, up.light || 0));
+            const radarRank = Math.max(0, Math.min(4, up.radar || 0));
             g.run = {
                 hp: maxHp, maxHp, tookDamage: false,
-                gold: 100, minigameDoneThisRun: false,
+                gold: 100, goldGainMult: 1, minigameDoneThisRun: false,
                 damageMult: 1, fireRateMult: 1, moveSpeed: 320,
                 offCdMult: 1, defCdMult: 1, railDmgMult: 1, shieldDurBonus: 0,
+                accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
+                accuracyRank: up.accuracy || 0,
+                spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
+                bonusProjectiles: up.amount || 0,
+                projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
+                bonusPierce: up.pierce || 0,
+                homingRate: [0, 0.48, 0.92, 1.42, 1.98][Math.min(4, up.homing || 0)] || 0,
+                homingRank: up.homing || 0,
+                allyDamageMult: 1 + (up.homing || 0) * 0.18,
+                bonusIFrames: (up.armor || 0) * 0.25,
+                armorRank: up.armor || 0,
+                armorReduction: (up.armor || 0) * 3,
+                lightRank,
+                lightHaloR: [140, 178, 222, 270, 326][lightRank],
+                lightOuterHalf: [0.47, 0.56, 0.66, 0.78, 0.92][lightRank],
+                lightDarkAlpha: [0.90, 0.87, 0.84, 0.80, 0.75][lightRank],
+                lightBoostAlpha: 0.16 + lightRank * 0.02,
+                nightVision: lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1,
+                radarRank,
+                radarRange: [0, 310, 460, 640, 860][radarRank],
+                radarInterval: [0, 2.2, 1.75, 1.35, 1.0][radarRank],
                 boons: []
             };
         }
@@ -221,35 +248,27 @@ export class DebugController {
                     <button class="dbg-btn ${f.fullBright ? "on" : ""}" data-act="toggle_light">ILUMINAR SALAS: ${f.fullBright ? "ON" : "OFF"}</button>
                     <button class="dbg-btn ${f.oneHitKill ? "on" : ""}" data-act="toggle_ohk">ONE-HIT KILL: ${f.oneHitKill ? "ON" : "OFF"}</button>
                     <button class="dbg-btn ${f.showHitboxes ? "on" : ""}" data-act="toggle_hb">VER HITBOXES: ${f.showHitboxes ? "ON" : "OFF"}</button>
-                    <button class="dbg-btn" data-act="swap_skill">HABILIDAD: ${g.getEquippedSkill().toUpperCase()}</button>
+                    <button class="dbg-btn" data-act="swap_skill">HABILIDAD: ${(g.getEquippedSkill() || "NINGUNA").toUpperCase()}</button>
                 </div>
             </div>
 
             <div class="dbg-sec">
-                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS Y PISOS</div>
+                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONA 1, NIVELES Y HABITACIONES</div>
                 <div class="dbg-row">
                     <button class="dbg-btn" data-act="tp_prologue">JUGAR PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
                     <button class="dbg-btn" data-act="tp_inv">INVERNADERO</button>
                     <button class="dbg-btn" data-act="tp_menu">MENÚ PRINCIPAL</button>
-                    <span class="dbg-sep"></span>
-                    <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">PISO 1</button>
-                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">PISO 2</button>
-                    <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">PISO 3</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
-                    <button class="dbg-btn" data-act="tp_r1">SALA ${this.selectedFloor}-1</button>
-                    <button class="dbg-btn" data-act="tp_r2">SALA ${this.selectedFloor}-2</button>
-                    <button class="dbg-btn" data-act="tp_r3">SALA ${this.selectedFloor}-3</button>
-                    <button class="dbg-btn" data-act="tp_r4">SALA ${this.selectedFloor}-4</button>
-                    <button class="dbg-btn" data-act="tp_r5">SALA ${this.selectedFloor}-5</button>
-                    <button class="dbg-btn danger" data-act="tp_boss">JEFE PISO ${this.selectedFloor}</button>
-                    <button class="dbg-btn" data-act="tp_mg">MINIJUEGO VUELO</button>
-                    <button class="dbg-btn" data-act="tp_pas_boon">PASILLO BENDICIÓN</button>
-                    <button class="dbg-btn" data-act="tp_pas_shop">PASILLO TIENDA</button>
-                    <button class="dbg-btn" data-act="tp_pas_flower">PASILLO FLORES</button>
-                    <button class="dbg-btn" data-act="tp_pas_gold">PASILLO ORO</button>
-                    <button class="dbg-btn" data-act="tp_pas_boss">PASILLO PRE-JEFE</button>
+                    <button class="dbg-btn" data-act="tp_r1">ZONA 1 · NIVEL 1</button>
+                    <button class="dbg-btn" data-act="tp_r2">ZONA 1 · NIVEL 2</button>
+                    <button class="dbg-btn" data-act="tp_r3">ZONA 1 · NIVEL 3</button>
+                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ZONA 1 (PEÓN)</button>
+                    <button class="dbg-btn" data-act="tp_hab_mb">IR A HAB. MINIJEFE</button>
+                    <button class="dbg-btn" data-act="tp_hab_stairs">IR A HAB. ESCALERAS</button>
+                    <button class="dbg-btn" data-act="tp_hab_shop">IR A HAB. TIENDA</button>
+                    <button class="dbg-btn" data-act="tp_hab_chest">IR A HAB. COFRE</button>
                 </div>
             </div>
 
@@ -258,8 +277,8 @@ export class DebugController {
                 <div class="dbg-grid">
                     <button class="dbg-btn" data-act="clear_room">LIMPIAR SALA YA</button>
                     <button class="dbg-btn" data-act="open_boon">ELEGIR BENDICIÓN</button>
-                    <button class="dbg-btn" data-act="set_low_hp">FORZAR POCA VIDA (1♥)</button>
-                    <button class="dbg-btn" data-act="heal_full">CURAR + MAX HP (+3)</button>
+                    <button class="dbg-btn" data-act="set_low_hp">FORZAR POCA VIDA (10 ♥)</button>
+                    <button class="dbg-btn" data-act="heal_full">CURAR + MAX HP (+60)</button>
                     <button class="dbg-btn" data-act="breach_secret">ABRIR MURO SECRETO</button>
                     <button class="dbg-btn danger" data-act="test_death">PROBAR MUERTE CINEMÁTICA</button>
                 </div>
@@ -270,12 +289,14 @@ export class DebugController {
                 <div class="dbg-grid">
                     <button class="dbg-btn" data-act="add_gold">+500 ORO</button>
                     <button class="dbg-btn" data-act="add_flowers">+25 FLORES</button>
+                    <button class="dbg-btn" data-act="add_tokens">+25 FICHAS DE MEJORA</button>
                     <button class="dbg-btn" data-act="add_seeds">+10 SEMILLAS</button>
                     <button class="dbg-btn" data-act="add_gifts">+3 OBSEQUIOS</button>
                     <button class="dbg-btn" data-act="add_aff">+5 AFINIDAD</button>
                     <button class="dbg-btn" data-act="add_inst">+20 INESTABILIDAD</button>
                     <button class="dbg-btn" data-act="give_glasses">+LENTES LAB</button>
-                    <button class="dbg-btn" data-act="unlock_armory">ABRIR TODAS PUERTAS + ARMAS</button>
+                    <button class="dbg-btn" data-act="unlock_armory">ABRIR PUERTAS + ARMAS + HABILIDADES</button>
+                    <button class="dbg-btn" data-act="add_skill_parts">+3 PIEZAS DE HABILIDADES</button>
                     <button class="dbg-btn" data-act="test_saphy_wakeup">DESPERTAR SAPHY (PAN)</button>
                     <button class="dbg-btn" data-act="complete_restoration">COMPLETAR RESTAURACIÓN</button>
                     <button class="dbg-btn" data-act="bloom_garden">MADURAR INVERNADERO</button>
@@ -323,10 +344,18 @@ export class DebugController {
             case "toggle_light": this.flags.fullBright = !this.flags.fullBright; break;
             case "toggle_ohk": this.flags.oneHitKill = !this.flags.oneHitKill; break;
             case "toggle_hb": this.flags.showHitboxes = !this.flags.showHitboxes; break;
-            case "swap_skill":
-                g.save.equippedSkill = g.getEquippedSkill() === "railgun" ? "shield" : "railgun";
+            case "swap_skill": {
+                const allIds = Object.keys(SKILLS_REGISTRY);
+                if (!Array.isArray(g.save.unlockedSkills) || !g.save.unlockedSkills.length) {
+                    g.save.unlockedSkills = ["railgun"];
+                }
+                const list = g.save.unlockedSkills;
+                const cur = g.getEquippedSkill();
+                const next = list[(list.indexOf(cur) + 1) % list.length] || allIds[0];
+                g.save.equippedSkill = next;
                 persistSave(g.save); g.syncHUD(false); g.syncMobileButtons();
                 break;
+            }
 
             // Teleportation
             case "sel_f1": this.selectedFloor = 1; break;
@@ -336,18 +365,25 @@ export class DebugController {
             case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_inv": this.ensureGameVisible(); this.closeModal(); g.enterInvernadero(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_menu": this.closeModal(); g.returnToMainMenu(); return;
-            case "tp_r1": this.jumpToRoom(this.selectedFloor, 1, false); return;
-            case "tp_r2": this.jumpToRoom(this.selectedFloor, 2, false); return;
-            case "tp_r3": this.jumpToRoom(this.selectedFloor, 3, false); return;
-            case "tp_r4": this.jumpToRoom(this.selectedFloor, 4, false); return;
-            case "tp_r5": this.jumpToRoom(this.selectedFloor, 5, false); return;
-            case "tp_boss": this.jumpToRoom(this.selectedFloor, 6, true); return;
-            case "tp_mg": this.jumpToMinigame(this.selectedFloor); return;
-            case "tp_pas_boon": this.jumpToPasillo("boon", false); return;
-            case "tp_pas_shop": this.jumpToPasillo("shop", false); return;
-            case "tp_pas_flower": this.jumpToPasillo("flower", false); return;
-            case "tp_pas_gold": this.jumpToPasillo("gold", false); return;
-            case "tp_pas_boss": this.jumpToPasillo("shop", true); return;
+            case "tp_r1": this.jumpToRoom(1, 1, false); return;
+            case "tp_r2": this.jumpToRoom(1, 2, false); return;
+            case "tp_r3": this.jumpToRoom(1, 3, false); return;
+            case "tp_boss": this.jumpToRoom(1, 3, true); return;
+            case "tp_hab_mb":
+            case "tp_hab_stairs":
+            case "tp_hab_shop":
+            case "tp_hab_chest": {
+                const wantType = act === "tp_hab_mb" ? "miniboss" : (act === "tp_hab_stairs" ? "stairs" : (act === "tp_hab_shop" ? "shop" : "treasure"));
+                if (g.mode !== "COMBAT" || !g.dungeon) this.jumpToRoom(1, 1, false);
+                const rm = g.dungeon?.rooms.find((r) => r.type === wantType);
+                if (rm) {
+                    this.closeModal();
+                    g.ship.x = rm.cx; g.ship.y = rm.cy;
+                    g.cam.x = rm.cx; g.cam.y = rm.cy;
+                    g.ui.toast(`DEBUG: Teletransportado a ${wantType.toUpperCase()}`);
+                }
+                return;
+            }
 
             // Combat Actions
             case "clear_room":
@@ -366,21 +402,21 @@ export class DebugController {
                 return;
             case "set_low_hp":
                 this.ensureRunExists();
-                if (g.run.maxHp < 3) g.run.maxHp = 3;
-                g.run.hp = 1; g.run.tookDamage = true;
+                if (g.run.maxHp < 40) g.run.maxHp = 40;
+                g.run.hp = 10; g.run.tookDamage = true;
                 g.hpAlertTimer = 3.0;
                 g.syncHUD(false);
-                g.ui.toast("DEBUG: 1 corazón (música frenética activa en combate)");
+                g.ui.toast("DEBUG: 10 de vida (música frenética activa en combate)");
                 break;
             case "heal_full":
                 this.ensureRunExists();
-                g.run.maxHp += 3; g.run.hp = g.run.maxHp; g.run.tookDamage = false;
+                g.run.maxHp += 60; g.run.hp = g.run.maxHp; g.run.tookDamage = false;
                 g.syncHUD(false);
                 g.ui.toast(`DEBUG: HP ${g.run.hp}/${g.run.maxHp}`);
                 break;
             case "breach_secret":
                 if (g.voxelMap?.secretAlcove) {
-                    g.voxelMap.secretAlcove.opened = true;
+                    g.voxelMap.openSecretAlcoveNow();
                     g.voxelMap.secretAlcove.claimed = false;
                     g.r2d.spawnRing(g.voxelMap.secretAlcove.x, g.voxelMap.secretAlcove.y, "#9ce6f2", 90);
                     g.ui.toast("DEBUG: Cámara secreta abierta en esta sala");
@@ -396,6 +432,11 @@ export class DebugController {
             // Resources & Unlocks
             case "add_gold": this.ensureRunExists(); g.run.gold += 500; g.syncHUD(false); g.ui.toast("+500 Oro"); break;
             case "add_flowers": g.save.flores += 25; persistSave(g.save); g.syncHUD(false); g.ui.toast("+25 Flores"); break;
+            case "add_tokens":
+                g.save.upgradeTokens = (g.save.upgradeTokens || 0) + 25;
+                persistSave(g.save);
+                g.ui.toast("+25 Fichas de Reembolso (visibles solo en Escotilla)");
+                break;
             case "add_seeds": g.save.seeds = (g.save.seeds || 0) + 10; persistSave(g.save); g.syncHUD(false); g.ui.toast("+10 Semillas"); break;
             case "add_gifts":
                 for (let i = 0; i < 3; i++) g.save.gifts.push(GIFT_IDS[i % GIFT_IDS.length]);
@@ -407,18 +448,30 @@ export class DebugController {
             case "unlock_armory":
                 g.save.unlockedGreenhouse = true;
                 g.save.unlockedWing = true;
-                g.save.unlockedWeapons = ["pulse", "shotgun", "lance"];
+                g.save.unlockedLounge = true;
+                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod"];
+                g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
+                if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
+                g.save.skillParts = { shield: 3, flare: 3, emp: 3, chrono: 3 };
                 g.save.metIntro = true;
                 g.save.refugioPower = 2;
                 g.save.refugioRoomsSeen = { central: true, monitoring: true, lounge: true, greenhouse: true, armory: true };
                 persistSave(g.save);
                 if (g.mode === "REFUGIO") g.enterRefugio(false, false);
-                g.ui.toast("Invernadero, Armería, 3 Armas y Energía desbloqueados");
+                g.syncHUD(false); g.syncMobileButtons();
+                g.ui.toast("Puertas, 3 Armas y las 5 Habilidades desbloqueadas");
+                break;
+            case "add_skill_parts":
+                g.save.skillParts = { shield: 3, flare: 3, emp: 3, chrono: 3 };
+                persistSave(g.save);
+                if (g.mode === "REFUGIO") g.enterRefugio(false, false);
+                g.ui.toast("+3/3 Piezas de todas las Habilidades (ensámblalas en Armería)");
                 break;
             case "test_saphy_wakeup":
                 this.ensureGameVisible();
                 this.closeModal();
                 g.save.metIntro = false;
+                g.save.unlockedLounge = false;
                 g.save.refugioPower = 0;
                 g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
                 g.save.refugioQuest = { cableFound: false, cableInstalled: false, ledParts: 0, tvRepaired: false, micFound: false, micInstalled: false, locatorGiven: false };
@@ -429,6 +482,7 @@ export class DebugController {
             case "complete_restoration":
                 g.save.metIntro = true;
                 g.save.prologueDone = true;
+                g.save.unlockedLounge = true;
                 g.save.refugioPower = 2;
                 g.save.refugioRoomsSeen = { central: true, monitoring: true, lounge: true, greenhouse: true, armory: true };
                 g.save.refugioQuest = { cableFound: true, cableInstalled: true, ledParts: 3, tvRepaired: true, micFound: true, micInstalled: true, locatorGiven: true };
@@ -474,6 +528,7 @@ export class DebugController {
                 g.save.seenDialogues = {};
                 g.save.metIntro = false;
                 g.save.prologueDone = false;
+                g.save.unlockedLounge = false;
                 g.save.refugioPower = 0;
                 g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
                 g.save.refugioQuest = { cableFound: false, cableInstalled: false, ledParts: 0, tvRepaired: false, micFound: false, micInstalled: false, locatorGiven: false };

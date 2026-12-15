@@ -894,8 +894,8 @@ export function drawArenaFloor(ctx, state, nowSec) {
         fillBevelRect(486, 122, 472, 128, 18, "#292d3b", "#d8b458", 2);
         fillBevelRect(496, 130, 452, 112, 14, "#232633", "rgba(156, 230, 242, 0.22)", 1.2);
 
-        fillBevelRect(536, 334, 372, 122, 18, "#292d3b", "#d8b458", 2);
-        fillBevelRect(546, 342, 352, 106, 14, "#232633", "rgba(229, 193, 88, 0.22)", 1.2);
+        fillBevelRect(472, 334, 504, 122, 18, "#292d3b", "#d8b458", 2);
+        fillBevelRect(482, 342, 484, 106, 14, "#232633", "rgba(229, 193, 88, 0.22)", 1.2);
 
         // Armorer's Engineering Workbench (SW Armory: blueprint + tools + energy cells)
         ctx.fillStyle = "rgba(0, 0, 0, 0.42)";

@@ -44,7 +44,7 @@ export const STORY_CHAPTERS = [
         lines: ({ save, onInstability }) => [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "deadpan",
+                portrait: "neutral",
                 text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables."
             },
             {
@@ -59,7 +59,7 @@ export const STORY_CHAPTERS = [
                 choices: [
                     {
                         label: "«Entendido. Volveré a descender para purgar el sector.»",
-                        replyPortrait: "deadpan",
+                        replyPortrait: "neutral",
                         reply: "Bien. Sin preguntas innecesarias. Ese es el comportamiento que espero de una unidad operativa."
                     },
                     {
@@ -67,7 +67,7 @@ export const STORY_CHAPTERS = [
                         onPick: () => { addInstability(save, 8); onInstability?.(8); },
                         lines: [
                             { speaker: "SAPHYNIEL", portrait: "serious", text: "Rutinas automáticas de fabricación. Llevan demasiado tiempo encendidas sin supervisión humana." },
-                            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "No pienses de más en eso. Haz tu turno." }
+                            { speaker: "SAPHYNIEL", portrait: "neutral", text: "No pienses de más en eso. Haz tu turno." }
                         ]
                     }
                 ]
@@ -96,7 +96,7 @@ export const STORY_CHAPTERS = [
             },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "deadpan",
+                portrait: "neutral",
                 text: "Concéntrate en estabilizar el nivel y no te detengas a escanear chatarra vieja.",
                 choices: [
                     {

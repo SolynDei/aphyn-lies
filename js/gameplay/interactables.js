@@ -8,17 +8,20 @@ export function spawnRoomInteractables(g, floor, room) {
     const occupied = [{ x: g.ship.x, y: g.ship.y, r: 145 }];
     const isFree = (x, y, rad) => occupied.every((o) => Math.hypot(o.x - x, o.y - y) > o.r + rad);
 
-    // 1. Floor Traps (2-3 pressure/cycle spike plates)
+    // 1. Floor Traps (2-3 pressure/cycle spike plates aligned cleanly to 64×64 chessboard squares!)
     const trapCount = 2 + (room >= 3 ? 1 : 0);
     for (let i = 0; i < trapCount; i++) {
-        for (let t = 0; t < 24; t++) {
-            const sp = g.voxelMap.findRandomClearSpot(44, g.ship.x, g.ship.y, 185);
-            if (isFree(sp.x, sp.y, 58)) {
+        for (let t = 0; t < 28; t++) {
+            const raw = g.voxelMap.findRandomClearSpot(44, g.ship.x, g.ship.y, 185);
+            const sp = g.arenaMode === "chess"
+                ? { x: Math.floor(raw.x / 64) * 64 + 32, y: Math.floor(raw.y / 64) * 64 + 32 }
+                : raw;
+            if (g.voxelMap.isClearCircle(sp.x, sp.y, 30) && isFree(sp.x, sp.y, 64)) {
                 g.roomProps.push({
-                    kind: "trap", x: sp.x, y: sp.y, radius: 26,
+                    kind: "trap", x: sp.x, y: sp.y, radius: 32,
                     state: "idle", timer: 1.6 + i * 1.1, hitCooldown: 0
                 });
-                occupied.push({ x: sp.x, y: sp.y, r: 52 });
+                occupied.push({ x: sp.x, y: sp.y, r: 64 });
                 break;
             }
         }
@@ -32,7 +35,7 @@ export function spawnRoomInteractables(g, floor, room) {
             if (isFree(sp.x, sp.y, 44)) {
                 g.roomProps.push({
                     kind: "barrel", x: sp.x, y: sp.y, radius: 15,
-                    hp: 2, maxHp: 2, fuseTimer: 0, hitFlash: 0, exploded: false
+                    hp: 36, maxHp: 36, fuseTimer: 0, hitFlash: 0, exploded: false
                 });
                 occupied.push({ x: sp.x, y: sp.y, r: 40 });
                 if (i === 0 || i === 2) {
@@ -41,7 +44,7 @@ export function spawnRoomInteractables(g, floor, room) {
                     if (dP < 105 && dP > 36) {
                         g.roomProps.push({
                             kind: "barrel", x: partner.x, y: partner.y, radius: 15,
-                            hp: 2, maxHp: 2, fuseTimer: 0, hitFlash: 0, exploded: false
+                            hp: 36, maxHp: 36, fuseTimer: 0, hitFlash: 0, exploded: false
                         });
                         occupied.push({ x: partner.x, y: partner.y, r: 36 });
                     }
@@ -72,14 +75,15 @@ export function explodeBarrel(g, barrel) {
     g.events.emit("onBarrelExploded", { x: bx, y: by });
 
     for (const e of g.enemies) {
+        if (e.isAlly) continue;
         const d = Math.hypot(e.x - bx, e.y - by);
         if (d <= 122 + e.radius) {
             const nx = (e.x - bx) / (d || 1), ny = (e.y - by) / (d || 1);
-            g.damageEnemy(e, 6.8 * (g.run?.damageMult || 1), true, nx, ny);
+            g.damageEnemy(e, Math.round(136 * (g.run?.damageMult || 1)), true, nx, ny);
         }
     }
     if (Math.hypot(g.ship.x - bx, g.ship.y - by) <= 68 && g.ship.shieldTimer <= 0) {
-        g.damagePlayer("Barril explosivo", 1);
+        g.damagePlayer("Barril explosivo", 20);
     }
     for (const p of g.roomProps) {
         if (p === barrel) continue;
@@ -102,8 +106,8 @@ export function updateRoomProps(g, dt) {
             }
         } else if (p.kind === "trap") {
             if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
-            const shipOn = Math.hypot(g.ship.x - p.x, g.ship.y - p.y) < p.radius + 8;
-            const enemyOn = g.enemies.some((e) => (e.jumpOffset || 0) < 8 && Math.hypot(e.x - p.x, e.y - p.y) < p.radius + e.radius * 0.7);
+            const shipOn = Math.abs(g.ship.x - p.x) < p.radius + 4 && Math.abs(g.ship.y - p.y) < p.radius + 4;
+            const enemyOn = g.enemies.some((e) => (e.jumpOffset || 0) < 8 && Math.abs(e.x - p.x) < p.radius + e.radius * 0.55 && Math.abs(e.y - p.y) < p.radius + e.radius * 0.55);
 
             if (p.state === "idle") {
                 p.timer -= dt;
@@ -116,19 +120,20 @@ export function updateRoomProps(g, dt) {
                 if (p.timer <= 0) {
                     p.state = "active"; p.timer = 0.58;
                     g.audio.beep(220, 0.07, "sawtooth", 0.032);
-                    g.r2d.spawnRing(p.x, p.y, "#e84858", 34);
+                    g.r2d.spawnRing(p.x, p.y, "#e84858", 38);
                 }
             } else if (p.state === "active") {
                 p.timer -= dt;
                 if (p.hitCooldown <= 0) {
                     let hitAny = false;
                     if (shipOn && g.ship.shieldTimer <= 0) {
-                        g.damagePlayer("Trampa del tablero", 1);
+                        g.damagePlayer("Trampa del tablero", 20);
                         hitAny = true;
                     }
                     for (const e of g.enemies) {
-                        if ((e.jumpOffset || 0) < 8 && Math.hypot(e.x - p.x, e.y - p.y) < p.radius + e.radius * 0.75) {
-                            g.damageEnemy(e, 2.4, true, 0, -1);
+                        if (e.isAlly) continue;
+                        if ((e.jumpOffset || 0) < 8 && Math.abs(e.x - p.x) < p.radius + e.radius * 0.6 && Math.abs(e.y - p.y) < p.radius + e.radius * 0.6) {
+                            g.damageEnemy(e, 48, true, 0, -1);
                             hitAny = true;
                         }
                     }

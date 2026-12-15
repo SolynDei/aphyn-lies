@@ -109,6 +109,7 @@ export class UIController {
     isBusy() {
         return !this.vnOverlay.classList.contains("hidden")
             || !this.panelModal.classList.contains("hidden")
+            || !document.getElementById("upgrades-modal")?.classList.contains("hidden")
             || this.isLogOpen();
     }
 

@@ -1,6 +1,8 @@
 // HUD Synchronization, Fog-of-War Minimap, Crisp Non-Pixel Ship Scanner Overlay, Lock-On & Custom Cursor
 
-import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER } from "../engine/voxel-map.js";
+import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
+import { SKILLS_REGISTRY, WEAPONS_REGISTRY } from "../data/catalog.js";
+import { HP_PER_HEART } from "../data/enemies-config.js";
 import { ICONS, iconHtml } from "./icons.js";
 import { decryptText } from "./reactbits.js";
 
@@ -17,13 +19,25 @@ export function syncHUD(g, animateTitle = false) {
         armory: "REFUGIO // ARMERÍA",
         lounge: "REFUGIO // ZONA DE DESCANSO"
     };
+    const roomTypeLabels = {
+        start: "HAB. INICIO",
+        combat: "HAB. COMBATE",
+        miniboss: "HAB. MINIJEFE",
+        stairs: "HAB. SALIDA",
+        treasure: "HAB. COFRE",
+        shop: "HAB. TIENDA",
+        channel: "CANAL"
+    };
+    const dngSub = g.dungeon ? (roomTypeLabels[g.roomState.activeRoomType] || "EXPLORANDO") : "";
     const nextLoc = g.mode === "PROLOGUE"
-        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS // 00-B" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR // VACÍO" : "PRÓLOGO // 1-1"))
+        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS // 00-B" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR // VACÍO" : "PRÓLOGO // ZONA 1"))
         : (g.mode === "REFUGIO"
             ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
             : (g.mode === "PASILLO"
-                ? `PISO ${g.pasilloState?.floor || g.roomState.floor} · PASILLO`
-                : (g.roomState.isBossRoom ? `PISO ${g.roomState.floor} · JEFE` : `PISO ${g.roomState.floor} · SALA ${g.roomState.room}/5`)));
+                ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
+                : (g.roomState.isBossRoom
+                    ? `ZONA ${g.roomState.floor} · JEFE`
+                    : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/3${dngSub ? ` · ${dngSub}` : ""}`)));
     if (animateTitle) decryptText(locEl, nextLoc, 280);
     else locEl.textContent = nextLoc;
 
@@ -33,15 +47,15 @@ export function syncHUD(g, animateTitle = false) {
     document.getElementById("hud-gifts").textContent = g.save.gifts.length;
     document.getElementById("hud-affinity").textContent = g.save.affinity;
 
-    // 1 Base Heart; ZERO warning effects when at full HP (e.g. 1/1) or unharmed!
-    const maxHp = g.run ? g.run.maxHp : (1 + (g.save.upgrades.maxHp || 0) + (g.save.unlockedWing ? 1 : 0));
-    const hp = g.run ? Math.max(0, g.run.hp) : maxHp;
+    // 1 Base Heart = 20 HP; ZERO warning effects when at full HP or unharmed!
+    const maxHp = g.run ? g.run.maxHp : (1 + (g.save.upgrades.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * HP_PER_HEART;
+    const hp = g.run ? Math.max(0, Math.round(g.run.hp)) : maxHp;
     const hpNum = document.getElementById("hud-hp-num");
-    if (hpNum) hpNum.textContent = String(hp);
+    if (hpNum) hpNum.textContent = `${hp}/${maxHp}`;
 
     const hasDamageWarning = Boolean(g.mode === "COMBAT" && g.run && g.run.tookDamage && hp < maxHp);
     const warnClass = hasDamageWarning
-        ? (hp === 1 ? "hp-warn-1" : (hp === 2 ? "hp-warn-2" : (hp === 3 ? "hp-warn-3" : "")))
+        ? (hp <= HP_PER_HEART ? "hp-warn-1" : (hp <= HP_PER_HEART * 2 ? "hp-warn-2" : (hp <= HP_PER_HEART * 3 ? "hp-warn-3" : "")))
         : "";
 
     const hpTop = document.getElementById("hud-hp-top");
@@ -50,12 +64,15 @@ export function syncHUD(g, animateTitle = false) {
     const lowV = document.getElementById("low-hp-vignette");
     if (lowV) lowV.className = `low-hp-vignette ${warnClass}`;
 
-    // Equipped 1-slot skill badge in post-combat/Refugio HUD
+    // Equipped 1-slot skill badge in post-combat/Refugio HUD (starts empty until unlocked!)
     const sk = g.getEquippedSkill();
+    const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
+    const skChip = document.getElementById("hud-skill-chip");
     const skIco = document.getElementById("hud-skill-ico");
     const skName = document.getElementById("hud-skill-name");
-    if (skIco) skIco.innerHTML = ICONS[sk === "shield" ? "shield" : "railgun"] || "";
-    if (skName) skName.textContent = sk === "shield" ? "ESCUDO FASE" : "RAILGUN";
+    if (skChip) skChip.style.opacity = skCfg ? "1" : "0.48";
+    if (skIco) skIco.innerHTML = ICONS[skCfg ? skCfg.icon : "lock"] || "";
+    if (skName) skName.textContent = skCfg ? skCfg.shortName : "SIN HABILIDAD";
 
     const boonsRow = document.getElementById("hud-boons");
     boonsRow.innerHTML = g.run ? g.run.boons.map((b) => `<span class="boon-tag">${b}</span>`).join("") : "";
@@ -78,10 +95,18 @@ export function syncHUD(g, animateTitle = false) {
     }
 
     const mmTag = document.getElementById("minimap-tag");
-    if (mmTag) mmTag.textContent = g.roomState.cleared ? "PUERTAS / COFRE" : "EXPLORANDO";
+    if (mmTag) {
+        if (g.dungeon) {
+            mmTag.textContent = !g.roomState.cleared
+                ? "COMBATE ACTIVO"
+                : `${g.dungeon.rooms.filter((r) => r.visited).length}/${g.dungeon.rooms.length} HAB.`;
+        } else {
+            mmTag.textContent = g.roomState.cleared ? "DESPEJADO" : "JEFE";
+        }
+    }
 }
 
-// ================= MINIMAP (ILLUMINATED AREAS + POST-CLEAR DOORS & CHEST) =================
+// ================= SOUL KNIGHT MINIMAP (HABITACIONES, CANALES ESTRECHOS & ICONOS) =================
 export function renderMinimap(g, nowSec) {
     if (g.mode !== "COMBAT" || !g.minimapCtx || !g.voxelMap) return;
     const mctx = g.minimapCtx;
@@ -99,47 +124,79 @@ export function renderMinimap(g, nowSec) {
             const i = vm.idx(c, r);
             if (!vm.explored[i]) continue;
             const v = vm.grid[i];
-            if (v === CELL_EMPTY) mctx.fillStyle = "#151822";
+            if (v === CELL_EMPTY) mctx.fillStyle = "#1b1f2c";
+            else if (v === CELL_GATE) mctx.fillStyle = "#ff384c";
             else if (v === CELL_BORDER) mctx.fillStyle = "#5c5a52";
             else mctx.fillStyle = v === CELL_SCORCHED_WALL ? "#9c562c" : "#757268";
             mctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), Math.ceil(sx), Math.ceil(sy));
         }
     }
 
-    for (const l of vm.lamps) {
-        if (l.broken) continue;
-        const lx = ((l.x + g.arenaW) / (g.arenaW * 2)) * mw;
-        const ly = ((l.y + g.arenaH) / (g.arenaH * 2)) * mh;
-        mctx.fillStyle = "rgba(255, 229, 150, 0.75)";
-        mctx.fillRect(lx - 1.5, ly - 1.5, 3, 3);
+    // Soul Knight Room Type Badges on discovered/visited Habitaciones!
+    if (g.dungeon?.rooms) {
+        const pulse = 0.65 + Math.sin(nowSec * 6) * 0.35;
+        for (const rm of g.dungeon.rooms) {
+            if (!rm.discovered && !rm.visited) continue;
+            const rx = ((rm.cx + g.arenaW) / (g.arenaW * 2)) * mw;
+            const ry = ((rm.cy + g.arenaH) / (g.arenaH * 2)) * mh;
+            const rw = (rm.halfW / g.arenaW) * mw;
+            const rh = (rm.halfH / g.arenaH) * mh;
+
+            if (!rm.visited) {
+                mctx.strokeStyle = "rgba(180, 184, 198, 0.35)";
+                mctx.lineWidth = 1;
+                mctx.strokeRect(rx - rw * 0.65, ry - rh * 0.65, rw * 1.3, rh * 1.3);
+            } else if (rm.activeLockdown) {
+                mctx.strokeStyle = "#ff384c";
+                mctx.lineWidth = 1.5;
+                mctx.strokeRect(rx - rw * 0.85, ry - rh * 0.85, rw * 1.7, rh * 1.7);
+            }
+
+            if (rm.type === "treasure") {
+                mctx.fillStyle = "#e5c158";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "shop") {
+                mctx.fillStyle = "#9ce6f2";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "miniboss") {
+                mctx.fillStyle = rm.cleared ? "#8c92a4" : "#ff384c";
+                mctx.fillRect(rx - 3, ry - 3, 6, 6);
+            } else if (rm.type === "stairs") {
+                mctx.globalAlpha = pulse;
+                mctx.fillStyle = "#6ee7ff";
+                mctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+                mctx.strokeStyle = "#ffffff";
+                mctx.lineWidth = 1;
+                mctx.strokeRect(rx - 3.5, ry - 3.5, 7, 7);
+                mctx.globalAlpha = 1;
+            }
+        }
     }
 
-    if (g.roomState.cleared) {
-        const pulse = 0.65 + Math.sin(nowSec * 7) * 0.35;
-        for (const d of g.doors) {
-            const dx = ((d.x + g.arenaW) / (g.arenaW * 2)) * mw;
-            const dy = ((d.y + g.arenaH) / (g.arenaH * 2)) * mh;
-            mctx.fillStyle = d.color || "#f4f3ec";
-            mctx.globalAlpha = pulse;
-            mctx.fillRect(dx - 5, dy - 2.5, 10, 5);
-            mctx.globalAlpha = 1;
+    if (g.radarPings?.length) {
+        for (const p of g.radarPings) {
+            if (p.delay > 0) continue;
+            const u = Math.max(0, Math.min(1, p.age / p.dur));
+            const a = Math.sin(u * Math.PI) * 0.85;
+            const ex = ((p.x + g.arenaW) / (g.arenaW * 2)) * mw;
+            const ey = ((p.y + g.arenaH) / (g.arenaH * 2)) * mh;
+            mctx.fillStyle = p.isBoss ? `rgba(229, 193, 88, ${a.toFixed(2)})` : `rgba(255, 108, 124, ${a.toFixed(2)})`;
+            mctx.fillRect(ex - 2, ey - 2, 4, 4);
         }
-        if (g.chest && !g.chest.opened) {
-            const cx = ((g.chest.x + g.arenaW) / (g.arenaW * 2)) * mw;
-            const cy = ((g.chest.y + g.arenaH) / (g.arenaH * 2)) * mh;
-            mctx.fillStyle = "#ffe596";
-            mctx.fillRect(cx - 3.5, cy - 3.5, 7, 7);
-            mctx.strokeStyle = "#08090c";
-            mctx.lineWidth = 1;
-            mctx.strokeRect(cx - 3.5, cy - 3.5, 7, 7);
-        }
+    }
+
+    if (g.roomState.cleared && g.chest && !g.chest.opened) {
+        const cx = ((g.chest.x + g.arenaW) / (g.arenaW * 2)) * mw;
+        const cy = ((g.chest.y + g.arenaH) / (g.arenaH * 2)) * mh;
+        mctx.fillStyle = "#ffe596";
+        mctx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
     }
 
     const px = ((g.ship.x + g.arenaW) / (g.arenaW * 2)) * mw;
     const py = ((g.ship.y + g.arenaH) / (g.arenaH * 2)) * mh;
-    mctx.fillStyle = "#e5c158";
+    mctx.fillStyle = "#f4f2ea";
     mctx.fillRect(px - 2.5, py - 2.5, 5, 5);
-    mctx.strokeStyle = "#ffffff";
+    mctx.strokeStyle = "#08090c";
     mctx.lineWidth = 1;
     mctx.strokeRect(px - 2.5, py - 2.5, 5, 5);
 }
@@ -147,7 +204,7 @@ export function renderMinimap(g, nowSec) {
 // ================= SHIP SCANNER OVERLAY (ABOVE CRT, CRISP NON-PIXEL FONTS + SVG) =================
 export function renderScannerOverlay(g) {
     if (!g.scannerSvg || !g.scannerCards || !g.scannerLayer) return;
-    const hide = g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || !document.getElementById("settings-modal").classList.contains("hidden");
+    const hide = g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || g.isPauseMenuOpen?.() || g.isChangelogOpen?.() || !document.getElementById("settings-modal").classList.contains("hidden");
     g.scannerLayer.classList.toggle("hidden", hide);
     if (hide) return;
 
@@ -155,25 +212,28 @@ export function renderScannerOverlay(g) {
 
     // A. Damage Scanner Callout directly from Player Ship: [Heart SVG] × N (ONLY if damaged & below max!)
     const damagedLow = Boolean(g.mode === "COMBAT" && g.run && g.run.tookDamage && g.run.hp < g.run.maxHp);
-    const showHpAlert = damagedLow && (g.hpAlertTimer > 0 || g.run.hp === 1);
+    const showHpAlert = damagedLow && (g.hpAlertTimer > 0 || g.run.hp <= HP_PER_HEART);
     if (showHpAlert) {
-        const hp = Math.max(0, g.run.hp);
-        const col = hp <= 1 ? "#ff384c" : (hp === 2 ? "#ff7b3b" : "#dcd6c2");
-        const warnTxt = hp <= 1 ? "ESTADO CRÍTICO" : (hp === 2 ? "PELIGRO" : (hp === 3 ? "PRECAUCIÓN" : "DAÑO RECIBIDO"));
+        const hp = Math.max(0, Math.round(g.run.hp));
+        const col = hp <= HP_PER_HEART ? "#ff384c" : (hp <= HP_PER_HEART * 2 ? "#ff7b3b" : "#dcd6c2");
+        const warnTxt = hp <= HP_PER_HEART ? "ESTADO CRÍTICO" : (hp <= HP_PER_HEART * 2 ? "PELIGRO" : (hp <= HP_PER_HEART * 3 ? "PRECAUCIÓN" : "DAÑO RECIBIDO"));
         targets.push({
             wx: g.ship.x, wy: g.ship.y - 6,
-            color: col, icon: "heart", title: `× ${hp}`, sub: warnTxt,
+            color: col, icon: "heart", title: `${hp}/${g.run.maxHp}`, sub: warnTxt,
             isHpAlert: true, preferDown: false
         });
-    } else if (g.mode === "COMBAT" && g.skillReadyTimer > 0) {
+    } else if (g.mode === "COMBAT" && g.skillReadyTimer > 0 && g.getEquippedSkill()) {
         const sk = g.getEquippedSkill();
-        targets.push({
-            wx: g.ship.x + 4, wy: g.ship.y + 4,
-            color: "#dcd6c2",
-            icon: sk === "shield" ? "shield" : "railgun",
-            title: sk === "shield" ? "ESCUDO LISTO" : "RAILGUN LISTO",
-            isMiniReady: true, preferDown: true
-        });
+        const skCfg = SKILLS_REGISTRY[sk];
+        if (skCfg) {
+            targets.push({
+                wx: g.ship.x + 4, wy: g.ship.y + 4,
+                color: "#dcd6c2",
+                icon: skCfg.icon,
+                title: `${skCfg.shortName} LISTA`,
+                isMiniReady: true, preferDown: true
+            });
+        }
     }
 
     // B. Cleared room: Door scanner texts ONLY when close (<= 175px) + Chest scanner when close
@@ -203,29 +263,32 @@ export function renderScannerOverlay(g) {
         if (g.mouseView.active) {
             const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
             for (const e of g.enemies) {
-                if (!e.visibleInLight) continue;
+                if (e.isAlly || !e.visibleInLight) continue;
                 if (Math.hypot(e.x - mw.x, e.y - mw.y) < e.radius + 36) { scanned = e; break; }
             }
         }
         if (!scanned) {
             const t = g.findNearestEnemy(true);
-            if (t && t.visibleInLight) scanned = t;
+            if (t && !t.isAlly && t.visibleInLight) scanned = t;
         }
         if (scanned) {
+            const hackSub = (scanned.hackPct || 0) > 0 ? `HACKEO ${Math.round(scanned.hackPct)}%` : undefined;
             targets.push({
                 wx: scanned.x, wy: scanned.y - (scanned.jumpOffset || 0),
                 color: scanned.bossTitle ? "#e5c158" : "#ff4455",
                 icon: scanned.bossTitle ? "crown" : "enemy",
                 title: scanned.displayName || "ENTIDAD HOSTIL",
+                sub: hackSub,
                 hp: Math.max(0, scanned.hp), maxHp: scanned.maxHp,
                 preferDown: false
             });
         }
     }
 
-    // D. Refugio, Invernadero, Pasillo & Prologue Vault/Empty Refugio: Scan hovered or nearby Station/Prop
+    // D. Refugio, Invernadero, Pasillo, Dungeon Exploration & Prologue: Scan hovered or nearby Station/Prop
     // Never leak scanner labels for stations inside undiscovered (shrouded) Refugio wings!
-    if (g.mode === "REFUGIO" || g.mode === "INVERNADERO" || g.mode === "PASILLO" || (g.mode === "PROLOGUE" && g.stations.length > 0)) {
+    const canScanDungeonStations = (g.mode === "COMBAT" && g.roomState.cleared && g.stations.length > 0);
+    if (g.mode === "REFUGIO" || g.mode === "INVERNADERO" || g.mode === "PASILLO" || canScanDungeonStations || (g.mode === "PROLOGUE" && g.stations.length > 0)) {
         const isStationShrouded = (st) => {
             if (g.arenaMode !== "refugio" || g.debug?.flags?.fullBright) return false;
             const seen = g.save?.refugioRoomsSeen;
@@ -288,7 +351,8 @@ export function renderScannerOverlay(g) {
             <rect x="${ex - 2}" y="${ky - 2}" width="${t.isMiniReady ? 3 : 4}" height="${t.isMiniReady ? 3 : 4}" fill="${col}" />
         `;
 
-        const cardLeft = goLeft ? ex : kx;
+        const rawLeft = goLeft ? ex : kx;
+        const cardLeft = Math.max(12, Math.min(948, rawLeft));
         const cardBottom = 720 - ky + 4;
         let bodyHtml = "";
         if (typeof t.hp === "number" && typeof t.maxHp === "number") {
@@ -332,7 +396,7 @@ export function updateCombatLockOn(g) {
     const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
 
     if (g.lockedEnemy) {
-        const alive = g.enemies.includes(g.lockedEnemy) && g.lockedEnemy.hp > 0 && g.lockedEnemy.visibleInLight;
+        const alive = g.enemies.includes(g.lockedEnemy) && !g.lockedEnemy.isAlly && g.lockedEnemy.hp > 0 && g.lockedEnemy.visibleInLight;
         const d = alive ? Math.hypot(g.lockedEnemy.x - mw.x, g.lockedEnemy.y - mw.y) : Infinity;
         if (!alive || d > 76 + g.lockedEnemy.radius * 0.4) {
             g.lockedEnemy = null;
@@ -342,7 +406,7 @@ export function updateCombatLockOn(g) {
     if (!g.lockedEnemy) {
         let best = null, bestD = Infinity;
         for (const e of g.enemies) {
-            if (!e.visibleInLight || e.hp <= 0) continue;
+            if (e.isAlly || !e.visibleInLight || e.hp <= 0) continue;
             const d = Math.hypot(e.x - mw.x, e.y - mw.y);
             const acquireRange = 50 + e.radius * 0.4;
             if (d <= acquireRange && d < bestD) { bestD = d; best = e; }
@@ -356,7 +420,7 @@ export function updateCombatLockOn(g) {
 
 export function renderCustomCursor(g, dt, nowSec) {
     if (!g.cursorEl || !g.cursorSvg || !g.mouseView.active) return;
-    const uiOpen = g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden");
+    const uiOpen = g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen?.() || g.isChangelogOpen?.() || !document.getElementById("settings-modal").classList.contains("hidden");
     const combatReticle = g.mode === "COMBAT" && !uiOpen;
 
     if (!combatReticle) {
@@ -399,14 +463,17 @@ export function renderCustomCursor(g, dt, nowSec) {
     const col = locked ? "#ff4858" : "#f4f2ea";
     const subCol = locked ? "#f4f2ea" : "#dcd6c2";
 
-    // Persistent hollow white cooldown circle beside the 3-vector triangle (blinks 2x on ready)
+    // Persistent hollow white cooldown circle beside the 3-vector triangle (ONLY when a skill is unlocked & equipped!)
+    const hasEquippedSkill = Boolean(g.getEquippedSkill());
     const pct = Math.max(0, Math.min(1, g.ship.skillReadyPct ?? 1));
     const ringR = 7.5;
     const circ = 2 * Math.PI * ringR;
     const dashOff = circ * (1 - pct);
     const cxOff = 26, cyOff = -18;
     let ringSvg = "";
-    if (pct < 0.999) {
+    if (!hasEquippedSkill) {
+        ringSvg = "";
+    } else if (pct < 0.999) {
         ringSvg = `
             <g transform="translate(${cxOff}, ${cyOff})">
                 <circle cx="0" cy="0" r="${ringR}" fill="none" stroke="rgba(185,180,168,0.16)" stroke-width="1.8"/>
@@ -441,8 +508,34 @@ export function renderCustomCursor(g, dt, nowSec) {
         `;
     }
 
+    // Lanza Charge Meter Bar + Ammo Pips right beside the mouse cursor when Lanza is equipped!
+    const eqWep = WEAPONS_REGISTRY[g.save?.equippedWeapon];
+    let lanceSvg = "";
+    if (eqWep?.isLance) {
+        const ch = Math.max(0, Math.min(1, g.ship.lanceCharge || 0));
+        const maxL = g.ship.lanceMax || (1 + (g.run?.bonusProjectiles || 0));
+        const availL = g.ship.lanceAvail ?? maxL;
+        const bx = 26, by = 6;
+        const barH = 26, fillH = Math.round(barH * ch);
+        const full = ch >= 0.99;
+        const barCol = full ? "#9ce6f2" : "#e5c158";
+        let pips = "";
+        for (let k = 0; k < maxL; k++) {
+            const on = k < availL;
+            pips += `<rect x="${bx - 1}" y="${by + barH + 3 + k * 5}" width="6" height="3" fill="${on ? "#f4f2ea" : "rgba(180,176,168,0.22)"}" stroke="#08090c" stroke-width="0.6"/>`;
+        }
+        lanceSvg = `
+            <g>
+                <rect x="${bx}" y="${by}" width="4.5" height="${barH}" fill="rgba(10,12,18,0.82)" stroke="${full ? "#9ce6f2" : "rgba(220,214,194,0.45)"}" stroke-width="1"/>
+                ${fillH > 0 ? `<rect x="${bx + 0.7}" y="${by + barH - fillH}" width="3.1" height="${fillH}" fill="${barCol}"/>` : ""}
+                ${pips}
+            </g>
+        `;
+    }
+
     g.cursorSvg.innerHTML = `
         ${ringSvg}
+        ${lanceSvg}
         <g transform="rotate(${rotDeg})">
             ${vecs}
             <circle cx="0" cy="0" r="${(g.reticleRad * 0.62).toFixed(1)}" fill="none" stroke="${subCol}" stroke-width="1" stroke-dasharray="3 4" opacity="0.55"/>

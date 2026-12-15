@@ -14,7 +14,7 @@ export function getFirstPasilloDialogue(save) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             text: "Fuera del Refugio no aplican los sellos de aislamiento, así que puedo entregarte calibraciones y bendiciones directamente aquí.",
             choices: [
                 {
@@ -27,7 +27,7 @@ export function getFirstPasilloDialogue(save) {
                     onPick: () => { if (save) addInstability(save, 6); },
                     lines: [
                         { speaker: "SAPHYNIEL", portrait: "serious", text: "Accesos de servicio del Relicario. No son aptos para tu chasis." },
-                        { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Ahorra energía y prepárate para la siguiente sala." }
+                        { speaker: "SAPHYNIEL", portrait: "neutral", text: "Ahorra energía y prepárate para la siguiente sala." }
                     ]
                 }
             ]
@@ -49,7 +49,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
         }
         return [
             { speaker: "SAPHYNIEL", portrait: "serious", text: "Tu chasis está en nivel crítico. Un solo impacto más y tendré que activar la extracción de emergencia." },
-            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Si hay reparaciones en la tienda o bendiciones aquí, tómalas antes de avanzar." }
+            { speaker: "SAPHYNIEL", portrait: "neutral", text: "Si hay reparaciones en la tienda o bendiciones aquí, tómalas antes de avanzar." }
         ];
     }
 
@@ -59,7 +59,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
                 { speaker: "SAPHYNIEL", portrait: "serious", text: "Detrás de esta compuerta está el extremo del Tablero: el Peón que Nunca Coronó." },
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: aff >= 2 ? "worried" : "deadpan",
+                    portrait: aff >= 2 ? "worried" : "neutral",
                     text: aff >= 2
                         ? "Parece lento al principio, pero si llega al otro lado se corona y cambia de forma. No bajes la guardia, piloto."
                         : "Si alcanza el borde del tablero se coronará en una pieza superior. Neutralízalo antes o prepárate para sus cambios de patrón."
@@ -82,7 +82,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
     if (aff < 2) {
         const coldMap = {
             shop: [
-                { portrait: "deadpan", text: "UNIDAD-M3R volvió a instalar su puesto aquí. Si llevas Fichas de Turno, aprovecha para reforzar tu casco." }
+                { portrait: "neutral", text: "UNIDAD-M3R volvió a instalar su puesto aquí. Si llevas Fichas de Turno, aprovecha para reforzar tu casco." }
             ],
             flower: [
                 { portrait: "neutral", text: "Flores Lunares en el pasillo. Recógelas; sobreviven al teletransporte de emergencia." }
@@ -91,7 +91,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
                 { portrait: "serious", text: "Tengo una calibración temporal lista para tu núcleo. Selecciona una y continúa la purga." }
             ],
             gold: [
-                { portrait: "deadpan", text: "Un cofre de Fichas de Turno olvidado en el corredor. Úsalas con el robot antes de caer." }
+                { portrait: "neutral", text: "Un cofre de Fichas de Turno olvidado en el corredor. Úsalas con el robot antes de caer." }
             ]
         };
         const pick = coldMap[rewardType];

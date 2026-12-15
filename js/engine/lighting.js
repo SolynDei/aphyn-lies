@@ -66,26 +66,28 @@ export class LightingSystem {
         lctx.scale(scale, scale);
         lctx.globalCompositeOperation = "source-over";
 
+        const optics = state.lightOptics || {};
         const aimAngle = ship.angle - Math.PI / 2;
-        const haloR = 140;
+        const haloR = optics.haloR || 140;
 
-        // 1. Wide, infinite, soft-feathered straight-triangle flashlight
-        const outerHalf = 0.47;
-        const raySteps = this.coneRaySteps;
+        // 1. Wide, infinite, soft-feathered straight-triangle flashlight (scales with Óptica de Linterna!)
+        const outerHalf = optics.outerHalf || 0.47;
+        const coneScale = outerHalf / 0.47;
+        const raySteps = Math.max(this.coneRaySteps, Math.round(this.coneRaySteps * coneScale));
         const rays = new Array(raySteps + 1);
         for (let i = 0; i <= raySteps; i++) {
             const rel = -outerHalf + (outerHalf * 2 * i) / raySteps;
             const a = aimAngle + rel;
-            const d = this.castRayDist(voxelMap, ship.x, ship.y, a, 1900);
+            const d = this.castRayDist(voxelMap, ship.x, ship.y, a, 2100);
             rays[i] = { rel, x: ship.x + Math.cos(a) * d, y: ship.y + Math.sin(a) * d };
         }
         const featherBands = [
-            { half: 0.47, alpha: 0.14 },
-            { half: 0.44, alpha: 0.18 },
-            { half: 0.41, alpha: 0.24 },
-            { half: 0.38, alpha: 0.34 },
-            { half: 0.35, alpha: 0.52 },
-            { half: 0.31, alpha: 1.00 }
+            { half: 0.47 * coneScale, alpha: 0.14 },
+            { half: 0.44 * coneScale, alpha: 0.18 },
+            { half: 0.41 * coneScale, alpha: 0.24 },
+            { half: 0.38 * coneScale, alpha: 0.34 },
+            { half: 0.35 * coneScale, alpha: 0.52 },
+            { half: 0.31 * coneScale, alpha: 1.00 }
         ];
         for (const band of featherBands) {
             lctx.beginPath();
@@ -126,7 +128,7 @@ export class LightingSystem {
             }
         }
 
-        // 4. Soft glow on Reward Chest (DOORS intentionally stay UNLIT!)
+        // 4. Soft glow on Reward Chest + Active Sonic Flare Beacons!
         if (chest) {
             const cg = lctx.createRadialGradient(chest.x, chest.y, 8, chest.x, chest.y, 92);
             cg.addColorStop(0, "rgba(255,255,255,0.92)");
@@ -134,25 +136,49 @@ export class LightingSystem {
             lctx.fillStyle = cg;
             lctx.beginPath(); lctx.arc(chest.x, chest.y, 92, 0, Math.PI * 2); lctx.fill();
         }
+        if (state.activeFlares?.length) {
+            for (const fl of state.activeFlares) {
+                const r = fl.radius || 245;
+                const fg = lctx.createRadialGradient(fl.x, fl.y, 14, fl.x, fl.y, r);
+                fg.addColorStop(0, "rgba(255,255,255,1)");
+                fg.addColorStop(0.7, "rgba(255,255,255,0.95)");
+                fg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = fg;
+                lctx.beginPath(); lctx.arc(fl.x, fl.y, r, 0, Math.PI * 2); lctx.fill();
+            }
+        }
 
         lctx.restore();
     }
 
     applyToBuffer(ctx, state, originX, originY, scale, nowSec) {
+        const optics = state.lightOptics || {};
+
+        // NIGHT VISION (unlocked at max Óptica de Linterna): completely illuminates the room cleanly!
+        if (optics.nightVision && state.arenaMode !== "refugio" && state.arenaMode !== "vault") {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.fillStyle = "rgba(182, 232, 224, 0.095)";
+            ctx.fillRect(0, 0, this.bw, this.bh);
+            ctx.restore();
+            return;
+        }
+
         this.buildUnifiedLightBuffer(state, originX, originY, scale, nowSec);
 
         // 1. Uniform bright-white illumination boost across ALL lit zones (ZERO stacking!)
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.16;
+        ctx.globalAlpha = optics.boostAlpha || 0.16;
         ctx.drawImage(this.lightCanvas, 0, 0);
         ctx.restore();
 
         // 2. Darkness mask carved cleanly by that EXACT same unified light buffer
+        const darkAlpha = optics.darkAlpha ?? 0.90;
         const dctx = this.dctx;
         dctx.clearRect(0, 0, this.bw, this.bh);
         dctx.globalCompositeOperation = "source-over";
-        dctx.fillStyle = "rgba(3, 4, 8, 0.90)";
+        dctx.fillStyle = `rgba(3, 4, 8, ${darkAlpha.toFixed(2)})`;
         dctx.fillRect(0, 0, this.bw, this.bh);
         dctx.globalCompositeOperation = "destination-out";
         dctx.drawImage(this.lightCanvas, 0, 0);

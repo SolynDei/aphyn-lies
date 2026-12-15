@@ -25,7 +25,7 @@ export function getFirstInvernaderoDialogue(save) {
             choices: [
                 {
                     label: "«Recibido. Cultivaré las semillas entre turnos.»",
-                    replyPortrait: warm ? "happy" : "deadpan",
+                    replyPortrait: warm ? "happy" : "neutral",
                     reply: warm
                         ? "Gracias, piloto. Ver brotar algo vivo aquí arriba ayuda más de lo que imaginas."
                         : "Bien. Las flores regadas rinden el doble tras cada descenso."
@@ -66,7 +66,7 @@ export const AFFINITY_MESSAGE_EVENTS = [
             { speaker: "SAPHYNIEL", portrait: "serious", text: "Por si tu escáner detecta campos residuales en la puerta del Refugio: son los sellos de aislamiento que bloquean mi acceso físico." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "deadpan",
+                portrait: "neutral",
                 text: "Aphyl cerró este sector para impedir que supervise tu mantenimiento de cerca. Por eso solo podemos vernos en persona en los pasillos del Búnker.",
                 choices: [
                     {

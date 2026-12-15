@@ -9,7 +9,7 @@ export function promoteChessBoss(g, b) {
     b.piece = next;
     b.promoted = true;
     b.jumpOffset = 0;
-    b.bossTitle = `${names[next]} CORONADA // PISO ${g.roomState.floor}`;
+    b.bossTitle = `${names[next]} CORONADA // ZONA ${g.roomState.floor}`;
     b.displayName = b.bossTitle;
 
     g.audio.playSfx("seal");
@@ -79,35 +79,84 @@ export function updateChessBoss(g, b, dt, nx, ny) {
 export function updateEnemies(g, dt, nowSec) {
     const espr = Math.exp(-14 * dt);
     const kbdamp = Math.exp(-11 * dt);
+    const chronoActive = (g.chronoTimer || 0) > 0;
+    // Active Sonic Flare attracts non-boss enemy targeting!
+    const activeFlare = g.activeFlares?.length ? g.activeFlares[g.activeFlares.length - 1] : null;
 
     for (const e of g.enemies) {
+        const edt = chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt;
         if (e.hitFlash > 0) e.hitFlash -= dt;
         e.squashX = 1 + ((e.squashX || 1) - 1) * espr;
         e.squashY = 1 + ((e.squashY || 1) - 1) * espr;
         if (e.kbX || e.kbY) {
-            e.x += (e.kbX || 0) * dt; e.y += (e.kbY || 0) * dt;
+            e.x += (e.kbX || 0) * edt; e.y += (e.kbY || 0) * edt;
             e.kbX = (e.kbX || 0) * kbdamp; e.kbY = (e.kbY || 0) * kbdamp;
         }
-        const dx = g.ship.x - e.x, dy = g.ship.y - e.y;
+        if ((e.stunTimer || 0) > 0) {
+            e.stunTimer = Math.max(0, e.stunTimer - dt);
+            if (e.kind !== "aphyl" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
+            continue;
+        }
+
+        if ((e.allyContactCd || 0) > 0) e.allyContactCd = Math.max(0, e.allyContactCd - dt);
+
+        // Allies target the nearest HOSTILE enemy (never the player!); Hostiles target active flare or player ship!
+        let targetX = (activeFlare && !e.bossTitle) ? activeFlare.x : g.ship.x;
+        let targetY = (activeFlare && !e.bossTitle) ? activeFlare.y : g.ship.y;
+        let hasCombatTarget = true;
+        if (e.isAlly) {
+            let bestHostile = null, bestD = Infinity;
+            for (const other of g.enemies) {
+                if (other === e || other.isAlly || other.hp <= 0) continue;
+                const od = Math.hypot(other.x - e.x, other.y - e.y);
+                if (od < bestD) { bestD = od; bestHostile = other; }
+            }
+            if (bestHostile) {
+                targetX = bestHostile.x; targetY = bestHostile.y;
+                e.hasLOS = g.voxelMap.hasLineOfSight(e.x, e.y, targetX, targetY);
+            } else {
+                // Escort player peacefully while no hostiles remain
+                hasCombatTarget = false;
+                targetX = g.ship.x + Math.cos(nowSec * 1.8 + e.radius) * 58;
+                targetY = g.ship.y + Math.sin(nowSec * 1.8 + e.radius) * 58;
+                e.hasLOS = false;
+            }
+        }
+
+        const shoot = (sx, sy, vx, vy, big = false, dmgUnits = 1) => {
+            if (e.isAlly) {
+                if (!hasCombatTarget) return;
+                const allyDmg = Math.round(dmgUnits * 20 * (g.run?.allyDamageMult || 1) * (g.run?.damageMult || 1));
+                g.bullets.push({
+                    friendly: true, isAllyBullet: true,
+                    x: sx, y: sy, vx, vy, big, heavy: dmgUnits >= 2,
+                    dmg: allyDmg, radius: big ? 6 : 4.4, life: 3.6
+                });
+            } else {
+                g.spawnEnemyBullet(sx, sy, vx, vy, big, dmgUnits);
+            }
+        };
+
+        const dx = targetX - e.x, dy = targetY - e.y;
         const dist = Math.hypot(dx, dy) || 1;
         const nx = dx / dist, ny = dy / dist;
         e.aimX = nx; e.aimY = ny;
 
         if (e.kind === "chess_boss") {
-            updateChessBoss(g, e, dt, nx, ny);
+            updateChessBoss(g, e, edt, nx, ny);
         } else if (e.kind === "chess_pawn") {
             if (e.dashTimer > 0) {
-                e.dashTimer -= dt;
-                e.x += e.chargeDx * 475 * dt; e.y += e.chargeDy * 475 * dt;
+                e.dashTimer -= edt;
+                e.x += e.chargeDx * 475 * edt; e.y += e.chargeDy * 475 * edt;
             } else if (e.telegraph > 0) {
-                e.telegraph -= dt;
+                e.telegraph -= edt;
                 if (e.telegraph <= 0) {
                     e.dashTimer = 0.36; e.squashX = 0.78; e.squashY = 1.32;
                     g.audio.beep(420, 0.06, "sawtooth", 0.028);
                 }
             } else {
-                e.x += nx * 116 * dt; e.y += ny * 116 * dt;
-                e.actionTimer -= dt;
+                e.x += nx * 116 * edt; e.y += ny * 116 * edt;
+                e.actionTimer -= edt;
                 if (e.hasLOS && dist < 325 && e.actionTimer <= 0) {
                     e.telegraph = 0.42; e.actionTimer = 1.9 + Math.random() * 0.6;
                     e.chargeDx = nx; e.chargeDy = ny;
@@ -116,70 +165,102 @@ export function updateEnemies(g, dt, nowSec) {
         } else if (e.kind === "chess_bishop") {
             const diagX = Math.sign(dx) || 1, diagY = Math.sign(dy) || 1;
             const keepDist = dist < 175 ? -0.45 : (dist > 290 ? 0.75 : 0.2);
-            e.x += (diagX * keepDist - diagY * 0.55) * 94 * dt;
-            e.y += (diagY * keepDist + diagX * 0.55) * 94 * dt;
+            e.x += (diagX * keepDist - diagY * 0.55) * 94 * edt;
+            e.y += (diagY * keepDist + diagX * 0.55) * 94 * edt;
             if (e.hasLOS) {
-                e.fireTimer -= dt;
+                e.fireTimer -= edt;
                 if (e.fireTimer <= 0) {
                     e.fireTimer = 1.75;
-                    [0.785, 2.356, 3.927, 5.498].forEach((a) => g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 255, Math.sin(a) * 255, false, 1));
+                    [0.785, 2.356, 3.927, 5.498].forEach((a) => shoot(e.x, e.y, Math.cos(a) * 255, Math.sin(a) * 255, false, 1));
                 }
             }
         } else if (e.kind === "chess_rook") {
             if (e.heavyWindup > 0) {
-                e.heavyWindup -= dt;
+                e.heavyWindup -= edt;
                 if (e.heavyWindup <= 0) {
                     e.fireTimer = 2.45;
-                    g.r2d.spawnRing(e.x, e.y, "#e84858", 44);
+                    g.r2d.spawnRing(e.x, e.y, e.isAlly ? "#6ee7ff" : "#e84858", 44);
                     g.audio.beep(190, 0.09, "sawtooth", 0.035);
-                    [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((a) => g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 250, Math.sin(a) * 250, true, 2));
+                    [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((a) => shoot(e.x, e.y, Math.cos(a) * 250, Math.sin(a) * 250, true, 2));
                 }
             } else {
-                if (Math.abs(dx) > Math.abs(dy)) e.x += Math.sign(dx) * 66 * dt;
-                else e.y += Math.sign(dy) * 66 * dt;
+                if (Math.abs(dx) > Math.abs(dy)) e.x += Math.sign(dx) * 66 * edt;
+                else e.y += Math.sign(dy) * 66 * edt;
                 if (e.hasLOS) {
-                    e.fireTimer -= dt;
+                    e.fireTimer -= edt;
                     if (e.fireTimer <= 0) e.heavyWindup = 0.55;
                 }
             }
-        } else if (e.kind === "chess_knight") {
+        } else if (e.kind === "chess_knight" || e.kind === "chess_knight_boss") {
+            const isBossKnight = e.kind === "chess_knight_boss";
             if (e.jumpTimer > 0) {
-                e.jumpTimer -= dt;
+                e.jumpTimer -= edt;
                 const u = 1 - Math.max(0, e.jumpTimer) / e.jumpDuration;
                 e.x = e.startX + (e.landX - e.startX) * u;
                 e.y = e.startY + (e.landY - e.startY) * u;
-                e.jumpOffset = Math.sin(u * Math.PI) * 66;
+                e.jumpOffset = Math.sin(u * Math.PI) * (isBossKnight ? 82 : 66);
                 if (e.jumpTimer <= 0) {
-                    e.jumpOffset = 0; e.squashX = 1.38; e.squashY = 0.68;
-                    g.r2d.addShake(6);
-                    g.r2d.spawnRing(e.x, e.y, "#ff3b4e", 64);
-                    g.r2d.spawnParticles(e.x, e.y, "#d8b458", 12, 180);
+                    e.jumpOffset = 0; e.squashX = 1.4; e.squashY = 0.66;
+                    g.r2d.addShake(isBossKnight ? 8.5 : 6);
+                    g.r2d.spawnRing(e.x, e.y, e.isAlly ? "#6ee7ff" : "#ff3b4e", isBossKnight ? 94 : 64);
+                    g.r2d.spawnParticles(e.x, e.y, e.isAlly ? "#6ee7ff" : "#d8b458", isBossKnight ? 18 : 12, 190);
                     g.audio.playSfx("boom");
-                    if (Math.hypot(g.ship.x - e.x, g.ship.y - e.y) < 56 && g.ship.shieldTimer <= 0) {
-                        g.damagePlayer("Pisotón de Caballo", 2);
+                    if (e.isAlly) {
+                        for (const h of g.enemies) {
+                            if (h.isAlly || h.hp <= 0) continue;
+                            if (Math.hypot(h.x - e.x, h.y - e.y) < 62 + h.radius) {
+                                g.damageEnemy(h, Math.round(40 * (g.run?.allyDamageMult || 1) * (g.run?.damageMult || 1)), true, 0, -1);
+                            }
+                        }
+                    } else if (Math.hypot(g.ship.x - e.x, g.ship.y - e.y) < (isBossKnight ? 68 : 56) && g.ship.shieldTimer <= 0) {
+                        g.damagePlayer(isBossKnight ? "Pisotón de Caballo Real" : "Pisotón de Caballo", 2);
                     }
-                    [0.785, 2.356, 3.927, 5.498].forEach((a) => g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 195, Math.sin(a) * 195, false, 1));
+                    const shots = isBossKnight ? 8 : 4;
+                    for (let k = 0; k < shots; k++) {
+                        const a = isBossKnight ? (Math.PI * 2 * k) / 8 : (0.785 + k * 1.5708);
+                        shoot(e.x, e.y, Math.cos(a) * (isBossKnight ? 235 : 195), Math.sin(a) * (isBossKnight ? 235 : 195), isBossKnight && k % 2 === 0, 1);
+                    }
                 }
             } else if (e.telegraph > 0) {
-                e.telegraph -= dt;
+                e.telegraph -= edt;
                 if (e.telegraph <= 0) {
                     e.startX = e.x; e.startY = e.y;
-                    const leapD = Math.min(230, dist + 28);
-                    const targetSpot = g.voxelMap.findNearestClearSpot(e.x + nx * leapD, e.y + ny * leapD, 22);
+                    const leapD = Math.min(isBossKnight ? 260 : 215, dist + 24);
+                    const targetSpot = g.voxelMap.findNearestClearSpot(e.x + nx * leapD, e.y + ny * leapD, 26);
                     e.landX = targetSpot.x; e.landY = targetSpot.y;
-                    e.jumpDuration = 0.62; e.jumpTimer = e.jumpDuration;
+                    e.jumpDuration = isBossKnight ? 0.56 : 0.62;
+                    e.jumpTimer = e.jumpDuration;
                     g.audio.beep(520, 0.06, "triangle", 0.03);
                 }
             } else {
-                e.x += nx * 74 * dt; e.y += ny * 74 * dt;
-                e.actionTimer -= dt;
-                if (e.hasLOS && dist < 390 && e.actionTimer <= 0) {
-                    e.telegraph = 0.38; e.actionTimer = 2.35 + Math.random() * 0.6;
+                e.x += nx * (isBossKnight ? 88 : 74) * edt; e.y += ny * (isBossKnight ? 88 : 74) * edt;
+                e.actionTimer -= edt;
+                if (e.hasLOS && dist < 410 && e.actionTimer <= 0) {
+                    e.telegraph = 0.36;
+                    e.actionTimer = (isBossKnight ? 1.65 : 2.35) + Math.random() * 0.45;
+                }
+            }
+        } else if (e.kind === "chess_bishop_boss") {
+            const orbitA = nowSec * 1.4;
+            e.x += (nx * 0.6 + Math.cos(orbitA) * 0.7) * 96 * edt;
+            e.y += (ny * 0.6 + Math.sin(orbitA) * 0.7) * 96 * edt;
+            if (e.hasLOS) {
+                e.fireTimer -= edt;
+                if (e.fireTimer <= 0) {
+                    e.actionTimer = (e.actionTimer || 0) + 1;
+                    e.fireTimer = 1.25;
+                    const rot = (Math.floor(e.actionTimer) % 2) * (Math.PI / 4);
+                    g.r2d.spawnRing(e.x, e.y, "#e5c158", 52);
+                    for (let k = 0; k < 8; k++) {
+                        const a = (Math.PI * 2 * k) / 8 + rot;
+                        const diag = k % 2 === 1;
+                        g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * (diag ? 265 : 215), Math.sin(a) * (diag ? 265 : 215), diag, diag ? 2 : 1);
+                    }
                 }
             }
         } else if (e.kind === "chess_miniboss") {
             if (e.heavyWindup > 0) {
-                e.heavyWindup -= dt;
+                e.heavyWindup -= edt;
                 if (e.heavyWindup <= 0) {
                     e.fireTimer = 1.85;
                     g.r2d.addShake(5);
@@ -192,9 +273,9 @@ export function updateEnemies(g, dt, nowSec) {
                     }
                 }
             } else {
-                e.x += nx * 64 * dt; e.y += ny * 64 * dt;
+                e.x += nx * 64 * edt; e.y += ny * 64 * edt;
                 if (e.hasLOS) {
-                    e.fireTimer -= dt;
+                    e.fireTimer -= edt;
                     if (e.fireTimer <= 0) {
                         e.actionTimer = (e.actionTimer || 0) + 1;
                         if (Math.floor(e.actionTimer) % 2 === 0) e.heavyWindup = 0.58;
@@ -266,18 +347,31 @@ export function updateEnemies(g, dt, nowSec) {
                         e.fireTimer = 1.8;
                         for (let k = 0; k < 4; k++) {
                             const a = (Math.PI / 2) * k + nowSec * 0.5;
-                            g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 210, Math.sin(a) * 210, false, 1);
+                            shoot(e.x, e.y, Math.cos(a) * 210, Math.sin(a) * 210, false, 1);
                         }
                     } else {
                         e.fireTimer = 2.05;
-                        g.spawnEnemyBullet(e.x, e.y, nx * 228, ny * 228, false, 1);
+                        shoot(e.x, e.y, nx * 228, ny * 228, false, 1);
                     }
                 }
             }
         }
 
         if (e.kind !== "aphyl" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
-        if ((e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
+        if (e.isAlly) {
+            // Allied melee units damage hostile enemies on contact (NEVER harm the player!)
+            if ((e.jumpOffset || 0) < 14 && (e.allyContactCd || 0) <= 0) {
+                for (const h of g.enemies) {
+                    if (h.isAlly || h.hp <= 0 || (h.jumpOffset || 0) >= 14) continue;
+                    if (Math.hypot(h.x - e.x, h.y - e.y) < e.radius + h.radius + 4) {
+                        const hitDmg = Math.round((e.dashTimer > 0 ? 34 : 22) * (g.run?.allyDamageMult || 1) * (g.run?.damageMult || 1));
+                        g.damageEnemy(h, hitDmg, e.dashTimer > 0, nx, ny);
+                        e.allyContactCd = 0.55;
+                        break;
+                    }
+                }
+            }
+        } else if ((e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
             g.damagePlayer(e.bossTitle || e.displayName || "Enemigo", 1);
         }
     }

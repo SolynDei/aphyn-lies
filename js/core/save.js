@@ -41,6 +41,15 @@ export function makeDefaultRefugioQuest() {
     };
 }
 
+export function makeDefaultSkillParts() {
+    return {
+        shield: 0,  // Zona 1: Núcleos de Fase (0/3)
+        flare: 0,   // Zona 1: Bobinas Acústicas (0/3)
+        emp: 0,     // Zona 2 (exclusivo): Condensadores de Eslabón (0/3)
+        chrono: 0   // Zona 3 (exclusivo): Cristales Temporales (0/3)
+    };
+}
+
 export function makeDefaultRoomsSeen() {
     return {
         central: true,
@@ -53,6 +62,7 @@ export function makeDefaultRoomsSeen() {
 
 export function makeDefaultStats() {
     return {
+        totalKills: 0,
         lampsBroken: 0,
         barrelsExploded: 0,
         flowersGiven: 0,
@@ -87,13 +97,17 @@ export const DEFAULT_SAVE = {
     bribeActive: false,
     unlockedGreenhouse: false, // Unlocked ONLY with Flowers (4 Flores) via Flower Chute!
     unlockedWing: false,       // Armory — Unlocked ONLY with Flowers (6 Flores) via Flower Chute!
+    unlockedLounge: false,     // South Resting Lounge — NO Flowers needed! Opened remotely by Saphyniel during restoration briefing!
     unlockedWeapons: ["pulse"],// Hades II-style Armory physical weapon pedestals
+    skillProgV2: true,         // Progression v2: Start with NO Railgun; unlock advancing & via Zone-specific parts!
+    unlockedSkills: [],        // Empty at start! Railgun unlocks after Zona 1-1 Miniboss; others via skillParts
+    skillParts: makeDefaultSkillParts(),
     refugioPower: 0,           // 0 = Dark/Unpowered (flashlight), 1 = Auxiliary power (Saphy woke), 2 = Full power (Cable installed)
     refugioRoomsSeen: makeDefaultRoomsSeen(),
     refugioQuest: makeDefaultRefugioQuest(),
     titleSecretFound: false,
     equippedWeapon: "pulse",   // Future-ready weapon registry slot ("pulse" | "shotgun" | "lance")
-    equippedSkill: "railgun",  // 1-slot Right-Click ability ("railgun" | "shield" | future skills)
+    equippedSkill: null,       // Starts empty (null) until first skill is unlocked!
     seeds: 1,
     garden: makeEmptyGarden(),
     stats: makeDefaultStats(),
@@ -106,11 +120,25 @@ export const DEFAULT_SAVE = {
         crtEnabled: true,
         uniqueBgm: false
     },
+    // Vampire Survivors-style Refund Token Pool (NOT shown in HUD currencies; ONLY spendable in Escotilla Upgrades!)
+    upgradeTokens: 0,
+    upgradeSpentTotal: 0,
     upgrades: {
+        damage: 0,
         maxHp: 0,
         fireRate: 0,
         moveSpeed: 0,
-        startGold: 0
+        skillCd: 0,
+        amount: 0,
+        accuracy: 0,
+        homing: 0,
+        projSpeed: 0,
+        pierce: 0,
+        armor: 0,
+        startGold: 0,
+        light: 0,
+        nightVision: 0,
+        radar: 0
     }
 };
 
@@ -122,15 +150,42 @@ export function loadSave() {
         const mergedStats = { ...makeDefaultStats(), ...(parsed.stats || {}) };
         if (!Array.isArray(mergedStats.endingsSeen)) mergedStats.endingsSeen = [];
         if (!mergedStats.giftsGiven || typeof mergedStats.giftsGiven !== "object") mergedStats.giftsGiven = {};
+        const isV2 = Boolean(parsed.skillProgV2);
+        const unlockedSkills = isV2 && Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : [];
+        const rawEquippedSkill = isV2 ? (parsed.equippedSkill ?? null) : null;
+        const equippedSkill = (rawEquippedSkill && unlockedSkills.includes(rawEquippedSkill))
+            ? rawEquippedSkill
+            : (unlockedSkills[0] || null);
+        const mergedUpgrades = { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) };
+        // Backfill upgradeSpentTotal for any legacy save that already bought upgrades before Fichas existed!
+        let upgradeSpentTotal = typeof parsed.upgradeSpentTotal === "number" ? parsed.upgradeSpentTotal : null;
+        if (upgradeSpentTotal === null) {
+            const legacyBase = { maxHp: 5, fireRate: 6, moveSpeed: 5, startGold: 4 };
+            let sum = 0;
+            for (const [k, base] of Object.entries(legacyBase)) {
+                const lv = mergedUpgrades[k] || 0;
+                for (let i = 0; i < lv; i++) sum += base + i * 3;
+            }
+            upgradeSpentTotal = sum;
+        }
         return {
             ...structuredClone(DEFAULT_SAVE),
             ...parsed,
+            skillProgV2: true,
+            unlockedSkills,
+            equippedSkill,
+            skillParts: { ...makeDefaultSkillParts(), ...(isV2 ? (parsed.skillParts || {}) : {}) },
+            activeRun: isV2 ? (parsed.activeRun || null) : null,
+            lastSafeZone: isV2 ? (parsed.lastSafeZone || { type: "refugio", door: null, claimed: false }) : { type: "refugio", door: null, claimed: false },
             stats: mergedStats,
+            unlockedLounge: Boolean(parsed.unlockedLounge || parsed.refugioQuest?.micFound || parsed.refugioQuest?.micInstalled || parsed.refugioQuest?.locatorGiven),
             refugioRoomsSeen: { ...makeDefaultRoomsSeen(), ...(parsed.refugioRoomsSeen || {}) },
             refugioQuest: { ...makeDefaultRefugioQuest(), ...(parsed.refugioQuest || {}) },
             seenDialogues: { ...(parsed.seenDialogues || {}) },
             settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) },
-            upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) },
+            upgradeTokens: Math.max(0, Number(parsed.upgradeTokens) || 0),
+            upgradeSpentTotal: Math.max(0, upgradeSpentTotal),
+            upgrades: mergedUpgrades,
             gifts: Array.isArray(parsed.gifts) ? parsed.gifts : [],
             unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ["pulse"],
             garden: Array.isArray(parsed.garden) && parsed.garden.length === 6 ? parsed.garden : makeEmptyGarden()

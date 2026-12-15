@@ -8,10 +8,10 @@ let greetCursor = 0;
 let banterCursor = 0;
 
 const COLD_GREETINGS = [
-    { portrait: "deadpan", text: "Canal del Refugio en línea. Reporta tu estado o inicia el descenso." },
+    { portrait: "neutral", text: "Canal del Refugio en línea. Reporta tu estado o inicia el descenso." },
     { portrait: "serious", text: "¿Necesitas autorización o suministros? Habla rápido, unidad." },
     { portrait: "neutral", text: "Monitor operativo. Las divisiones del Búnker siguen replicándose; no te demores." },
-    { portrait: "deadpan", text: "Aquí estoy. Si no traes Flores ni consultas tácticas, vuelve a las escaleras." }
+    { portrait: "neutral", text: "Aquí estoy. Si no traes Flores ni consultas tácticas, vuelve a las escaleras." }
 ];
 
 const MID_GREETINGS = [
@@ -46,7 +46,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "deadpan",
+                    portrait: "neutral",
                     text: "Los registros indican actividad constante en el Piso 1. Si no purgas el Tablero con regularidad, las piezas se saturan y bloquean el acceso.",
                     choices: [
                         {
@@ -70,7 +70,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "deadpan",
+                    portrait: "neutral",
                     text: "Las cuatro cámaras del Refugio permanecen encendidas por protocolo del Relicario. No requieren tu atención."
                 }
             ]
@@ -91,7 +91,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     choices: [
                         {
                             label: "«A mí me cae bien. Siempre es muy educado.»",
-                            replyPortrait: "deadpan",
+                            replyPortrait: "neutral",
                             reply: "Traición pura y dura. Si algún día te susurra algún secreto raro, desconéctale la antena por mí."
                         },
                         {

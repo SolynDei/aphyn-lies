@@ -10,7 +10,8 @@ import {
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
 import { VoxelMap } from "./engine/voxel-map.js";
-import { SKILL_COOLDOWNS, WEAPONS_REGISTRY } from "./data/catalog.js";
+import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY } from "./data/catalog.js";
+import { HP_PER_HEART, getZoneDamageMult } from "./data/enemies-config.js";
 import { UIController } from "./ui/vn-and-panels.js";
 import { ICONS } from "./ui/icons.js";
 import { initReactBitsJuice } from "./ui/reactbits.js";
@@ -27,7 +28,11 @@ import {
     syncHUD, renderMinimap, renderScannerOverlay, updateCombatLockOn, renderCustomCursor
 } from "./ui/hud-and-scanner.js";
 import {
-    startRun, loadRoom, firePrimaryWeapon, fireOffensiveSkill, fireDefensiveSkill,
+    initPauseAndChangelog, openPauseMenu, closePauseMenu, isPauseMenuOpen,
+    closeChangelogModal, isChangelogOpen, updateRefugioRecallCinematic
+} from "./ui/pause-and-changelog.js";
+import {
+    startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
 import {
@@ -73,8 +78,11 @@ class AphynLiesGame {
             skillReadyPct: 1,
             shieldTimer: 0, iFrames: 0,
             trailTimer: 0,
+            lanceCharge: 0, lanceCharging: false, lanceFullNotified: false,
+            katanaSwingDir: 1, katanaSwingAnim: 0,
             dead: false
         };
+        this.pod = { x: 24, y: 165, orbitAng: 0, recoil: 0 };
         this.isFiringPrimary = false;
 
         this.mouseView = { x: 640, y: 360, active: false };
@@ -101,6 +109,12 @@ class AphynLiesGame {
         this.bullets = [];
         this.doors = [];
         this.roomProps = [];
+        this.activeFlares = [];
+        this.radarPings = [];
+        this.radarSweep = null;
+        this.radarTimer = 0;
+        this.chronoTimer = 0;
+        this.dungeon = null;
         this.minigame = null;
         this.chest = null;
         this.fullscreenPromptShown = false;
@@ -117,6 +131,7 @@ class AphynLiesGame {
         this.isFocusPaused = false;
         this.doorGraceTimer = 0;
         this.deathSeq = null;
+        this.recallSeq = null;
         this.reconstructSeq = null;
         this.prologue = null;
         this.refugioZone = "central";
@@ -141,6 +156,7 @@ class AphynLiesGame {
         this.r2d.setPixelMode(this.save.settings?.crtEnabled !== false);
         initTitleEasterEgg(this);
         initSaphyMenuEasterEgg(this);
+        initPauseAndChangelog(this);
         bindInputs(this);
         this.refreshMenuButtons();
         this.syncSettingsUI();
@@ -205,6 +221,11 @@ class AphynLiesGame {
         this.doors = [];
         this.stations = [];
         this.roomProps = [];
+        this.activeFlares = [];
+        this.radarPings = [];
+        this.radarSweep = null;
+        this.radarTimer = 0;
+        this.chronoTimer = 0;
         this.minigame = null;
         this.chest = null;
         this.nearestStation = null;
@@ -225,6 +246,11 @@ class AphynLiesGame {
     syncSettingsUI() { syncSettingsUI(this); }
     openSettingsModal() { openSettingsModal(this); }
     closeSettingsModal() { closeSettingsModal(); }
+    openPauseMenu() { openPauseMenu(this); }
+    closePauseMenu() { closePauseMenu(this); }
+    isPauseMenuOpen() { return isPauseMenuOpen(); }
+    closeChangelogModal() { closeChangelogModal(this); }
+    isChangelogOpen() { return isChangelogOpen(); }
 
     onFocusLost() {
         this.isFiringPrimary = false;
@@ -241,8 +267,8 @@ class AphynLiesGame {
         if (activeWorldModes.has(this.mode)) {
             this.isFocusPaused = true;
             const settingsHidden = document.getElementById("settings-modal")?.classList.contains("hidden");
-            if (settingsHidden && !this.isTransitioningRoom && !this.ui.isBusy() && !this.debug?.isOpen() && !isConfirmOpen() && !isFullscreenPromptOpen()) {
-                this.openSettingsModal();
+            if (settingsHidden && !this.isPauseMenuOpen() && !this.isTransitioningRoom && !this.ui.isBusy() && !this.debug?.isOpen() && !isConfirmOpen() && !isFullscreenPromptOpen()) {
+                this.openPauseMenu();
             }
         }
     }
@@ -282,21 +308,26 @@ class AphynLiesGame {
 
     spawnEnemyBullet(x, y, vx, vy, big = false, dmg = 1) {
         const heavy = dmg >= 2;
+        const zoneMult = getZoneDamageMult(this.roomState?.floor || 1, this.roomState?.room || 1);
+        const scaledDmg = dmg <= 4 ? Math.round(dmg * HP_PER_HEART * zoneMult) : Math.round(dmg);
         this.bullets.push({
-            friendly: false, x, y, vx, vy, big: big || heavy, heavy, dmg,
+            friendly: false, x, y, vx, vy, big: big || heavy, heavy, dmg: scaledDmg,
             radius: heavy ? 7.2 : (big ? 6 : 4.2), life: 4.5
         });
     }
 
     getEquippedSkill() {
-        return this.save.equippedSkill === "shield" ? "shield" : "railgun";
+        const unlocked = Array.isArray(this.save.unlockedSkills) ? this.save.unlockedSkills : [];
+        const eq = this.save.equippedSkill;
+        if (eq && unlocked.includes(eq) && SKILLS_REGISTRY[eq]) return eq;
+        return unlocked.find((id) => Boolean(SKILLS_REGISTRY[id])) || null;
     }
 
     handleLeftAction() {
         if (this.mode === "PROLOGUE") {
             if (this.prologue?.stage === "vault" && this.nearestStation?.id === "vault_exit") {
                 this.runStageTransition(
-                    { kicker: "PRÓLOGO // EL TABLERO", code: "0-1", name: "PRIMER DESCENSO (SIN ARMA)", variant: "" },
+                    { kicker: "PRÓLOGO // ZONA 1", code: "0-1", name: "PRIMER DESCENSO (SIN ARMA)", variant: "" },
                     () => enterPrologueDescent(this)
                 );
             } else if (this.prologue?.stage === "empty_refugio" && this.nearestStation?.id === "prologue_weapon") {
@@ -313,21 +344,28 @@ class AphynLiesGame {
         }
         if (this.mode === "COMBAT") {
             if (this.roomState.cleared) {
+                if (this.nearestStation) {
+                    this.isFiringPrimary = false;
+                    interactStation(this, this.nearestStation);
+                    return;
+                }
                 const nearDoor = this.findNearestDoor(105);
                 if (nearDoor) { this.enterDoor(nearDoor); return; }
             }
             if (this.ship.fireTimer <= 0) {
                 const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
-                firePrimaryWeapon(this);
-                this.ship.fireTimer = (wep.fireInterval || 0.34) * this.run.fireRateMult;
+                if (!wep.isLance) {
+                    firePrimaryWeapon(this);
+                    this.ship.fireTimer = (wep.fireInterval || 0.34) * this.run.fireRateMult;
+                }
             }
         }
     }
 
     handleRightAction() {
         if (this.mode !== "COMBAT") return;
-        if (this.getEquippedSkill() === "shield") fireDefensiveSkill(this);
-        else fireOffensiveSkill(this);
+        if (!this.getEquippedSkill()) return;
+        fireEquippedSkill(this);
     }
 
     handleBrokenLamps(lamps) {
@@ -352,25 +390,33 @@ class AphynLiesGame {
             }
             return;
         }
+        const nightVision = Boolean(this.run?.nightVision);
+        const haloR = this.run?.lightHaloR || 140;
+        const coneHalf = this.run?.lightOuterHalf || 0.47;
         const aimAngle = this.ship.angle - Math.PI / 2;
         for (const e of this.enemies) {
+            if (e.isAlly) { e.hasLOS = true; e.visibleInLight = true; continue; }
             const dx = e.x - this.ship.x, dy = e.y - this.ship.y;
             const dist = Math.hypot(dx, dy);
             e.hasLOS = this.voxelMap.hasLineOfSight(this.ship.x, this.ship.y, e.x, e.y);
+            // Omnivisión Táctica: see ALL enemies clearly, EVEN behind solid walls/structures!
+            if (nightVision) { e.visibleInLight = true; continue; }
             if (!e.hasLOS) { e.visibleInLight = false; continue; }
-            const inHalo = dist <= 142 + e.radius;
+            const inHalo = dist <= haloR + 2 + e.radius;
             const angToEnemy = Math.atan2(dy, dx);
             let diff = Math.abs(angToEnemy - aimAngle) % (Math.PI * 2);
             if (diff > Math.PI) diff = Math.PI * 2 - diff;
-            const inCone = diff <= 0.44 + Math.min(0.12, e.radius / Math.max(40, dist));
+            const inCone = diff <= coneHalf + Math.min(0.12, e.radius / Math.max(40, dist));
             const inLamp = this.voxelMap.lamps.some((l) => !l.broken && Math.hypot(e.x - l.x, e.y - l.y) <= l.radius * 0.9);
-            e.visibleInLight = inHalo || inCone || inLamp;
+            const inFlare = (this.activeFlares || []).some((fl) => Math.hypot(e.x - fl.x, e.y - fl.y) <= (fl.radius || 245));
+            e.visibleInLight = inHalo || inCone || inLamp || inFlare;
         }
     }
 
     findNearestEnemy(requireLOS = false) {
         let best = null, bestD = Infinity;
         for (const e of this.enemies) {
+            if (e.isAlly) continue;
             if (requireLOS && !e.hasLOS) continue;
             const d = Math.hypot(e.x - this.ship.x, e.y - this.ship.y);
             if (d < bestD) { bestD = d; best = e; }
@@ -393,6 +439,11 @@ class AphynLiesGame {
             if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
             this.r2d.updateFx(rawDt * 0.28, null);
             updateDeathCinematic(this, rawDt);
+            return;
+        }
+        if (this.mode === "RECALLING") {
+            this.r2d.updateFx(rawDt, null);
+            updateRefugioRecallCinematic(this, rawDt);
             return;
         }
         if (this.mode === "PROLOGUE" && this.prologue?.stage === "rescue" && !this.ui.isBusy()) {
@@ -429,7 +480,7 @@ class AphynLiesGame {
             this.cam.y += (Math.max(-maxCamY, Math.min(maxCamY, ty)) - this.cam.y) * panBlend;
         }
 
-        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || this.isPauseMenuOpen() || this.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
 
         let dt = rawDt;
         if (this.slowMoTimer > 0) {
@@ -442,8 +493,8 @@ class AphynLiesGame {
         if (this.doorGraceTimer > 0) this.doorGraceTimer = Math.max(0, this.doorGraceTimer - rawDt);
         if (this.cursorClickPulse > 0) this.cursorClickPulse = Math.max(0, this.cursorClickPulse - rawDt * 6);
 
-        // Soft heartbeat audio ONLY when damaged & down to 1 heart
-        if (this.mode === "COMBAT" && this.run?.tookDamage && this.run.hp < this.run.maxHp && this.run.hp === 1) {
+        // Soft heartbeat audio ONLY when damaged & down to 1 heart (<= 20 HP)
+        if (this.mode === "COMBAT" && this.run?.tookDamage && this.run.hp < this.run.maxHp && this.run.hp <= HP_PER_HEART) {
             this.heartbeatTimer -= rawDt;
             if (this.heartbeatTimer <= 0) {
                 this.heartbeatTimer = 0.85;
@@ -452,11 +503,25 @@ class AphynLiesGame {
             }
         }
 
-        // Spring-back squash & stretch + snappy movement
+        // Spring-back squash & stretch + snappy movement + orbiting 9S Pod 153!
         const spr = Math.exp(-15 * rawDt);
         this.ship.scaleX = 1 + (this.ship.scaleX - 1) * spr;
         this.ship.scaleY = 1 + (this.ship.scaleY - 1) * spr;
         if (this.ship.hitFlash > 0) this.ship.hitFlash = Math.max(0, this.ship.hitFlash - rawDt);
+        if ((this.ship.katanaSwingAnim || 0) > 0) this.ship.katanaSwingAnim = Math.max(0, this.ship.katanaSwingAnim - rawDt);
+        if (this.pod) {
+            this.pod.orbitAng = (this.pod.orbitAng || 0) + rawDt * 1.85;
+            if ((this.pod.recoil || 0) > 0) this.pod.recoil = Math.max(0, this.pod.recoil - rawDt);
+            const wantX = this.ship.x + Math.cos(this.pod.orbitAng) * 34;
+            const wantY = this.ship.y + Math.sin(this.pod.orbitAng) * 34;
+            const pBlend = 1 - Math.exp(-10 * rawDt);
+            if (Math.hypot(wantX - this.pod.x, wantY - this.pod.y) > 260) {
+                this.pod.x = wantX; this.pod.y = wantY;
+            } else {
+                this.pod.x += (wantX - this.pod.x) * pBlend;
+                this.pod.y += (wantY - this.pod.y) * pBlend;
+            }
+        }
 
         const mv = this.getMoveVector();
         const speed = this.mode === "COMBAT" ? this.run.moveSpeed : 340;
@@ -476,8 +541,9 @@ class AphynLiesGame {
         this.voxelMap.resolveCircleCollision(this.ship, 12);
 
         if (this.scrollCamera) {
-            const maxCamX = Math.max(0, this.arenaW - (1280 / 1.12) * 0.5 + 34);
-            const maxCamY = Math.max(0, this.arenaH - (720 / 1.12) * 0.5 + 46);
+            const camZoom = this.dungeon ? 1.04 : 1.12;
+            const maxCamX = Math.max(0, this.arenaW - (1280 / camZoom) * 0.5 + 34);
+            const maxCamY = Math.max(0, this.arenaH - (720 / camZoom) * 0.5 + 46);
             const cBlend = 1 - Math.exp(-8.5 * dt);
             this.cam.x += (Math.max(-maxCamX, Math.min(maxCamX, this.ship.x)) - this.cam.x) * cBlend;
             this.cam.y += (Math.max(-maxCamY, Math.min(maxCamY, this.ship.y)) - this.cam.y) * cBlend;
@@ -608,7 +674,8 @@ class AphynLiesGame {
     syncAdaptiveMusic() {
         if (!this.audio || this.audio.uniqueBgmEnabled || this.audio.specialAudio) return;
         const vnOpen = !document.getElementById("vn-overlay")?.classList.contains("hidden");
-        const panelOpen = !document.getElementById("panel-modal")?.classList.contains("hidden");
+        const panelOpen = !document.getElementById("panel-modal")?.classList.contains("hidden")
+            || !document.getElementById("upgrades-modal")?.classList.contains("hidden");
         const sp = String(this.ui?.vnCurrentLine?.speaker || "").toUpperCase();
         const meta = String(this.ui?.vnCurrentMeta || "").toUpperCase();
 
@@ -664,8 +731,15 @@ class AphynLiesGame {
                 mix = { a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.5 };
             }
         } else if (this.mode === "COMBAT") {
-            const isLowHp = Boolean(this.run && this.run.tookDamage && this.run.hp === 1 && this.run.hp < this.run.maxHp);
-            if (this.roomState.cleared) {
+            const isShopTalk = vnOpen && (sp.includes("UNIDAD") || sp.includes("M3R") || meta.includes("TIENDA") || meta.includes("COMPRA"));
+            const isLowHp = Boolean(this.run && this.run.tookDamage && this.run.hp <= HP_PER_HEART && this.run.hp < this.run.maxHp);
+            if (isShopTalk) {
+                key = "COMBAT:shop_room";
+                mix = { a: 0.45, b: 0.0001, c: 0.95, tempoMult: 0.98, rampSec: 0.4 };
+            } else if (vnOpen) {
+                key = "COMBAT:saphy_room";
+                mix = { a: 0.45, b: 0.85, c: 0.0001, tempoMult: 0.96, rampSec: 0.45 };
+            } else if (this.roomState.cleared) {
                 key = "COMBAT:cleared";
                 mix = { a: 0.95, b: 0.08, c: 0.0001, tempoMult: 0.95, rampSec: 0.55 };
             } else if (isLowHp) {
@@ -692,11 +766,25 @@ class AphynLiesGame {
         this.r2d.render({
             arenaW: this.arenaW, arenaH: this.arenaH, arenaMode: this.arenaMode,
             scrollCamera: this.scrollCamera, cam: this.cam, voxelMap: this.voxelMap,
-            ship: this.ship, stations: this.stations, doors: this.doors,
+            ship: this.ship, pod: this.pod, equippedWeapon: this.save.equippedWeapon || "pulse",
+            stations: this.stations, doors: this.doors,
             roomProps: this.roomProps, minigame: this.minigame,
+            dungeon: this.dungeon,
+            activeFlares: this.activeFlares,
+            radarSweep: this.radarSweep,
+            radarPings: this.radarPings,
+            lightOptics: this.run ? {
+                haloR: this.run.lightHaloR || 140,
+                outerHalf: this.run.lightOuterHalf || 0.47,
+                darkAlpha: this.run.lightDarkAlpha ?? 0.90,
+                boostAlpha: this.run.lightBoostAlpha || 0.16,
+                nightVision: Boolean(this.run.nightVision)
+            } : null,
+            chronoTimer: this.chronoTimer,
             chest: this.chest, pendingSpawns: this.pendingSpawns,
             enemies: this.enemies, bullets: this.bullets,
             deathSeq: this.deathSeq,
+            recallSeq: this.recallSeq,
             reconstructSeq: this.reconstructSeq,
             prologue: this.prologue,
             refugioPower: this.prologue ? 0 : (this.save.refugioPower || 0),

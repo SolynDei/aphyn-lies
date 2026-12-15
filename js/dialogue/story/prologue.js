@@ -74,7 +74,7 @@ export function getIntroDialogue(save = null, onInstability = null) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             text: "Escucha con atención, unidad. Estás en el Refugio de la Base Lunar Relicario. Yo soy Saphyniel, operadora de enlace del sector.",
             choices: [
                 {
@@ -93,7 +93,7 @@ export function getIntroDialogue(save = null, onInstability = null) {
                     lines: [
                         {
                             speaker: "SAPHYNIEL",
-                            portrait: "deadpan",
+                            portrait: "neutral",
                             text: "Yo. Y no te hagas ilusiones: solo rescaté un chasis útil antes de que las piezas de abajo lo convirtieran en chatarra."
                         }
                     ]
@@ -123,7 +123,7 @@ export function getIntroDialogue(save = null, onInstability = null) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             text: "Yo te coordinaré desde este monitor porque los sellos de seguridad me impiden cruzar la puerta del Refugio. Sin embargo, en los pasillos intermedios del Búnker nos encontraremos en persona.",
             choices: [
                 {
@@ -147,7 +147,7 @@ export function getIntroDialogue(save = null, onInstability = null) {
                         },
                         {
                             speaker: "SAPHYNIEL",
-                            portrait: "deadpan",
+                            portrait: "neutral",
                             text: "A tu derecha tienes el Invernadero y a la izquierda la escotilla de mejoras. Baja por las escaleras del norte cuando estés listo."
                         }
                     ]

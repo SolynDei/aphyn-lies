@@ -48,7 +48,8 @@ export function getSaphyPowerWakeupDialogue(onPanToMonitoring, onPanBack) {
 }
 
 // Dynamic Monitoring Console Dialogue (before full restoration is complete — adapts to whatever you already repaired!)
-export function getMonitoringBriefingDialogue(save) {
+export function getMonitoringBriefingDialogue(save, callbacks = {}) {
+    const { onPanToLoungeDoor = null, onPanBack = null } = callbacks;
     const q = save.refugioQuest || {};
     const hasVideo = Boolean(q.tvRepaired);
     const hasMic = Boolean(q.micInstalled);
@@ -58,7 +59,7 @@ export function getMonitoringBriefingDialogue(save) {
     if (!q.cableInstalled) {
         missing.push(q.cableFound
             ? "Instalar el Cable de Energía (ya lo llevas contigo)"
-            : "Cable de Energía (indispensable — quedó en el primer Pasillo del Búnker)");
+            : "Cable de Energía (indispensable — quedó en la Habitación de Inicio de la Zona 1)");
     }
     if (!q.tvRepaired) {
         missing.push(`Partes de Monitor LED (${q.ledParts || 0}/3 — caen fácilmente de enemigos al limpiar salas)`);
@@ -84,12 +85,27 @@ export function getMonitoringBriefingDialogue(save) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: portrait("deadpan"),
+            portrait: portrait("neutral"),
             text: `Pendiente: ${missing.join(" · ")}.`
         }
     ];
 
-    if (hasMic) {
+    // If the South Resting Lounge is still sealed, Saphyniel opens it remotely in a live camera pan!
+    if (!save.unlockedLounge) {
+        lines.push({
+            speaker: "SAPHYNIEL",
+            portrait: portrait("neutral"),
+            meta: "COMPUERTA SUR // DESBLOQUEO REMOTO",
+            text: "La compuerta de la Zona de Descanso al sur sigue cerrada. Esa no requiere Flores; déjame liberar su cierre magnético ahora mismo...",
+            onShow: () => onPanToLoungeDoor?.()
+        });
+        lines.push({
+            speaker: "SAPHYNIEL",
+            portrait: portrait("serious"),
+            text: "Listo, la compuerta sur ya está abierta. Entra por allí para recoger el micrófono cuando puedas.",
+            onShow: () => onPanBack?.()
+        });
+    } else if (hasMic) {
         // Player can talk back once Microphone is installed, even if TV isn't repaired yet!
         lines[lines.length - 1].choices = [
             {
@@ -141,7 +157,7 @@ export function getTvRepairedDialogue(save) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             text: hasMic
                 ? "Video y micrófono operativos. Ya no tenemos excusas técnicas para fallar."
                 : "Todavía falta el micrófono de la Zona de Descanso si quieres que pueda escucharte responder."
@@ -166,7 +182,7 @@ export function getMicInstalledDialogue(save) {
                 },
                 {
                     label: "«Por fin puedo hacer preguntas.»",
-                    replyPortrait: p("deadpan"),
+                    replyPortrait: p("neutral"),
                     reply: "No te emociones demasiado; sigue siendo un canal operativo, no una cafetería."
                 }
             ]
@@ -186,12 +202,12 @@ export function getLocatorGrantedDialogue() {
         {
             speaker: "SAPHYNIEL",
             portrait: "serious",
-            text: "Toma esto por la escotilla: un Localizador de Pasillos. Sin él, yo no puedo rastrear en qué corredor intermedio vas a salir allá abajo."
+            text: "Toma esto por la escotilla: un Localizador de Nivel. Sin él, yo no puedo rastrear en qué habitación segura o de tienda te encuentras allá abajo."
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
-            text: "A partir de tu próximo descenso, nos encontraremos en persona en los pasillos del Búnker para entregarte bendiciones y supervisar la purga de niveles.",
+            portrait: "neutral",
+            text: "A partir de tu próximo descenso, nos encontraremos en persona en las habitaciones de tienda de cada nivel para supervisar la purga.",
             choices: [
                 {
                     label: "«Localizador recibido. Iniciando protocolo completo.»",

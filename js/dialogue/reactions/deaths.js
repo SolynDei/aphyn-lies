@@ -16,7 +16,7 @@ export function buildDeathReactionLines(save) {
     // Tier 0-1: Cold & operational
     if (aff < 2) {
         let line1 = `Conexión perdida en el sector ${sector} (${killer || "Búnker"}). Teletransporte de emergencia completado.`;
-        let expr1 = "deadpan";
+        let expr1 = "neutral";
         let line2 = "Las Fichas de Turno quedaron en el sector. Refuerza tu chasis en la escotilla y retoma la purga de niveles.";
 
         if (k.includes("caballo")) {
@@ -25,11 +25,11 @@ export function buildDeathReactionLines(save) {
             line2 = "Evita la zona roja cuando salte: ese impacto elimina dos corazones de golpe.";
         } else if (k.includes("torre") || k.includes("pesado")) {
             line1 = `Impacto directo de cañón pesado en ${sector}. Tu blindaje actual no resiste eso de frente.`;
-            expr1 = "deadpan";
+            expr1 = "neutral";
             line2 = "Usa las columnas de mármol como cobertura o activa tu habilidad defensiva antes del disparo.";
         } else if (k.includes("barril")) {
             line1 = `¿Detonaste un barril explosivo a quemarropa en ${sector}? Ineficiente.`;
-            expr1 = "deadpan";
+            expr1 = "neutral";
             line2 = "Mantén distancia de seguridad. Los barriles sirven para eliminar enemigos, no tu propio chasis.";
         } else if (k.includes("trampa")) {
             line1 = `Daño fatal por trampas de suelo en ${sector}. Parpadean antes de activarse.`;

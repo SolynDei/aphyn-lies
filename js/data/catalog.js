@@ -7,12 +7,13 @@ export const WEAPONS_REGISTRY = {
         name: "Pulso Estándar",
         shortName: "PULSO",
         tag: "ARMA // EQUILIBRADA",
-        desc: "Disparos simples, precisos y tácticos.",
+        desc: "Disparos versátiles con ligera dispersión base (mejora con Precisión Óptica).",
         fireInterval: 0.34,
         bulletSpeed: 520,
-        damage: 1.0,
+        damage: 20,
         pellets: 1,
         spread: 0,
+        jitter: 0.175,
         pierce: 0,
         wallCarveR: 15,
         radius: 3.8,
@@ -27,9 +28,10 @@ export const WEAPONS_REGISTRY = {
         desc: "Abanico de 5 fragmentos a corta distancia que destroza muros de píxeles.",
         fireInterval: 0.62,
         bulletSpeed: 470,
-        damage: 0.72,
+        damage: 14,
         pellets: 5,
-        spread: 0.36,
+        spread: 0.45,
+        jitter: 0.095,
         pierce: 0,
         wallCarveR: 22,
         radius: 3.4,
@@ -39,20 +41,59 @@ export const WEAPONS_REGISTRY = {
     },
     lance: {
         id: "lance",
-        name: "Lanza Láser Ligera",
-        shortName: "LANZA LÁSER",
-        tag: "ARMA // PERFORANTE",
-        desc: "Cadencia pausada; perfora hasta 2 enemigos y abre huecos limpios en muros.",
-        fireInterval: 0.56,
-        bulletSpeed: 740,
-        damage: 1.65,
+        name: "Lanza",
+        shortName: "LANZA",
+        tag: "ARMA // CARGA & BOOMERANG",
+        desc: "Mantén clic para cargar y arrojar la lanza; daña de ida y regreso. Regresa más rápido al impactar enemigos.",
+        isLance: true,
+        chargeTime: 0.62,
+        fireInterval: 0.24,
+        bulletSpeed: 680,
+        damage: 34,
         pellets: 1,
         spread: 0,
-        pierce: 2,
-        wallCarveR: 18,
-        radius: 4.5,
-        life: 1.75,
+        jitter: 0.045,
+        pierce: 99,
+        wallCarveR: 16,
+        radius: 6.5,
+        life: 6.0,
         flowerCost: 6,
+        unlockedByDefault: false
+    },
+    katana: {
+        id: "katana",
+        name: "Contrato Virtuoso",
+        shortName: "CONTRATO",
+        tag: "ARMA // KATANA · ROMPE BALAS",
+        desc: "Katana de corte en cono frontal que destruye todo tipo de proyectiles enemigos. Más proyectiles amplían el tamaño del tajo.",
+        isKatana: true,
+        fireInterval: 0.42,
+        damage: 32,
+        slashRange: 108,
+        slashArc: 1.52,
+        wallCarveR: 18,
+        flowerCost: 8,
+        unlockedByDefault: false
+    },
+    pod: {
+        id: "pod",
+        name: "Pod 9J",
+        shortName: "POD 9J",
+        tag: "ARMA // POD 9J · HACKEO",
+        desc: "Te orbita el Pod 9J disparando cometas perseguidores que hackean enemigos (al 100% luchan por ti y luego explotan; en jefes invoca aliados).",
+        isPod: true,
+        fireInterval: 0.30,
+        bulletSpeed: 480,
+        damage: 14,
+        hackPerHit: 26,
+        pellets: 1,
+        spread: 0.26,
+        jitter: 0.06,
+        pierce: 0,
+        wallCarveR: 13,
+        radius: 2.8,
+        life: 2.2,
+        flowerCost: 9,
         unlockedByDefault: false
     }
 };
@@ -65,6 +106,9 @@ export const SKILLS_REGISTRY = {
         icon: "railgun",
         tag: "OFENSIVA",
         cooldown: 9.0,
+        unlockMode: "progress_z1",
+        zoneExclusive: 1,
+        unlockHint: "Se desbloquea avanzando (vence al Minijefe de Zona 1 · Nivel 1)",
         desc: "Dispara un haz en línea recta que atraviesa enemigos y calcina muros de píxeles."
     },
     shield: {
@@ -74,7 +118,58 @@ export const SKILLS_REGISTRY = {
         icon: "shield",
         tag: "DEFENSIVA",
         cooldown: 5.5,
+        unlockMode: "parts",
+        partKey: "shield",
+        partName: "Núcleo de Fase",
+        partsReq: 3,
+        zoneExclusive: 1,
+        unlockHint: "Requiere 3 Núcleos de Fase (Zona 1: El Tablero)",
         desc: "Barrera invulnerable temporal que destruye balas enemigas + impulso direccional."
+    },
+    flare: {
+        id: "flare",
+        name: "Bengala Sonora",
+        shortName: "BENGALA",
+        icon: "flare",
+        tag: "TÁCTICA",
+        cooldown: 8.5,
+        unlockMode: "parts",
+        partKey: "flare",
+        partName: "Bobina Acústica",
+        partsReq: 3,
+        zoneExclusive: 1,
+        unlockHint: "Requiere 3 Bobinas Acústicas (Zona 1: El Tablero)",
+        desc: "Lanza una baliza luminosa durante 7.5 s que ilumina la habitación y atrae disparos enemigos."
+    },
+    emp: {
+        id: "emp",
+        name: "Pulso EMP",
+        shortName: "PULSO EMP",
+        icon: "emp",
+        tag: "CONTROL",
+        cooldown: 10.0,
+        unlockMode: "parts",
+        partKey: "emp",
+        partName: "Condensador de Eslabón",
+        partsReq: 3,
+        zoneExclusive: 2,
+        unlockHint: "Exclusivo de Zona 2 (0/3 Condensadores de Eslabón)",
+        desc: "Apaga faros cercanos, limpia proyectiles enemigos en área y paraliza enemigos 2 s."
+    },
+    chrono: {
+        id: "chrono",
+        name: "Cronómetro",
+        shortName: "CRONÓMETRO",
+        icon: "chrono",
+        tag: "TEMPORAL",
+        cooldown: 12.0,
+        unlockMode: "parts",
+        partKey: "chrono",
+        partName: "Cristal Temporal 04:17",
+        partsReq: 3,
+        zoneExclusive: 3,
+        unlockHint: "Exclusivo de Zona 3 (0/3 Cristales Temporales)",
+        desc: "Ralentiza drásticamente el tiempo para esquivar y contraatacar (jefes resisten parcialmente)."
     }
 };
 
@@ -143,58 +238,225 @@ export const GIFT_CATALOG = {
 
 export const GIFT_IDS = Object.keys(GIFT_CATALOG);
 
+// Vampire Survivors-inspired Universal Passive Upgrades (work across ALL weapons & refund 100% into Fichas!)
 export const PERMANENT_UPGRADES = [
-    { key: "maxHp", title: "Casco Reforzado", desc: "+1 corazón máximo al iniciar cada intento.", baseCost: 5, maxLevel: 4 },
-    { key: "fireRate", title: "Cadencia Precisa", desc: "Aumenta la velocidad de disparo del arma principal.", baseCost: 6, maxLevel: 4 },
-    { key: "moveSpeed", title: "Propulsores Ligeros", desc: "Mayor velocidad de desplazamiento de la nave.", baseCost: 5, maxLevel: 4 },
-    { key: "startGold", title: "Fondo de Reserva", desc: "Comienzas cada intento con +15 de Oro adicional.", baseCost: 4, maxLevel: 4 }
+    {
+        key: "accuracy",
+        icon: "up_accuracy",
+        tier: "ECONÓMICA",
+        title: "Precisión Óptica",
+        shortTitle: "PRECISIÓN",
+        desc: "Reduce dispersión (-18%/nv). En Katana da +9% crítico por tajo; en Pod acelera +14% el hackeo.",
+        maxLevel: 5,
+        costs: [2, 3, 5, 7, 9],
+        statFmt: (lvl) => `${Math.min(99, 55 + lvl * 9)}% ESTABILIDAD`
+    },
+    {
+        key: "damage",
+        icon: "up_damage",
+        tier: "ESTÁNDAR",
+        title: "Potencia de Fuego",
+        shortTitle: "DAÑO",
+        desc: "Aumenta un +12% el daño base de todas las armas principales y habilidades.",
+        maxLevel: 5,
+        costs: [3, 5, 8, 11, 15],
+        statFmt: (lvl) => `+${lvl * 12}% DAÑO`
+    },
+    {
+        key: "fireRate",
+        icon: "up_firerate",
+        tier: "ESTÁNDAR",
+        title: "Cadencia Acelerada",
+        shortTitle: "CADENCIA",
+        desc: "Reduce el intervalo entre disparos de cualquier arma principal un 9% por nivel.",
+        maxLevel: 5,
+        costs: [3, 5, 8, 11, 15],
+        statFmt: (lvl) => `+${lvl * 9}% CADENCIA`
+    },
+    {
+        key: "moveSpeed",
+        icon: "up_movespeed",
+        tier: "ECONÓMICA",
+        title: "Propulsores Vectoriales",
+        shortTitle: "VELOCIDAD",
+        desc: "Incrementa la velocidad de vuelo de la nave un +8.5% por nivel.",
+        maxLevel: 4,
+        costs: [2, 4, 6, 9],
+        statFmt: (lvl) => `+${Math.round(lvl * 8.5)}% MOTOR`
+    },
+    {
+        key: "maxHp",
+        icon: "up_maxhp",
+        tier: "ESTÁNDAR",
+        title: "Integridad de Chasis",
+        shortTitle: "VIDA MÁX.",
+        desc: "Añade +20 de vida máxima (+1 corazón) permanente al iniciar cada incursión.",
+        maxLevel: 4,
+        costs: [4, 7, 11, 16],
+        statFmt: (lvl) => `+${lvl * 20} VIDA`
+    },
+    {
+        key: "skillCd",
+        icon: "up_cooldown",
+        tier: "ESTÁNDAR",
+        title: "Condensador Táctico",
+        shortTitle: "COOLDOWN",
+        desc: "Reduce un 9% por nivel el tiempo de recarga de cualquier habilidad equipada.",
+        maxLevel: 5,
+        costs: [3, 5, 8, 12, 16],
+        statFmt: (lvl) => `-${lvl * 9}% COOLDOWN`
+    },
+    {
+        key: "projSpeed",
+        icon: "up_projspeed",
+        tier: "ECONÓMICA",
+        title: "Velocidad Balística",
+        shortTitle: "VEL. BALA",
+        desc: "Aumenta +13% velocidad y alcance de proyectiles (en Katana amplía +15% el alcance del corte).",
+        maxLevel: 4,
+        costs: [2, 4, 6, 9],
+        statFmt: (lvl) => `+${lvl * 13}% ALCANCE`
+    },
+    {
+        key: "pierce",
+        icon: "up_pierce",
+        tier: "AVANZADA",
+        title: "Perforación Cinética",
+        shortTitle: "PERFORACIÓN",
+        desc: "Atraviesa +1 enemigo (en Katana lanza una onda de corte perforante; en Pod hackea a varios).",
+        maxLevel: 2,
+        costs: [7, 14],
+        statFmt: (lvl) => `+${lvl} PERFORACIÓN`
+    },
+    {
+        key: "amount",
+        icon: "up_amount",
+        tier: "ESPECIAL · CARA",
+        title: "Duplicador Balístico",
+        shortTitle: "PROYECTILES",
+        desc: "Añade +1 proyectil extra (Lanza: +1 lanza; Katana: +24% tamaño/arco de corte; Pod: +1 disparo).",
+        maxLevel: 2,
+        costs: [10, 19],
+        statFmt: (lvl) => `+${lvl} PROYECTIL`
+    },
+    {
+        key: "homing",
+        icon: "up_homing",
+        tier: "PROTOTIPO · CARA",
+        title: "Sistema de Guiado",
+        shortTitle: "GUIADO LEVE",
+        desc: "Curva perseguidor leve en disparos (Katana: micro-estocada al enemigo; Pod: +18% daño aliado).",
+        maxLevel: 4,
+        costs: [8, 13, 19, 27],
+        statFmt: (lvl) => lvl === 0 ? "DESACTIVADO" : `GUIADO NV.${lvl} (${(lvl * 1.4).toFixed(1)}°)`
+    },
+    {
+        key: "armor",
+        icon: "up_armor",
+        tier: "DEFENSIVA",
+        title: "Blindaje Reactivo",
+        shortTitle: "BLINDAJE",
+        desc: "Reduce -3 el daño recibido por nivel (mín. 4), añade +0.25 s de escudo y aparta enemigos.",
+        maxLevel: 3,
+        costs: [3, 6, 10],
+        statFmt: (lvl) => `-${lvl * 3} DAÑO / +${(lvl * 0.25).toFixed(2)}s`
+    },
+    {
+        key: "startGold",
+        icon: "up_greed",
+        tier: "ECONÓMICA",
+        title: "Reserva & Magnetismo",
+        shortTitle: "FORTUNA",
+        desc: "Inicias con +15 Oro por nivel y obtienes +12% más Oro en todos los cofres.",
+        maxLevel: 4,
+        costs: [2, 4, 6, 9],
+        statFmt: (lvl) => `+${lvl * 15} ORO / +${lvl * 12}%`
+    },
+    {
+        key: "light",
+        icon: "up_light",
+        tier: "VISIBILIDAD",
+        title: "Óptica de Linterna",
+        shortTitle: "LUMINOSIDAD",
+        desc: "Amplía el halo de tu nave y abre el cono de luz en salas oscuras. Requisito de Omnivisión.",
+        maxLevel: 4,
+        costs: [2, 4, 7, 10],
+        statFmt: (lvl) => lvl === 0 ? "LUZ BASE" : `+${lvl * 30}% COBERTURA`
+    },
+    {
+        key: "nightVision",
+        icon: "up_nightvision",
+        tier: "MAESTRÍA · CARA",
+        title: "Omnivisión Táctica",
+        shortTitle: "OMNIVISIÓN",
+        desc: "Visión total del entorno sin oscuridad y detección visual directa de enemigos incluso detrás de muros.",
+        maxLevel: 1,
+        costs: [18],
+        requires: [
+            { key: "light", level: 4, label: "Linterna 4/4" },
+            { key: "radar", level: 4, label: "Radar 4/4" }
+        ],
+        statFmt: (lvl) => lvl > 0 ? "OMNIVISIÓN ACTIVA" : "BLOQUEADO / OFF"
+    },
+    {
+        key: "radar",
+        icon: "up_radar",
+        tier: "TÁCTICA",
+        title: "Radar de Pulso",
+        shortTitle: "RADAR",
+        desc: "Enemigos ocultos o tras muros emiten pulsos de luz leves. Al máx. + Linterna máx. desbloquea Omnivisión.",
+        maxLevel: 4,
+        costs: [3, 6, 10, 15],
+        statFmt: (lvl) => lvl === 0 ? "DESACTIVADO" : `PERÍMETRO ${[0, 310, 460, 640, 860][lvl]}m`
+    }
 ];
 
+// Simple, clean stat upgrades (no rarity tiers yet — direct tactical impact!)
 export const BOONS_CATALOG = [
-    { id: "dmg_up", tag: "BENDICIÓN // OFENSIVA", title: "Pulso Afilado", desc: "+25% de daño en los disparos del arma principal.", apply(run) { run.damageMult += 0.25; } },
-    { id: "rate_up", tag: "BENDICIÓN // CADENCIA", title: "Ritmo Constante", desc: "Disparas un 18% más rápido.", apply(run) { run.fireRateMult *= 0.82; } },
-    { id: "rail_cd", tag: "BENDICIÓN // RAILGUN", title: "Condensador Ágil", desc: "Reduce el enfriamiento de la Railgun en 22% y sube su daño.", apply(run) { run.offCdMult *= 0.78; run.railDmgMult += 0.30; } },
-    { id: "shield_cd", tag: "BENDICIÓN // ESCUDO", title: "Barrera Estable", desc: "El Escudo Fase dura más y se recarga 20% más rápido.", apply(run) { run.defCdMult *= 0.80; run.shieldDurBonus += 0.32; } },
-    { id: "heal_hp", tag: "BENDICIÓN // REPARACIÓN", title: "Alivio Lunar", desc: "Recuperas 1 corazón ahora mismo (+1 corazón máximo).", apply(run) { run.maxHp += 1; run.hp = Math.min(run.maxHp, run.hp + 1); } },
-    { id: "gold_boost", tag: "BENDICIÓN // FORTUNA", title: "Cosecha del Búnker", desc: "Recibes +25 de Oro y +1 Flor permanente.", apply(run, save) { run.gold += 25; save.flores += 1; } }
+    { id: "dmg_up", tag: "MEJORA // DAÑO", title: "+20% Daño", desc: "Aumenta un 20% el daño de tu arma principal y habilidades.", apply(run) { run.damageMult += 0.20; } },
+    { id: "cd_down", tag: "MEJORA // RECARGA", title: "-18% Cooldown", desc: "Reduce un 18% el tiempo de recarga de cualquier habilidad equipada.", apply(run) { run.offCdMult *= 0.82; run.defCdMult *= 0.82; } },
+    { id: "rate_up", tag: "MEJORA // CADENCIA", title: "+18% Cadencia", desc: "Disparas tu arma principal un 18% más rápido.", apply(run) { run.fireRateMult *= 0.82; } },
+    { id: "spd_up", tag: "MEJORA // MOTOR", title: "+15% Velocidad", desc: "Aumenta la velocidad de movimiento por habitaciones y canales.", apply(run) { run.moveSpeed = Math.round(run.moveSpeed * 1.15); } },
+    { id: "heal_hp", tag: "MEJORA // CHASIS", title: "+20 Vida Máxima", desc: "Aumenta +20 de vida máxima (+1 corazón) y repara 20 de vida al instante.", apply(run) { run.maxHp += 20; run.hp = Math.min(run.maxHp, run.hp + 20); } },
+    { id: "skill_amp", tag: "MEJORA // POTENCIA", title: "+25% Poder de Habilidad", desc: "Aumenta el daño o duración de tu habilidad equipada y da +15 Oro.", apply(run) { run.railDmgMult += 0.25; run.shieldDurBonus += 0.30; run.gold += 15; } }
 ];
 
 export const SHOP_TACTICAL_POOL = [
     {
         id: "shop_heal",
-        title: "Kit de Reparación (+1 ♥)",
-        cost: 24,
-        robotPitch: "Parche de casco grado lunar. Restaura 1 corazón al instante.",
-        saphyReact: "¿Tan rápido necesitas reparaciones? Bueno, mejor que verte estallar en la siguiente puerta.",
+        title: "Kit de Reparación (+20 ♥)",
+        cost: 22,
+        robotPitch: "Parche de casco grado lunar. Restaura 20 de vida (1 corazón) al instante.",
+        saphyReact: "¿Tan rápido necesitas reparaciones? Bueno, mejor que verte estallar en la siguiente habitación.",
         saphyPortrait: "smug",
-        apply(run) { run.hp = Math.min(run.maxHp, run.hp + 1); }
+        apply(run) { run.hp = Math.min(run.maxHp, run.hp + 20); }
     },
     {
         id: "shop_dmg",
-        title: "Núcleo Sobrecargado (+20% Daño)",
-        cost: 36,
-        robotPitch: "Bobina reciclada del sector inferior. +20% de potencia durante este intento.",
-        saphyReact: "Cuidado con ese núcleo, piloto... la última nave que lo instaló casi me derrite una cámara.",
-        saphyPortrait: "worried",
+        title: "Mejora Simple: +20% Daño",
+        cost: 32,
+        robotPitch: "Calibración directa de potencia. +20% de daño durante toda esta incursión.",
+        saphyReact: "Más daño limpio, sin complicaciones. Justo lo que hace falta en el Tablero.",
+        saphyPortrait: "neutral",
         apply(run) { run.damageMult += 0.20; }
+    },
+    {
+        id: "shop_cd",
+        title: "Mejora Simple: -18% Cooldown",
+        cost: 30,
+        robotPitch: "Reduce el enfriamiento de tu habilidad un 18% durante toda la incursión.",
+        saphyReact: "Menos espera entre descargas significa menos excusas si te acorralan.",
+        saphyPortrait: "smug",
+        apply(run) { run.offCdMult *= 0.82; run.defCdMult *= 0.82; }
     },
     {
         id: "shop_flower",
         title: "Flor Lunar Fresca (+1 Flor)",
-        cost: 26,
+        cost: 25,
         robotPitch: "Una Flor Lunar intacta. Permanece en tu inventario incluso si pierdes la conexión.",
         saphyReact: "¡Oye! Esa Flor se ve fresquísima... digo, muy útil para tus mejoras en la escotilla.",
         saphyPortrait: "excited",
         apply(run, save) { save.flores += 1; }
-    },
-    {
-        id: "shop_cd",
-        title: "Estabilizador (-18% Enfriamiento)",
-        cost: 34,
-        robotPitch: "Reduce el enfriamiento de tu habilidad equipada durante toda esta incursión.",
-        saphyReact: "Habilidad más rápida significa menos excusas si vuelves en pedazos.",
-        saphyPortrait: "smug",
-        apply(run) { run.offCdMult *= 0.82; run.defCdMult *= 0.82; }
     }
 ];
 

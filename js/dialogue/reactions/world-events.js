@@ -28,7 +28,7 @@ export const WORLD_REACTION_EVENTS = [
                     },
                     {
                         label: "«Recibido. Solo recogí las Semillas de su interior.»",
-                        replyPortrait: "deadpan",
+                        replyPortrait: "neutral",
                         reply: "Entonces quédate con las Semillas y deja los archivos intactos la próxima vez."
                     }
                 ]
@@ -47,14 +47,14 @@ export const WORLD_REACTION_EVENTS = [
             return [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: warm ? "smug" : "deadpan",
+                    portrait: warm ? "smug" : "neutral",
                     text: warm
                         ? `He contado ${save.stats.lampsBroken} faros rotos en las grabaciones. ¿Tienes algo personal contra el alumbrado del Relicario?`
                         : `Registro de mantenimiento: destruiste ${save.stats.lampsBroken} faros del Búnker. No tenemos repuestos infinitos.`,
                     choices: [
                         {
                             label: "«Fueron daños colaterales de la purga.»",
-                            replyPortrait: warm ? "smug" : "deadpan",
+                            replyPortrait: warm ? "smug" : "neutral",
                             reply: warm
                                 ? "Claro, «daños colaterales». Cuando te quedes completamente a oscuras no vengas a pedir focos."
                                 : "Procura mejorar tu puntería. Luchar a ciegas reduce tu supervivencia."
@@ -94,7 +94,7 @@ export const WORLD_REACTION_EVENTS = [
                     },
                     {
                         label: "«Error de entrada. Ignorar.»",
-                        replyPortrait: "deadpan",
+                        replyPortrait: "neutral",
                         reply: "Bien. Mantén tu atención en el Búnker."
                     }
                 ]

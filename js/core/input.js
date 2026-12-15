@@ -1,5 +1,6 @@
 import { ICONS, iconHtml } from "../ui/icons.js";
 import { persistSave, resetSaveData } from "../core/save.js";
+import { SKILLS_REGISTRY } from "../data/catalog.js";
 
 export function initFixed16x9Viewport(g) {
     const vp = document.getElementById("game-viewport");
@@ -80,7 +81,7 @@ export function bindInputs(g) {
     // Use mousedown/mouseup so pressing Right-Click while HOLDING Left-Click fires the skill WITHOUT stopping primary fire!
     g.canvas.addEventListener("mousedown", (e) => {
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         if (e.button === 0) {
             if (g.mode === "COMBAT") g.isFiringPrimary = true;
             g.handleLeftAction();
@@ -92,7 +93,7 @@ export function bindInputs(g) {
     g.canvas.addEventListener("pointerdown", (e) => {
         if (e.pointerType !== "touch") return;
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         g.handleLeftAction();
     });
     window.addEventListener("mouseup", (e) => {
@@ -107,9 +108,35 @@ export function bindInputs(g) {
         else if (document.hasFocus()) g.onFocusRestored();
     });
     window.addEventListener("keydown", (e) => {
-        if (e.code === "Escape" && !e.repeat && !document.getElementById("settings-modal")?.classList.contains("hidden")) {
-            e.preventDefault();
-            g.closeSettingsModal();
+        if (e.repeat) return;
+        const activeWorldModes = new Set(["COMBAT", "REFUGIO", "PASILLO", "INVERNADERO", "PROLOGUE"]);
+
+        if (e.code === "Escape") {
+            if (g.isConfirmOpen()) {
+                e.preventDefault(); g.closeConfirmModal(); return;
+            }
+            if (!document.getElementById("settings-modal")?.classList.contains("hidden")) {
+                e.preventDefault(); g.closeSettingsModal(); return;
+            }
+            if (g.isChangelogOpen()) {
+                e.preventDefault(); g.closeChangelogModal(); return;
+            }
+            if (g.isPauseMenuOpen()) {
+                e.preventDefault(); g.closePauseMenu(); return;
+            }
+            if (activeWorldModes.has(g.mode) && !g.ui.isBusy() && !g.debug?.isOpen() && !g.isTransitioningRoom) {
+                e.preventDefault(); g.openPauseMenu(); return;
+            }
+        }
+
+        if (e.code === "Space") {
+            if (g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            if (g.isPauseMenuOpen()) {
+                e.preventDefault(); g.closePauseMenu(); return;
+            }
+            if (activeWorldModes.has(g.mode) && !g.isTransitioningRoom) {
+                e.preventDefault(); g.openPauseMenu(); return;
+            }
         }
     });
 
@@ -128,7 +155,7 @@ export function bindInputs(g) {
         });
     });
 
-    document.getElementById("btn-hud-menu").addEventListener("click", () => g.openSettingsModal());
+    document.getElementById("btn-hud-menu").addEventListener("click", () => g.openPauseMenu());
     document.getElementById("btn-menu-continue").addEventListener("click", () => g.startFromMenu(false));
     document.getElementById("btn-menu-start").addEventListener("click", () => g.startFromMenu(true));
     document.getElementById("btn-menu-refugio").addEventListener("click", () => {
@@ -337,27 +364,43 @@ export function bindMobileTouch(g) {
     aimZone?.addEventListener("pointerup", releaseAim);
     aimZone?.addEventListener("pointercancel", releaseAim);
 
-    // 3. SINGLE CONTEXTUAL BUTTON: SKILL (Combat/Minigame) OR INTERACT (Refugio/Invernadero/Pasillo/VN)
+    // 3. SINGLE CONTEXTUAL BUTTON: SKILL (Combat) OR INTERACT (Refugio/Dungeon Stations/VN)
     document.getElementById("mob-btn-action")?.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         g.audio.unlock();
         if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
-        if (g.mode === "COMBAT") g.handleRightAction();
-        else g.handleLeftAction();
+        if (g.mode === "COMBAT") {
+            if (g.roomState.cleared && g.nearestStation) g.handleLeftAction();
+            else g.handleRightAction();
+        } else {
+            g.handleLeftAction();
+        }
     });
 }
 
 export function syncMobileButtons(g) {
     const isCombat = g.mode === "COMBAT";
     const sk = g.getEquippedSkill();
+    const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
+    const actBtn = document.getElementById("mob-btn-action");
     const actLbl = document.getElementById("mob-action-lbl");
     const actIco = document.getElementById("mob-action-ico");
     const aimZone = document.getElementById("aim-pad-zone");
     if (aimZone) aimZone.classList.toggle("hidden", !isCombat);
     if (isCombat) {
-        if (actLbl) actLbl.textContent = sk === "shield" ? "ESCUDO" : "RAILGUN";
-        if (actIco) actIco.innerHTML = ICONS[sk === "shield" ? "shield" : "railgun"] || "";
+        if (g.roomState?.cleared && g.nearestStation) {
+            actBtn?.classList.remove("hidden");
+            if (actLbl) actLbl.textContent = "INTERACTUAR";
+            if (actIco) actIco.innerHTML = ICONS.play || "";
+        } else if (skCfg) {
+            actBtn?.classList.remove("hidden");
+            if (actLbl) actLbl.textContent = skCfg.shortName;
+            if (actIco) actIco.innerHTML = ICONS[skCfg.icon] || "";
+        } else {
+            actBtn?.classList.add("hidden");
+        }
     } else {
+        actBtn?.classList.remove("hidden");
         if (actLbl) actLbl.textContent = "INTERACTUAR";
         if (actIco) actIco.innerHTML = ICONS.play || "";
     }

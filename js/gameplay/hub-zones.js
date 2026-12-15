@@ -3,11 +3,13 @@
 
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave, addInstability } from "../core/save.js";
+import { maybeDropZoneSkillPart } from "./combat.js";
 import {
     WEAPONS_REGISTRY, SKILLS_REGISTRY, GIFT_CATALOG, PERMANENT_UPGRADES,
     BOONS_CATALOG, buildPasilloShopStock
 } from "../data/catalog.js";
 import { iconHtml } from "../ui/icons.js";
+import { openUpgradesMatrix } from "../ui/upgrades-menu.js";
 import { getRoomCardInfo } from "../ui/menus.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import {
@@ -34,6 +36,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.arenaMode = "refugio";
     g.clearActiveRun();
     g.run = null;
+    g.dungeon = null;
     g.ship.dead = false;
     g.deathSeq = null;
     g.arenaW = REFUGIO_W; g.arenaH = REFUGIO_H;
@@ -41,7 +44,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.refugioZone = "central";
 
     g.voxelMap = new VoxelMap(REFUGIO_W, REFUGIO_H, 10);
-    g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing));
+    g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge));
     g.clearRoomObjects();
     g.audio.playBgm("refugio");
     g.pasilloState = null;
@@ -153,7 +156,7 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     // 1. SALÓN CENTRAL — Stairs North
     list.push({
         id: "portal", propKind: "stairs", icon: "portal", x: 0, y: -515,
-        color: "#f4f2ea", shortLabel: "ESCALERAS AL BÚNKER", label: "DESCENDER AL SECTOR 1-1"
+        color: "#f4f2ea", shortLabel: "ESCALERAS AL BÚNKER", label: "DESCENDER A ZONA 1 · NIVEL 1"
     });
 
     // 2. ÁREA DE MONITOREO (Oeste) — Saphyniel Giant Monitor + Flower Chute
@@ -211,6 +214,14 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             label: saphyAwake ? `DESBLOQUEAR CON ${ARMORY_FLOWER_COST} FLORES EN LA ESCOTILLA` : "SIN ENERGÍA · ACCESO BLOQUEADO"
         });
     }
+    if (!g.save.unlockedLounge) {
+        list.push({
+            id: "gate_lounge", propKind: "sealed_gate", horizontal: true, icon: "lock", x: 0, y: 278,
+            color: saphyAwake ? "#e5c158" : "#6c7080",
+            shortLabel: saphyAwake ? "COMPUERTA · ZONA DE DESCANSO" : "COMPUERTA SELLADA",
+            label: saphyAwake ? "CIERRE MAGNÉTICO · HABLA CON LA CONSOLA DEL OESTE" : "SIN ENERGÍA · ACCESO BLOQUEADO"
+        });
+    }
 
     // 3B. RESTORATION QUEST PICKUP: Microphone in the South Resting Lounge!
     if (saphyAwake && !q.micFound && !q.micInstalled) {
@@ -244,9 +255,11 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     const unlockedWeps = g.save.unlockedWeapons || ["pulse"];
     const curWep = g.save.equippedWeapon || "pulse";
     const wepLayout = [
-        ["pulse", 560, 185],
-        ["shotgun", 720, 185],
-        ["lance", 880, 185]
+        ["pulse", 515, 185],
+        ["shotgun", 620, 185],
+        ["lance", 725, 185],
+        ["katana", 830, 185],
+        ["pod", 935, 185]
     ];
     wepLayout.forEach(([wId, wx, wy]) => {
         const w = WEAPONS_REGISTRY[wId];
@@ -263,20 +276,40 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     });
 
     const curSk = g.getEquippedSkill();
+    const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];
+    const partsMap = g.save.skillParts || {};
     const skLayout = [
-        ["railgun", 620, 395],
-        ["shield", 820, 395]
+        ["railgun", 515, 395],
+        ["shield", 620, 395],
+        ["flare", 725, 395],
+        ["emp", 830, 395],
+        ["chrono", 935, 395]
     ];
     skLayout.forEach(([sId, sx, sy]) => {
         const sk = SKILLS_REGISTRY[sId];
         if (!sk) return;
-        const eq = curSk === sId;
+        const owned = unlockedSkills.includes(sId);
+        const eq = owned && curSk === sId;
+        const curParts = sk.partKey ? (partsMap[sk.partKey] || 0) : 0;
+        const canAssemble = !owned && sk.unlockMode === "parts" && curParts >= (sk.partsReq || 3);
+
+        let subLbl = "";
+        if (eq) subLbl = sk.desc;
+        else if (owned) subLbl = `CLIC PARA EQUIPAR (CLIC DER · ${sk.cooldown}s)`;
+        else if (canAssemble) subLbl = `¡LISTO PARA ENSAMBLAR! (${curParts}/${sk.partsReq} ${sk.partName.toUpperCase()})`;
+        else if (sk.unlockMode === "parts") {
+            const zTxt = sk.zoneExclusive > 1 ? ` · EXCLUSIVO ZONA ${sk.zoneExclusive}` : " · ZONA 1";
+            subLbl = `PIEZAS: ${curParts}/${sk.partsReq} ${sk.partName.toUpperCase()}${zTxt}`;
+        } else {
+            subLbl = sk.unlockHint || "SE DESBLOQUEA AVANZANDO EN ZONA 1";
+        }
+
         list.push({
             id: `ped_sk_${sId}`, skillId: sId, propKind: "armory_skill",
-            unlocked: true, equipped: eq, icon: sk.icon, x: sx, y: sy,
-            color: eq ? "#e5c158" : "#dcd6c2",
-            shortLabel: `MÓDULO ${sk.shortName}${eq ? " [ACTIVO]" : ""}`,
-            label: eq ? sk.desc : `CLIC PARA EQUIPAR (CLIC DER · ${sk.cooldown}s)`
+            unlocked: owned, canAssemble, equipped: eq, icon: owned ? sk.icon : "lock", x: sx, y: sy,
+            color: eq ? "#e5c158" : (canAssemble ? "#6ee7ff" : (owned ? "#dcd6c2" : "#6c7082")),
+            shortLabel: `MÓDULO ${sk.shortName}${eq ? " [ACTIVO]" : (canAssemble ? " [ENSAMBLAR]" : (!owned ? " [BLOQUEADO]" : ""))}`,
+            label: subLbl
         });
     });
 
@@ -490,6 +523,24 @@ export function interactStation(g, st) {
         openFlowersPanel(g);
         return;
     }
+    if (st.id === "gate_lounge") {
+        if (!g.save.metIntro) {
+            g.ui.showVN([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: "OBSERVACIÓN // ZONA DE DESCANSO",
+                text: "La compuerta hacia los camarotes y la cafetería tiene el cierre magnético bloqueado sin energía."
+            }], "OBSERVACIÓN // COMPUERTA SUR");
+            return;
+        }
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "COMPUERTA SUR // SIN COSTE DE FLORES",
+            text: "Esta compuerta no tiene lector de Flores; su cierre magnético se controla desde la consola principal del Área de Monitoreo al oeste."
+        }], "OBSERVACIÓN // COMPUERTA SUR");
+        return;
+    }
     if (st.id === "quest_cable") {
         g.save.refugioQuest.cableFound = true;
         persistSave(g.save);
@@ -519,14 +570,71 @@ export function interactStation(g, st) {
         return;
     }
     if (st.skillId) {
-        g.save.equippedSkill = st.skillId;
+        interactSkillPedestal(g, st.skillId, st);
+        return;
+    }
+
+    // === SOUL KNIGHT DUNGEON STATIONS (Railgun Prototype, Treasure Chest, Shop, Saphyniel, Stairs!) ===
+    if (st.id === "unlock_railgun_drop") {
+        if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
+        if (!g.save.unlockedSkills.includes("railgun")) g.save.unlockedSkills.push("railgun");
+        g.save.equippedSkill = "railgun";
         persistSave(g.save);
-        g.audio.playSfx("crystal");
-        g.r2d.spawnRing(st.x, st.y, "#e5c158", 54);
-        rebuildRefugioStations(g);
+        g.stations = g.stations.filter((s) => s.id !== "unlock_railgun_drop");
+        g.audio.playSfx("seal");
+        g.r2d.addFlash(0.32, "229, 193, 88");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 125);
+        g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 24, 195);
+        g.ship.offCd = 0;
+        g.ship.skillReadyPct = 1;
+        g.skillReadyBlinkTimer = 0.56;
         g.syncHUD(false);
         g.syncMobileButtons();
-        g.ui.toast(`Habilidad equipada: ${SKILLS_REGISTRY[st.skillId]?.name}`);
+        g.ui.toast("¡MÓDULO DESBLOQUEADO: RAILGUN PERFORADORA (CLIC DERECHO)!");
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_treasure_")) {
+        if (st.claimed) { g.ui.toast("Cofre de calibración ya abierto"); return; }
+        st.claimed = true;
+        st.label = "ABIERTO";
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 86);
+        g.r2d.spawnParticles(st.x, st.y, "#ffe596", 18, 185);
+        for (let k = 0; k < 3; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => {
+                if (g.run) g.run.gold += 6;
+                g.audio.playSfx("pickup");
+                g.syncHUD(false);
+            });
+        }
+        maybeDropZoneSkillPart(g, st.x, st.y, false);
+        openBoonPicker(g);
+        return;
+    }
+    if (st.id === "dng_shop") {
+        openShopPanel(g, false);
+        return;
+    }
+    if (st.id === "dng_saphy") {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        g.ui.showVN(
+            getCorridorDialogue(zn, lv + 1, "shop", lv >= 3, g.save, g.run),
+            `ZONA ${zn} · NIVEL ${lv} // TIENDA`,
+            null,
+            { inPerson: true }
+        );
+        return;
+    }
+    if (st.id === "dng_stairs") {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        const goBoss = lv >= 3;
+        const nextLevel = goBoss ? 3 : lv + 1;
+        g.runStageTransition(
+            getRoomCardInfo(zn, nextLevel, goBoss),
+            () => g.loadRoom(zn, nextLevel, goBoss)
+        );
         return;
     }
 
@@ -585,6 +693,60 @@ export function interactStation(g, st) {
             () => g.loadRoom(ps.nextFloor, ps.nextRoom, ps.nextIsBoss)
         );
     }
+}
+
+function interactSkillPedestal(g, skillId, st) {
+    const sk = SKILLS_REGISTRY[skillId];
+    if (!sk) return;
+    if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
+    if (!g.save.skillParts) g.save.skillParts = { shield: 0, flare: 0, emp: 0, chrono: 0 };
+
+    const owned = g.save.unlockedSkills.includes(skillId);
+    if (owned) {
+        g.save.equippedSkill = skillId;
+        persistSave(g.save);
+        g.audio.playSfx("crystal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 56);
+        rebuildRefugioStations(g);
+        g.syncHUD(false);
+        g.syncMobileButtons();
+        g.ui.toast(`Habilidad equipada: ${sk.name}`);
+        return;
+    }
+
+    if (sk.unlockMode === "parts") {
+        const cur = g.save.skillParts[sk.partKey] || 0;
+        const req = sk.partsReq || 3;
+        if (cur >= req) {
+            g.openConfirmModal({
+                kicker: "ARMERÍA // ENSAMBLAR MÓDULO",
+                title: `¿ENSAMBLAR ${sk.name.toUpperCase()}?`,
+                desc: `${sk.desc} Utilizará tus ${req}× ${sk.partName}.`,
+                okLabel: "ENSAMBLAR Y EQUIPAR",
+                onConfirm: () => {
+                    g.save.unlockedSkills.push(skillId);
+                    g.save.equippedSkill = skillId;
+                    persistSave(g.save);
+                    g.audio.playSfx("seal");
+                    g.r2d.addFlash(0.28, "156, 230, 242");
+                    g.r2d.spawnRing(st.x, st.y, "#e5c158", 82);
+                    g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 20, 180);
+                    rebuildRefugioStations(g);
+                    g.syncHUD(false);
+                    g.syncMobileButtons();
+                    g.ui.toast(`¡${sk.name} ensamblada y equipada!`);
+                }
+            });
+            return;
+        }
+        g.audio.beep(210, 0.06, "square", 0.03);
+        const zInfo = sk.zoneExclusive > 1 ? ` (exclusivas de la Zona ${sk.zoneExclusive})` : " (se obtienen en cofres y minijefes de la Zona 1)";
+        g.ui.toast(`Faltan piezas: ${cur}/${req} ${sk.partName}${zInfo}`);
+        return;
+    }
+
+    g.audio.beep(210, 0.06, "square", 0.03);
+    g.ui.toast(sk.unlockHint || "Se desbloquea avanzando en la Zona 1");
 }
 
 function interactWeaponPedestal(g, weaponId, st) {
@@ -676,10 +838,31 @@ export function handleMonitoringConsoleInteract(g) {
     if (q.micFound && !q.micInstalled) installQueue.push("mic");
 
     if (installQueue.length === 0) {
+        const onPanToLoungeDoor = () => {
+            g.camPanTarget = { x: 0, y: 265 };
+            setTimeout(() => {
+                if (g.mode !== "REFUGIO" || g.save.unlockedLounge) return;
+                g.save.unlockedLounge = true;
+                persistSave(g.save);
+                g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), true);
+                rebuildRefugioStations(g);
+                g.audio.playSfx("seal");
+                g.r2d.addFlash(0.24, "229, 193, 88");
+                g.r2d.spawnRing(0, 278, "#e5c158", 110);
+                g.r2d.spawnParticles(0, 278, "#9ce6f2", 18, 175);
+                g.ui.toast("Compuerta de Zona de Descanso abierta");
+            }, 560);
+        };
+        const onPanBack = () => {
+            g.camPanTarget = null;
+        };
         g.ui.showVN(
-            getMonitoringBriefingDialogue(g.save),
+            getMonitoringBriefingDialogue(g.save, { onPanToLoungeDoor, onPanBack }),
             q.tvRepaired ? "MONITOREO // RESTAURACIÓN" : "SOLO AUDIO // RESTAURACIÓN",
-            () => rebuildRefugioStations(g),
+            () => {
+                g.camPanTarget = null;
+                rebuildRefugioStations(g);
+            },
             { audioOnly: !q.tvRepaired }
         );
         return;
@@ -842,97 +1025,26 @@ export function openGiftPickerPanel(g) {
     });
 }
 
-// Flower Chute (Escotilla): Permanent Ship Upgrades + Unlocking ALL Sealed Base Doors (ONLY via Flowers!)
+// Flower Chute (Escotilla): Vampire Survivors × NieR Passive Upgrade Matrix + Free Token Refund + Sealed Base Doors
 export function openFlowersPanel(g) {
-    const cards = [];
-
-    // 1. Sealed Base Doors (ALL unlocked strictly by Flowers — NEVER Affinity!)
-    if (!g.save.unlockedGreenhouse) {
-        cards.push({
-            tagHtml: `${iconHtml("portal")} COMPUERTA SELLADA · NORESTE`,
-            title: "Abrir Compuerta del Invernadero",
-            desc: "Disuelve el sello del pasillo noreste para entrar caminando/volando al Invernadero Lunar y cultivar Semillas.",
-            costHtml: `${iconHtml("flower")} ${GREENHOUSE_FLOWER_COST} FLORES`,
-            disabled: g.save.flores < GREENHOUSE_FLOWER_COST,
-            onSelect: () => {
-                g.save.flores -= GREENHOUSE_FLOWER_COST;
-                g.save.unlockedGreenhouse = true;
-                g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + GREENHOUSE_FLOWER_COST;
-                persistSave(g.save);
-                g.voxelMap.generateRefugioRoom(true, Boolean(g.save.unlockedWing));
-                rebuildRefugioStations(g);
-                g.ui.closePanel(); g.syncHUD(); g.audio.playSfx("seal");
-                g.r2d.addFlash(0.28, "156, 230, 242");
-                g.r2d.spawnRing(382, -170, "#9ce6f2", 95);
-                g.ui.toast("¡Compuerta del Invernadero abierta! Puedes pasar por el pasillo noreste.");
-            }
-        });
-    }
-
-    if (!g.save.unlockedWing) {
-        cards.push({
-            tagHtml: `${iconHtml("portal")} COMPUERTA SELLADA · SURESTE`,
-            title: "Abrir Compuerta de la Armería",
-            desc: "Abre el pasillo sureste hacia la Armería (módulos físicos de armas y habilidades + 1♥ máximo permanente).",
-            costHtml: `${iconHtml("flower")} ${ARMORY_FLOWER_COST} FLORES`,
-            disabled: g.save.flores < ARMORY_FLOWER_COST,
-            onSelect: () => {
-                g.save.flores -= ARMORY_FLOWER_COST;
-                g.save.unlockedWing = true;
-                g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + ARMORY_FLOWER_COST;
-                persistSave(g.save);
-                g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), true);
-                rebuildRefugioStations(g);
-                g.ui.closePanel(); g.syncHUD(); g.audio.playSfx("seal");
-                g.r2d.addFlash(0.28, "229, 193, 88");
-                g.r2d.spawnRing(382, 170, "#e5c158", 95);
-                g.ui.toast("¡Compuerta de la Armería abierta! Acércate a los módulos para equiparlos.");
-            }
-        });
-    }
-
-    // 2. Permanent Ship Upgrades
-    PERMANENT_UPGRADES.forEach((u) => {
-        const lvl = g.save.upgrades[u.key] || 0;
-        const maxed = lvl >= u.maxLevel;
-        const cost = u.baseCost + lvl * 3;
-        cards.push({
-            tagHtml: `${iconHtml("flower")} NIVEL ${lvl}/${u.maxLevel}`,
-            title: u.title, desc: u.desc,
-            costHtml: maxed ? "NIVEL MÁXIMO" : `${iconHtml("flower")} ${cost} FLORES`,
-            disabled: maxed || g.save.flores < cost,
-            onSelect: () => {
-                g.save.flores -= cost;
-                g.save.upgrades[u.key] = lvl + 1;
-                g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + cost;
-                persistSave(g.save); g.syncHUD(); g.audio.playSfx("crystal");
-                g.ui.toast(`${u.title} mejorado (Nv. ${lvl + 1})`);
-                openFlowersPanel(g);
-            }
-        });
-    });
-
-    g.ui.openPanel({
-        kicker: `${iconHtml("flower")} ESCOTILLA DE FLORES · ${g.save.flores} FLORES`,
-        title: "ESCOTILLA DEL REFUGIO",
-        desc: "Deposita Flores Lunares en la rendija para abrir compuertas selladas de la base o recibir mejoras permanentes.",
-        cards
+    openUpgradesMatrix(g, {
+        onDoorUnlocked: () => rebuildRefugioStations(g)
     });
 }
 
 export function openBoonPicker(g, onDone = null) {
     const picks = [...BOONS_CATALOG].sort(() => Math.random() - 0.5).slice(0, 3);
     g.ui.openPanel({
-        kicker: `${iconHtml("boon")} BENDICIÓN`,
-        title: "ELIGE UNA BENDICIÓN",
-        desc: "Selecciona una calibración para potenciar tu nave durante este intento.",
+        kicker: `${iconHtml("boon")} MEJORA SIMPLE`,
+        title: "ELIGE UNA MEJORA",
+        desc: "Selecciona una mejora directa para potenciar tu nave durante esta incursión.",
         allowClose: false,
         cards: picks.map((b) => ({
             tagHtml: `${iconHtml("boon")} ${b.tag}`, title: b.title, desc: b.desc,
             onSelect: () => {
                 b.apply(g.run, g.save); g.run.boons.push(b.title);
                 persistSave(g.save); g.syncHUD(); g.ui.closePanel();
-                onDone?.(); g.ui.toast(`Bendición: ${b.title}`);
+                onDone?.(); g.ui.toast(`Mejora aplicada: ${b.title}`);
             }
         }))
     });

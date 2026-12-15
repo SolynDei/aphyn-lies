@@ -28,7 +28,7 @@ export function getFirstShopMeetingLines(save = null) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             text: "Ignora su discurso, unidad. Solo cambia tus Fichas de Turno por módulos útiles y sigue adelante.",
             choices: [
                 {
@@ -68,7 +68,7 @@ export function getShopIntroLines(goldNow, choices, save = null) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: warm ? "smug" : "deadpan",
+            portrait: warm ? "smug" : "neutral",
             text: warm
                 ? "No dejes que esta cafetera ambulante te cobre de más... aunque sus módulos sí ayudan abajo."
                 : "Revisa los suministros rápido y continúa con la purga del sector.",
