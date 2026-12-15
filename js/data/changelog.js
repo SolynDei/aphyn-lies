@@ -11,6 +11,7 @@ export const PATCH_NOTES = [
         isLatest: true,
         changes: [
             { tag: "MEJORA", text: "Optimización especial para teléfonos para que el juego corra mucho más suave en móvil sin cambiar nada en PC." },
+            { tag: "MEJORA", text: "Controles táctiles mejorados: velocidad máxima constante al moverte, zona muerta en el joystick de disparo, 1 toque para interactuar y doble toque para lanzar tu habilidad." },
             { tag: "MEJORA", text: "Menú principal más limpio y mejor encuadre visual en el registro de versiones." }
         ]
     },

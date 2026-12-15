@@ -6,6 +6,7 @@
 
 ## Versión 1.2.2 *(Actual)*
 - **MEJORA** Rendimiento mucho más fluido en teléfonos (optimización dedicada para dispositivos móviles sin cambiar nada en PC).
+- **MEJORA** Controles táctiles mejorados: la nave siempre se mueve a velocidad máxima, el joystick derecho tiene zona muerta, 1 toque sirve para interactuar y doble toque activa tu habilidad.
 - **MEJORA** Menú principal más limpio y mejor presentación visual del registro de cambios.
 
 ---

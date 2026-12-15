@@ -296,9 +296,15 @@ export function bindMobileTouch(g) {
         let dx = (e.clientX - moveOriginX) / sc;
         let dy = (e.clientY - moveOriginY) / sc;
         const d = Math.hypot(dx, dy);
+        // Always move at 100% max speed (like PC WASD) as soon as thumb leaves small 6px deadzone!
+        if (d > 6) {
+            g.joy.x = dx / d;
+            g.joy.y = dy / d;
+        } else {
+            g.joy.x = 0;
+            g.joy.y = 0;
+        }
         if (d > moveMaxR) { dx = (dx / d) * moveMaxR; dy = (dy / d) * moveMaxR; }
-        g.joy.x = d > 6 ? dx / moveMaxR : 0;
-        g.joy.y = d > 6 ? dy / moveMaxR : 0;
         if (ghostNub) ghostNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     });
     const releaseMove = (e) => {
@@ -312,12 +318,16 @@ export function bindMobileTouch(g) {
     moveZone?.addEventListener("pointerup", releaseMove);
     moveZone?.addEventListener("pointercancel", releaseMove);
 
-    // 2. RIGHT AIM & FIRE TWIN-STICK PAD
+    // 2. RIGHT AIM & FIRE TWIN-STICK PAD (Deadzone + 1-Tap Interact + 2-Tap Skill!)
     const aimZone = document.getElementById("aim-pad-zone");
     const aimRing = document.getElementById("aim-pad-ring");
     const aimNub = document.getElementById("aim-pad-nub");
     const aimMaxR = 44;
+    const aimDeadzone = 15;
     let aimPtrId = null;
+    let aimDownAt = 0;
+    let aimMovedOut = false;
+    let lastAimTapAt = 0;
 
     const updateAim = (clientX, clientY) => {
         if (!aimZone) return;
@@ -326,16 +336,27 @@ export function bindMobileTouch(g) {
         let dx = (clientX - (rect.left + rect.width / 2)) / sc;
         let dy = (clientY - (rect.top + rect.height / 2)) / sc;
         const d = Math.hypot(dx, dy);
-        if (d > aimMaxR) { dx = (dx / d) * aimMaxR; dy = (dy / d) * aimMaxR; }
-        if (aimNub) aimNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-        if (d > 8) {
-            g.aimStick.x = dx / aimMaxR;
-            g.aimStick.y = dy / aimMaxR;
+        const clampedDx = d > aimMaxR ? (dx / d) * aimMaxR : dx;
+        const clampedDy = d > aimMaxR ? (dy / d) * aimMaxR : dy;
+        if (aimNub) aimNub.style.transform = `translate(calc(-50% + ${clampedDx}px), calc(-50% + ${clampedDy}px))`;
+
+        if (d > aimDeadzone) {
+            aimMovedOut = true;
+            g.aimStick.active = true;
+            g.aimStick.x = dx / d;
+            g.aimStick.y = dy / d;
             g.aimStick.angle = Math.atan2(dy, dx) + Math.PI / 2;
-        }
-        if (g.mode === "COMBAT" && !g.ui.isBusy()) {
-            g.isFiringPrimary = true;
-            aimRing?.classList.add("firing");
+            if (g.mode === "COMBAT" && !g.ui.isBusy()) {
+                g.isFiringPrimary = true;
+                aimRing?.classList.add("firing");
+            }
+        } else {
+            // Inside deadzone: do NOT aim or fire!
+            g.aimStick.active = false;
+            g.aimStick.x = 0;
+            g.aimStick.y = 0;
+            g.isFiringPrimary = false;
+            aimRing?.classList.remove("firing");
         }
     };
 
@@ -344,8 +365,19 @@ export function bindMobileTouch(g) {
         g.audio.unlock();
         if (aimPtrId !== null) return;
         aimPtrId = e.pointerId;
-        g.aimStick.active = true;
         aimZone.setPointerCapture?.(aimPtrId);
+        const now = performance.now();
+        aimDownAt = now;
+        aimMovedOut = false;
+
+        // Double-tap on Aim Joystick -> Fire Equipped Skill immediately!
+        if (now - lastAimTapAt <= 320) {
+            lastAimTapAt = 0;
+            aimMovedOut = true; // Prevent single-tap interact on release
+            if (g.mode === "COMBAT" && !g.ui.isBusy()) {
+                g.handleRightAction();
+            }
+        }
         updateAim(e.clientX, e.clientY);
     });
     aimZone?.addEventListener("pointermove", (e) => {
@@ -355,11 +387,22 @@ export function bindMobileTouch(g) {
     const releaseAim = (e) => {
         if (e.pointerId !== aimPtrId) return;
         aimPtrId = null;
+        const wasQuickTap = !aimMovedOut && (performance.now() - aimDownAt) < 280;
         g.aimStick.active = false;
         g.aimStick.x = 0; g.aimStick.y = 0;
         g.isFiringPrimary = false;
         aimRing?.classList.remove("firing");
         if (aimNub) aimNub.style.transform = "translate(-50%, -50%)";
+
+        // Single-tap on Aim Joystick -> Interact (or advance VN)!
+        if (wasQuickTap) {
+            lastAimTapAt = performance.now();
+            if (g.ui.isBusy()) {
+                g.ui.advanceVN();
+            } else if (g.mode !== "COMBAT" || (g.roomState?.cleared && (g.nearestStation || g.findNearestDoor(105)))) {
+                g.handleLeftAction();
+            }
+        }
     };
     aimZone?.addEventListener("pointerup", releaseAim);
     aimZone?.addEventListener("pointercancel", releaseAim);
@@ -386,7 +429,7 @@ export function syncMobileButtons(g) {
     const actLbl = document.getElementById("mob-action-lbl");
     const actIco = document.getElementById("mob-action-ico");
     const aimZone = document.getElementById("aim-pad-zone");
-    if (aimZone) aimZone.classList.toggle("hidden", !isCombat);
+    if (aimZone) aimZone.classList.toggle("hidden", g.mode === "TITLE" || g.mode === "RESULT");
     if (isCombat) {
         if (g.roomState?.cleared && g.nearestStation) {
             actBtn?.classList.remove("hidden");
