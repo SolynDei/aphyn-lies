@@ -11,6 +11,7 @@ import { getFirstShopMeetingLines } from "../dialogue/shop.js";
 import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
 import { startMinigameRoom } from "../gameplay/minigame.js";
 import { openBoonPicker, startSaphyPowerWakeupCinematic } from "../gameplay/hub-zones.js";
+import { resetStartupPrompts } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
 
@@ -317,6 +318,7 @@ export class DebugController {
                     <button class="dbg-btn" data-act="end_destroy">FINAL SECRETO A</button>
                     <button class="dbg-btn" data-act="end_save">FINAL SECRETO B</button>
                     <button class="dbg-btn" data-act="reset_seen">RESET DIÁLOGOS VISTOS</button>
+                    <button class="dbg-btn" data-act="reset_startup">RESET AVISOS INICIO (BETA/FS)</button>
                     <button class="dbg-btn danger" data-act="disable_debug">DESACTIVAR MODO DEBUG</button>
                 </div>
             </div>
@@ -542,6 +544,10 @@ export class DebugController {
                 g.save.stats.giftsGiven = {};
                 persistSave(g.save);
                 g.ui.toast("Historia, capítulos y diálogos de 1ª vez reiniciados");
+                break;
+            case "reset_startup":
+                resetStartupPrompts();
+                g.ui.toast("Avisos de inicio (Beta y Pantalla Completa) reiniciados (recarga para ver)");
                 break;
             case "disable_debug": this.disable(); return;
         }

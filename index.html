@@ -238,7 +238,20 @@
             </div>
         </div>
 
-        <!-- ETAPA 1: INTRO SPLASH LAMPYRIS GAMES (ARRANCA DESPUÉS DEL AVISO DE PANTALLA COMPLETA) -->
+        <!-- ETAPA 0: PANTALLA DE CARGA & PRECARGA DE RECURSOS (Image.decode) -->
+        <div id="boot-loader-screen" class="boot-loader-screen">
+            <div class="boot-loader-box">
+                <div class="boot-loader-kicker">LAMPYRIS GAMES // PRECARGA DE ARCHIVOS</div>
+                <div class="boot-loader-title">APHYN LIES</div>
+                <div class="boot-loader-track"><div class="boot-loader-fill" id="boot-load-fill"></div></div>
+                <div class="boot-loader-foot">
+                    <span id="boot-load-status">Iniciando precarga...</span>
+                    <strong id="boot-load-pct">0%</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- ETAPA 1: INTRO SPLASH LAMPYRIS GAMES (ARRANCA DESPUÉS DE LA PRECARGA Y AVISOS DE ???) -->
         <div id="splash-intro" class="splash-intro hidden">
             <div class="splash-inner">
                 <img src="assets/img/lampyrislogo.png" alt="Lampyris Games" class="splash-logo">

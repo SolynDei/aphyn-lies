@@ -3,12 +3,25 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v1.2",
+        date: "DIC 2026",
+        title: "PANTALLA DE CARGA, BIENVENIDA BETA & DETECTOR HW",
+        tagline: "Precarga fluida con barra de progreso, bienvenida en Visual Novel de «???», aviso Beta y detector de aceleración por hardware.",
+        banner: "assets/img/coshot.jpeg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Pantalla de carga al arrancar con barra de progreso y precarga real (Image.decode) de todos los wallpapers, los 15 portraits y sprites chibi sin parpadeos." },
+            { tag: "NUEVO", text: "Bienvenida inicial en interfaz Visual Novel presentada por «???» con aviso único de estado Beta (y contacto al Discord personal para sugerencias y bugs)." },
+            { tag: "NUEVO", text: "Recomendación de Pantalla Completa integrada como elección VN con opción de «No volver a mostrar»." },
+            { tag: "NUEVO", text: "Detector automático de Aceleración por Hardware desactivada (render por software) que recomienda activarla solo cuando realmente está apagada." }
+        ]
+    },
+    {
         version: "v1.1",
         date: "DIC 2026",
         title: "ARSENAL 9J, MATRIZ PASIVA & PAUSA TÁCTICA",
         tagline: "Contrato Virtuoso, Pod 9J de hackeo, 15 pasivas con reembolso gratis, salas ×3 y Pausa Táctica.",
         banner: "assets/img/coshot.jpeg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Menú de Pausa táctico (ESC / Espacio / botón PAUSA) con stats, arma, habilidad, contador de kills, tiempo, divisas, mapa ampliado y extracción por teletransporte al Refugio fuera de combate." },
             { tag: "NUEVO", text: "2 nuevas armas en la Armería: Contrato Virtuoso (katana de corte en cono que rompe proyectiles enemigos) y Pod 9J (Pod negro/rojo orbital con cometas perseguidores que hackean enemigos en aliados explosivos)." },

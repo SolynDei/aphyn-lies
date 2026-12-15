@@ -348,7 +348,7 @@ export class UIController {
         this.stopTypewriter();
         this.closeLogModal();
         if (this.vnOverlay.classList.contains("hidden")) return;
-        this.vnOverlay.classList.remove("vn-narrative-only", "vn-audio-only");
+        this.vnOverlay.classList.remove("vn-narrative-only", "vn-audio-only", "vn-startup-mode");
         this.vnForceAudioOnly = false;
         this.vnOverlay.classList.add("hidden");
         this.vnOverlay.setAttribute("aria-hidden", "true");

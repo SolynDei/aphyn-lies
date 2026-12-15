@@ -5,14 +5,11 @@ import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
 import { closeUpgradesMatrix } from "./upgrades-menu.js";
+import { runBootLoaderAndIntroVN } from "./boot-sequence.js";
 
-// Show Fullscreen Recommendation Prompt BEFORE the Lampyris Games splash logo
+// Stage 0: Boot Asset Preloader -> "???" Startup VN (Beta Disclaimer + HW Accel Check + Fullscreen) -> Lampyris Intro
 export function bootStartupSequence(g) {
-    if (!document.fullscreenElement) {
-        maybeShowFullscreenPrompt(g);
-    } else {
-        playLampyrisIntro(g);
-    }
+    runBootLoaderAndIntroVN(g, () => playLampyrisIntro(g));
 }
 
 export function maybeShowFullscreenPrompt(g) {

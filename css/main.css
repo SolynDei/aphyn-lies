@@ -592,6 +592,74 @@ html, body {
     justify-content: center;
     padding: 26px 34px;
 }
+.vn-overlay.vn-startup-mode {
+    z-index: 196;
+    background: radial-gradient(circle at 50% 42%, rgba(16, 18, 28, 0.96), #05060a 80%);
+}
+
+/* === ETAPA 0: PANTALLA DE CARGA & PRECARGA === */
+.boot-loader-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 205;
+    background: radial-gradient(circle at 50% 46%, #11131d, #05060a 78%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.34s ease;
+}
+.boot-loader-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+.boot-loader-box {
+    width: 480px;
+    padding: 26px 30px;
+    background: rgba(12, 14, 21, 0.94);
+    border: 1.5px solid rgba(220, 214, 194, 0.42);
+    box-shadow: 8px 8px 0 rgba(4, 5, 8, 0.92);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.boot-loader-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--dim);
+}
+.boot-loader-title {
+    font-family: var(--font-serif);
+    font-size: 32px;
+    letter-spacing: 6px;
+    color: #f4f2ea;
+}
+.boot-loader-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(220, 214, 194, 0.35);
+    overflow: hidden;
+}
+.boot-loader-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #dcd6c2, #e5c158, #9ce6f2);
+    transition: width 0.14s ease-out;
+}
+.boot-loader-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--dim);
+}
+.boot-loader-foot strong {
+    color: #e5c158;
+    font-size: 12px;
+}
 .vn-stage {
     width: 1020px;
     display: flex;

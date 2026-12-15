@@ -4,7 +4,13 @@
 
 ---
 
-## v1.1 — «Arsenal 9J, Matriz Pasiva & Pausa Táctica» *(Actual)*
+## v1.2 — «Pantalla de Carga, Bienvenida Beta & Detector de Hardware» *(Actual)*
+- **NUEVO** Pantalla de carga al iniciar con barra de progreso y precarga real (`Image.decode()`) de wallpapers (`wallpaper`, `wallpaper_no_cadena`, `coshot`), los 15 portraits y sprites chibi para eliminar parpadeos.
+- **NUEVO** Bienvenida inicial en formato Visual Novel presentada por **`???`**: saludo misterioso, aviso único de estado Beta (invitando a enviar sugerencias y bugs al Discord personal), recomendación de Pantalla Completa con opción de **«No volver a mostrar»** y detector automático de Aceleración por Hardware desactivada.
+
+---
+
+## v1.1 — «Arsenal 9J, Matriz Pasiva & Pausa Táctica»
 - **NUEVO** Menú de Pausa táctico (`ESC` / `Espacio` / botón `PAUSA`) con ficha de chasis, arma, habilidad, contador de kills, tiempo de incursión, divisas, mapa ampliado y extracción por teletransporte al Refugio fuera de combate.
 - **NUEVO** 2 nuevas armas principales en la Armería: **Contrato Virtuoso** (katana en blanco y negro que realiza cortes en cono destruyendo proyectiles enemigos) y **Pod 9J** (Pod negro y rojo orbital con proyectiles finos tipo cometa que hackean enemigos para volverlos aliados explosivos o invocar aliados contra jefes).
 - **NUEVO** Matriz de **15 Mejoras Pasivas Universales** en la Escotilla con economía de **Fichas de Reembolso (gratis 1:1)**, dispersión base mejorable con Precisión Óptica, Sistema de Guiado leve, Óptica de Linterna, Radar de Pulso y **Omnivisión Táctica** (requiere Linterna 4/4 + Radar 4/4).
