@@ -3,13 +3,14 @@
 
 import { LightingSystem } from "./lighting.js";
 import { drawArenaFloor } from "./render-layers/floors.js";
+import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps, drawDoors,
     drawDungeonGates, drawSecretAlcoveCache, drawRewardChest, drawFloorInteractables,
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -199,8 +200,9 @@ export class Renderer2D {
         this.beams.push({ x1, y1, x2, y2, color, life: 0.22, maxLife: 0.22 });
     }
 
-    spawnSlashArc(x, y, angle, range = 108, arc = 1.5, dir = 1, color = "#f4f2ea") {
-        this.slashes.push({ x, y, angle, range, arc, dir, color, life: 0.21, maxLife: 0.21 });
+    spawnSlashArc(x, y, angle, range = 108, arc = 1.5, dir = 1, color = "#f4f2ea", isGreatsword = false) {
+        const dur = isGreatsword ? 0.30 : 0.21;
+        this.slashes.push({ x, y, angle, range, arc, dir, color, isGreatsword, life: dur, maxLife: dur });
     }
 
     spawnFloatText(x, y, text, color = "#f4f3ec", isCrit = false) {
@@ -292,7 +294,14 @@ export class Renderer2D {
             viewScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
             camX = cam.x; camY = cam.y;
         } else {
-            viewScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
+            const baseScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
+            if (state.bossCam && state.bossCam.zoom) {
+                viewScale = baseScale * state.bossCam.zoom;
+                camX = state.bossCam.x || 0;
+                camY = state.bossCam.y || 0;
+            } else {
+                viewScale = baseScale;
+            }
         }
 
         this.lastScale = viewScale;
@@ -312,6 +321,7 @@ export class Renderer2D {
         ctx.scale(scale, scale);
 
         drawArenaFloor(ctx, state, nowSec);
+        if (state.dungeon) drawDungeonRoomInteriors(ctx, state.dungeon, cam, nowSec);
         if (roomProps.length) drawFloorInteractables(ctx, roomProps, nowSec);
 
         if (voxelMap) {
@@ -323,11 +333,13 @@ export class Renderer2D {
             const camsAwake = typeof state.camerasAwake === "boolean" ? state.camerasAwake : true;
             const activeRm = state.dungeon ? state.dungeon.rooms[state.dungeon.activeRoomId] : null;
             if (activeRm && arenaMode !== "refugio") {
-                ctx.save();
-                ctx.translate(activeRm.cx, activeRm.cy);
-                const localShip = { x: ship.x - activeRm.cx, y: ship.y - activeRm.cy };
-                drawCornerCameras(ctx, localShip, activeRm.halfW, activeRm.halfH, arenaMode, nowSec, camsAwake);
-                ctx.restore();
+                if (activeRm.type === "combat" || activeRm.type === "miniboss" || activeRm.type === "monolith") {
+                    ctx.save();
+                    ctx.translate(activeRm.cx, activeRm.cy);
+                    const localShip = { x: ship.x - activeRm.cx, y: ship.y - activeRm.cy };
+                    drawCornerCameras(ctx, localShip, activeRm.halfW, activeRm.halfH, arenaMode, nowSec, camsAwake);
+                    ctx.restore();
+                }
             } else {
                 drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake);
             }
@@ -338,6 +350,7 @@ export class Renderer2D {
         drawSecretAlcoveCache(ctx, voxelMap?.secretAlcove, nowSec);
         if (chest) drawRewardChest(ctx, chest.x, chest.y, chest.opened, nowSec);
         if (roomProps.length) drawExplosiveBarrels(ctx, roomProps, nowSec);
+        if (enemies.length) drawChessBossBoardTelegraphs(ctx, enemies, nowSec);
 
         for (const e of enemies) {
             if (e.visibleInLight === false) continue;
@@ -428,6 +441,7 @@ export class Renderer2D {
 
         drawPendingSpawns(ctx, pendingSpawns, nowSec);
         drawSlashArcs(ctx, this.slashes);
+        if (state.delayedSlashes?.length) drawDelayedSlashes(ctx, state.delayedSlashes, nowSec);
         drawBullets(ctx, bullets, nowSec);
 
         // Passive Radar Pulse System (subtle sonar sweep + faint light pings on hidden / behind-wall enemies!)

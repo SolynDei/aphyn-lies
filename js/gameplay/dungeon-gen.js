@@ -1,29 +1,45 @@
-// Soul Knight-Inspired Semi-Open World Dungeon Generator (Zonas -> 3 Niveles -> 7 a 9 Habitaciones + Canales Largos)
-// Guarantees:
+// Soul Knight-Inspired Semi-Open World Dungeon Generator
+// Hierarchy: 3 Zonas -> 5 Niveles por Zona -> 10 a 14 Habitaciones + Canales Largos
+// Room Rules:
 //   - 100% Chessboard-aligned geometry (CHESS_TILE = 64px, cellSize = 16px -> 4×4 exact voxel cells per tile!)
-//   - ~3× larger Combat & Miniboss Habitaciones (896×640px = 14×10 chess tiles) + longer connecting channels (384–576px)
-//   - ZERO side gaps around Lockdown Gates: gates span deep inside indestructible CELL_BORDER channel flanks
-//   - ZERO cut-off dead-end corridor stubs: secret walls sit flush on room borders and carve their niche ONLY when broken
-//   - Spike Traps snapped pixel-perfectly to 64×64 chessboard squares!
+//   - EXACTLY 2 distinct Peaceful Rooms per Level chosen randomly from:
+//     shop (UNIDAD-M3R boutique), saphy_room (Saphyniel's private salon if Locator owned),
+//     greenhouse (broken subterranean greenhouse with Seeds/Flowers), treasure (chest),
+//     lore_rest (cozy rest quarters), lore_servers (magnetic tape server room).
+//   - Optional Challenge Monolith Arena (~50% chance per level): large arena that stays peaceful on entry
+//     and ONLY locks gates + spawns intense elite/miniboss waves AFTER claiming its central reward!
+//   - ZERO side gaps around Lockdown Gates & 64×64 pixel-aligned Spike Traps.
 
-import { VoxelMap, CELL_EMPTY, CELL_WALL, CELL_BORDER, CELL_SECRET_WALL } from "../engine/voxel-map.js";
+import { VoxelMap, CELL_EMPTY, CELL_WALL, CELL_BORDER } from "../engine/voxel-map.js";
 import { buildPasilloShopStock } from "../data/catalog.js";
+
+export const MAX_ZONES = 3;
+export const MAX_LEVELS_PER_ZONE = 5;
 
 export const CHESS_TILE = 64;
 export const DUNGEON_CELL = 16; // Exact 1/4 of CHESS_TILE -> pixel-perfect wall, pillar, gate & trap alignment!
-export const DUNGEON_W = 2560;  // 40 * 64 (cols = 320)
-export const DUNGEON_H = 2048;  // 32 * 64 (rows = 256)
+export const DUNGEON_W = 3200;  // 50 * 64 (cols = 400 -> accommodates spacious 5×5 multi-room levels!)
+export const DUNGEON_H = 2560;  // 40 * 64 (rows = 320)
 
-const GRID_COLS = 4;
-const GRID_ROWS = 4;
+const GRID_COLS = 5;
+const GRID_ROWS = 5;
 const PITCH_X = 1280;           // 20 * 64 -> 384px..576px channels between rooms!
 const PITCH_Y = 1024;           // 16 * 64 -> 384px..512px channels between rooms!
 const CHANNEL_HALF_W = 64;      // 128px = 2 exact chess tiles wide!
 
-const COMBAT_HALF_W = 448;      // 896px = 14 chess tiles (~3.27× larger combat floor area!)
+const COMBAT_HALF_W = 448;      // 896px = 14 chess tiles (Combat, Miniboss & Monolith Arenas!)
 const COMBAT_HALF_H = 320;      // 640px = 10 chess tiles
-const UTIL_HALF_W = 256;        // 512px = 8 chess tiles
+const UTIL_HALF_W = 256;        // 512px = 8 chess tiles (Peaceful, Start & Stairs rooms)
 const UTIL_HALF_H = 192;        // 384px = 6 chess tiles
+
+export const PEACEFUL_ROOM_TYPES = [
+    "shop",
+    "saphy_room",
+    "greenhouse",
+    "treasure",
+    "lore_rest",
+    "lore_servers"
+];
 
 const DIRS = [
     { key: "N", dx: 0, dy: -1, opp: "S" },
@@ -46,8 +62,32 @@ export function snapToChessTileCenter(x, y) {
     };
 }
 
-function buildDungeonGraph(targetRooms) {
-    for (let attempt = 0; attempt < 60; attempt++) {
+function isLargeArenaType(type) {
+    return type === "combat" || type === "miniboss" || type === "monolith";
+}
+
+function isInitiallyClearedType(type) {
+    // Monolith starts peaceful (cleared: true) and ONLY triggers combat after claiming its reward!
+    return type !== "combat" && type !== "miniboss";
+}
+
+function pickTwoPeacefulRooms(hasLocator, prevTypes = []) {
+    const pool = PEACEFUL_ROOM_TYPES.filter((t) => t !== "saphy_room" || hasLocator);
+    const prevSet = new Set(Array.isArray(prevTypes) ? prevTypes : []);
+
+    // Weight fresh room types slightly higher so consecutive levels feel varied and surprising!
+    const weighted = pool.map((type) => ({
+        type,
+        score: Math.random() + (prevSet.has(type) ? 0.55 : 0)
+    }));
+    weighted.sort((a, b) => a.score - b.score);
+    return weighted.slice(0, 2).map((w) => w.type);
+}
+
+function buildDungeonGraph(combatCount, peacefulPair, includeMonolith) {
+    const totalTarget = 1 + combatCount + 1 + 1 + peacefulPair.length + (includeMonolith ? 1 : 0);
+
+    for (let attempt = 0; attempt < 90; attempt++) {
         const occupied = new Map();
         const keyOf = (x, y) => `${x},${y}`;
         const inGrid = (x, y) => x >= 0 && y >= 0 && x < GRID_COLS && y < GRID_ROWS;
@@ -60,11 +100,11 @@ function buildDungeonGraph(targetRooms) {
         const rooms = [];
         const addNode = (gx, gy, type) => {
             const { cx, cy } = slotCenter(gx, gy);
-            const isLarge = (type === "combat" || type === "miniboss");
+            const isLarge = isLargeArenaType(type);
             const node = {
                 id: rooms.length,
                 gx, gy, cx, cy,
-                type, // "start" | "combat" | "miniboss" | "stairs" | "treasure" | "shop"
+                type,
                 halfW: isLarge ? COMBAT_HALF_W : UTIL_HALF_W,
                 halfH: isLarge ? COMBAT_HALF_H : UTIL_HALF_H,
                 shapeVariant: (rooms.length + ((Math.random() * 4) | 0)) % 4,
@@ -72,10 +112,12 @@ function buildDungeonGraph(targetRooms) {
                 gates: [],
                 visited: type === "start",
                 discovered: type === "start",
-                cleared: type === "start" || type === "treasure" || type === "shop" || type === "stairs",
+                cleared: isInitiallyClearedType(type),
                 activeLockdown: false,
+                monolithState: type === "monolith" ? "idle" : null, // "idle" | "active" | "cleared"
+                hasSaphy: false,
                 wave: 0,
-                maxWaves: type === "miniboss" ? 1 : 2
+                maxWaves: type === "miniboss" ? 1 : (type === "monolith" ? 2 : 2)
             };
             rooms.push(node);
             occupied.set(keyOf(gx, gy), node);
@@ -87,22 +129,22 @@ function buildDungeonGraph(targetRooms) {
             b.neighbors[oppKey] = a.id;
         };
 
-        // 1. Start near center-south
-        const startX = Math.random() < 0.5 ? 1 : 2;
-        const startY = 2;
+        // 1. Start near center of the 5×5 grid so branches sprawl naturally in all directions!
+        const startX = 1 + ((Math.random() * 3) | 0);
+        const startY = 2 + (Math.random() < 0.5 ? 0 : 1);
         const startNode = addNode(startX, startY, "start");
 
-        // 2. Spine path: Start -> 2 or 3 Combat Rooms -> Miniboss
-        const spineSteps = targetRooms >= 9 ? 4 : 3;
+        // 2. Spine path: Start -> (3 or 4) Combat Rooms -> Miniboss
+        const spineCombat = Math.min(combatCount, combatCount >= 7 ? 4 : 3);
         let cur = startNode;
         let ok = true;
         const branchPool = [startNode];
 
-        for (let s = 1; s <= spineSteps; s++) {
+        for (let s = 1; s <= spineCombat + 1; s++) {
             const cands = freeNeighbors(cur.gx, cur.gy);
             if (!cands.length) { ok = false; break; }
             const pick = cands[0];
-            const isMb = (s === spineSteps);
+            const isMb = (s === spineCombat + 1);
             const next = addNode(pick.nx, pick.ny, isMb ? "miniboss" : "combat");
             link(cur, pick.key, pick.opp, next);
             if (!isMb) branchPool.push(next);
@@ -119,15 +161,19 @@ function buildDungeonGraph(targetRooms) {
         const stairsNode = addNode(sPick.nx, sPick.ny, "stairs");
         link(minibossNode, sPick.key, sPick.opp, stairsNode);
 
-        // 4. Attach side branches (Treasure Room, Shop Room, and extra Combat Rooms) until targetRooms!
-        const pendingTypes = ["treasure", "shop"];
-        while (rooms.length + pendingTypes.length < targetRooms) pendingTypes.push("combat");
-        pendingTypes.reverse();
+        // 4. Attach remaining Combat Rooms first (so side branches feel organic), then 2 Peaceful Rooms + optional Monolith!
+        const extraCombat = Math.max(0, combatCount - spineCombat);
+        const sideQueue = [];
+        for (let i = 0; i < extraCombat; i++) sideQueue.push("combat");
+        for (const pType of peacefulPair) sideQueue.push(pType);
+        if (includeMonolith) sideQueue.push("monolith");
 
-        for (const nextType of pendingTypes) {
+        for (const nextType of sideQueue) {
             const shuffledParents = [...branchPool].sort(() => Math.random() - 0.5);
             let placed = false;
             for (const p of shuffledParents) {
+                // Keep peaceful/monolith rooms mostly off combat rooms (not crowding start if avoidable)
+                if (nextType !== "combat" && p.type === "start" && shuffledParents.length > 2 && Math.random() < 0.65) continue;
                 const cands = freeNeighbors(p.gx, p.gy);
                 if (!cands.length) continue;
                 const pick = cands[0];
@@ -137,47 +183,84 @@ function buildDungeonGraph(targetRooms) {
                 placed = true;
                 break;
             }
+            if (!placed) {
+                // Retry allowing startNode too before failing attempt
+                for (const p of shuffledParents) {
+                    const cands = freeNeighbors(p.gx, p.gy);
+                    if (!cands.length) continue;
+                    const pick = cands[0];
+                    const child = addNode(pick.nx, pick.ny, nextType);
+                    link(p, pick.key, pick.opp, child);
+                    if (nextType === "combat") branchPool.push(child);
+                    placed = true;
+                    break;
+                }
+            }
             if (!placed) { ok = false; break; }
         }
 
-        if (ok && rooms.length === targetRooms) {
+        if (ok && rooms.length === totalTarget) {
             return { rooms, startNode, minibossNode, stairsNode };
         }
     }
 
-    // Deterministic fail-safe 7-room layout
+    // Deterministic fail-safe 10-room layout on 5×5 grid
     const fallback = [];
     const mk = (id, gx, gy, type) => {
         const { cx, cy } = slotCenter(gx, gy);
-        const big = type === "combat" || type === "miniboss";
+        const big = isLargeArenaType(type);
         return {
             id, gx, gy, cx, cy, type,
             halfW: big ? COMBAT_HALF_W : UTIL_HALF_W,
             halfH: big ? COMBAT_HALF_H : UTIL_HALF_H,
             shapeVariant: id % 4, neighbors: {}, gates: [],
             visited: type === "start", discovered: type === "start",
-            cleared: type !== "combat" && type !== "miniboss",
-            activeLockdown: false, wave: 0, maxWaves: type === "miniboss" ? 1 : 2
+            cleared: isInitiallyClearedType(type),
+            activeLockdown: false,
+            monolithState: type === "monolith" ? "idle" : null,
+            hasSaphy: false,
+            wave: 0, maxWaves: type === "miniboss" ? 1 : 2
         };
     };
     fallback.push(
-        mk(0, 1, 2, "start"),
-        mk(1, 1, 1, "combat"),
-        mk(2, 2, 1, "combat"),
-        mk(3, 2, 0, "miniboss"),
-        mk(4, 3, 0, "stairs"),
-        mk(5, 0, 1, "treasure"),
-        mk(6, 2, 2, "shop")
+        mk(0, 2, 3, "start"),
+        mk(1, 2, 2, "combat"),
+        mk(2, 1, 2, "combat"),
+        mk(3, 3, 2, "combat"),
+        mk(4, 2, 1, "combat"),
+        mk(5, 1, 1, "combat"),
+        mk(6, 2, 0, "miniboss"),
+        mk(7, 3, 0, "stairs"),
+        mk(8, 0, 2, peacefulPair[0] || "shop"),
+        mk(9, 4, 2, peacefulPair[1] || "greenhouse")
     );
     const conn = (a, dk, ok2, b) => { fallback[a].neighbors[dk] = b; fallback[b].neighbors[ok2] = a; };
-    conn(0, "N", "S", 1); conn(1, "E", "W", 2); conn(2, "N", "S", 3);
-    conn(3, "E", "W", 4); conn(1, "W", "E", 5); conn(2, "S", "N", 6);
-    return { rooms: fallback, startNode: fallback[0], minibossNode: fallback[3], stairsNode: fallback[4] };
+    conn(0, "N", "S", 1); conn(1, "W", "E", 2); conn(1, "E", "W", 3);
+    conn(1, "N", "S", 4); conn(4, "W", "E", 5); conn(4, "N", "S", 6);
+    conn(6, "E", "W", 7); conn(2, "W", "E", 8); conn(3, "E", "W", 9);
+    if (includeMonolith) {
+        fallback.push(mk(10, 3, 1, "monolith"));
+        conn(4, "E", "W", 10);
+    }
+    return { rooms: fallback, startNode: fallback[0], minibossNode: fallback[6], stairsNode: fallback[7] };
 }
 
 export function generateZoneDungeon(g, zone = 1, level = 1) {
-    const targetRooms = level === 1 ? 7 : (level === 2 ? 8 : 9);
-    const graph = buildDungeonGraph(targetRooms);
+    const lv = Math.max(1, Math.min(MAX_LEVELS_PER_ZONE, level || 1));
+    const hasLocator = Boolean(g.save.refugioQuest?.locatorGiven);
+
+    // More combat rooms per level (5..8 combat rooms + Start + 2 Peaceful + Miniboss + Stairs + optional Monolith = 10..14 rooms!)
+    const combatCounts = [5, 6, 6, 7, 8];
+    const combatCount = combatCounts[lv - 1] || 6;
+
+    // Rule 6: Strictly 2 peaceful rooms per level, varied from pool; Monolith spawns randomly (~50%)!
+    const prevPeaceful = g.run?.lastPeacefulTypes || [];
+    const peacefulPair = pickTwoPeacefulRooms(hasLocator, prevPeaceful);
+    if (g.run) g.run.lastPeacefulTypes = [...peacefulPair];
+
+    const includeMonolith = Math.random() < 0.52;
+    const graph = buildDungeonGraph(combatCount, peacefulPair, includeMonolith);
+
     const vm = new VoxelMap(DUNGEON_W, DUNGEON_H, DUNGEON_CELL);
     vm.grid.fill(CELL_BORDER);
     vm.hp.fill(255);
@@ -186,7 +269,6 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
     vm.theme = zone === 1 ? "chess" : "bunker";
     vm.isDungeon = true;
 
-    // Exact half-open world-to-cell carving so every room & channel edge aligns cleanly with 64px chess tiles!
     const carveRectExact = (x0, y0, x1, y1) => {
         const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
         const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
@@ -201,20 +283,24 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         }
     };
 
-    const carveWorldShape = (cx, cy, hw, hh, variant = 0, isUtility = false) => {
+    const carveWorldShape = (cx, cy, hw, hh, variant = 0, isUtility = false, roomType = "combat") => {
         const c0 = Math.max(2, Math.floor((cx - hw + vm.arenaW) / vm.cellSize));
         const c1 = Math.min(vm.cols - 3, Math.ceil((cx + hw + vm.arenaW) / vm.cellSize) - 1);
         const r0 = Math.max(2, Math.floor((cy - hh + vm.arenaH) / vm.cellSize));
         const r1 = Math.min(vm.rows - 3, Math.ceil((cy + hh + vm.arenaH) / vm.cellSize) - 1);
-        // Clean beveled corners strictly outside the doorway axes & camera mounts
-        const bev = isUtility ? 64 : (variant === 0 ? 96 : (variant === 2 ? 64 : 32));
+
+        // Bespoke room silhouettes: cozy rooms have clean gentle bevels (32-48px) for crisp Refugio-style interiors!
+        let bev = 64;
+        if (roomType === "monolith") bev = 112;
+        else if (roomType === "greenhouse") bev = 80;
+        else if (isUtility) bev = 32;
+        else bev = variant === 0 ? 96 : (variant === 2 ? 64 : 32);
 
         for (let r = r0; r <= r1; r++) {
             for (let c = c0; c <= c1; c++) {
                 const p = vm.cellToWorld(c, r);
                 const lx = Math.abs(p.x - cx), ly = Math.abs(p.y - cy);
-                // Grand cross-hall cutout on variant 1 (keeps huge 384px wide central axes!)
-                if (!isUtility && variant === 1 && lx > hw - 96 && ly > hh - 96) continue;
+                if (!isUtility && roomType !== "monolith" && variant === 1 && lx > hw - 96 && ly > hh - 96) continue;
                 const edgeDx = hw - lx, edgeDy = hh - ly;
                 if (edgeDx + edgeDy < bev) continue;
                 vm.setCellRaw(c, r, CELL_EMPTY, 0);
@@ -222,13 +308,13 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         }
     };
 
-    // 1. Carve all 7-9 rooms
+    // 1. Carve all rooms
     for (const rm of graph.rooms) {
-        const isUtil = rm.type !== "combat" && rm.type !== "miniboss";
-        carveWorldShape(rm.cx, rm.cy, rm.halfW, rm.halfH, rm.shapeVariant, isUtil);
+        const isUtil = !isLargeArenaType(rm.type);
+        carveWorldShape(rm.cx, rm.cy, rm.halfW, rm.halfH, rm.shapeVariant, isUtil, rm.type);
     }
 
-    // 2. Carve Longer Connecting Channels (128px wide = 2 chess tiles, 384–576px long!) & register AIRTIGHT doorway gates!
+    // 2. Carve Connecting Channels (128px wide = 2 chess tiles) & register AIRTIGHT doorway gates!
     const channels = [];
     const seenPairs = new Set();
     for (const rm of graph.rooms) {
@@ -249,9 +335,8 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 }
             }
 
-            // Register AIRTIGHT Lockdown Gate deep inside the solid-bordered channel (32px..64px outside room wall)!
-            // Extending +/- 32px into the indestructible CELL_BORDER flanks guarantees ZERO side gaps ever!
-            if (rm.type === "combat" || rm.type === "miniboss") {
+            // Register AIRTIGHT Lockdown Gates on Combat, Miniboss AND Monolith rooms!
+            if (isLargeArenaType(rm.type)) {
                 const isStairsExit = (rm.type === "miniboss" && nb.type === "stairs");
                 let gx0, gy0, gx1, gy1, horiz = false;
                 const gateSpan = CHANNEL_HALF_W + 32;
@@ -282,7 +367,7 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         }
     }
 
-    // 3. Furnish huge Combat & Miniboss rooms with chessboard-aligned marble pillars, lamps, barrels & 64×64 spike traps!
+    // 3. Furnish Combat, Miniboss, Monolith & Cozy Peaceful rooms
     const placeChessPillar = (tileCenterX, tileCenterY, halfTilesX = 0.5, halfTilesY = 0.5) => {
         const hw = halfTilesX * CHESS_TILE;
         const hh = halfTilesY * CHESS_TILE;
@@ -299,7 +384,6 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
     };
 
     const pickAlignedTrapTile = (rm, usedList) => {
-        // Pick exact 64×64 chessboard tiles well inside the room floor, clear of pillars, walls & doorway lanes!
         const minTx = Math.floor((rm.cx - rm.halfW + CHESS_TILE * 1.5) / CHESS_TILE);
         const maxTx = Math.floor((rm.cx + rm.halfW - CHESS_TILE * 2.5) / CHESS_TILE);
         const minTy = Math.floor((rm.cy - rm.halfH + CHESS_TILE * 1.5) / CHESS_TILE);
@@ -310,7 +394,6 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
             const ty = minTy + Math.floor(Math.random() * Math.max(1, maxTy - minTy + 1));
             const wx = tx * CHESS_TILE + CHESS_TILE * 0.5;
             const wy = ty * CHESS_TILE + CHESS_TILE * 0.5;
-            // Avoid blocking direct doorway approach lanes
             if (Math.abs(wx - rm.cx) < CHESS_TILE && Math.abs(wy - rm.cy) > rm.halfH - CHESS_TILE * 2.5) continue;
             if (Math.abs(wy - rm.cy) < CHESS_TILE && Math.abs(wx - rm.cx) > rm.halfW - CHESS_TILE * 2.5) continue;
             if (!vm.isClearCircle(wx, wy, 30)) continue;
@@ -328,27 +411,23 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
             const pat = rm.shapeVariant % 4;
             const lampAnchors = [];
             if (pat === 0) {
-                // 4 grand symmetrical 1×1 tile marble columns + inner cover
                 for (const sx of [-224, 224]) {
                     for (const sy of [-160, 160]) placeChessPillar(rm.cx + sx, rm.cy + sy, 0.5, 0.5);
                 }
                 lampAnchors.push([rm.cx - 224, rm.cy - 160, 1, 0], [rm.cx + 224, rm.cy + 160, -1, 0]);
             } else if (pat === 1) {
-                // Twin long flanking marble walls (1×2 tiles)
                 placeChessPillar(rm.cx - 224, rm.cy, 0.5, 1.0);
                 placeChessPillar(rm.cx + 224, rm.cy, 0.5, 1.0);
                 placeChessPillar(rm.cx, rm.cy - 160, 1.0, 0.5);
                 placeChessPillar(rm.cx, rm.cy + 160, 1.0, 0.5);
                 lampAnchors.push([rm.cx - 224, rm.cy, 1, 0], [rm.cx + 224, rm.cy, -1, 0]);
             } else if (pat === 2) {
-                // Central 2×2 monument + 4 outer corner chess pillars
                 placeChessPillar(rm.cx, rm.cy, 1.0, 1.0);
                 for (const sx of [-288, 288]) {
                     for (const sy of [-160, 160]) placeChessPillar(rm.cx + sx, rm.cy + sy, 0.5, 0.5);
                 }
                 lampAnchors.push([rm.cx, rm.cy, 0, -1], [rm.cx, rm.cy, 0, 1]);
             } else {
-                // Diagonal chess bastion pillars
                 placeChessPillar(rm.cx - 224, rm.cy - 160, 1.0, 0.5);
                 placeChessPillar(rm.cx + 224, rm.cy + 160, 1.0, 0.5);
                 placeChessPillar(rm.cx + 224, rm.cy - 160, 0.5, 0.5);
@@ -356,7 +435,6 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 lampAnchors.push([rm.cx - 224, rm.cy - 160, 0, 1], [rm.cx + 224, rm.cy + 160, 0, -1]);
             }
 
-            // Mount breakable wall lamps directly onto the destructible marble pillars!
             for (let li = 0; li < lampAnchors.length; li++) {
                 const [px, py, nx, ny] = lampAnchors[li];
                 const edgeX = px + nx * 38, edgeY = py + ny * 38;
@@ -368,7 +446,6 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 });
             }
 
-            // 2-3 Explosive Barrels spaced nicely across the spacious room
             const usedProps = [];
             const barrelCount = 2 + (rm.id % 2);
             for (let bi = 0; bi < barrelCount; bi++) {
@@ -383,21 +460,19 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 }
             }
 
-            // 2-3 Chessboard-Aligned Spike Traps (EXACT 64×64 tile size & exact tile grid coordinates!)
-            const trapCount = 2 + (level >= 2 ? 1 : 0);
+            const trapCount = 2 + (lv >= 3 ? 1 : 0);
             for (let ti = 0; ti < trapCount; ti++) {
                 const tSpot = pickAlignedTrapTile(rm, usedProps);
                 if (tSpot) {
                     g.roomProps.push({
                         kind: "trap", roomId: rm.id,
-                        x: tSpot.x, y: tSpot.y, radius: CHESS_TILE * 0.5, // Exact 64×64 square!
+                        x: tSpot.x, y: tSpot.y, radius: CHESS_TILE * 0.5,
                         state: "idle", timer: 1.5 + ti * 1.1, hitCooldown: 0
                     });
                     usedProps.push(tSpot);
                 }
             }
         } else if (rm.type === "miniboss") {
-            // 4 Royal Marble Pillars in the grand Miniboss Chamber + 2 aligned spike tiles!
             for (const sx of [-224, 224]) {
                 for (const sy of [-160, 160]) placeChessPillar(rm.cx + sx, rm.cy + sy, 0.5, 0.5);
             }
@@ -419,18 +494,40 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 { anchorC: aL.c, anchorR: aL.r, x: rm.cx - 186, y: rm.cy - 160, nx: 1, ny: 0, radius: 145, flickerPhase: 0.5, broken: false },
                 { anchorC: aR.c, anchorR: aR.r, x: rm.cx + 186, y: rm.cy + 160, nx: -1, ny: 0, radius: 145, flickerPhase: 2.2, broken: false }
             );
+        } else if (rm.type === "monolith") {
+            // Grand Monolith Challenge Arena: 4 wide corner marble pillars framing the central ritual dais!
+            for (const sx of [-288, 288]) {
+                for (const sy of [-160, 160]) placeChessPillar(rm.cx + sx, rm.cy + sy, 0.5, 0.5);
+            }
+            // Central eerie ambient illumination around the Monolith + 2 pillar sconces
+            vm.lamps.push(
+                { anchorC: 1, anchorR: 1, x: rm.cx, y: rm.cy, nx: 0, ny: 1, radius: 225, flickerPhase: rm.id * 1.3, broken: false }
+            );
+            const aL = vm.worldToCell(rm.cx - 288, rm.cy - 160);
+            const aR = vm.worldToCell(rm.cx + 288, rm.cy + 160);
+            vm.lamps.push(
+                { anchorC: aL.c, anchorR: aL.r, x: rm.cx - 250, y: rm.cy - 160, nx: 1, ny: 0, radius: 130, flickerPhase: 0.9, broken: false },
+                { anchorC: aR.c, anchorR: aR.r, x: rm.cx + 250, y: rm.cy + 160, nx: -1, ny: 0, radius: 130, flickerPhase: 2.7, broken: false }
+            );
         } else {
-            // Soft warm ambient lamp in Start, Treasure, Shop & Stairs utility rooms
+            // Cozy, well-lit ambient lamps for Peaceful, Lore, Start & Stairs rooms so interiors shine!
+            const cozyR = (rm.type === "shop" || rm.type === "saphy_room" || rm.type === "lore_rest" || rm.type === "lore_servers") ? 330 : 285;
             vm.lamps.push({
                 anchorC: 1, anchorR: 1, x: rm.cx, y: rm.cy, nx: 0, ny: 1,
-                radius: 260, flickerPhase: rm.id * 0.7, broken: false
+                radius: cozyR, flickerPhase: rm.id * 0.7, broken: false
             });
+            if (rm.type === "shop" || rm.type === "lore_rest") {
+                vm.lamps.push(
+                    { anchorC: 1, anchorR: 1, x: rm.cx - 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 1.4, broken: false },
+                    { anchorC: 1, anchorR: 1, x: rm.cx + 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 2.8, broken: false }
+                );
+            }
         }
     }
 
     vm.rebuildCanvas();
 
-    // 4. Pre-seal the Royal Gate leading from Miniboss Room -> Stairs Room so Stairs are strictly locked behind Miniboss!
+    // 4. Pre-seal the Royal Gate leading from Miniboss Room -> Stairs Room so Stairs stay locked behind Miniboss!
     for (const gt of graph.minibossNode.gates) {
         if (gt.isStairsExit) {
             gt.closed = true;
@@ -438,9 +535,9 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         }
     }
 
-    // 5. Populate Stations for Treasure, Shop, Stairs & Mandatory Refugio Power Cable
+    // 5. Populate Stations for every special room type
     g.stations = [];
-    const hasLocator = Boolean(g.save.refugioQuest?.locatorGiven);
+    const hasDedicatedSaphyRoom = graph.rooms.some((r) => r.type === "saphy_room");
 
     for (const rm of graph.rooms) {
         if (rm.type === "treasure") {
@@ -453,31 +550,86 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 claimed: false
             });
         } else if (rm.type === "shop") {
+            // Saphyniel sometimes visits UNIDAD-M3R's boutique if she doesn't have her own room in this level!
+            const saphyInShop = hasLocator && !hasDedicatedSaphyRoom && Math.random() < 0.6;
+            rm.hasSaphy = saphyInShop;
             g.stations.push({
                 id: "dng_shop", roomId: rm.id,
                 propKind: "shop", icon: "shop",
-                x: hasLocator ? rm.cx + 68 : rm.cx, y: rm.cy - 6, color: "#dad4bb",
+                x: rm.cx, y: rm.cy - 44, color: "#dad4bb",
                 shortLabel: "UNIDAD-M3R · TIENDA",
                 label: "SUMINISTROS Y MEJORAS SIMPLES"
             });
-            if (hasLocator) {
+            if (saphyInShop) {
                 g.stations.push({
                     id: "dng_saphy", roomId: rm.id,
                     propKind: "saphy", icon: "saphy",
-                    x: rm.cx - 72, y: rm.cy - 6, color: "#e5c158",
+                    x: rm.cx - 122, y: rm.cy + 26, color: "#e5c158",
                     shortLabel: "SAPHYNIEL",
-                    label: "HABLAR EN HABITACIÓN DE TIENDA"
+                    label: "HABLAR EN LA TIENDA DE M3R"
                 });
             }
+        } else if (rm.type === "saphy_room") {
+            rm.hasSaphy = true;
+            g.stations.push({
+                id: `dng_saphy_room_${rm.id}`, roomId: rm.id,
+                propKind: "saphy", icon: "saphy",
+                x: rm.cx, y: rm.cy - 26, color: "#f5a9c4",
+                shortLabel: "SAPHYNIEL",
+                label: "HABLAR CON SAPHYNIEL EN SU RINCÓN",
+                blessingClaimed: false
+            });
+        } else if (rm.type === "greenhouse") {
+            // Broken subterranean greenhouse: 2 foraging spots yielding either Lunar Seeds or Wild Flowers!
+            const spotAIsFlower = Math.random() < 0.55;
+            const spotBIsFlower = !spotAIsFlower || Math.random() < 0.45;
+            g.stations.push({
+                id: `dng_gh_a_${rm.id}`, roomId: rm.id,
+                propKind: spotAIsFlower ? "wild_bloom" : "wild_seed",
+                icon: spotAIsFlower ? "flower" : "seed",
+                x: rm.cx - 88, y: rm.cy - 18,
+                color: spotAIsFlower ? "#6ee7ff" : "#98dbab",
+                shortLabel: spotAIsFlower ? "FLOR LUNAR SILVESTRE" : "BROTE DE SEMILLAS",
+                label: spotAIsFlower ? "RECOLECTAR FLORES (+1–2)" : "RECOLECTAR SEMILLAS (+1–2)",
+                forageKind: spotAIsFlower ? "flower" : "seed",
+                claimed: false
+            });
+            g.stations.push({
+                id: `dng_gh_b_${rm.id}`, roomId: rm.id,
+                propKind: spotBIsFlower ? "wild_bloom" : "wild_seed",
+                icon: spotBIsFlower ? "flower" : "seed",
+                x: rm.cx + 94, y: rm.cy + 22,
+                color: spotBIsFlower ? "#6ee7ff" : "#98dbab",
+                shortLabel: spotBIsFlower ? "MACETA QUEBRADA · FLOR" : "MACETA QUEBRADA · SEMILLAS",
+                label: spotBIsFlower ? "RECOLECTAR FLORES (+1–2)" : "RECOLECTAR SEMILLAS (+1–2)",
+                forageKind: spotBIsFlower ? "flower" : "seed",
+                claimed: false
+            });
+        } else if (rm.type === "monolith") {
+            g.stations.push({
+                id: `dng_monolith_${rm.id}`, roomId: rm.id,
+                propKind: "monolith_altar",
+                icon: "crown",
+                x: rm.cx, y: rm.cy,
+                color: "#d946ef",
+                shortLabel: "MONOLITO DE DESAFÍO",
+                label: "RECLAMAR RECOMPENSA (ACTIVA OLEADAS Y ÉLITES)",
+                claimed: false
+            });
         } else if (rm.type === "stairs") {
-            const toBoss = (level >= 3);
+            const toBoss = (lv >= MAX_LEVELS_PER_ZONE);
+            const bossTitles = {
+                1: "ESCALERAS AL JEFE // EL PEÓN",
+                2: "ESCALERAS AL JEFE // LA ALCAIDE",
+                3: "ESCALERAS AL JEFE // APHYL"
+            };
             g.stations.push({
                 id: "dng_stairs", roomId: rm.id,
                 propKind: "stairs", icon: toBoss ? "crown" : "portal",
                 x: rm.cx, y: rm.cy - 12,
                 color: toBoss ? "#ff4455" : "#9ce6f2",
-                shortLabel: toBoss ? "ESCALERAS AL JEFE // EL PEÓN" : `ESCALERAS → NIVEL ${zone}-${level + 1}`,
-                label: toBoss ? "ENTRAR A LA CÁMARA DEL JEFE DE ZONA 1" : `AVANZAR A ZONA ${zone} · NIVEL ${level + 1}`
+                shortLabel: toBoss ? (bossTitles[zone] || `ESCALERAS AL JEFE ZONA ${zone}`) : `ESCALERAS → NIVEL ${zone}-${lv + 1}`,
+                label: toBoss ? `ENTRAR A LA CÁMARA DEL JEFE DE ZONA ${zone}` : `AVANZAR A ZONA ${zone} · NIVEL ${lv + 1}`
             });
         }
     }
@@ -500,8 +652,8 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
     g.pasilloState = {
         floor: zone,
         nextFloor: zone,
-        nextRoom: level + 1,
-        nextIsBoss: level >= 3,
+        nextRoom: lv + 1,
+        nextIsBoss: lv >= MAX_LEVELS_PER_ZONE,
         rewardType: "shop",
         boonClaimed: false,
         shopStock: buildPasilloShopStock(),
@@ -511,7 +663,7 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
 
     g.dungeon = {
         zone,
-        level,
+        level: lv,
         rooms: graph.rooms,
         channels,
         startRoomId: graph.startNode.id,
@@ -539,7 +691,6 @@ export function setRoomLockdown(g, room, locked) {
     if (!room || !g.voxelMap) return;
     room.activeLockdown = locked;
     for (const gt of room.gates) {
-        // Keep the Stairs Exit gate sealed until the Miniboss room is actually cleared!
         const shouldClose = locked ? true : (gt.isStairsExit && !room.cleared);
         gt.closed = shouldClose;
         g.voxelMap.setRectBarrier(gt.x0, gt.y0, gt.x1, gt.y1, shouldClose);

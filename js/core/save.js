@@ -43,10 +43,11 @@ export function makeDefaultRefugioQuest() {
 
 export function makeDefaultSkillParts() {
     return {
-        shield: 0,  // Zona 1: Núcleos de Fase (0/3)
-        flare: 0,   // Zona 1: Bobinas Acústicas (0/3)
-        emp: 0,     // Zona 2 (exclusivo): Condensadores de Eslabón (0/3)
-        chrono: 0   // Zona 3 (exclusivo): Cristales Temporales (0/3)
+        shield: 0,      // Zona 1: Núcleos de Fase (0/3)
+        flare: 0,       // Zona 1: Bobinas Acústicas (0/3)
+        greatsword: 0,  // Zona 1: Filos Virtuosos (0/3)
+        emp: 0,         // Zona 2 (exclusivo): Condensadores de Eslabón (0/3)
+        chrono: 0       // Zona 3 (exclusivo): Cristales Temporales (0/3)
     };
 }
 

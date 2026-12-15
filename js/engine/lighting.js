@@ -148,6 +148,27 @@ export class LightingSystem {
             }
         }
 
+        // 5. Chess Sovereign Boss Coronation Spotlight, Elevated Beam & Active Chessboard Telegraph Squares!
+        if (state.enemies?.length) {
+            for (const e of state.enemies) {
+                if (e.kind !== "chess_boss") continue;
+                const br = e.invuln ? 230 : 175;
+                const bg = lctx.createRadialGradient(e.x, e.y - (e.jumpOffset || 0) * 0.4, 16, e.x, e.y - (e.jumpOffset || 0) * 0.4, br);
+                bg.addColorStop(0, "rgba(255,255,255,1)");
+                bg.addColorStop(0.65, "rgba(255,255,255,0.88)");
+                bg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = bg;
+                lctx.beginPath(); lctx.arc(e.x, e.y - (e.jumpOffset || 0) * 0.4, br, 0, Math.PI * 2); lctx.fill();
+
+                if (e.telegraphTiles?.length) {
+                    lctx.fillStyle = "rgba(255,255,255,0.82)";
+                    for (const t of e.telegraphTiles) {
+                        lctx.fillRect(t.col * 64 - 6, t.row * 64 - 6, 76, 76);
+                    }
+                }
+            }
+        }
+
         lctx.restore();
     }
 

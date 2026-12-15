@@ -32,7 +32,7 @@ import {
     closeChangelogModal, isChangelogOpen, updateRefugioRecallCinematic
 } from "./ui/pause-and-changelog.js";
 import {
-    startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
+    startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
 import {
@@ -115,11 +115,14 @@ class AphynLiesGame {
         this.doors = [];
         this.roomProps = [];
         this.activeFlares = [];
+        this.delayedSlashes = [];
+        this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
         this.radarTimer = 0;
         this.chronoTimer = 0;
         this.dungeon = null;
+        this.bossCam = null;
         this.minigame = null;
         this.chest = null;
         this.fullscreenPromptShown = false;
@@ -227,6 +230,8 @@ class AphynLiesGame {
         this.stations = [];
         this.roomProps = [];
         this.activeFlares = [];
+        this.delayedSlashes = [];
+        this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
         this.radarTimer = 0;
@@ -238,6 +243,10 @@ class AphynLiesGame {
         this.hpAlertTimer = 0;
         this.skillReadyTimer = 0;
         this.lastMusicMood = "";
+        this.bossCam = null;
+        document.getElementById("boss-letterbox")?.classList.remove("active");
+        const smashEl = document.getElementById("boss-smash-splash");
+        if (smashEl) smashEl.className = "boss-smash-splash hidden";
         this.r2d.clearFx();
     }
 
@@ -259,6 +268,7 @@ class AphynLiesGame {
 
     onFocusLost() {
         this.isFiringPrimary = false;
+        this.isHoldingSkill = false;
         this.keys = {};
         this.joy.active = false;
         this.joy.x = 0;
@@ -371,6 +381,11 @@ class AphynLiesGame {
         if (this.mode !== "COMBAT") return;
         if (!this.getEquippedSkill()) return;
         fireEquippedSkill(this);
+    }
+
+    handleRightRelease() {
+        if (this.mode !== "COMBAT") return;
+        releaseEquippedSkill(this);
     }
 
     handleBrokenLamps(lamps) {
@@ -775,7 +790,9 @@ class AphynLiesGame {
             stations: this.stations, doors: this.doors,
             roomProps: this.roomProps, minigame: this.minigame,
             dungeon: this.dungeon,
+            bossCam: this.bossCam,
             activeFlares: this.activeFlares,
+            delayedSlashes: this.delayedSlashes,
             radarSweep: this.radarSweep,
             radarPings: this.radarPings,
             lightOptics: this.run ? {

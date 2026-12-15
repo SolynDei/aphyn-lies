@@ -216,18 +216,21 @@ export function drawFloorInteractables(ctx, roomProps, nowSec) {
         ctx.translate(p.x, p.y);
 
         // Flush full-tile metallic trap plate matching exact 64×64 chessboard tile
-        ctx.fillStyle = p.state === "active" ? "#42161e" : "#222633";
+        if (p.disabled) ctx.globalAlpha = 0.42;
+        ctx.fillStyle = p.disabled ? "#1b1e28" : (p.state === "active" ? "#42161e" : "#222633");
         ctx.fillRect(-r + 1, -r + 1, r * 2 - 2, r * 2 - 2);
         // Subtle recessed inner bevel matching chessboard square geometry
         ctx.strokeStyle = "rgba(10, 11, 16, 0.72)";
         ctx.lineWidth = 2;
         ctx.strokeRect(-r + 4, -r + 4, r * 2 - 8, r * 2 - 8);
-        ctx.strokeStyle = p.state === "active"
-            ? "#ff3b4e"
-            : (p.state === "arming"
-                ? ((Math.floor(nowSec * 18) % 2 === 0) ? "#f2cb63" : "#ff4455")
-                : "#d8b458");
-        ctx.lineWidth = p.state === "idle" ? 1.8 : 2.8;
+        ctx.strokeStyle = p.disabled
+            ? "#4b4e5c"
+            : (p.state === "active"
+                ? "#ff3b4e"
+                : (p.state === "arming"
+                    ? ((Math.floor(nowSec * 18) % 2 === 0) ? "#f2cb63" : "#ff4455")
+                    : "#d8b458"));
+        ctx.lineWidth = (p.disabled || p.state === "idle") ? 1.8 : 2.8;
         ctx.strokeRect(-r + 1, -r + 1, r * 2 - 2, r * 2 - 2);
 
         const holes = [[-spOff, -spOff], [spOff, -spOff], [-spOff, spOff], [spOff, spOff], [0, 0]];
@@ -235,10 +238,10 @@ export function drawFloorInteractables(ctx, roomProps, nowSec) {
         for (const [sx, sy] of holes) {
             ctx.fillRect(sx - 4, sy - 4, 8, 8);
         }
-        if (p.state === "arming") {
+        if (!p.disabled && p.state === "arming") {
             ctx.fillStyle = "rgba(242, 203, 99, 0.34)";
             ctx.fillRect(-r + 4, -r + 4, r * 2 - 8, r * 2 - 8);
-        } else if (p.state === "active") {
+        } else if (!p.disabled && p.state === "active") {
             for (const [sx, sy] of holes) {
                 ctx.fillStyle = "#ff3b4e";
                 ctx.beginPath();
@@ -614,19 +617,77 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             ctx.beginPath(); ctx.arc(0, -4, 22, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Floating physical module silhouette
+        // Floating physical module silhouette (High-craft YoRHa / NieR pixel-art sprites for ALL weapons & skills!)
         ctx.save();
         ctx.translate(0, -5 + bob * 0.6);
         ctx.fillStyle = unlocked ? "#f4f2ea" : "#4b4e5e";
         ctx.strokeStyle = "#08090c";
-        ctx.lineWidth = 2;
-        if (st.weaponId === "shotgun") {
-            ctx.fillRect(-15, -5, 24, 10); ctx.strokeRect(-15, -5, 24, 10);
-            ctx.fillRect(7, -8, 9, 5); ctx.fillRect(7, 3, 9, 5);
-        } else if (st.weaponId === "lance") {
-            ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, -4); ctx.lineTo(22, 0); ctx.lineTo(18, 4); ctx.closePath();
+        ctx.lineWidth = 1.9;
+        if (st.weaponId === "pulse") {
+            // Pulso Estándar: Sleek YoRHa Ivory & Obsidian Pulse Carbine + glowing cyan rail + gold sight!
+            ctx.fillStyle = unlocked ? "#191c26" : "#3a3d4c";
+            ctx.fillRect(-15, -1, 24, 7); ctx.strokeRect(-15, -1, 24, 7);
+            // Angled tactical grip
+            ctx.beginPath(); ctx.moveTo(-11, 5); ctx.lineTo(-15, 11); ctx.lineTo(-9, 11); ctx.lineTo(-5, 5); ctx.closePath();
             ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "#9ce6f2"; ctx.fillRect(-12, -1.5, 26, 3);
+            // Ivory armored upper shroud
+            ctx.fillStyle = unlocked ? "#f4f2ea" : "#56596a";
+            ctx.beginPath();
+            ctx.moveTo(-16, -6); ctx.lineTo(13, -6); ctx.lineTo(18, -2); ctx.lineTo(18, 2); ctx.lineTo(-13, 2);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Glowing cyan energy core rail & muzzle tip
+            ctx.fillStyle = unlocked ? "#9ce6f2" : "#6c7082";
+            ctx.fillRect(-5, -3.5, 16, 2.6);
+            ctx.fillStyle = unlocked ? "#ffffff" : "#808498";
+            ctx.fillRect(15, -1.5, 4, 2.5);
+            // Gold reflex optic pin
+            ctx.fillStyle = unlocked ? "#e5c158" : "#686c7c";
+            ctx.fillRect(-11, -8.5, 5, 3);
+        } else if (st.weaponId === "shotgun") {
+            // Escopeta de Fragmentos: Heavy Double-Barrel Demolition Scattergun with copper vents & amber core!
+            ctx.fillStyle = unlocked ? "#1b1d26" : "#383b4a";
+            ctx.fillRect(-17, -6, 26, 12); ctx.strokeRect(-17, -6, 26, 12);
+            // Ivory upper receiver plate
+            ctx.fillStyle = unlocked ? "#ede6d6" : "#525566";
+            ctx.fillRect(-15, -7, 20, 6); ctx.strokeRect(-15, -7, 20, 6);
+            // Twin heavy flared barrels
+            ctx.fillStyle = unlocked ? "#d8d2c0" : "#4b4e5e";
+            ctx.fillRect(7, -8, 12, 5.5); ctx.strokeRect(7, -8, 12, 5.5);
+            ctx.fillRect(7, 2.5, 12, 5.5); ctx.strokeRect(7, 2.5, 12, 5.5);
+            // Flared dark muzzles
+            ctx.fillStyle = "#12141c";
+            ctx.fillRect(17, -8.5, 3, 6.5); ctx.fillRect(17, 2, 3, 6.5);
+            // Copper-gold heat vents & glowing molten-amber breech core
+            ctx.fillStyle = unlocked ? "#d89c4a" : "#606474";
+            ctx.fillRect(-12, -5, 3, 3); ctx.fillRect(-7, -5, 3, 3); ctx.fillRect(-2, -5, 3, 3);
+            ctx.fillStyle = unlocked ? "#ff8c38" : "#606474";
+            ctx.fillRect(-5, 0.5, 9, 3.5);
+            ctx.fillStyle = unlocked ? "#ffe596" : "#74788a";
+            ctx.fillRect(-2, 1.3, 4, 1.8);
+        } else if (st.weaponId === "lance") {
+            // Lanza: Ornate NieR Glaive/Spear with obsidian wrapped shaft, gold wing-guards & cyan-white leaf blade!
+            ctx.save();
+            ctx.rotate(-0.34);
+            // Dark obsidian shaft + gold grip wraps
+            ctx.fillStyle = unlocked ? "#181a24" : "#3b3e4c";
+            ctx.fillRect(-22, -2, 24, 4); ctx.strokeRect(-22, -2, 24, 4);
+            ctx.fillStyle = unlocked ? "#e5c158" : "#646878";
+            ctx.fillRect(-18, -2.2, 3, 4.4); ctx.fillRect(-10, -2.2, 3, 4.4);
+            // Tail spear butt diamond
+            ctx.beginPath(); ctx.moveTo(-25, 0); ctx.lineTo(-21, -3.5); ctx.lineTo(-19, 0); ctx.lineTo(-21, 3.5); ctx.closePath(); ctx.fill();
+            // Winged gold-obsidian cross-guard collar
+            ctx.fillStyle = unlocked ? "#e5c158" : "#686c7c";
+            ctx.beginPath();
+            ctx.moveTo(0, -8); ctx.lineTo(5, -2.5); ctx.lineTo(5, 2.5); ctx.lineTo(0, 8); ctx.lineTo(-2, 2); ctx.lineTo(-2, -2);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Long crystalline silver-white & luminous cyan leaf spearhead
+            ctx.fillStyle = unlocked ? "#f7f9fc" : "#565a6b";
+            ctx.beginPath();
+            ctx.moveTo(4, -5.5); ctx.lineTo(24, 0); ctx.lineTo(4, 5.5); ctx.lineTo(8, 0);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = unlocked ? "#6ee7ff" : "#6e7285";
+            ctx.beginPath(); ctx.moveTo(7, -1.6); ctx.lineTo(20, 0); ctx.lineTo(7, 1.6); ctx.closePath(); ctx.fill();
+            ctx.restore();
         } else if (st.weaponId === "katana") {
             // Contrato Virtuoso: White Blade + Obsidian-Black Tsuba & Wrapped Hilt
             ctx.save();
@@ -660,6 +721,51 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             ctx.moveTo(-5, 6); ctx.lineTo(-8, 12); ctx.lineTo(-5, 14);
             ctx.moveTo(5, 6); ctx.lineTo(8, 12); ctx.lineTo(5, 14);
             ctx.stroke();
+        } else if (st.skillId === "greatsword") {
+            // TRATADO VIRTUOSO (Virtuous Treaty Greatsword — faithful to Saphy's uploaded NieR reference!)
+            ctx.save();
+            ctx.rotate(-0.56);
+            // Black & gold ornate pommel + white diamond-wrapped hilt
+            ctx.fillStyle = unlocked ? "#161822" : "#3a3d4c";
+            ctx.fillRect(-23, -2.5, 4, 5);
+            ctx.fillStyle = unlocked ? "#e5c158" : "#6c7082";
+            ctx.fillRect(-22, -1.5, 2, 3);
+            ctx.fillStyle = unlocked ? "#f4f2ea" : "#555868";
+            ctx.fillRect(-19, -2, 10, 4); ctx.strokeRect(-19, -2, 10, 4);
+            ctx.fillStyle = "#161822";
+            for (let wx = -17; wx <= -11; wx += 3) ctx.fillRect(wx, -1.2, 1.6, 2.4);
+            // Silver ornate bell/lotus crossguard (tsuba)
+            ctx.fillStyle = unlocked ? "#cfd5e2" : "#5c6070";
+            ctx.beginPath();
+            ctx.moveTo(-9, -6.5); ctx.lineTo(-5, -2.5); ctx.lineTo(-5, 2.5); ctx.lineTo(-9, 6.5); ctx.lineTo(-10.5, 0);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Iconic black tapered split spine extending from guard
+            ctx.fillStyle = unlocked ? "#14161f" : "#3a3d4c";
+            ctx.beginPath();
+            ctx.moveTo(-5, -2.4); ctx.lineTo(8, -2.8); ctx.lineTo(11, -1.2); ctx.lineTo(-5, 1.2);
+            ctx.closePath(); ctx.fill();
+            // Twin silver mechanical bridge struts linking spine to offset blade!
+            ctx.strokeStyle = unlocked ? "#e6eaf2" : "#686c7c";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, -1.5); ctx.lineTo(2, 2.8);
+            ctx.moveTo(6, -1.5); ctx.lineTo(8, 2.8);
+            ctx.stroke();
+            // Colossal offset gently curved silver-white greatsword blade!
+            ctx.fillStyle = unlocked ? "#eef2f8" : "#5a5e70";
+            ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-1, 2.6);
+            ctx.lineTo(22, 1.8);
+            ctx.lineTo(26, 3.8);
+            ctx.lineTo(20, 6.2);
+            ctx.lineTo(-1, 6.2);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Dark filigree diamond accent near blade base
+            ctx.fillStyle = "#161822";
+            ctx.fillRect(2, 3.3, 4.5, 2.2);
+            ctx.restore();
         } else if (st.skillId === "railgun") {
             ctx.fillRect(-16, -6, 32, 12); ctx.strokeRect(-16, -6, 32, 12);
             ctx.fillStyle = unlocked ? "#e5c158" : "#6e7285"; ctx.fillRect(-12, -2, 24, 4);
@@ -972,6 +1078,111 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             ctx.fillStyle = "#151620";
             ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "wild_bloom" || kind === "wild_seed") {
+        // Broken Subterranean Greenhouse Foraging Patch (Wild Lunar Flowers or Seed Pods!)
+        const isFlower = kind === "wild_bloom";
+        const claimed = Boolean(st.claimed);
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.beginPath(); ctx.ellipse(2, 5, 28, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Cracked wooden/stone broken planter ring
+        ctx.fillStyle = "#4b3426"; ctx.strokeStyle = "#120e0b"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 2, 26, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#1d261e";
+        ctx.beginPath(); ctx.ellipse(0, 2, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+        // Crack fracture line across rim
+        ctx.strokeStyle = "#0a0c0e"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(-10, -2); ctx.moveTo(16, 12); ctx.lineTo(24, 3); ctx.stroke();
+
+        if (!claimed) {
+            const glow = 0.25 + Math.sin(nowSec * 3.8 + st.x) * 0.12;
+            ctx.fillStyle = isFlower ? `rgba(110, 231, 255, ${glow.toFixed(2)})` : `rgba(152, 219, 171, ${glow.toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(0, -5, 22, 0, Math.PI * 2); ctx.fill();
+
+            if (isFlower) {
+                for (const [ox, oy] of [[-9, -2], [8, 0], [0, 5]]) {
+                    const sw = bob * 0.5;
+                    ctx.fillStyle = "#458860"; ctx.fillRect(ox - 1.5, oy - 10, 3, 12);
+                    ctx.fillStyle = "#6ee7ff";
+                    for (const [px, py] of [[0, -4.5], [4.5, 0], [0, 4.5], [-4.5, 0]]) {
+                        ctx.beginPath(); ctx.arc(ox + px, oy - 11 + sw + py, 3.3, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.fillStyle = "#fff8dc";
+                    ctx.beginPath(); ctx.arc(ox, oy - 11 + sw, 2.5, 0, Math.PI * 2); ctx.fill();
+                }
+            } else {
+                for (const [ox, oy] of [[-10, -2], [9, -1], [0, 5]]) {
+                    ctx.fillStyle = "#4c9468"; ctx.fillRect(ox - 1.5, oy - 8, 3, 10);
+                    ctx.fillStyle = "#8ce0a8";
+                    ctx.beginPath(); ctx.ellipse(ox - 4.5, oy - 6, 4.5, 2.4, -0.45, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(ox + 4.5, oy - 6, 4.5, 2.4, 0.45, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#f4ebd4"; ctx.strokeStyle = "#18241c"; ctx.lineWidth = 1.2;
+                    ctx.beginPath(); ctx.arc(ox, oy - 10 + bob * 0.35, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                }
+            }
+        }
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "monolith_altar") {
+        // Towering Floating Lunar Challenge Monolith with Orbiting Shards & Glowing Rune Core!
+        const claimed = Boolean(st.claimed);
+        const active = Boolean(st.monolithActive);
+        const accent = active ? "#ff384c" : (claimed ? "#6ee7ff" : "#d946ef");
+        const gold = active ? "#ff8090" : "#e5c158";
+        const pulse = 0.55 + Math.sin(nowSec * (active ? 8 : 3.4)) * 0.35;
+
+        // Ambient glow aura
+        const aura = ctx.createRadialGradient(0, -10, 6, 0, -10, 56);
+        aura.addColorStop(0, active ? "rgba(255, 56, 76, 0.38)" : (claimed ? "rgba(110, 231, 255, 0.22)" : "rgba(217, 70, 239, 0.32)"));
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(0, -10, 56, 0, Math.PI * 2); ctx.fill();
+
+        // Orbiting stone fragments
+        for (let k = 0; k < 3; k++) {
+            const ang = nowSec * (active ? 3.2 : 1.4) + (k * Math.PI * 2) / 3;
+            const ox = Math.cos(ang) * 30;
+            const oy = Math.sin(ang) * 14 - 12 + bob * 0.6;
+            ctx.fillStyle = "#262938"; ctx.strokeStyle = accent; ctx.lineWidth = 1.4;
+            ctx.fillRect(ox - 4, oy - 5, 8, 10); ctx.strokeRect(ox - 4, oy - 5, 8, 10);
+        }
+
+        // Tall tapered obsidian obelisk body
+        ctx.save();
+        ctx.translate(0, (claimed && !active) ? 0 : bob * 1.1);
+        ctx.fillStyle = "#161824";
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -44);
+        ctx.lineTo(18, -22);
+        ctx.lineTo(14, 16);
+        ctx.lineTo(0, 24);
+        ctx.lineTo(-14, 16);
+        ctx.lineTo(-18, -22);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Inner carved facet + glowing rune fissure
+        ctx.fillStyle = "#222536";
+        ctx.beginPath();
+        ctx.moveTo(0, -38); ctx.lineTo(10, -20); ctx.lineTo(7, 12); ctx.lineTo(0, 18); ctx.lineTo(-7, 12); ctx.lineTo(-10, -20);
+        ctx.closePath(); ctx.fill();
+
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = accent;
+        ctx.fillRect(-2.5, -26, 5, 34);
+        ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(7, -6); ctx.lineTo(0, 2); ctx.lineTo(-7, -6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-1.5, -9, 3, 6);
+        ctx.globalAlpha = 1;
+        ctx.restore();
         ctx.restore();
         return;
     }

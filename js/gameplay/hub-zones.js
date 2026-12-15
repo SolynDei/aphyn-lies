@@ -3,7 +3,8 @@
 
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave, addInstability } from "../core/save.js";
-import { maybeDropZoneSkillPart } from "./combat.js";
+import { maybeDropZoneSkillPart, startMonolithChallenge } from "./combat.js";
+import { MAX_LEVELS_PER_ZONE } from "./dungeon-gen.js";
 import {
     WEAPONS_REGISTRY, SKILLS_REGISTRY, GIFT_CATALOG, PERMANENT_UPGRADES,
     BOONS_CATALOG, buildPasilloShopStock
@@ -279,11 +280,12 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];
     const partsMap = g.save.skillParts || {};
     const skLayout = [
-        ["railgun", 515, 395],
-        ["shield", 620, 395],
-        ["flare", 725, 395],
-        ["emp", 830, 395],
-        ["chrono", 935, 395]
+        ["railgun", 495, 395],
+        ["shield", 585, 395],
+        ["flare", 675, 395],
+        ["greatsword", 765, 395],
+        ["emp", 855, 395],
+        ["chrono", 945, 395]
     ];
     skLayout.forEach(([sId, sx, sy]) => {
         const sk = SKILLS_REGISTRY[sId];
@@ -619,18 +621,89 @@ export function interactStation(g, st) {
         const zn = g.roomState.floor || 1;
         const lv = g.roomState.room || 1;
         g.ui.showVN(
-            getCorridorDialogue(zn, lv + 1, "shop", lv >= 3, g.save, g.run),
+            getCorridorDialogue(zn, lv + 1, "shop", lv >= MAX_LEVELS_PER_ZONE, g.save, g.run),
             `ZONA ${zn} · NIVEL ${lv} // TIENDA`,
             null,
             { inPerson: true }
         );
         return;
     }
+    if (st.id && st.id.startsWith("dng_saphy_room_")) {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        const grantBoon = !st.blessingClaimed;
+        g.ui.showVN(
+            getCorridorDialogue(zn, lv + 1, grantBoon ? "boon" : "shop", lv >= MAX_LEVELS_PER_ZONE, g.save, g.run),
+            `ZONA ${zn} · NIVEL ${lv} // RINCÓN DE SAPHYNIEL`,
+            grantBoon ? () => {
+                openBoonPicker(g, () => {
+                    st.blessingClaimed = true;
+                    st.label = "HABLAR CON SAPHYNIEL";
+                    g.saveRunCheckpoint();
+                });
+            } : null,
+            { inPerson: true }
+        );
+        return;
+    }
+    if (st.id && (st.id.startsWith("dng_gh_a_") || st.id.startsWith("dng_gh_b_"))) {
+        if (st.claimed) { g.ui.toast("Ya recolectaste este brote subterráneo"); return; }
+        st.claimed = true;
+        st.label = "RECOLECTADO";
+        const isFlower = st.forageKind === "flower";
+        const qty = Math.random() < 0.45 ? 2 : 1;
+        g.audio.playSfx("crystal");
+        g.r2d.spawnRing(st.x, st.y, isFlower ? "#6ee7ff" : "#98dbab", 76);
+        g.r2d.spawnParticles(st.x, st.y, isFlower ? "#6ee7ff" : "#98dbab", 16, 170);
+        for (let k = 0; k < qty; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, isFlower ? "flower" : "seed", isFlower ? "#6ee7ff" : "#98dbab", () => {
+                if (isFlower) g.save.flores += 1;
+                else g.save.seeds = (g.save.seeds || 0) + 1;
+                persistSave(g.save);
+                g.audio.playSfx("pickup");
+                g.syncHUD(false);
+            });
+        }
+        g.ui.toast(isFlower
+            ? `Invernadero subterráneo: +${qty} ${qty > 1 ? "Flores Lunares" : "Flor Lunar"}`
+            : `Invernadero subterráneo: +${qty} ${qty > 1 ? "Semillas Lunares" : "Semilla Lunar"}`);
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_monolith_")) {
+        const rm = g.dungeon?.rooms.find((r) => r.id === st.roomId);
+        if (st.claimed) {
+            g.ui.toast(rm?.monolithState === "cleared" ? "Monolito superado" : "Monolito ya activado");
+            return;
+        }
+        st.claimed = true;
+        st.label = "ACTIVANDO DESAFÍO...";
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#d946ef", 110);
+        g.r2d.spawnParticles(st.x, st.y, "#e5c158", 22, 200);
+        for (let k = 0; k < 4; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => {
+                if (g.run) g.run.gold += 8;
+                g.audio.playSfx("pickup");
+                g.syncHUD(false);
+            });
+        }
+        g.r2d.spawnTeleportOrb(st.x, st.y, "flower", "#6ee7ff", () => {
+            g.save.flores += 1;
+            persistSave(g.save);
+            g.audio.playSfx("pickup");
+            g.syncHUD(false);
+        });
+        // Reward is claimed FIRST — challenge waves + elites start right after picking the blessing!
+        openBoonPicker(g, () => {
+            if (rm) startMonolithChallenge(g, rm);
+        });
+        return;
+    }
     if (st.id === "dng_stairs") {
         const zn = g.roomState.floor || 1;
         const lv = g.roomState.room || 1;
-        const goBoss = lv >= 3;
-        const nextLevel = goBoss ? 3 : lv + 1;
+        const goBoss = lv >= MAX_LEVELS_PER_ZONE;
+        const nextLevel = goBoss ? MAX_LEVELS_PER_ZONE : lv + 1;
         g.runStageTransition(
             getRoomCardInfo(zn, nextLevel, goBoss),
             () => g.loadRoom(zn, nextLevel, goBoss)

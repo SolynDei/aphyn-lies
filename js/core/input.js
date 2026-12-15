@@ -87,6 +87,7 @@ export function bindInputs(g) {
             g.handleLeftAction();
         } else if (e.button === 2) {
             if (g.mode === "COMBAT" && (e.buttons & 1)) g.isFiringPrimary = true;
+            if (g.mode === "COMBAT") g.isHoldingSkill = true;
             g.handleRightAction();
         }
     });
@@ -98,6 +99,10 @@ export function bindInputs(g) {
     });
     window.addEventListener("mouseup", (e) => {
         if (e.button === 0 || (e.buttons & 1) === 0) g.isFiringPrimary = false;
+        if (e.button === 2 || (e.buttons & 2) === 0) {
+            g.isHoldingSkill = false;
+            g.handleRightRelease?.();
+        }
     });
     window.addEventListener("blur", () => g.onFocusLost());
     window.addEventListener("focus", () => {
@@ -407,18 +412,29 @@ export function bindMobileTouch(g) {
     aimZone?.addEventListener("pointerup", releaseAim);
     aimZone?.addEventListener("pointercancel", releaseAim);
 
-    // 3. SINGLE CONTEXTUAL BUTTON: SKILL (Combat) OR INTERACT (Refugio/Dungeon Stations/VN)
-    document.getElementById("mob-btn-action")?.addEventListener("pointerdown", (e) => {
+    // 3. SINGLE CONTEXTUAL BUTTON: SKILL (Combat · supports hold-to-charge Greatsword!) OR INTERACT
+    const mobActBtn = document.getElementById("mob-btn-action");
+    mobActBtn?.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         g.audio.unlock();
         if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
         if (g.mode === "COMBAT") {
             if (g.roomState.cleared && g.nearestStation) g.handleLeftAction();
-            else g.handleRightAction();
+            else {
+                g.isHoldingSkill = true;
+                g.handleRightAction();
+            }
         } else {
             g.handleLeftAction();
         }
     });
+    const releaseMobSkill = () => {
+        if (!g.isHoldingSkill) return;
+        g.isHoldingSkill = false;
+        g.handleRightRelease?.();
+    };
+    mobActBtn?.addEventListener("pointerup", releaseMobSkill);
+    mobActBtn?.addEventListener("pointercancel", releaseMobSkill);
 }
 
 export function syncMobileButtons(g) {

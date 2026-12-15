@@ -141,6 +141,22 @@ export const SKILLS_REGISTRY = {
         unlockHint: "Requiere 3 Bobinas Acústicas (Zona 1: El Tablero)",
         desc: "Lanza una baliza luminosa durante 7.5 s que ilumina la habitación y atrae disparos enemigos."
     },
+    greatsword: {
+        id: "greatsword",
+        name: "Tratado Virtuoso",
+        shortName: "ESPADÓN",
+        icon: "greatsword",
+        tag: "ESPADÓN // CARGA & PARÁLISIS",
+        cooldown: 11.0,
+        isHoldCharge: true,
+        unlockMode: "parts",
+        partKey: "greatsword",
+        partName: "Filo Virtuoso",
+        partsReq: 3,
+        zoneExclusive: 1,
+        unlockHint: "Requiere 3 Filos Virtuosos (Zona 1: El Tablero)",
+        desc: "Mantén clic derecho para crecer y cargar el espadón; al soltar desata un tajo colosal que paraliza enemigos y detona su daño segundos después."
+    },
     emp: {
         id: "emp",
         name: "Pulso EMP",

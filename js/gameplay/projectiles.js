@@ -1,0 +1,221 @@
+// Projectiles & Boomerang Lance Physics Module (js/gameplay/projectiles.js)
+// Handles friendly/enemy bullets, Boomerang Lanza flight, micro-missile homing, Pod 9J comet trails,
+// wall carving, barrel/lamp hits, and hardened collision loops.
+
+import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
+import { applyEnemyHack } from "./weapons.js";
+import { damageEnemy, damagePlayer } from "./combat.js";
+
+export function updateBullets(g, dt) {
+    const enemyBulletDt = (g.chronoTimer || 0) > 0 ? dt * 0.32 : dt;
+
+    for (let i = g.bullets.length - 1; i >= 0; i--) {
+        const b = g.bullets[i];
+        if (!b) continue;
+        const bdt = b.friendly ? dt : enemyBulletDt;
+
+        // === BOOMERANG LANZA PHYSICS (DAMAGES OUT & BACK · RETURNS FASTER AFTER HITTING AN ENEMY!) ===
+        if (b.friendly && b.isLance) {
+            if (b.phase === "out") {
+                if (b.homingRate > 0 && g.enemies.length > 0) {
+                    const spd = b.speed || Math.hypot(b.vx, b.vy) || 680;
+                    const curAng = Math.atan2(b.vy, b.vx);
+                    const hdx = Math.cos(curAng), hdy = Math.sin(curAng);
+                    let bestE = null, bestScore = Infinity;
+                    for (const e of g.enemies) {
+                        if (!e || e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22 || b.hitIdsOut.has(e)) continue;
+                        const ex = e.x - b.x, ey = e.y - b.y;
+                        const d = Math.hypot(ex, ey);
+                        if (d < 12 || d > 360) continue;
+                        const dot = (ex / d) * hdx + (ey / d) * hdy;
+                        if (dot < 0.62) continue;
+                        const score = d * (1.35 - dot * 0.35);
+                        if (score < bestScore) { bestScore = score; bestE = e; }
+                    }
+                    if (bestE) {
+                        const wantAng = Math.atan2(bestE.y - b.y, bestE.x - b.x);
+                        let diff = wantAng - curAng;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        const maxTurn = b.homingRate * bdt;
+                        const nextAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
+                        b.vx = Math.cos(nextAng) * spd;
+                        b.vy = Math.sin(nextAng) * spd;
+                    }
+                }
+                const stepDist = Math.hypot(b.vx * bdt, b.vy * bdt);
+                b.x += b.vx * bdt;
+                b.y += b.vy * bdt;
+                b.distTraveled += stepDist;
+                b.life -= bdt;
+
+                if (b.distTraveled >= b.maxRange || Math.abs(b.x) > g.arenaW - 16 || Math.abs(b.y) > g.arenaH - 16) {
+                    b.phase = "return";
+                    g.r2d.spawnParticles(b.x, b.y, "#ffe596", 5, 110);
+                } else if (g.voxelMap.isSolidWorld(b.x, b.y)) {
+                    const chipped = g.voxelMap.damageRadius(b.x, b.y, b.wallCarveR || 16, 1, 14);
+                    g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
+                    g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", 6, 120);
+                    b.phase = "return";
+                    g.audio.beep(480, 0.04, "triangle", 0.025);
+                }
+            } else {
+                const toX = g.ship.x - b.x, toY = g.ship.y - b.y;
+                const dShip = Math.hypot(toX, toY) || 1;
+                const retSpeed = (b.speed || 680) * (b.fastReturn ? 1.65 : 1.08);
+                b.vx = (toX / dShip) * retSpeed;
+                b.vy = (toY / dShip) * retSpeed;
+                b.x += b.vx * bdt;
+                b.y += b.vy * bdt;
+                b.life -= bdt;
+
+                b.trailT = (b.trailT || 0) + bdt;
+                if (b.trailT >= 0.032) {
+                    b.trailT = 0;
+                    g.r2d.spawnParticles(b.x, b.y, b.fastReturn ? "#9ce6f2" : "#ffe596", 1, 35);
+                }
+
+                if (dShip < 26 || b.life <= 0) {
+                    g.r2d.spawnParticles(g.ship.x, g.ship.y, b.fastReturn ? "#9ce6f2" : "#ffe596", 6, 115);
+                    g.audio.beep(b.fastReturn ? 860 : 660, 0.035, "triangle", 0.024);
+                    g.bullets.splice(i, 1);
+                    continue;
+                }
+            }
+
+            const directBroken = g.voxelMap.checkBrokenLamps(b.x, b.y, b.radius + 4);
+            if (directBroken.length) g.handleBrokenLamps(directBroken);
+            for (const p of g.roomProps) {
+                if (p.kind === "barrel" && !p.exploded && Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius + 3) {
+                    p.hp -= b.dmg; p.hitFlash = 0.08;
+                    g.r2d.spawnParticles(b.x, b.y, "#ff9b42", 6, 130); g.audio.playSfx("hit");
+                    if (p.hp <= 0) explodeBarrel(g, p);
+                }
+            }
+
+            const hitSet = b.phase === "out" ? b.hitIdsOut : b.hitIdsBack;
+            for (const e of g.enemies) {
+                if (!e || e.isAlly || (e.jumpOffset || 0) > 22 || hitSet.has(e)) continue;
+                if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius + 3) {
+                    hitSet.add(e);
+                    const bl = Math.hypot(b.vx, b.vy) || 1;
+                    damageEnemy(g, e, b.dmg, b.fullCharged || b.phase === "return", b.vx / bl, b.vy / bl);
+                    if (b.phase === "out") b.fastReturn = true;
+                }
+            }
+            continue;
+        }
+
+        // === MICRO-MISSILE GUIDANCE & POD 9J HOMING ===
+        if (b.friendly && b.homingRate > 0 && g.enemies.length > 0) {
+            const spd = b.speed || Math.hypot(b.vx, b.vy) || 520;
+            const curAng = Math.atan2(b.vy, b.vx);
+            const hdx = Math.cos(curAng), hdy = Math.sin(curAng);
+            const maxD = b.homingRange || 350;
+            const minDot = b.homingWide ? -0.35 : 0.62;
+            let bestE = null, bestScore = Infinity;
+            for (const e of g.enemies) {
+                if (!e || e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
+                if (b.hitIds && b.hitIds.has(e)) continue;
+                const ex = e.x - b.x, ey = e.y - b.y;
+                const d = Math.hypot(ex, ey);
+                if (d < 12 || d > maxD) continue;
+                const dot = (ex / d) * hdx + (ey / d) * hdy;
+                if (dot < minDot) continue;
+                const score = d * (1.35 - Math.max(0, dot) * 0.35);
+                if (score < bestScore) { bestScore = score; bestE = e; }
+            }
+            if (bestE) {
+                const wantAng = Math.atan2(bestE.y - b.y, bestE.x - b.x);
+                let diff = wantAng - curAng;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                const maxTurn = b.homingRate * bdt;
+                const nextAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
+                b.vx = Math.cos(nextAng) * spd;
+                b.vy = Math.sin(nextAng) * spd;
+                if (!b.isPodShot) {
+                    b.trailT = (b.trailT || 0) + bdt;
+                    if (b.trailT >= 0.055) {
+                        b.trailT = 0;
+                        g.r2d.spawnParticles(b.x, b.y, "#9ce6f2", 1, 22);
+                    }
+                }
+            }
+        }
+
+        b.x += b.vx * bdt; b.y += b.vy * bdt; b.life -= bdt;
+        if (b.spin) b.rot = (b.rot || 0) + b.spin * bdt;
+        if (b.isPodShot) {
+            if (!b.trail) b.trail = [];
+            b.trail.push({ x: b.x, y: b.y });
+            if (b.trail.length > 16) b.trail.shift();
+        }
+        let dead = b.life <= 0 || Math.abs(b.x) > g.arenaW + 20 || Math.abs(b.y) > g.arenaH + 20;
+
+        if (!dead) {
+            const directBroken = g.voxelMap.checkBrokenLamps(b.x, b.y, b.radius + 4);
+            if (directBroken.length) { g.handleBrokenLamps(directBroken); dead = true; }
+        }
+        if (!dead) {
+            for (const p of g.roomProps) {
+                if (p.kind === "barrel" && !p.exploded && Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius + 2) {
+                    p.hp -= b.friendly ? (b.dmg || 1) : 1; p.hitFlash = 0.08;
+                    g.r2d.spawnParticles(b.x, b.y, "#ff9b42", 5, 130); g.audio.playSfx("hit");
+                    if (p.hp <= 0) explodeBarrel(g, p);
+                    dead = true; break;
+                }
+            }
+        }
+        if (!dead && g.voxelMap.isSolidWorld(b.x, b.y)) {
+            const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
+            const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
+            checkSecretWallBreach(g);
+            g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
+            g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", chipped > 0 ? 6 : 3, 110);
+            dead = true;
+        }
+        if (!dead && b.friendly) {
+            for (const e of g.enemies) {
+                if (!e) continue;
+                const elevatedShield = e.kind === "chess_boss" && e.invuln;
+                if (e.isAlly || (!elevatedShield && (e.jumpOffset || 0) > 22)) continue;
+                if (b.hitIds && b.hitIds.has(e)) continue;
+                const ey = elevatedShield ? (e.y - (e.jumpOffset || 0)) : e.y;
+                if (Math.hypot(e.x - b.x, ey - b.y) < e.radius + b.radius) {
+                    const bl = Math.hypot(b.vx, b.vy) || 1;
+                    damageEnemy(g, e, b.dmg, b.weaponId === "lance" || b.isSlashWave, b.vx / bl, b.vy / bl);
+                    if (b.isPodShot && b.hackAmt > 0 && e.hp > 0 && !e.invuln) {
+                        applyEnemyHack(g, e, b.hackAmt);
+                    }
+                    if (b.pierceLeft > 0 && !e.invuln) {
+                        b.pierceLeft -= 1;
+                        b.hitIds?.add(e);
+                    } else {
+                        dead = true; break;
+                    }
+                }
+            }
+        } else if (!dead && !b.friendly) {
+            let hitAlly = false;
+            for (const e of g.enemies) {
+                if (!e || !e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
+                if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius) {
+                    e.hp -= (b.dmg || 20);
+                    e.hitFlash = 0.08;
+                    g.r2d.spawnParticles(b.x, b.y, "#6ee7ff", 5, 110);
+                    dead = true; hitAlly = true; break;
+                }
+            }
+            if (!hitAlly) {
+                const dShip = Math.hypot(g.ship.x - b.x, g.ship.y - b.y);
+                if (g.ship.shieldTimer > 0 && dShip < 32) {
+                    dead = true; g.r2d.spawnParticles(b.x, b.y, "#e5c158", 5, 130); g.audio.playSfx("parry");
+                } else if (dShip < 11 + b.radius) {
+                    dead = true; damagePlayer(g, b.heavy ? "Ataque pesado enemigo" : "Proyectil enemigo", b.dmg || 1);
+                }
+            }
+        }
+        if (dead) g.bullets.splice(i, 1);
+    }
+}

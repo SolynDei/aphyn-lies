@@ -4,7 +4,17 @@
 
 ---
 
-## Versión 1.2.2 *(Actual)*
+## Versión 1.5 — Corona del Tablero *(Actual)*
+- **NUEVO** Sistema ampliado de **5 niveles por zona** con muchas más habitaciones y nuevas salas especiales: la tienda acogedora de **UNIDAD-M3R**, el rincón de **Saphyniel**, el **Invernadero Subterráneo** abandonado con semillas y flores, **Arenas de Monolito** de desafío y zonas de descanso y servidores.
+- **NUEVO** **Jefe de la Zona 1** completamente renovado: escena de coronación sobre el tablero, presentación cinemática, ataques por casillas de ajedrez según tu posición, **2 fases** completas e invocación de piezas en su segunda fase.
+- **NUEVO** Nueva habilidad desbloqueable en la Armería: **Espadón Tratado Virtuoso** (mantén pulsada la habilidad para cargar su hoja colosal, paralizar a los enemigos y detonar daño masivo retardado).
+- **MEJORA** Nuevos diseños de armas y proyectiles mejorados para **Pulso Estándar**, **Escopeta de Fragmentos** y **Lanza**.
+- **MEJORA** Al despejar una habitación de enemigos, las trampas del suelo se desactivan y los barriles explosivos desaparecen de forma segura.
+- **CORRECCIÓN** Detección inteligente de pantalla completa al abrir el juego y correcciones de estabilidad durante el combate contra el jefe.
+
+---
+
+## Versión 1.2.2
 - **MEJORA** Rendimiento mucho más fluido en teléfonos (optimización dedicada para dispositivos móviles sin cambiar nada en PC).
 - **MEJORA** Controles táctiles mejorados: la nave siempre se mueve a velocidad máxima, el joystick derecho tiene zona muerta, 1 toque sirve para interactuar y doble toque activa tu habilidad.
 - **MEJORA** Menú principal más limpio y mejor presentación visual del registro de cambios.

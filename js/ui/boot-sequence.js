@@ -133,11 +133,31 @@ async function runPreloadScreen() {
     }
 }
 
+export function isBrowserFullscreen() {
+    try {
+        if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) {
+            return true;
+        }
+        if (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) {
+            return true;
+        }
+        // Catch desktop F11 fullscreen (where document.fullscreenElement remains null!)
+        const sw = window.screen?.width || 0;
+        const sh = window.screen?.height || 0;
+        if (sw > 0 && sh > 0) {
+            const fullInner = Math.abs(window.innerWidth - sw) <= 12 && Math.abs(window.innerHeight - sh) <= 12;
+            const fullOuter = window.outerWidth >= sw - 8 && window.outerHeight >= sh - 8 && (window.outerHeight - window.innerHeight) <= 12;
+            if (fullInner || fullOuter) return true;
+        }
+    } catch {}
+    return false;
+}
+
 export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = false, forceAll = false } = {}) {
     const needsBeta = forceAll || !getFlag(BETA_SEEN_KEY);
     const swRenderer = forceHwWarn || forceAll || detectSoftwareRenderer();
     const needsHwWarn = swRenderer && (forceHwWarn || forceAll || !getFlag(HIDE_HW_KEY));
-    const needsFullscreen = !document.fullscreenElement && (forceAll || !getFlag(HIDE_FS_KEY));
+    const needsFullscreen = !isBrowserFullscreen() && (forceAll || !getFlag(HIDE_FS_KEY));
 
     // All checks clear -> go straight to Lampyris Games intro!
     if (!needsBeta && !needsHwWarn && !needsFullscreen) {
@@ -161,9 +181,9 @@ export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = fa
         g.ui.showVN(lines, meta, onDone);
     };
 
-    // STEP 3: Fullscreen Recommendation (only if not already fullscreen & not hidden)
+    // STEP 3: Fullscreen Recommendation (only if not already fullscreen & not hidden — re-checks live!)
     const runFullscreenStep = () => {
-        if (!needsFullscreen) {
+        if (!needsFullscreen || isBrowserFullscreen()) {
             finishToSplash();
             return;
         }

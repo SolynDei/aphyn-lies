@@ -23,9 +23,14 @@ export function syncHUD(g, animateTitle = false) {
         start: "HAB. INICIO",
         combat: "HAB. COMBATE",
         miniboss: "HAB. MINIJEFE",
+        monolith: "ARENA MONOLITO",
         stairs: "HAB. SALIDA",
         treasure: "HAB. COFRE",
-        shop: "HAB. TIENDA",
+        shop: "TIENDA M3R",
+        saphy_room: "RINCÓN SAPHY",
+        greenhouse: "INVERNADERO SUBT.",
+        lore_rest: "HAB. DESCANSO",
+        lore_servers: "SALA SERVIDORES",
         channel: "CANAL"
     };
     const dngSub = g.dungeon ? (roomTypeLabels[g.roomState.activeRoomType] || "EXPLORANDO") : "";
@@ -37,7 +42,7 @@ export function syncHUD(g, animateTitle = false) {
                 ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
                 : (g.roomState.isBossRoom
                     ? `ZONA ${g.roomState.floor} · JEFE`
-                    : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/3${dngSub ? ` · ${dngSub}` : ""}`)));
+                    : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`)));
     if (animateTitle) decryptText(locEl, nextLoc, 280);
     else locEl.textContent = nextLoc;
 
@@ -77,19 +82,21 @@ export function syncHUD(g, animateTitle = false) {
     const boonsRow = document.getElementById("hud-boons");
     boonsRow.innerHTML = g.run ? g.run.boons.map((b) => `<span class="boon-tag">${b}</span>`).join("") : "";
 
-    const boss = g.enemies.find((e) => e.bossTitle);
+    const boss = g.enemies.find((e) => e.bossTitle && !e.hideBossBar);
     const bossWrap = document.getElementById("boss-bar-wrap");
     if (g.roomState.isMinigame && g.minigame && !g.roomState.cleared) {
         const pct = Math.min(100, Math.round((g.minigame.elapsed / g.minigame.duration) * 100));
         bossWrap.classList.remove("hidden");
-        document.getElementById("boss-bar-name").textContent = `BRECHA DE VUELO // PISO ${g.roomState.floor}`;
+        document.getElementById("boss-bar-name").textContent = `BRECHA DE VUELO`;
         document.getElementById("boss-bar-phase").textContent = `${pct}%`;
         document.getElementById("boss-bar-fill").style.width = `${pct}%`;
     } else if (boss) {
         bossWrap.classList.remove("hidden");
-        document.getElementById("boss-bar-name").textContent = boss.bossTitle;
-        document.getElementById("boss-bar-phase").textContent = `${Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100))}%`;
-        document.getElementById("boss-bar-fill").style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        // Clean Boss Name ONLY — no phase numbers or percentage labels!
+        const cleanBossName = String(boss.bossTitle).split(" //")[0].trim();
+        document.getElementById("boss-bar-name").textContent = cleanBossName;
+        document.getElementById("boss-bar-phase").textContent = "";
+        document.getElementById("boss-bar-fill").style.width = `${Math.max(0, (boss.hp / Math.max(1, boss.maxHp)) * 100)}%`;
     } else {
         bossWrap.classList.add("hidden");
     }
@@ -119,8 +126,11 @@ export function renderMinimap(g, nowSec) {
     mctx.fillStyle = "#040508";
     mctx.fillRect(0, 0, mw, mh);
 
-    for (let r = 0; r < vm.rows; r++) {
-        for (let c = 0; c < vm.cols; c++) {
+    const step = vm.cols > 320 ? 2 : 1;
+    const cellW = Math.ceil(sx * step);
+    const cellH = Math.ceil(sy * step);
+    for (let r = 0; r < vm.rows; r += step) {
+        for (let c = 0; c < vm.cols; c += step) {
             const i = vm.idx(c, r);
             if (!vm.explored[i]) continue;
             const v = vm.grid[i];
@@ -128,7 +138,7 @@ export function renderMinimap(g, nowSec) {
             else if (v === CELL_GATE) mctx.fillStyle = "#ff384c";
             else if (v === CELL_BORDER) mctx.fillStyle = "#5c5a52";
             else mctx.fillStyle = v === CELL_SCORCHED_WALL ? "#9c562c" : "#757268";
-            mctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), Math.ceil(sx), Math.ceil(sy));
+            mctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), cellW, cellH);
         }
     }
 
@@ -158,6 +168,21 @@ export function renderMinimap(g, nowSec) {
             } else if (rm.type === "shop") {
                 mctx.fillStyle = "#9ce6f2";
                 mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "saphy_room") {
+                mctx.fillStyle = "#f5a9c4";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "greenhouse") {
+                mctx.fillStyle = "#76d694";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "lore_rest") {
+                mctx.fillStyle = "#d9a973";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "lore_servers") {
+                mctx.fillStyle = "#7da8e0";
+                mctx.fillRect(rx - 2.5, ry - 2.5, 5, 5);
+            } else if (rm.type === "monolith") {
+                mctx.fillStyle = rm.monolithState === "cleared" ? "#8c92a4" : "#d946ef";
+                mctx.fillRect(rx - 3, ry - 3, 6, 6);
             } else if (rm.type === "miniboss") {
                 mctx.fillStyle = rm.cleared ? "#8c92a4" : "#ff384c";
                 mctx.fillRect(rx - 3, ry - 3, 6, 6);
@@ -258,18 +283,25 @@ export function renderScannerOverlay(g) {
     }
 
     // C. Active Combat: Scan hovered visible enemy OR targeted visible enemy (Name + HP!)
+    // NEVER show scanner name/HP on Zone Bosses (they have their own dedicated HUD boss bar)!
     if (g.mode === "COMBAT" && g.enemies.length) {
+        const isZoneBoss = (e) => e.kind === "chess_boss" || e.kind === "aphyl" || Boolean(g.roomState?.isBossRoom && e.bossTitle);
         let scanned = null;
         if (g.mouseView.active) {
             const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
             for (const e of g.enemies) {
-                if (e.isAlly || !e.visibleInLight) continue;
+                if (e.isAlly || !e.visibleInLight || isZoneBoss(e)) continue;
                 if (Math.hypot(e.x - mw.x, e.y - mw.y) < e.radius + 36) { scanned = e; break; }
             }
         }
         if (!scanned) {
-            const t = g.findNearestEnemy(true);
-            if (t && !t.isAlly && t.visibleInLight) scanned = t;
+            let best = null, bestD = Infinity;
+            for (const e of g.enemies) {
+                if (e.isAlly || !e.visibleInLight || e.hp <= 0 || isZoneBoss(e)) continue;
+                const d = Math.hypot(e.x - g.ship.x, e.y - g.ship.y);
+                if (d < bestD) { bestD = d; best = e; }
+            }
+            scanned = best;
         }
         if (scanned) {
             const hackSub = (scanned.hackPct || 0) > 0 ? `HACKEO ${Math.round(scanned.hackPct)}%` : undefined;

@@ -144,8 +144,11 @@ function renderPauseTacticalMap(g) {
     if (vm) {
         const sx = mw / vm.cols;
         const sy = mh / vm.rows;
-        for (let r = 0; r < vm.rows; r++) {
-            for (let c = 0; c < vm.cols; c++) {
+        const step = vm.cols > 320 ? 2 : 1;
+        const cw = Math.ceil(sx * step);
+        const ch = Math.ceil(sy * step);
+        for (let r = 0; r < vm.rows; r += step) {
+            for (let c = 0; c < vm.cols; c += step) {
                 const i = vm.idx(c, r);
                 if (!vm.explored[i]) continue;
                 const v = vm.grid[i];
@@ -153,7 +156,7 @@ function renderPauseTacticalMap(g) {
                 else if (v === CELL_GATE) ctx.fillStyle = "#ff384c";
                 else if (v === CELL_BORDER) ctx.fillStyle = "#6c685c";
                 else ctx.fillStyle = v === CELL_SCORCHED_WALL ? "#9c562c" : "#888478";
-                ctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), Math.ceil(sx), Math.ceil(sy));
+                ctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), cw, ch);
             }
         }
     }
@@ -173,14 +176,24 @@ function renderPauseTacticalMap(g) {
             ctx.strokeRect(rx - rw * 0.8, ry - rh * 0.8, rw * 1.6, rh * 1.6);
 
             if (rm.type === "treasure") {
-                ctx.fillStyle = "#e5c158"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
+                ctx.fillStyle = "#e5c158"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
             } else if (rm.type === "shop") {
-                ctx.fillStyle = "#9ce6f2"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
+                ctx.fillStyle = "#9ce6f2"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+            } else if (rm.type === "saphy_room") {
+                ctx.fillStyle = "#f5a9c4"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+            } else if (rm.type === "greenhouse") {
+                ctx.fillStyle = "#76d694"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+            } else if (rm.type === "lore_rest") {
+                ctx.fillStyle = "#d9a973"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+            } else if (rm.type === "lore_servers") {
+                ctx.fillStyle = "#7da8e0"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
+            } else if (rm.type === "monolith") {
+                ctx.fillStyle = rm.monolithState === "cleared" ? "#8c92a4" : "#d946ef"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
             } else if (rm.type === "miniboss") {
-                ctx.fillStyle = rm.cleared ? "#8c92a4" : "#ff384c"; ctx.fillRect(rx - 4.5, ry - 4.5, 9, 9);
+                ctx.fillStyle = rm.cleared ? "#8c92a4" : "#ff384c"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
             } else if (rm.type === "stairs") {
-                ctx.fillStyle = "#6ee7ff"; ctx.fillRect(rx - 5, ry - 5, 10, 10);
-                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.strokeRect(rx - 5, ry - 5, 10, 10);
+                ctx.fillStyle = "#6ee7ff"; ctx.fillRect(rx - 4.5, ry - 4.5, 9, 9);
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.strokeRect(rx - 4.5, ry - 4.5, 9, 9);
             }
         }
     }
@@ -198,6 +211,11 @@ function renderPauseTacticalMap(g) {
             <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#ffffff"></i>TÚ</span>
             <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#e5c158"></i>COFRE</span>
             <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#9ce6f2"></i>TIENDA</span>
+            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#f5a9c4"></i>SAPHY</span>
+            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#76d694"></i>INVERN.</span>
+            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#d946ef"></i>MONOLITO</span>
+            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#d9a973"></i>DESCANSO</span>
+            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#7da8e0"></i>SERVIDOR</span>
             <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#ff384c"></i>MINIJEFE</span>
             <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#6ee7ff"></i>SALIDA</span>
         `;

@@ -2581,6 +2581,141 @@ html, body {
     background: #0a0b10;
 }
 
+/* ================= BOSS CINEMATIC LETTERBOX & SMASH-STYLE PRESENTATION SPLASH ================= */
+.boss-letterbox {
+    position: absolute;
+    inset: 0;
+    z-index: 26;
+    pointer-events: none;
+    overflow: hidden;
+}
+.boss-lb-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: #040508;
+    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.boss-lb-bar.top {
+    top: 0;
+    border-bottom: 1.5px solid rgba(229, 193, 88, 0.42);
+    transform: translateY(-105%);
+}
+.boss-lb-bar.bottom {
+    bottom: 0;
+    border-top: 1.5px solid rgba(229, 193, 88, 0.42);
+    transform: translateY(105%);
+}
+.boss-letterbox.active .boss-lb-bar.top,
+.boss-letterbox.active .boss-lb-bar.bottom {
+    transform: translateY(0);
+}
+
+.boss-smash-splash {
+    position: absolute;
+    inset: 0;
+    z-index: 28;
+    pointer-events: none;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+}
+.smash-speedlines {
+    position: absolute;
+    inset: -80px;
+    background: repeating-linear-gradient(
+        -8deg,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.045) 2px,
+        transparent 2px,
+        transparent 18px
+    );
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.boss-smash-splash.show .smash-speedlines {
+    opacity: 1;
+}
+.smash-band {
+    position: relative;
+    width: 112%;
+    margin-left: -6%;
+    margin-top: 96px;
+    padding: 20px 110px 22px 116px;
+    background: linear-gradient(90deg, rgba(6, 7, 11, 0.97) 0%, rgba(15, 13, 20, 0.94) 55%, rgba(6, 7, 11, 0.42) 100%);
+    border-top: 3px solid #e5c158;
+    border-bottom: 3px solid #e5c158;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.82), 0 0 38px rgba(229, 193, 88, 0.25);
+    transform: rotate(-4.5deg) translateX(-110%) scale(1.08);
+    opacity: 0;
+    transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+.boss-smash-splash.is-queen .smash-band {
+    background: linear-gradient(90deg, rgba(16, 5, 10, 0.97) 0%, rgba(42, 10, 18, 0.93) 55%, rgba(10, 5, 8, 0.4) 100%);
+    border-top-color: #ff3b4e;
+    border-bottom-color: #e5c158;
+    box-shadow: 0 18px 52px rgba(0, 0, 0, 0.86), 0 0 44px rgba(255, 59, 78, 0.34);
+}
+.boss-smash-splash.show .smash-band {
+    transform: rotate(-4.5deg) translateX(0) scale(1);
+    opacity: 1;
+}
+.boss-smash-splash.exit .smash-band {
+    transform: rotate(-4.5deg) translateX(108%) scale(0.96);
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.55, 0, 1, 0.45), opacity 0.22s ease;
+}
+.smash-band-accent {
+    position: absolute;
+    left: 88px;
+    top: 14px;
+    bottom: 14px;
+    width: 6px;
+    background: #e5c158;
+    box-shadow: 0 0 14px rgba(229, 193, 88, 0.8);
+}
+.boss-smash-splash.is-queen .smash-band-accent {
+    background: #ff3b4e;
+    box-shadow: 0 0 16px rgba(255, 59, 78, 0.85);
+}
+.smash-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.smash-kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: #e5c158;
+}
+.boss-smash-splash.is-queen .smash-kicker {
+    color: #ff6b7d;
+}
+.smash-name {
+    font-family: var(--font-serif);
+    font-size: 54px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    line-height: 1.04;
+    color: #f7f4eb;
+    text-shadow: 4px 5px 0 #05060a, 0 0 28px rgba(229, 193, 88, 0.45);
+}
+.boss-smash-splash.is-queen .smash-name {
+    color: #fff2f4;
+    text-shadow: 4px 5px 0 #090407, 0 0 32px rgba(255, 59, 78, 0.58);
+}
+.smash-sub {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2.4px;
+    color: #dcd6c2;
+    margin-top: 2px;
+}
+
 /* ================= MAIN MENU PATCH NOTES ANNOUNCEMENT WIDGET (DEBAJO DE LOS BOTONES) ================= */
 .menu-news-card {
     position: relative;

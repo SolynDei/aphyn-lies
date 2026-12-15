@@ -1,80 +1,7 @@
 // Enemy AI Behaviors (Floor 1 Chess Bestiary, Bunker Entities, Chess Boss & Secret Route Aphyl/Saphyniel)
 
 import { getSecretRevealDialogue } from "../dialogue/endings.js";
-
-export function promoteChessBoss(g, b) {
-    const forms = ["rook", "knight", "bishop", "queen"];
-    const names = { rook: "TORRE", knight: "CABALLO", bishop: "ALFIL", queen: "REINA" };
-    const next = forms[(Math.random() * forms.length) | 0];
-    b.piece = next;
-    b.promoted = true;
-    b.jumpOffset = 0;
-    b.bossTitle = `${names[next]} CORONADA // ZONA ${g.roomState.floor}`;
-    b.displayName = b.bossTitle;
-
-    g.audio.playSfx("seal");
-    g.r2d.addShake(10);
-    g.r2d.addFlash(0.24);
-    g.r2d.spawnRing(b.x, b.y, "#e5c158", 120);
-    g.r2d.spawnParticles(b.x, b.y, "#e5c158", 18, 250);
-    g.ui.toast(`CORONACIÓN: ${names[next]}`);
-}
-
-export function updateChessBoss(g, b, dt, nx, ny) {
-    if (!b.promoted) {
-        b.y += 66 * dt; b.x += nx * 36 * dt;
-        b.stateTimer -= dt;
-        if (b.stateTimer <= 0) {
-            b.stateTimer = 1.4;
-            g.spawnEnemyBullet(b.x, b.y, nx * 230, ny * 230, false);
-            g.spawnEnemyBullet(b.x, b.y, (nx - 0.32) * 215, ny * 215, false);
-            g.spawnEnemyBullet(b.x, b.y, (nx + 0.32) * 215, ny * 215, false);
-        }
-        if (b.y >= g.arenaH - 65 || b.hp < b.maxHp * 0.82) promoteChessBoss(g, b);
-        return;
-    }
-
-    b.morphTimer -= dt;
-    if (b.morphTimer <= 0) { b.morphTimer = 7.5; promoteChessBoss(g, b); }
-    b.stateTimer -= dt;
-    if (b.piece === "rook") {
-        if (b.stateTimer <= 0) {
-            b.stateTimer = 1.85;
-            if (Math.abs(g.ship.x - b.x) > Math.abs(g.ship.y - b.y)) { b.vx = Math.sign(g.ship.x - b.x) * 440; b.vy = 0; }
-            else { b.vy = Math.sign(g.ship.y - b.y) * 440; b.vx = 0; }
-            [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((a) => g.spawnEnemyBullet(b.x, b.y, Math.cos(a) * 235, Math.sin(a) * 235, true, 2));
-        }
-        b.x += b.vx * dt; b.y += b.vy * dt;
-        b.vx *= Math.pow(0.18, dt); b.vy *= Math.pow(0.18, dt);
-    } else if (b.piece === "knight") {
-        b.jumpOffset = Math.max(0, Math.sin(Math.max(0, b.stateTimer) * Math.PI) * 56);
-        b.x += nx * 125 * dt; b.y += ny * 125 * dt;
-        if (b.stateTimer <= 0) {
-            b.stateTimer = 1.95;
-            g.r2d.addShake(7);
-            g.r2d.spawnRing(b.x, b.y, "#ff3b4e", 105);
-            for (let k = 0; k < 8; k++) {
-                const a = (Math.PI * 2 * k) / 8;
-                g.spawnEnemyBullet(b.x, b.y, Math.cos(a) * 230, Math.sin(a) * 230, false, 1);
-            }
-        }
-    } else if (b.piece === "bishop") {
-        b.x += nx * 68 * dt; b.y += ny * 68 * dt;
-        if (b.stateTimer <= 0) {
-            b.stateTimer = 1.3;
-            [0.785, 2.356, 3.927, 5.498].forEach((a) => g.spawnEnemyBullet(b.x, b.y, Math.cos(a) * 265, Math.sin(a) * 265, true, 1));
-        }
-    } else {
-        b.x += nx * 92 * dt; b.y += ny * 92 * dt;
-        if (b.stateTimer <= 0) {
-            b.stateTimer = 1.2;
-            for (let k = 0; k < 8; k++) {
-                const a = (Math.PI * 2 * k) / 8 + b.morphTimer;
-                g.spawnEnemyBullet(b.x, b.y, Math.cos(a) * 255, Math.sin(a) * 255, k % 2 === 0, k % 2 === 0 ? 2 : 1);
-            }
-        }
-    }
-}
+import { updateChessBoss } from "./chess-boss.js";
 
 export function updateEnemies(g, dt, nowSec) {
     const espr = Math.exp(-14 * dt);
@@ -357,12 +284,12 @@ export function updateEnemies(g, dt, nowSec) {
             }
         }
 
-        if (e.kind !== "aphyl" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
+        if (e.kind !== "aphyl" && e.kind !== "chess_boss" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
         if (e.isAlly) {
             // Allied melee units damage hostile enemies on contact (NEVER harm the player!)
             if ((e.jumpOffset || 0) < 14 && (e.allyContactCd || 0) <= 0) {
                 for (const h of g.enemies) {
-                    if (h.isAlly || h.hp <= 0 || (h.jumpOffset || 0) >= 14) continue;
+                    if (h.isAlly || h.hp <= 0 || h.invuln || (h.jumpOffset || 0) >= 14) continue;
                     if (Math.hypot(h.x - e.x, h.y - e.y) < e.radius + h.radius + 4) {
                         const hitDmg = Math.round((e.dashTimer > 0 ? 34 : 22) * (g.run?.allyDamageMult || 1) * (g.run?.damageMult || 1));
                         g.damageEnemy(h, hitDmg, e.dashTimer > 0, nx, ny);
@@ -371,8 +298,9 @@ export function updateEnemies(g, dt, nowSec) {
                     }
                 }
             }
-        } else if ((e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
-            g.damagePlayer(e.bossTitle || e.displayName || "Enemigo", 1);
+        } else if (!e.invuln && (e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
+            const cDmg = (e.kind === "chess_boss" && e.aiState === "execute") ? 2 : 1;
+            g.damagePlayer(e.bossTitle || e.displayName || "Enemigo", cDmg);
         }
     }
 }

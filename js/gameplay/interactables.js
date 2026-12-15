@@ -105,6 +105,7 @@ export function updateRoomProps(g, dt) {
                 if (p.fuseTimer <= 0) { explodeBarrel(g, p); g.roomProps.splice(i, 1); }
             }
         } else if (p.kind === "trap") {
+            if (p.disabled) continue;
             if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
             const shipOn = Math.abs(g.ship.x - p.x) < p.radius + 4 && Math.abs(g.ship.y - p.y) < p.radius + 4;
             const enemyOn = g.enemies.some((e) => (e.jumpOffset || 0) < 8 && Math.abs(e.x - p.x) < p.radius + e.radius * 0.55 && Math.abs(e.y - p.y) < p.radius + e.radius * 0.55);

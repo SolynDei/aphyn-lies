@@ -254,22 +254,31 @@ export class DebugController {
             </div>
 
             <div class="dbg-sec">
-                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONA 1, NIVELES Y HABITACIONES</div>
+                <div class="dbg-sec-title">2. TELETRANSPORTE — 3 ZONAS × 5 NIVELES Y HABITACIONES</div>
                 <div class="dbg-row">
-                    <button class="dbg-btn" data-act="tp_prologue">JUGAR PRÓLOGO</button>
+                    <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">ZONA 1</button>
+                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">ZONA 2</button>
+                    <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">ZONA 3</button>
+                    <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
-                    <button class="dbg-btn" data-act="tp_inv">INVERNADERO</button>
-                    <button class="dbg-btn" data-act="tp_menu">MENÚ PRINCIPAL</button>
+                    <button class="dbg-btn" data-act="tp_menu">MENÚ</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
-                    <button class="dbg-btn" data-act="tp_r1">ZONA 1 · NIVEL 1</button>
-                    <button class="dbg-btn" data-act="tp_r2">ZONA 1 · NIVEL 2</button>
-                    <button class="dbg-btn" data-act="tp_r3">ZONA 1 · NIVEL 3</button>
-                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ZONA 1 (PEÓN)</button>
-                    <button class="dbg-btn" data-act="tp_hab_mb">IR A HAB. MINIJEFE</button>
-                    <button class="dbg-btn" data-act="tp_hab_stairs">IR A HAB. ESCALERAS</button>
-                    <button class="dbg-btn" data-act="tp_hab_shop">IR A HAB. TIENDA</button>
-                    <button class="dbg-btn" data-act="tp_hab_chest">IR A HAB. COFRE</button>
+                    <button class="dbg-btn" data-act="tp_r1">Z${this.selectedFloor} · NIVEL 1</button>
+                    <button class="dbg-btn" data-act="tp_r2">Z${this.selectedFloor} · NIVEL 2</button>
+                    <button class="dbg-btn" data-act="tp_r3">Z${this.selectedFloor} · NIVEL 3</button>
+                    <button class="dbg-btn" data-act="tp_r4">Z${this.selectedFloor} · NIVEL 4</button>
+                    <button class="dbg-btn" data-act="tp_r5">Z${this.selectedFloor} · NIVEL 5</button>
+                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ZONA ${this.selectedFloor}</button>
+                    <button class="dbg-btn" data-act="tp_hab_mb">HAB. MINIJEFE</button>
+                    <button class="dbg-btn" data-act="tp_hab_stairs">HAB. ESCALERAS</button>
+                    <button class="dbg-btn" data-act="tp_hab_shop">HAB. TIENDA M3R</button>
+                    <button class="dbg-btn" data-act="tp_hab_saphy">HAB. SAPHYNIEL</button>
+                    <button class="dbg-btn" data-act="tp_hab_gh">INVERNADERO SUBT.</button>
+                    <button class="dbg-btn" data-act="tp_hab_mono">ARENA MONOLITO</button>
+                    <button class="dbg-btn" data-act="tp_hab_rest">HAB. DESCANSO</button>
+                    <button class="dbg-btn" data-act="tp_hab_srv">SALA SERVIDORES</button>
+                    <button class="dbg-btn" data-act="tp_hab_chest">HAB. COFRE</button>
                 </div>
             </div>
 
@@ -368,22 +377,45 @@ export class DebugController {
             case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_inv": this.ensureGameVisible(); this.closeModal(); g.enterInvernadero(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_menu": this.closeModal(); g.returnToMainMenu(); return;
-            case "tp_r1": this.jumpToRoom(1, 1, false); return;
-            case "tp_r2": this.jumpToRoom(1, 2, false); return;
-            case "tp_r3": this.jumpToRoom(1, 3, false); return;
-            case "tp_boss": this.jumpToRoom(1, 3, true); return;
+            case "tp_r1": this.jumpToRoom(this.selectedFloor, 1, false); return;
+            case "tp_r2": this.jumpToRoom(this.selectedFloor, 2, false); return;
+            case "tp_r3": this.jumpToRoom(this.selectedFloor, 3, false); return;
+            case "tp_r4": this.jumpToRoom(this.selectedFloor, 4, false); return;
+            case "tp_r5": this.jumpToRoom(this.selectedFloor, 5, false); return;
+            case "tp_boss": this.jumpToRoom(this.selectedFloor, 5, true); return;
             case "tp_hab_mb":
             case "tp_hab_stairs":
             case "tp_hab_shop":
+            case "tp_hab_saphy":
+            case "tp_hab_gh":
+            case "tp_hab_mono":
+            case "tp_hab_rest":
+            case "tp_hab_srv":
             case "tp_hab_chest": {
-                const wantType = act === "tp_hab_mb" ? "miniboss" : (act === "tp_hab_stairs" ? "stairs" : (act === "tp_hab_shop" ? "shop" : "treasure"));
-                if (g.mode !== "COMBAT" || !g.dungeon) this.jumpToRoom(1, 1, false);
-                const rm = g.dungeon?.rooms.find((r) => r.type === wantType);
+                const mapType = {
+                    tp_hab_mb: "miniboss", tp_hab_stairs: "stairs", tp_hab_shop: "shop",
+                    tp_hab_saphy: "saphy_room", tp_hab_gh: "greenhouse", tp_hab_mono: "monolith",
+                    tp_hab_rest: "lore_rest", tp_hab_srv: "lore_servers", tp_hab_chest: "treasure"
+                };
+                const wantType = mapType[act];
+                if (wantType === "saphy_room" && g.save.refugioQuest) {
+                    g.save.refugioQuest.locatorGiven = true;
+                }
+                if (g.mode !== "COMBAT" || !g.dungeon) this.jumpToRoom(this.selectedFloor, 1, false);
+                let rm = g.dungeon?.rooms.find((r) => r.type === wantType);
+                // Because peaceful rooms & monoliths are randomized, reroll level up to 24x if needed to jump straight there!
+                for (let tries = 0; !rm && tries < 24; tries++) {
+                    g.loadRoom(this.selectedFloor, g.roomState?.room || 1, false);
+                    rm = g.dungeon?.rooms.find((r) => r.type === wantType);
+                }
                 if (rm) {
                     this.closeModal();
-                    g.ship.x = rm.cx; g.ship.y = rm.cy;
+                    g.ship.x = rm.cx; g.ship.y = rm.cy + 58;
                     g.cam.x = rm.cx; g.cam.y = rm.cy;
+                    rm.visited = true; rm.discovered = true;
                     g.ui.toast(`DEBUG: Teletransportado a ${wantType.toUpperCase()}`);
+                } else {
+                    g.ui.toast(`DEBUG: No se encontró ${wantType} tras 24 intentos`);
                 }
                 return;
             }
@@ -455,17 +487,17 @@ export class DebugController {
                 g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod"];
                 g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
                 if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
-                g.save.skillParts = { shield: 3, flare: 3, emp: 3, chrono: 3 };
+                g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };
                 g.save.metIntro = true;
                 g.save.refugioPower = 2;
                 g.save.refugioRoomsSeen = { central: true, monitoring: true, lounge: true, greenhouse: true, armory: true };
                 persistSave(g.save);
                 if (g.mode === "REFUGIO") g.enterRefugio(false, false);
                 g.syncHUD(false); g.syncMobileButtons();
-                g.ui.toast("Puertas, 3 Armas y las 5 Habilidades desbloqueadas");
+                g.ui.toast("Puertas, 5 Armas y las 6 Habilidades desbloqueadas");
                 break;
             case "add_skill_parts":
-                g.save.skillParts = { shield: 3, flare: 3, emp: 3, chrono: 3 };
+                g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };
                 persistSave(g.save);
                 if (g.mode === "REFUGIO") g.enterRefugio(false, false);
                 g.ui.toast("+3/3 Piezas de todas las Habilidades (ensámblalas en Armería)");

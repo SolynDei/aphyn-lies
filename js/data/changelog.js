@@ -3,12 +3,27 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v1.5",
+        date: "DIC 2026",
+        title: "Versión 1.5 — Corona del Tablero",
+        tagline: "5 niveles por zona con nuevas salas especiales, Jefe del Tablero renovado en 2 fases y el Espadón Tratado Virtuoso.",
+        banner: "assets/img/coshot.jpeg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Sistema ampliado de 5 niveles por zona con más habitaciones y salas especiales: la tienda acogedora de UNIDAD-M3R, el rincón de Saphyniel, el invernadero subterráneo abandonado, arenas de desafío con monolito y salas de descanso y servidores." },
+            { tag: "NUEVO", text: "Jefe de la Zona 1 completamente rediseñado: escena de coronación sobre el tablero, presentación cinemática, ataques por casillas según tu posición, 2 fases intensas e invocación de piezas en la fase final." },
+            { tag: "NUEVO", text: "Nueva habilidad desbloqueable en la Armería: Espadón Tratado Virtuoso. Mantén pulsada la habilidad para hacerlo crecer, desatar un tajo colosal que paraliza enemigos y detonar daño masivo instantes después." },
+            { tag: "MEJORA", text: "Diseños y proyectiles renovados para Pulso Estándar, Escopeta de Fragmentos y Lanza." },
+            { tag: "MEJORA", text: "Al despejar una habitación, las trampas del suelo se apagan y los barriles explosivos desaparecen automáticamente." },
+            { tag: "CORRECCIÓN", text: "Corregida la detección de pantalla completa al iniciar el juego y mejoras generales de estabilidad en el combate contra el jefe." }
+        ]
+    },
+    {
         version: "v1.2.2",
         date: "DIC 2026",
         title: "Versión 1.2.2",
         tagline: "Juego más fluido en teléfonos y mejoras visuales en el menú y notas de parche.",
         banner: "assets/img/coshot.jpeg",
-        isLatest: true,
         changes: [
             { tag: "MEJORA", text: "Optimización especial para teléfonos para que el juego corra mucho más suave en móvil sin cambiar nada en PC." },
             { tag: "MEJORA", text: "Controles táctiles mejorados: velocidad máxima constante al moverte, zona muerta en el joystick de disparo, 1 toque para interactuar y doble toque para lanzar tu habilidad." },

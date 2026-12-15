@@ -55,16 +55,34 @@ export function runSceneTransition(midAction) {
     }, 420);
 }
 
-// Full-Screen Black Stage Title Card for Zonas -> Niveles (1-1..1-3) & Jefes de Zona!
+// Full-Screen Black Stage Title Card for 3 Zonas -> 5 Niveles (1-1..3-5) & Jefes de Zona!
 const FLOOR_NAMES = {
     1: "ZONA 1 // EL TABLERO",
     2: "ZONA 2 // LAS CADENAS",
     3: "ZONA 3 // EL NÚCLEO"
 };
 const ROOM_NAMES = {
-    1: ["NIVEL 1 · APERTURA DE PEONES", "NIVEL 2 · GALERÍA DE MÁRMOL", "NIVEL 3 · ANTESALA DEL JAQUE"],
-    2: ["NIVEL 1 · ESLABONES DEL ABISMO", "NIVEL 2 · CORREDOR DE SOMBRAS", "NIVEL 3 · UMBRAL DE LAS CADENAS"],
-    3: ["NIVEL 1 · MEMORIA FRAGMENTADA", "NIVEL 2 · ARCHIVO CORRUPTO", "NIVEL 3 · ÚLTIMO LATIDO"]
+    1: [
+        "NIVEL 1 · APERTURA DE PEONES",
+        "NIVEL 2 · GALERÍA DE MÁRMOL",
+        "NIVEL 3 · SALÓN DE COLUMNAS",
+        "NIVEL 4 · GAMBITO DEL BÚNKER",
+        "NIVEL 5 · ANTESALA DEL JAQUE"
+    ],
+    2: [
+        "NIVEL 1 · ESLABONES DEL ABISMO",
+        "NIVEL 2 · CORREDOR DE SOMBRAS",
+        "NIVEL 3 · DEPÓSITO DE ECOS",
+        "NIVEL 4 · CÁMARA DE HIERRO",
+        "NIVEL 5 · UMBRAL DE LAS CADENAS"
+    ],
+    3: [
+        "NIVEL 1 · MEMORIA FRAGMENTADA",
+        "NIVEL 2 · ARCHIVO CORRUPTO",
+        "NIVEL 3 · CATEDRAL DE ANTENA",
+        "NIVEL 4 · PÉTALOS EN SILENCIO",
+        "NIVEL 5 · ÚLTIMO LATIDO"
+    ]
 };
 const REWARD_SUBTITLES = {
     boon: "DESCANSO // MEJORA DE CALIBRACIÓN",
