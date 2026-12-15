@@ -68,6 +68,11 @@ class AphynLiesGame {
         this.joy = { x: 0, y: 0, active: false };
         this.aimStick = { x: 0, y: 0, active: false, angle: 0 };
         this.isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
+        if (this.isTouch) {
+            document.body.classList.add("is-mobile");
+            this.r2d.setMobileMode(true);
+        }
+        this.frameCounter = 0;
 
         this.ship = {
             x: 0, y: 185, vx: 0, vy: 0, dashVx: 0, dashVy: 0, angle: 0,
@@ -795,9 +800,12 @@ class AphynLiesGame {
             debugFlags: this.debug?.flags,
             targetEnemy: null
         }, nowSec);
-        renderScannerOverlay(this);
-        renderMinimap(this, nowSec);
-        renderCustomCursor(this, dt, nowSec);
+        this.frameCounter = (this.frameCounter || 0) + 1;
+        if (!this.isTouch || (this.frameCounter & 1) === 0) {
+            renderScannerOverlay(this);
+            renderMinimap(this, nowSec);
+        }
+        if (!this.isTouch) renderCustomCursor(this, dt, nowSec);
         requestAnimationFrame((t) => this.loop(t));
     }
 }

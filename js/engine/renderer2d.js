@@ -25,6 +25,8 @@ export class Renderer2D {
 
         this.pixelMode = true;
         this.pixelFactor = 1.45;
+        this.isMobile = false;
+        this.maxParticles = 220;
         this.w = VIEW_W;
         this.h = VIEW_H;
         this.bw = VIEW_W;
@@ -63,6 +65,18 @@ export class Renderer2D {
         this.sprites.robot.src = "assets/img/portraits/robot_merchant.png";
 
         this.resize();
+    }
+
+    setMobileMode(isMobile) {
+        this.isMobile = Boolean(isMobile);
+        if (this.isMobile) {
+            this.pixelFactor = 1.95;
+            this.maxParticles = 80;
+            this.lighting.coneRaySteps = 26;
+            this.lighting.haloRaySteps = 24;
+            this.lighting.rayStepPx = 15;
+            this.resize();
+        }
     }
 
     setPixelMode(enabled) {
@@ -126,8 +140,10 @@ export class Renderer2D {
     }
 
     spawnParticles(x, y, color = "#e5c158", count = 10, speed = 175) {
-        for (let i = 0; i < count; i++) {
-            if (this.particles.length > 220) this.particles.shift();
+        const cap = this.maxParticles || 220;
+        const n = this.isMobile ? Math.max(1, Math.ceil(count * 0.55)) : count;
+        for (let i = 0; i < n; i++) {
+            if (this.particles.length > cap) this.particles.shift();
             const a = Math.random() * Math.PI * 2;
             const s = speed * (0.35 + Math.random() * 0.85);
             const life = 0.16 + Math.random() * 0.28;

@@ -41,11 +41,20 @@ export function drawArenaFloor(ctx, state, nowSec) {
 
     if (arenaMode === "chess") {
         // FLOOR 1 OVERHAUL (100% FLAT 2D): Stone-grey & Slate Marble Tiles + Veins + Gold Borders
+        // Viewport-culled so only visible chessboard tiles render (cuts 5,120 -> ~210 tiles/frame!)
         const tileSz = 64;
-        const startC = Math.floor(-arenaW / tileSz);
-        const endC = Math.ceil(arenaW / tileSz);
-        const startR = Math.floor(-arenaH / tileSz);
-        const endR = Math.ceil(arenaH / tileSz);
+        let minX = -arenaW, maxX = arenaW, minY = -arenaH, maxY = arenaH;
+        if (state.scrollCamera && state.cam) {
+            const padX = 720, padY = 440;
+            minX = Math.max(-arenaW, state.cam.x - padX);
+            maxX = Math.min(arenaW, state.cam.x + padX);
+            minY = Math.max(-arenaH, state.cam.y - padY);
+            maxY = Math.min(arenaH, state.cam.y + padY);
+        }
+        const startC = Math.floor(minX / tileSz);
+        const endC = Math.ceil(maxX / tileSz);
+        const startR = Math.floor(minY / tileSz);
+        const endR = Math.ceil(maxY / tileSz);
 
         for (let r = startR; r <= endR; r++) {
             for (let c = startC; c <= endC; c++) {

@@ -1,0 +1,85 @@
+/* APHYN LIES — Dedicated Mobile Stylesheet & GPU/CPU Performance Profile (css/mobile.css)
+ * STRICTLY scoped to `body.is-mobile` so PC visuals, layout & shaders remain 100% untouched!
+ */
+
+/* 1. Never render the PC custom SVG cursor on touch devices */
+body.is-mobile #custom-cursor,
+body.is-mobile .custom-cursor {
+    display: none !important;
+}
+
+/* 2. Disable expensive backdrop-filter blurs on mobile WebViews (major GPU frame-time saver!) */
+body.is-mobile .panel-modal,
+body.is-mobile .screen-overlay,
+body.is-mobile .pause-modal,
+body.is-mobile .changelog-modal,
+body.is-mobile .upgrades-modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(5, 6, 10, 0.94);
+}
+
+/* 3. Disable heavy multi-layer CRT overlay & vignette compositing overhead on phones */
+body.is-mobile .crt-overlay {
+    display: none !important;
+}
+
+/* 4. Flatten expensive blur box-shadows & drop-shadows on mobile UI while preserving crisp NieR borders */
+body.is-mobile .panel-box,
+body.is-mobile .upg-window,
+body.is-mobile .pause-window,
+body.is-mobile .changelog-window,
+body.is-mobile .result-panel,
+body.is-mobile .menu-news-card {
+    box-shadow: 5px 5px 0 rgba(4, 5, 8, 0.92) !important;
+}
+body.is-mobile .rb-spotlight::before {
+    display: none !important;
+}
+
+/* 5. Isolate HUD & Scanner layers to avoid full-document reflows on mobile */
+body.is-mobile .hud-layer,
+body.is-mobile .scanner-layer {
+    contain: layout style;
+}
+
+/* 6. Slightly larger, easier-to-tap touch controls & modal buttons on small phone screens */
+body.is-mobile .hud-btn {
+    padding: 8px 13px;
+    font-size: 11.5px;
+}
+body.is-mobile .mob-btn.action {
+    width: 96px;
+    height: 96px;
+}
+body.is-mobile .aim-pad-zone {
+    width: 168px;
+    height: 168px;
+}
+body.is-mobile .vn-choice-btn {
+    padding: 12px 28px 12px 20px;
+    font-size: 15.5px;
+}
+body.is-mobile .upg-tile {
+    padding: 7px 6px 8px;
+}
+body.is-mobile .menu-news-card {
+    right: 18px;
+    bottom: 16px;
+    width: 274px;
+}
+body.is-mobile .menu-news-thumb {
+    height: 102px;
+}
+
+/* 7. Prevent accidental text selection, callouts & pull-to-refresh bounce on phones */
+body.is-mobile,
+body.is-mobile * {
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+body.is-mobile .changelog-scroll,
+body.is-mobile .vn-log-list,
+body.is-mobile .pause-boons-list {
+    -webkit-overflow-scrolling: touch;
+}

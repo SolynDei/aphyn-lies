@@ -1,82 +1,88 @@
-// APHYN LIES — Patch Notes Registry (exact mirror of PATCHNOTES.md)
-// Add new releases at the TOP of PATCH_NOTES; the Main Menu announcement widget automatically picks index 0!
+// APHYN LIES — Patch Notes Registry (player-friendly mirror of PATCHNOTES.md)
+// Minor versions use "Versión X.Y"; only major releases carry a non-descriptive title (e.g. "Arsenal Lunar", "El Refugio").
 
 export const PATCH_NOTES = [
     {
-        version: "v1.2",
+        version: "v1.2.2",
         date: "DIC 2026",
-        title: "PANTALLA DE CARGA, BIENVENIDA BETA & DETECTOR HW",
-        tagline: "Precarga fluida con barra de progreso, bienvenida en Visual Novel de «???», aviso Beta y detector de aceleración por hardware.",
+        title: "Versión 1.2.2",
+        tagline: "Juego más fluido en teléfonos y mejoras visuales en el menú y notas de parche.",
         banner: "assets/img/coshot.jpeg",
         isLatest: true,
         changes: [
-            { tag: "NUEVO", text: "Pantalla de carga al arrancar con barra de progreso y precarga real (Image.decode) de todos los wallpapers, los 15 portraits y sprites chibi sin parpadeos." },
-            { tag: "NUEVO", text: "Bienvenida inicial en interfaz Visual Novel presentada por «???» con aviso único de estado Beta (y contacto al Discord personal para sugerencias y bugs)." },
-            { tag: "NUEVO", text: "Recomendación de Pantalla Completa integrada como elección VN con opción de «No volver a mostrar»." },
-            { tag: "NUEVO", text: "Detector automático de Aceleración por Hardware desactivada (render por software) que recomienda activarla solo cuando realmente está apagada." }
+            { tag: "MEJORA", text: "Optimización especial para teléfonos para que el juego corra mucho más suave en móvil sin cambiar nada en PC." },
+            { tag: "MEJORA", text: "Menú principal más limpio y mejor encuadre visual en el registro de versiones." }
+        ]
+    },
+    {
+        version: "v1.2",
+        date: "DIC 2026",
+        title: "Versión 1.2",
+        tagline: "Pantalla de carga inicial y bienvenida interactiva antes de entrar al menú.",
+        banner: "assets/img/coshot.jpeg",
+        changes: [
+            { tag: "NUEVO", text: "Pantalla de carga al abrir el juego para que los fondos y retratos aparezcan al instante." },
+            { tag: "NUEVO", text: "Saludo inicial de «???» con aviso de versión Beta, opción de pantalla completa (que puedes ocultar si prefieres) y ayuda si tu navegador necesita activar la aceleración de gráficos." }
         ]
     },
     {
         version: "v1.1",
         date: "DIC 2026",
-        title: "ARSENAL 9J, MATRIZ PASIVA & PAUSA TÁCTICA",
-        tagline: "Contrato Virtuoso, Pod 9J de hackeo, 15 pasivas con reembolso gratis, salas ×3 y Pausa Táctica.",
+        title: "Versión 1.1 — Arsenal Lunar",
+        tagline: "Nuevas armas, menú de mejoras con reembolso gratis, salas más grandes y pausa completa.",
         banner: "assets/img/coshot.jpeg",
         changes: [
-            { tag: "NUEVO", text: "Menú de Pausa táctico (ESC / Espacio / botón PAUSA) con stats, arma, habilidad, contador de kills, tiempo, divisas, mapa ampliado y extracción por teletransporte al Refugio fuera de combate." },
-            { tag: "NUEVO", text: "2 nuevas armas en la Armería: Contrato Virtuoso (katana de corte en cono que rompe proyectiles enemigos) y Pod 9J (Pod negro/rojo orbital con cometas perseguidores que hackean enemigos en aliados explosivos)." },
-            { tag: "NUEVO", text: "Matriz de 15 Mejoras Pasivas con Fichas de Reembolso gratis (1:1), Precisión Óptica, Guiado leve, Óptica de Linterna, Radar de Pulso y Omnivisión Táctica (Linterna 4/4 + Radar 4/4)." },
-            { tag: "NUEVO", text: "Botón de Ajustes restaurado en el Menú Principal, scrollbar personalizada NieR y anuncio scrolleable de Notas de Parche." },
-            { tag: "MEJORA", text: "Zona 1 semiabierta (3 Niveles de 7 a 9 habitaciones ~3× más grandes y canales largos), compuertas herméticas sin huecos laterales y trampas de pinchos alineadas a casillas 64×64." },
-            { tag: "MEJORA", text: "Sistema de vida y daño ×20 (1 ♥ = 20 HP) con reducción real de Blindaje Reactivo, escalado de daño enemigo por Zona/Nivel y rework de la Lanza con carga junto al cursor y autodisparo al 100%." },
-            { tag: "FIX", text: "Descripciones largas del escáner con salto de línea automático y limpieza de portraits deadpan → neutral." }
+            { tag: "NUEVO", text: "Menú de Pausa (ESC, Espacio o botón PAUSA) con tus estadísticas, armas, bajas, tiempo, mapa grande y teletransporte al Refugio fuera de combate." },
+            { tag: "NUEVO", text: "2 armas nuevas en la Armería: Contrato Virtuoso (katana que corta frente a ti y rompe ataques enemigos) y Pod 9J (compañero que hackea enemigos para volverlos aliados)." },
+            { tag: "NUEVO", text: "Menú de 15 Mejoras Permanentes con Fichas de Reembolso gratis para probar distintas combinaciones, incluyendo precisión, guiado, linterna, radar y Omnivisión Táctica." },
+            { tag: "NUEVO", text: "Botón de Ajustes disponible desde el Menú Principal y registro de cambios integrado." },
+            { tag: "MEJORA", text: "Habitaciones mucho más amplias para pelear en la Zona 1, caminos más largos y trampas alineadas al tablero." },
+            { tag: "MEJORA", text: "Vida ampliada (1 corazón = 20 de vida) para que el blindaje reduzca daño de verdad, y Lanza con carga automática." }
         ]
     },
     {
         version: "v1.0.1",
         date: "DIC 2026",
-        title: "PAUSA AUTOMÁTICA POR FOCO",
-        tagline: "Silencio y pausa instantánea al cambiar de pestaña + compuerta magnética de Descanso.",
+        title: "Versión 1.0.1",
+        tagline: "Pausa automática al cambiar de pestaña y detalles en el Refugio.",
         banner: "assets/img/wallpaper.jpeg",
         changes: [
-            { tag: "MEJORA", text: "Al cambiar de pestaña o perder el foco de la ventana, el juego silencia automáticamente el audio y pausa la partida." },
-            { tag: "MEJORA", text: "Compuerta magnética en la Zona de Descanso del Refugio abierta remotamente por Saphyniel con paneo cinemático de cámara." }
+            { tag: "MEJORA", text: "El juego se pausa y silencia automáticamente cuando cambias de pestaña o ventana." },
+            { tag: "MEJORA", text: "Nueva compuerta en la Zona de Descanso que Saphyniel abre durante la restauración del Refugio." }
         ]
     },
     {
         version: "v1.0",
         date: "DIC 2026",
-        title: "REFUGIO UNIFICADO & PRÓLOGO SILENCIOSO",
-        tagline: "Base Lunar continua de 5 alas en pixel-art, prólogo jugable y misión de restauración.",
+        title: "Versión 1.0 — El Refugio",
+        tagline: "Refugio Lunar unificado, prólogo jugable y misión de restauración.",
         banner: "assets/img/wallpaper.jpeg",
         changes: [
-            { tag: "NUEVO", text: "Refugio Lunar unificado (Salón Central, Monitoreo, Zona de Descanso, Invernadero con vista a la Tierra y Armería estilo Hades II) con 7 curiosidades descriptivas y reconstrucción al revivir." },
-            { tag: "NUEVO", text: "Prólogo jugable silencioso en la Bóveda de Chasis + misión de restauración (Cable, 3 Partes LED y Micrófono) con despertar en modo Solo Audio." },
-            { tag: "MEJORA", text: "Motor Narrativo de 3 Canales (Historia Lineal, Reacciones y Mensajes/Afinidad) y Menú Principal limpio." }
+            { tag: "NUEVO", text: "Refugio Lunar conectado en una sola base: Salón Central, Monitoreo, Descanso, Invernadero con vista a la Tierra y Armería." },
+            { tag: "NUEVO", text: "Prólogo jugable al comenzar y misión para devolver la energía y comunicaciones al Refugio." },
+            { tag: "MEJORA", text: "Nuevas conversaciones, reacciones y curiosidades escondidas por toda la base." }
         ]
     },
     {
         version: "v0.9",
         date: "DIC 2026",
-        title: "BANDA SONORA ORQUESTAL & MODO DEBUG",
-        tagline: "Música adaptativa de 3 capas sincronizadas, muerte cinemática y consola Konami.",
+        title: "Versión 0.9",
+        tagline: "Banda sonora orquestal dinámica y escenas mejoradas.",
         banner: "assets/img/wallpaper_no_cadena.jpeg",
         changes: [
-            { tag: "NUEVO", text: "Motor musical orquestal adaptativo multi-capa (reacciona en tiempo real a diálogos, tienda, mirador y poca vida frenética)." },
-            { tag: "NUEVO", text: "Cinemática de derrota con cámara lenta y haz de extracción vertical + tarjetas negras de sector." },
-            { tag: "NUEVO", text: "Modo Debug secreto activable por Código Konami y menú rápido con [T]." }
+            { tag: "NUEVO", text: "Nueva música orquestal que cambia suavemente según la zona, los diálogos y cuando tienes poca vida." },
+            { tag: "NUEVO", text: "Animación especial al caer en combate y pantallas de transición entre zonas." }
         ]
     },
     {
         version: "v0.8",
         date: "DIC 2026",
-        title: "BETA JUGABLE, TABLERO 2D & MÓVIL",
-        tagline: "Overhaul 2D del Tablero de Ajedrez, controles Twin-Pad móviles y Visual Novel.",
+        title: "Versión 0.8",
+        tagline: "Rediseño del Tablero y soporte para jugar en teléfonos.",
         banner: "assets/img/wallpaper_no_cadena.jpeg",
         changes: [
-            { tag: "NUEVO", text: "Overhaul 2D del Piso 1 (El Tablero) con bestiario de ajedrez, barriles explosivos en cadena y mapa vóxel destructible." },
-            { tag: "NUEVO", text: "Controles táctiles nativos Twin-Pad para teléfonos con modo horizontal 16:9 obligatorio y aviso de Pantalla Completa." },
-            { tag: "NUEVO", text: "Visual Novel estilo Persona 5 × Radio/Escáner con máquina de escribir, voces reactivas e Historial de Diálogos." }
+            { tag: "NUEVO", text: "Rediseño completo de la Zona 1 (El Tablero) con piezas de ajedrez, barriles explosivos, muros destructibles y linterna." },
+            { tag: "NUEVO", text: "Controles táctiles para jugar en horizontal en teléfonos y cajas de diálogo con historial." }
         ]
     }
 ];
