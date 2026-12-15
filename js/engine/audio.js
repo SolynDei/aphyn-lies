@@ -34,6 +34,8 @@ export class GameAudio {
         this.stemTargets = { a: 1.0, b: 0.0001, c: 0.0001 };
 
         this.enabled = true;
+        this.focusMuted = false;
+        this._specialPausedByFocus = false;
         this.volume = 0.55;
         this.uniqueBgmEnabled = false; // Default: lush adaptive orchestral synth!
 
@@ -214,6 +216,49 @@ export class GameAudio {
         }
     }
 
+    setFocusMuted(muted) {
+        const next = Boolean(muted);
+        if (this.focusMuted === next) return;
+        this.focusMuted = next;
+
+        if (next) {
+            this.stopSequencer();
+            if (this.specialAudio && !this.specialAudio.paused) {
+                this._specialPausedByFocus = true;
+                this.specialAudio.pause();
+            }
+            if (this.bgmAudio && !this.bgmAudio.paused) {
+                this.bgmAudio.pause();
+            }
+            if (this.ctx) {
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
+                }
+                if (this.ctx.state === "running") {
+                    this.ctx.suspend().catch(() => {});
+                }
+            }
+        } else {
+            if (this.ctx) {
+                if (this.ctx.state === "suspended") {
+                    this.ctx.resume().catch(() => {});
+                }
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
+                }
+            }
+            if (!this.enabled) return;
+            if (this._specialPausedByFocus && this.specialAudio) {
+                this._specialPausedByFocus = false;
+                this.specialAudio.play().catch(() => {});
+            } else if (this.uniqueBgmEnabled && this.bgmAudio && !this.bgmAudio._fadingOut) {
+                this.bgmAudio.play().catch(() => {});
+            } else if (!this.uniqueBgmEnabled && this.currentKey && !this.specialAudio) {
+                this.startSequencer();
+            }
+        }
+    }
+
     toggle() {
         this.enabled = !this.enabled;
         if (!this.enabled) {
@@ -360,10 +405,10 @@ export class GameAudio {
 
     startSequencer() {
         this.stopSequencer();
-        if (!this.enabled || this.uniqueBgmEnabled || !this.currentKey || this.specialAudio) return;
+        if (!this.enabled || this.focusMuted || this.uniqueBgmEnabled || !this.currentKey || this.specialAudio) return;
 
         const tick = () => {
-            if (!this.enabled || this.uniqueBgmEnabled || this.specialAudio || !this.currentKey) {
+            if (!this.enabled || this.focusMuted || this.uniqueBgmEnabled || this.specialAudio || !this.currentKey) {
                 this.nextStepTimeout = null;
                 return;
             }

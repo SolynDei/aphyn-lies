@@ -98,7 +98,20 @@ export function bindInputs(g) {
     window.addEventListener("mouseup", (e) => {
         if (e.button === 0 || (e.buttons & 1) === 0) g.isFiringPrimary = false;
     });
-    window.addEventListener("blur", () => { g.isFiringPrimary = false; });
+    window.addEventListener("blur", () => g.onFocusLost());
+    window.addEventListener("focus", () => {
+        if (!document.hidden) g.onFocusRestored();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) g.onFocusLost();
+        else if (document.hasFocus()) g.onFocusRestored();
+    });
+    window.addEventListener("keydown", (e) => {
+        if (e.code === "Escape" && !e.repeat && !document.getElementById("settings-modal")?.classList.contains("hidden")) {
+            e.preventDefault();
+            g.closeSettingsModal();
+        }
+    });
 
     document.getElementById("btn-mute").addEventListener("click", (e) => {
         const on = g.audio.toggle();

@@ -114,6 +114,7 @@ class AphynLiesGame {
         this.confirmAction = null;
         this.confirmCancelAction = null;
         this.isTransitioningRoom = false;
+        this.isFocusPaused = false;
         this.doorGraceTimer = 0;
         this.deathSeq = null;
         this.reconstructSeq = null;
@@ -224,6 +225,32 @@ class AphynLiesGame {
     syncSettingsUI() { syncSettingsUI(this); }
     openSettingsModal() { openSettingsModal(this); }
     closeSettingsModal() { closeSettingsModal(); }
+
+    onFocusLost() {
+        this.isFiringPrimary = false;
+        this.keys = {};
+        this.joy.active = false;
+        this.joy.x = 0;
+        this.joy.y = 0;
+        this.aimStick.active = false;
+        this.aimStick.x = 0;
+        this.aimStick.y = 0;
+        this.audio.setFocusMuted(true);
+
+        const activeWorldModes = new Set(["COMBAT", "PROLOGUE", "REFUGIO", "PASILLO", "INVERNADERO"]);
+        if (activeWorldModes.has(this.mode)) {
+            this.isFocusPaused = true;
+            const settingsHidden = document.getElementById("settings-modal")?.classList.contains("hidden");
+            if (settingsHidden && !this.isTransitioningRoom && !this.ui.isBusy() && !this.debug?.isOpen() && !isConfirmOpen() && !isFullscreenPromptOpen()) {
+                this.openSettingsModal();
+            }
+        }
+    }
+
+    onFocusRestored() {
+        this.isFocusPaused = false;
+        this.audio.setFocusMuted(false);
+    }
     returnToMainMenu() { returnToMainMenu(this); }
     startFromMenu(forceRefugio = false) { startFromMenu(this, forceRefugio); }
     runSceneTransition(fn) { runSceneTransition(fn); }
@@ -361,6 +388,7 @@ class AphynLiesGame {
     }
 
     update(rawDt, nowSec) {
+        if (this.isFocusPaused) return;
         if (this.mode === "DYING") {
             if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
             this.r2d.updateFx(rawDt * 0.28, null);
