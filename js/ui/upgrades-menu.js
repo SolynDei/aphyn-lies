@@ -340,6 +340,7 @@ function renderUpgradesMatrix(g) {
     const tokPill = document.getElementById("upg-tokens-pill");
     if (tokVal) tokVal.textContent = String(tokens);
     if (flwVal) flwVal.textContent = String(flores);
+    tokPill?.classList.toggle("hidden", tokens <= 0);
     tokPill?.classList.toggle("has-tokens", tokens > 0);
 
     // 2. Sealed Refugio Doors strip (Flores-only)

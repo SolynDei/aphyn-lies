@@ -13,6 +13,10 @@ import { BOSS_ARENA_W, BOSS_ARENA_H, createChessBoss, triggerChessBossPhase2, ti
 import { DUNGEON_W, DUNGEON_H, MAX_LEVELS_PER_ZONE, generateZoneDungeon, findRoomContainingPoint, setRoomLockdown } from "./dungeon-gen.js";
 import { interactStation } from "./hub-zones.js";
 import { getRoomCardInfo } from "../ui/menus.js";
+import { pushPickupPulse } from "../ui/hud-and-scanner.js";
+import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm } from "./theater-mode.js";
+import { pickNarratorLine } from "../dialogue/story/theater.js";
+import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
 import { fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill, updateGreatswordSkill } from "./skills.js";
 import { updateBullets } from "./projectiles.js";
@@ -111,6 +115,8 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
     g.ship.gsCharging = false;
     g.ship.gsCharge = 0;
     g.deathSeq = null;
+    g.theater = null;
+    hideNarrator();
     g.activeFlares = [];
     g.delayedSlashes = [];
     g.chronoTimer = 0;
@@ -119,6 +125,7 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
         persistSave(g.save);
     }
     g.clearRoomObjects();
+    g.events?.emit("boss:presentationReset");
 
     if (isBossRoom) {
         g.dungeon = null;
@@ -250,7 +257,7 @@ function beginDungeonRoomCombat(g, rm) {
     setRoomLockdown(g, rm, true);
     g.r2d.addShake(4.8);
     g.r2d.addChroma(3.5);
-    g.audio.beep(245, 0.08, "sawtooth", 0.038);
+    g.audio.playSfx("door_lock");
 
     const floorTrack = zone === 1 ? "combat_f1" : (zone === 2 ? "combat_f2" : "combat_f3");
     g.audio.playBgm(rm.type === "miniboss" ? "miniboss" : floorTrack);
@@ -377,7 +384,8 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
         chargeDx: 0, chargeDy: 1,
         jumpTimer: 0, jumpDuration: 0.65, jumpOffset: 0,
         startX: x, startY: y, landX: x, landY: y,
-        hasLOS: isAlly, visibleInLight: isAlly,
+        hasLOS: isAlly || kind.startsWith("theater_"), visibleInLight: isAlly || kind.startsWith("theater_"),
+        orbitDir: Math.random() < 0.5 ? -1 : 1,
         hackPct: isAlly ? 100 : 0,
         isAlly: Boolean(isAlly),
         allyLife: isAlly ? 11.5 : 0,
@@ -392,7 +400,7 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
 
 export function spawnFloorBoss(g, floor) {
     if (floor === 1 || floor === 2) {
-        g.enemies.push(createChessBoss(floor));
+        g.enemies.push(createChessBoss(floor, g.events));
     } else {
         const truth = hasUnlockedSecretTruth(g.save);
         addEnemy(g, "aphyl", 0, -g.arenaH + 95, (truth ? 248 : 188) * HP_PER_HEART, "APHYL");
@@ -414,9 +422,21 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
     }
 
     const ev = g.events.emit("onHitDealt", { enemy: e, amount, isCrit });
-    const baseAmt = ev.amount ?? amount;
+    let baseAmt = ev.amount ?? amount;
+    // Protagonist Spotlight Bonus (+15%) inside El Gran Teatro!
+    if (g.arenaMode === "theater" && g.theater?.inSpotlight) {
+        baseAmt = baseAmt * 1.15;
+    }
+    // Skeletron-style core shield: Princess takes reduced damage while detached arms remain alive!
+    if (e.kind === "theater_princess") {
+        baseAmt = baseAmt * getPrincessDamageMult(g);
+    }
     const finalAmt = g.debug?.flags?.oneHitKill ? Math.max(99999, baseAmt) : Math.max(1, Math.round(baseAmt));
     e.hp -= finalAmt;
+    if ((e.kind === "princess_arm_left" || e.kind === "princess_arm_right") && e.hp <= 0 && !e.broken) {
+        breakPrincessArm(g, e);
+        return;
+    }
     e.hitFlash = isCrit ? 0.11 : 0.06;
     e.squashX = isCrit ? 1.32 : 1.18; e.squashY = isCrit ? 0.72 : 0.84;
 
@@ -472,7 +492,11 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     g.r2d.addFlash(isHeavy ? 0.30 : 0.24, "255, 52, 68");
     g.r2d.spawnParticles(g.ship.x, g.ship.y, "#ff3b4e", isHeavy ? 20 : 14, 220);
     g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, `-${amount}`, isHeavy ? "#ff384c" : "#ff8a96", isHeavy);
-    g.audio.playSfx("boom");
+    g.audio.playSfx("player_hurt");
+    if (g.arenaMode === "theater" && g.theater && (g.theater.hurtNarratorCd || 0) <= 0 && g.run.hp > 0) {
+        g.theater.hurtNarratorCd = 7.5;
+        sayNarrator(g, pickNarratorLine("player_hurt"), 2800);
+    }
     g.events.emit("onDamageTaken", { sourceName, amount });
     g.syncHUD(false);
     if (g.run.hp <= 0) g.triggerDeath(sourceName);
@@ -500,8 +524,12 @@ export function maybeDropZoneSkillPart(g, x, y, guaranteed = false) {
 }
 
 export function onRoomCleared(g) {
+    if (g.arenaMode === "theater") {
+        onTheaterRoomCleared(g);
+        return;
+    }
     g.roomState.cleared = true;
-    g.audio.playSfx("crystal");
+    g.audio.playSfx("door_open");
     g.events.emit("onRoomCleared", { roomState: g.roomState });
 
     for (let i = g.enemies.length - 1; i >= 0; i--) {
@@ -531,9 +559,9 @@ export function onRoomCleared(g) {
         const curZone = g.roomState.floor || 1;
         setTimeout(() => {
             if (g.mode !== "COMBAT") return;
-            // Zone 2 is locked in normal Beta play (Debug [T] only): defeating Zone 1 Boss returns to Refugio as temporary ending!
             if (curZone === 1) {
-                g.triggerVictory("normal");
+                // Smooth red velvet curtain transition from Zona 1 Boss straight into Zona 2: El Gran Teatro!
+                startTheaterZone(g, { directEntry: false, actNum: 1 });
             } else if (curZone < 3) {
                 const nextZone = curZone + 1;
                 g.runStageTransition(
@@ -632,7 +660,7 @@ export function onRoomCleared(g) {
 export function openRewardChest(g) {
     if (!g.chest || g.chest.opened) return;
     g.chest.opened = true;
-    g.audio.playSfx("seal");
+    g.audio.playSfx("chest_open");
     g.r2d.addShake(5);
     g.r2d.spawnRing(g.chest.x, g.chest.y, "#e5c158", 92);
     g.r2d.spawnParticles(g.chest.x, g.chest.y, "#ffe596", 20, 210);
@@ -641,19 +669,19 @@ export function openRewardChest(g) {
     const goldPerOrb = Math.round(6 * (g.run?.goldGainMult || 1));
     for (let k = 0; k < goldCount; k++) {
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gold", "#e5c158", () => {
-            g.run.gold += goldPerOrb; g.audio.playSfx("pickup"); g.syncHUD(false);
+            g.run.gold += goldPerOrb; g.audio.playSfx("pickup_gold"); pushPickupPulse("gold", `+${goldPerOrb}`, "gold"); g.syncHUD(false);
         });
     }
     const flowerCount = g.chest.isSpecial ? 1 : (Math.random() < 0.30 ? 1 : 0);
     for (let k = 0; k < flowerCount; k++) {
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", "#6ee7ff", () => {
-            g.save.flores += 1; persistSave(g.save); g.audio.playSfx("pickup"); g.syncHUD(false);
+            g.save.flores += 1; persistSave(g.save); g.audio.playSfx("pickup_flower"); pushPickupPulse("flower", "+1", "flower"); g.syncHUD(false);
         });
     }
     if (g.chest.isSpecial ? Math.random() < 0.60 : Math.random() < 0.25) {
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "seed", "#98dbab", () => {
             g.save.seeds = (g.save.seeds || 0) + 1; persistSave(g.save);
-            g.audio.playSfx("pickup"); g.ui.toast("Semilla Lunar obtenida (+1)");
+            g.audio.playSfx("pickup"); pushPickupPulse("seed", "+1", "seed");
         });
     }
     maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, Boolean(g.chest.isSpecial));
@@ -663,7 +691,7 @@ export function openRewardChest(g) {
         const gId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gift", "#e879f9", () => {
             g.save.gifts.push(gId); persistSave(g.save);
-            g.audio.playSfx("crystal"); g.ui.toast(`Obsequio del cofre: ${GIFT_CATALOG[gId].name}`); g.syncHUD(false);
+            g.audio.playSfx("crystal"); pushPickupPulse("gift", GIFT_CATALOG[gId].name, "gift"); g.syncHUD(false);
         });
     }
 }
@@ -770,7 +798,7 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
             g.wasSkillCooling = false;
             g.skillReadyTimer = 2.4;
             g.skillReadyBlinkTimer = 0.56;
-            g.audio.beep(940, 0.045, "triangle", 0.024);
+            g.audio.playSfx("skill_ready");
         }
     }
     updateGreatswordSkill(g, dt, rawDt);
@@ -796,7 +824,9 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     if (g.roomState.isMinigame && !g.roomState.cleared) {
         updateMinigame(g, dt, nowSec);
     } else {
-        if (!g.roomState.cleared && g.roomState.wave < g.roomState.maxWaves) {
+        if (g.arenaMode === "theater") {
+            updateTheaterTick(g, dt, rawDt, nowSec);
+        } else if (!g.roomState.cleared && g.roomState.wave < g.roomState.maxWaves) {
             g.roomState.waveTimer -= dt;
             const noHostilesAlive = !g.enemies.some((e) => e && !e.isAlly);
             if ((noHostilesAlive && g.pendingSpawns.length === 0) || g.roomState.waveTimer <= 0) {
@@ -869,13 +899,28 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 g.r2d.addChroma(8); g.r2d.addFlash(0.25, "244, 243, 236");
                 g.hitStop = 0.075; g.slowMoTimer = 0.24;
             } else g.hitStop = Math.max(g.hitStop, 0.025);
-            g.audio.playSfx(isBig ? "explode" : "boom");
+            g.audio.playSfx(isBig ? "boss_kill" : "enemy_kill");
+            if (e.kind === "theater_princess") {
+                for (let j = g.enemies.length - 1; j >= 0; j--) {
+                    const part = g.enemies[j];
+                    if (part && (part.kind === "princess_arm_left" || part.kind === "princess_arm_right")) {
+                        g.r2d.spawnParticles(part.x, part.y, "#78e8ff", 14, 180);
+                        g.enemies.splice(j, 1);
+                    }
+                }
+                i = Math.min(i, g.enemies.length);
+                const ci = g.enemies.indexOf(e);
+                if (ci >= 0) g.enemies.splice(ci, 1);
+                continue;
+            }
             g.enemies.splice(i, 1);
         }
     }
 
-    const hostilesRemaining = g.enemies.some((e) => e && !e.isAlly);
-    if (!g.roomState.isMinigame && !g.roomState.cleared && g.roomState.wave >= g.roomState.maxWaves && !hostilesRemaining && g.pendingSpawns.length === 0) {
+    const hostilesRemaining = g.enemies.some((e) => e && !e.isAlly && !e.broken);
+    const waitingTheaterWave = Boolean(g.arenaMode === "theater" && g.theater?.waitingNextWave);
+    const waitingTheaterRespawn = Boolean(g.arenaMode === "theater" && g.theater && !g.theater.bossSpawned && !g.theater.reinforcementsSpawned && g.theater.reinforcementsQueue?.length);
+    if (!g.roomState.isMinigame && !g.roomState.cleared && !waitingTheaterWave && !waitingTheaterRespawn && (g.arenaMode === "theater" || g.roomState.wave >= g.roomState.maxWaves) && !hostilesRemaining && g.pendingSpawns.length === 0) {
         onRoomCleared(g);
     }
 

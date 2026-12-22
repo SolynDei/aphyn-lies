@@ -1,0 +1,551 @@
+// Station Interactions (Refugio, Armory Pedestals, Monitoring Restoration Console & Dungeon Stations)
+
+import { persistSave, addInstability } from "../../core/save.js";
+import { maybeDropZoneSkillPart, startMonolithChallenge } from "../combat.js";
+import { MAX_LEVELS_PER_ZONE } from "../dungeon-gen.js";
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "../../data/catalog.js";
+import { getRoomCardInfo } from "../../ui/menus.js";
+import {
+    getEscotillaUnpoweredCuriosity, getMonitoringBriefingDialogue,
+    getCableInstalledDialogue, getTvRepairedDialogue, getMicInstalledDialogue,
+    getLocatorGrantedDialogue
+} from "../../dialogue/story/restoration.js";
+import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
+import { getCorridorDialogue } from "../../dialogue/corridors.js";
+import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
+import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
+import { openSaphynielPanel, openFlowersPanel, openBoonPicker, openShopPanel } from "./panels.js";
+import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
+import { startTheaterZone, goToTheaterActWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
+
+export function interactStation(g, st) {
+    if (st.id === "portal") {
+        g.runStageTransition(getRoomCardInfo(1, 1, false), () => g.startRun());
+        return;
+    }
+    if (st.id === "theater_portal") {
+        g.ui.toast("Entrada directa al escenario (sin bendiciones de Zona 1)");
+        startTheaterZone(g, { directEntry: true, actNum: 1 });
+        return;
+    }
+    if (st.id === "cam_stage_door") {
+        const nextAct = (g.pasilloState?.intermission || 1) + 1;
+        goToTheaterActWithCurtain(g, nextAct);
+        return;
+    }
+    if (st.id === "cam_saphy") {
+        const num = g.pasilloState?.intermission || 1;
+        const lines = getCamerinoDialogues(num, g.save).saphy;
+        g.ui.showVN(lines, `CAMERINO // SAPHYNIEL`, null, { inPerson: true, affinity: g.save.affinity || 0 });
+        return;
+    }
+    if (st.id === "cam_m3r") {
+        if (!g.pasilloState.shopGreeted) {
+            const num = g.pasilloState?.intermission || 1;
+            const intro = getCamerinoDialogues(num, g.save).m3r;
+            g.ui.showVN(intro, "CAMERINO // UNIDAD-M3R", () => openShopPanel(g, true), { inPerson: true });
+        } else {
+            openShopPanel(g, true);
+        }
+        return;
+    }
+    if (st.id === "cam_boon") {
+        if (st.claimed) { g.ui.toast("Ya abriste el baúl de este intermedio"); return; }
+        st.claimed = true;
+        st.label = "ABIERTO";
+        g.audio.playSfx("chest_open");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 76);
+        g.r2d.spawnParticles(st.x, st.y, "#ffe596", 14, 165);
+        if (g.run) { g.run.gold += 18; pushPickupPulse("gold", "+18", "gold"); }
+        openBoonPicker(g);
+        return;
+    }
+    if (st.id === "cam_clue") {
+        const num = g.pasilloState?.intermission || 1;
+        const clueLines = getCamerinoDialogues(num, g.save).clue;
+        g.ui.showVN(clueLines, num === 1 ? "CAMERINO // INVITACIONES" : (g.save?.theaterCleared ? "CAMERINO // PÁGINA FINAL" : "CAMERINO // LIBRETO"));
+        return;
+    }
+    if (st.id === "cam_extras") {
+        const lines = getCamerinoDialogues(2, g.save).extras;
+        g.ui.showVN(lines, "CAMERINO // TRAS LA CORTINA");
+        return;
+    }
+    if (st.id === "saphyniel") {
+        if (st.tvOff) { g.ui.toast("Monitor apagado · Sin energía"); return; }
+        handleMonitoringConsoleInteract(g);
+        return;
+    }
+    if (st.id === "flowers") {
+        if (!g.save.metIntro) {
+            g.ui.showVN(getEscotillaUnpoweredCuriosity(), "OBSERVACIÓN // ESCOTILLA SIN ENERGÍA");
+            return;
+        }
+        openFlowersPanel(g);
+        return;
+    }
+    if (st.id === "gate_greenhouse" || st.id === "gate_armory") {
+        if (!g.save.metIntro) {
+            g.ui.showVN([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: "OBSERVACIÓN // COMPUERTA SELLADA",
+                text: "Una compuerta hermética bloqueada por falta de energía principal. No hay forma de abrirla todavía."
+            }], "OBSERVACIÓN // COMPUERTA");
+            return;
+        }
+        openFlowersPanel(g);
+        return;
+    }
+    if (st.id === "gate_lounge") {
+        if (!g.save.metIntro) {
+            g.ui.showVN([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: "OBSERVACIÓN // ZONA DE DESCANSO",
+                text: "La compuerta hacia los camarotes y la cafetería tiene el cierre magnético bloqueado sin energía."
+            }], "OBSERVACIÓN // COMPUERTA SUR");
+            return;
+        }
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "COMPUERTA SUR // SIN COSTE DE FLORES",
+            text: "Esta compuerta no tiene lector de Flores; su cierre magnético se controla desde la consola principal del Área de Monitoreo al oeste."
+        }], "OBSERVACIÓN // COMPUERTA SUR");
+        return;
+    }
+    if (st.id === "quest_cable") {
+        g.save.refugioQuest.cableFound = true;
+        persistSave(g.save);
+        g.stations = g.stations.filter((s) => s.id !== "quest_cable");
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#9ce6f2", 80);
+        g.r2d.spawnParticles(st.x, st.y, "#e5c158", 16, 170);
+        g.ui.toast("¡Cable de Energía recogido! Llévalo al Área de Monitoreo del Refugio.");
+        return;
+    }
+    if (st.id === "quest_mic") {
+        g.save.refugioQuest.micFound = true;
+        persistSave(g.save);
+        g.stations = g.stations.filter((s) => s.id !== "quest_mic");
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 72);
+        g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 14, 160);
+        g.ui.toast("¡Micrófono de Enlace encontrado! Instálalo en el Monitor del Oeste.");
+        rebuildRefugioStations(g);
+        return;
+    }
+    if (typeof st.plotIdx === "number") { interactGardenPlot(g, st.plotIdx); return; }
+
+    if (st.weaponId) { interactWeaponPedestal(g, st.weaponId, st); return; }
+    if (st.skillId) { interactSkillPedestal(g, st.skillId, st); return; }
+
+    if (st.id === "unlock_railgun_drop") {
+        if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
+        if (!g.save.unlockedSkills.includes("railgun")) g.save.unlockedSkills.push("railgun");
+        g.save.equippedSkill = "railgun";
+        persistSave(g.save);
+        g.stations = g.stations.filter((s) => s.id !== "unlock_railgun_drop");
+        g.audio.playSfx("seal");
+        g.r2d.addFlash(0.32, "229, 193, 88");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 125);
+        g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 24, 195);
+        g.ship.offCd = 0;
+        g.ship.skillReadyPct = 1;
+        g.skillReadyBlinkTimer = 0.56;
+        g.syncHUD(false);
+        g.syncMobileButtons();
+        g.ui.toast("¡MÓDULO DESBLOQUEADO: RAILGUN PERFORADORA (CLIC DERECHO)!");
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_treasure_")) {
+        if (st.claimed) { g.ui.toast("Cofre de calibración ya abierto"); return; }
+        st.claimed = true;
+        st.label = "ABIERTO";
+        g.audio.playSfx("chest_open");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 86);
+        g.r2d.spawnParticles(st.x, st.y, "#ffe596", 18, 185);
+        for (let k = 0; k < 3; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => {
+                if (g.run) g.run.gold += 6;
+                g.audio.playSfx("pickup_gold");
+                pushPickupPulse("gold", "+6", "gold");
+                g.syncHUD(false);
+            });
+        }
+        maybeDropZoneSkillPart(g, st.x, st.y, false);
+        openBoonPicker(g);
+        return;
+    }
+    if (st.id === "dng_shop") { openShopPanel(g, false); return; }
+    if (st.id === "dng_saphy") {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        g.ui.showVN(
+            getCorridorDialogue(zn, lv + 1, "shop", lv >= MAX_LEVELS_PER_ZONE, g.save, g.run),
+            `ZONA ${zn} · NIVEL ${lv} // TIENDA`,
+            null,
+            { inPerson: true }
+        );
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_saphy_room_")) {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        const grantBoon = !st.blessingClaimed;
+        g.ui.showVN(
+            getCorridorDialogue(zn, lv + 1, grantBoon ? "boon" : "shop", lv >= MAX_LEVELS_PER_ZONE, g.save, g.run),
+            `ZONA ${zn} · NIVEL ${lv} // RINCÓN DE SAPHYNIEL`,
+            grantBoon ? () => {
+                openBoonPicker(g, () => {
+                    st.blessingClaimed = true;
+                    st.label = "HABLAR CON SAPHYNIEL";
+                    g.saveRunCheckpoint();
+                });
+            } : null,
+            { inPerson: true }
+        );
+        return;
+    }
+    if (st.id && (st.id.startsWith("dng_gh_a_") || st.id.startsWith("dng_gh_b_"))) {
+        if (st.claimed) { g.ui.toast("Ya recolectaste este brote subterráneo"); return; }
+        st.claimed = true;
+        st.label = "RECOLECTADO";
+        const isFlower = st.forageKind === "flower";
+        const qty = Math.random() < 0.45 ? 2 : 1;
+        g.audio.playSfx("crystal");
+        g.r2d.spawnRing(st.x, st.y, isFlower ? "#6ee7ff" : "#98dbab", 76);
+        g.r2d.spawnParticles(st.x, st.y, isFlower ? "#6ee7ff" : "#98dbab", 16, 170);
+        for (let k = 0; k < qty; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, isFlower ? "flower" : "seed", isFlower ? "#6ee7ff" : "#98dbab", () => {
+                if (isFlower) { g.save.flores += 1; pushPickupPulse("flower", "+1", "flower"); }
+                else { g.save.seeds = (g.save.seeds || 0) + 1; pushPickupPulse("seed", "+1", "seed"); }
+                persistSave(g.save);
+                g.audio.playSfx(isFlower ? "pickup_flower" : "pickup");
+                g.syncHUD(false);
+            });
+        }
+        g.ui.toast(isFlower
+            ? `Invernadero subterráneo: +${qty} ${qty > 1 ? "Flores Lunares" : "Flor Lunar"}`
+            : `Invernadero subterráneo: +${qty} ${qty > 1 ? "Semillas Lunares" : "Semilla Lunar"}`);
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_monolith_")) {
+        const rm = g.dungeon?.rooms.find((r) => r.id === st.roomId);
+        if (st.claimed) {
+            g.ui.toast(rm?.monolithState === "cleared" ? "Monolito superado" : "Monolito ya activado");
+            return;
+        }
+        st.claimed = true;
+        st.label = "ACTIVANDO DESAFÍO...";
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#d946ef", 110);
+        g.r2d.spawnParticles(st.x, st.y, "#e5c158", 22, 200);
+        for (let k = 0; k < 4; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => {
+                if (g.run) g.run.gold += 8;
+                g.audio.playSfx("pickup_gold");
+                pushPickupPulse("gold", "+8", "gold");
+                g.syncHUD(false);
+            });
+        }
+        g.r2d.spawnTeleportOrb(st.x, st.y, "flower", "#6ee7ff", () => {
+            g.save.flores += 1;
+            persistSave(g.save);
+            g.audio.playSfx("pickup_flower");
+            pushPickupPulse("flower", "+1", "flower");
+            g.syncHUD(false);
+        });
+        openBoonPicker(g, () => {
+            if (rm) startMonolithChallenge(g, rm);
+        });
+        return;
+    }
+    if (st.id === "dng_stairs") {
+        const zn = g.roomState.floor || 1;
+        const lv = g.roomState.room || 1;
+        const goBoss = lv >= MAX_LEVELS_PER_ZONE;
+        const nextLevel = goBoss ? MAX_LEVELS_PER_ZONE : lv + 1;
+        g.runStageTransition(
+            getRoomCardInfo(zn, nextLevel, goBoss),
+            () => g.loadRoom(zn, nextLevel, goBoss)
+        );
+        return;
+    }
+
+    if (st.curiosityId) {
+        const cur = REFUGIO_CURIOSITIES[st.curiosityId];
+        if (!cur) return;
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        if (!g.save.seenDialogues[cur.id]) {
+            g.save.seenDialogues[cur.id] = true;
+            if (cur.instability) {
+                addInstability(g.save, cur.instability);
+                g.notifyInstability(cur.instability);
+            }
+            persistSave(g.save);
+        }
+        g.ui.showVN(cur.lines, cur.meta);
+        return;
+    }
+
+    if (st.id === "pasillo_saphy") {
+        const ps = g.pasilloState;
+        const grantBoonAfter = (ps.rewardType === "boon" && !ps.boonClaimed);
+        g.ui.showVN(
+            getCorridorDialogue(ps.floor, ps.nextRoom, ps.rewardType, ps.nextIsBoss, g.save, g.run),
+            `PASILLO // PISO ${ps.floor}`,
+            grantBoonAfter ? () => {
+                openBoonPicker(g, () => {
+                    ps.boonClaimed = true; st.label = "HABLAR CON SAPHYNIEL";
+                    g.saveRunCheckpoint(null, null, true);
+                });
+            } : null,
+            { inPerson: true }
+        );
+        return;
+    }
+    if (st.id === "pasillo_shop") { openShopPanel(g, false); return; }
+    if (st.id === "pasillo_boon") {
+        if (st.claimed) { g.ui.toast("Calibración ya utilizada en este pasillo"); return; }
+        openBoonPicker(g, () => {
+            st.claimed = true; st.label = "AGOTADA";
+            g.saveRunCheckpoint(null, null, true);
+        });
+        return;
+    }
+    if (st.id === "pasillo_reward") {
+        if (st.claimed) { g.ui.toast("Ya reclamaste esta recompensa"); return; }
+        claimPasilloProp(g, st);
+        return;
+    }
+    if (st.id === "pasillo_next") {
+        const ps = g.pasilloState;
+        g.runStageTransition(
+            getRoomCardInfo(ps.nextFloor, ps.nextRoom, ps.nextIsBoss),
+            () => g.loadRoom(ps.nextFloor, ps.nextRoom, ps.nextIsBoss)
+        );
+    }
+}
+
+function interactSkillPedestal(g, skillId, st) {
+    const sk = SKILLS_REGISTRY[skillId];
+    if (!sk) return;
+    if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
+    if (!g.save.skillParts) g.save.skillParts = { shield: 0, flare: 0, emp: 0, chrono: 0 };
+
+    if (g.save.unlockedSkills.includes(skillId)) {
+        g.save.equippedSkill = skillId;
+        persistSave(g.save);
+        g.audio.playSfx("crystal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 56);
+        rebuildRefugioStations(g);
+        g.syncHUD(false);
+        g.syncMobileButtons();
+        g.ui.toast(`Habilidad equipada: ${sk.name}`);
+        return;
+    }
+
+    if (sk.unlockMode === "parts") {
+        const cur = g.save.skillParts[sk.partKey] || 0;
+        const req = sk.partsReq || 3;
+        if (cur >= req) {
+            g.openConfirmModal({
+                kicker: "ARMERÍA // ENSAMBLAR MÓDULO",
+                title: `¿ENSAMBLAR ${sk.name.toUpperCase()}?`,
+                desc: `${sk.desc} Utilizará tus ${req}× ${sk.partName}.`,
+                okLabel: "ENSAMBLAR Y EQUIPAR",
+                onConfirm: () => {
+                    g.save.unlockedSkills.push(skillId);
+                    g.save.equippedSkill = skillId;
+                    persistSave(g.save);
+                    g.audio.playSfx("seal");
+                    g.r2d.addFlash(0.28, "156, 230, 242");
+                    g.r2d.spawnRing(st.x, st.y, "#e5c158", 82);
+                    g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 20, 180);
+                    rebuildRefugioStations(g);
+                    g.syncHUD(false);
+                    g.syncMobileButtons();
+                    g.ui.toast(`¡${sk.name} ensamblada y equipada!`);
+                }
+            });
+            return;
+        }
+        g.audio.beep(210, 0.06, "square", 0.03);
+        const zInfo = sk.zoneExclusive > 1 ? ` (exclusivas de la Zona ${sk.zoneExclusive})` : " (se obtienen en cofres y minijefes de la Zona 1)";
+        g.ui.toast(`Faltan piezas: ${cur}/${req} ${sk.partName}${zInfo}`);
+        return;
+    }
+
+    g.audio.beep(210, 0.06, "square", 0.03);
+    g.ui.toast(sk.unlockHint || "Se desbloquea avanzando en la Zona 1");
+}
+
+function interactWeaponPedestal(g, weaponId, st) {
+    const wep = WEAPONS_REGISTRY[weaponId];
+    if (!wep) return;
+    if (!Array.isArray(g.save.unlockedWeapons)) g.save.unlockedWeapons = ["pulse"];
+    const owned = wep.unlockedByDefault || g.save.unlockedWeapons.includes(weaponId);
+
+    if (owned) {
+        g.save.equippedWeapon = weaponId;
+        persistSave(g.save);
+        g.audio.playSfx("crystal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 56);
+        g.r2d.spawnParticles(st.x, st.y, "#e5c158", 12, 145);
+        rebuildRefugioStations(g);
+        g.syncHUD(false);
+        g.ui.toast(`Arma equipada: ${wep.name}`);
+        return;
+    }
+
+    if (g.save.flores < wep.flowerCost) {
+        g.audio.beep(220, 0.07, "square", 0.03);
+        g.ui.toast(`Necesitas ${wep.flowerCost} Flores para activar ${wep.name} (tienes ${g.save.flores})`);
+        return;
+    }
+
+    g.openConfirmModal({
+        kicker: "ARMERÍA // ACTIVAR MÓDULO",
+        title: `¿DESBLOQUEAR ${wep.name.toUpperCase()}?`,
+        desc: `${wep.desc} Coste: ${wep.flowerCost} Flores Lunares.`,
+        okLabel: `ACTIVAR (${wep.flowerCost} FLORES)`,
+        onConfirm: () => {
+            g.save.flores -= wep.flowerCost;
+            g.save.unlockedWeapons.push(weaponId);
+            g.save.equippedWeapon = weaponId;
+            g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + wep.flowerCost;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.spawnRing(st.x, st.y, "#e5c158", 74);
+            g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 18, 175);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.toast(`¡${wep.name} desbloqueada y equipada!`);
+        }
+    });
+}
+
+export function handleMonitoringConsoleInteract(g) {
+    if (!g.save.refugioQuest) {
+        g.save.refugioQuest = {
+            cableFound: false, cableInstalled: false,
+            ledParts: 0, tvRepaired: false,
+            micFound: false, micInstalled: false,
+            locatorGiven: false
+        };
+    }
+    const q = g.save.refugioQuest;
+    if (q.locatorGiven) {
+        openSaphynielPanel(g);
+        return;
+    }
+
+    const installQueue = [];
+    if (q.cableFound && !q.cableInstalled) installQueue.push("cable");
+    if ((q.ledParts || 0) >= 3 && !q.tvRepaired) installQueue.push("tv");
+    if (q.micFound && !q.micInstalled) installQueue.push("mic");
+
+    if (installQueue.length === 0) {
+        const onPanToLoungeDoor = () => {
+            g.camPanTarget = { x: 0, y: 265 };
+            setTimeout(() => {
+                if (g.mode !== "REFUGIO" || g.save.unlockedLounge) return;
+                g.save.unlockedLounge = true;
+                persistSave(g.save);
+                g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), true);
+                rebuildRefugioStations(g);
+                g.audio.playSfx("seal");
+                g.r2d.addFlash(0.24, "229, 193, 88");
+                g.r2d.spawnRing(0, 278, "#e5c158", 110);
+                g.r2d.spawnParticles(0, 278, "#9ce6f2", 18, 175);
+                g.ui.toast("Compuerta de Zona de Descanso abierta");
+            }, 560);
+        };
+        const onPanBack = () => { g.camPanTarget = null; };
+        g.ui.showVN(
+            getMonitoringBriefingDialogue(g.save, { onPanToLoungeDoor, onPanBack }),
+            q.tvRepaired ? "MONITOREO // RESTAURACIÓN" : "SOLO AUDIO // RESTAURACIÓN",
+            () => {
+                g.camPanTarget = null;
+                rebuildRefugioStations(g);
+            },
+            { audioOnly: !q.tvRepaired }
+        );
+        return;
+    }
+
+    const runNextInstall = () => {
+        const next = installQueue.shift();
+        if (next === "cable") {
+            q.cableInstalled = true;
+            g.save.refugioPower = 2;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.26, "156, 230, 242");
+            g.r2d.spawnRing(-720, -245, "#9ce6f2", 92);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getCableInstalledDialogue(g.save),
+                "ENERGÍA // RESTABLECIDA AL 100%",
+                () => setTimeout(runNextInstall, 20),
+                { audioOnly: !q.tvRepaired }
+            );
+            return;
+        }
+        if (next === "tv") {
+            q.tvRepaired = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.28, "229, 193, 88");
+            g.r2d.spawnRing(-720, -245, "#e5c158", 98);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getTvRepairedDialogue(g.save),
+                "MONITOR LED // VIDEO EN LÍNEA",
+                () => setTimeout(runNextInstall, 20)
+            );
+            return;
+        }
+        if (next === "mic") {
+            q.micInstalled = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.spawnRing(-720, -245, "#9ce6f2", 84);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getMicInstalledDialogue(g.save),
+                "MICRÓFONO // AUDIO BIDIRECCIONAL",
+                () => setTimeout(runNextInstall, 20),
+                { audioOnly: !q.tvRepaired }
+            );
+            return;
+        }
+
+        if (q.cableInstalled && q.tvRepaired && q.micInstalled && !q.locatorGiven) {
+            q.locatorGiven = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.32, "229, 193, 88");
+            g.r2d.spawnRing(-720, -245, "#e5c158", 120);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getLocatorGrantedDialogue(),
+                "RESTAURACIÓN COMPLETA // LOCALIZADOR",
+                () => {
+                    refreshRefugioNotif(g);
+                    g.ui.toast("Localizador de Pasillos recibido · Ahora verás a Saphyniel en los Pasillos");
+                }
+            );
+        } else {
+            rebuildRefugioStations(g);
+        }
+    };
+
+    runNextInstall();
+}

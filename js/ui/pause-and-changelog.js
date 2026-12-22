@@ -323,7 +323,6 @@ export function openPauseMenu(g) {
             <div class="pause-cur-chip"><small>FLORES</small><strong>${iconHtml("flower")}<span>${g.save?.flores || 0}</span></strong></div>
             <div class="pause-cur-chip"><small>SEMILLAS</small><strong>${iconHtml("seed")}<span>${g.save?.seeds || 0}</span></strong></div>
             <div class="pause-cur-chip"><small>OBSEQUIOS</small><strong>${iconHtml("gift")}<span>${g.save?.gifts?.length || 0}</span></strong></div>
-            <div class="pause-cur-chip"><small>AFINIDAD</small><strong>${iconHtml("heart")}<span>${g.save?.affinity || 0}</span></strong></div>
         `;
     }
 

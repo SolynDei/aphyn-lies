@@ -1,0 +1,465 @@
+// Layered Action SFX & Formant Character Voice Library (js/engine/audio/sfx.js)
+// Designed around Attack + Body + Tail + Sweetener layering and subtle pitch/timbre variations
+// so repeated combat actions never sound robotic or fatiguing!
+
+import { m2f } from "../../data/music-scores.js";
+import { getNoiseBuffer, playCelestaAt, playPianoAt } from "./instruments.js";
+
+function randRange(min, max) {
+    return min + Math.random() * (max - min);
+}
+
+function playToneAt(ctx, dest, freq, dur, wave, vol, atTime, slideTo = null) {
+    if (!ctx || !dest) return;
+    const t = Math.max(ctx.currentTime, atTime);
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(Math.max(24, freq), t);
+    if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(24, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.008, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(dest);
+    osc.start(t); osc.stop(t + dur + 0.02);
+}
+
+function playNoiseAt(ctx, dest, dur, vol, filterHz, atTime, filterType = "lowpass", q = 0.9, slideHz = null) {
+    const nBuf = getNoiseBuffer(ctx);
+    if (!ctx || !dest || !nBuf) return;
+    const t = Math.max(ctx.currentTime, atTime);
+    const src = ctx.createBufferSource();
+    src.buffer = nBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = filterType;
+    filt.Q.value = q;
+    filt.frequency.setValueAtTime(Math.max(40, filterHz), t);
+    if (slideHz !== null) filt.frequency.exponentialRampToValueAtTime(Math.max(40, slideHz), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filt); filt.connect(g); g.connect(dest);
+    src.start(t, Math.random() * 0.35);
+    src.stop(t + dur + 0.02);
+}
+
+export function playActionSfx(audio, name, opts = {}) {
+    const ctx = audio.ctx;
+    const sfx = audio.sfxBus;
+    if (!ctx || !sfx) return;
+    const now = ctx.currentTime;
+    const v = typeof opts.intensity === "number" ? Math.max(0.2, Math.min(1.5, opts.intensity)) : 1.0;
+
+    switch (name) {
+        // ==================== WEAPONS ====================
+        case "shot":
+        case "shot_pulse": {
+            const p = randRange(0.92, 1.09);
+            playNoiseAt(ctx, sfx, 0.032, 0.042, 3200 * p, now, "highpass", 0.8);
+            playToneAt(ctx, sfx, 860 * p, 0.058, "triangle", 0.044, now, 260 * p);
+            playToneAt(ctx, sfx, 1320 * p, 0.04, "sine", 0.022, now, 620 * p);
+            break;
+        }
+        case "shot_shotgun": {
+            const p = randRange(0.94, 1.06);
+            // Heavy twin-barrel punch + hot shrapnel sizzle + mechanical clack sweetener
+            playNoiseAt(ctx, sfx, 0.14, 0.17, 1950 * p, now, "lowpass", 0.7, 320);
+            playNoiseAt(ctx, sfx, 0.09, 0.085, 4200, now + 0.01, "highpass", 1.1);
+            playToneAt(ctx, sfx, 175 * p, 0.13, "sawtooth", 0.095, now, 42);
+            playToneAt(ctx, sfx, 340 * p, 0.07, "triangle", 0.055, now, 85);
+            playNoiseAt(ctx, sfx, 0.04, 0.045, 2800, now + 0.11, "bandpass", 2.2);
+            break;
+        }
+        case "shot_lance": {
+            const charge = Math.max(0.2, Math.min(1, opts.charge ?? 0.8));
+            const p = 0.85 + charge * 0.35;
+            // Air-splitting metallic glaive whoosh + crystalline spear ring
+            playNoiseAt(ctx, sfx, 0.14, 0.09 * (0.7 + charge * 0.4), 1200 * p, now, "bandpass", 1.6, 3800 * p);
+            playToneAt(ctx, sfx, 440 * p, 0.12, "triangle", 0.055, now, 980 * p);
+            playCelestaAt(ctx, 784 * p, 0.28, 0.048 * charge, sfx, now + 0.015, 0);
+            break;
+        }
+        case "lance_return": {
+            const p = randRange(0.95, 1.06);
+            playCelestaAt(ctx, 988 * p, 0.22, 0.052, sfx, now, 0);
+            playToneAt(ctx, sfx, 520 * p, 0.06, "sine", 0.032, now + 0.02, 760 * p);
+            break;
+        }
+        case "shot_katana": {
+            const p = randRange(0.92, 1.08);
+            const crit = Boolean(opts.crit);
+            // Crisp razor steel crescent wind + harmonic blade glint
+            playNoiseAt(ctx, sfx, 0.12, crit ? 0.15 : 0.11, 2400 * p, now, "bandpass", 1.4, 5200 * p);
+            playToneAt(ctx, sfx, 680 * p, 0.065, "sawtooth", 0.032, now, 220);
+            playToneAt(ctx, sfx, (crit ? 1960 : 1480) * p, 0.16, "sine", crit ? 0.058 : 0.034, now + 0.012, 1180 * p);
+            break;
+        }
+        case "shot_pod": {
+            const p = randRange(0.95, 1.08);
+            playToneAt(ctx, sfx, 1180 * p, 0.042, "sine", 0.032, now, 540 * p);
+            playNoiseAt(ctx, sfx, 0.025, 0.03, 5200, now, "highpass", 1.2);
+            playToneAt(ctx, sfx, 1760 * p, 0.03, "triangle", 0.016, now + 0.01, 980 * p);
+            break;
+        }
+        case "hack_complete": {
+            // Iconic NieR cyber-breach ascending triad
+            [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.34, 0.062, sfx, now + i * 0.045, (i - 1.5) * 0.25);
+            });
+            playNoiseAt(ctx, sfx, 0.10, 0.055, 3600, now, "bandpass", 3.0, 1200);
+            break;
+        }
+
+        // ==================== SKILLS ====================
+        case "greatsword_charge": {
+            const ch = Math.max(0, Math.min(1, opts.charge ?? 0.5));
+            playToneAt(ctx, sfx, 190 + ch * 540, 0.085, "triangle", 0.032 + ch * 0.018, now, 220 + ch * 600);
+            playNoiseAt(ctx, sfx, 0.065, 0.018 + ch * 0.022, 800 + ch * 2600, now, "bandpass", 2.5);
+            break;
+        }
+        case "greatsword_release": {
+            const full = Boolean(opts.full);
+            audio.duckBrief(full ? 0.52 : 0.72, full ? 0.38 : 0.22);
+            playNoiseAt(ctx, sfx, full ? 0.34 : 0.22, full ? 0.22 : 0.14, 2100, now, "bandpass", 0.9, 320);
+            playToneAt(ctx, sfx, full ? 150 : 190, full ? 0.38 : 0.24, "sawtooth", full ? 0.13 : 0.085, now, 32);
+            playToneAt(ctx, sfx, full ? 1120 : 880, 0.28, "sine", full ? 0.068 : 0.044, now + 0.02, 420);
+            if (full) playCelestaAt(ctx, 1318.5, 0.55, 0.068, sfx, now + 0.035, 0);
+            break;
+        }
+        case "greatsword_detonate": {
+            audio.duckBrief(0.42, 0.42);
+            playNoiseAt(ctx, sfx, 0.09, 0.18, 4800, now, "highpass", 1.2);
+            playNoiseAt(ctx, sfx, 0.42, 0.24, 620, now + 0.02, "lowpass", 0.8, 120);
+            playToneAt(ctx, sfx, 135, 0.46, "sawtooth", 0.14, now, 28);
+            playCelestaAt(ctx, 987.77, 0.5, 0.072, sfx, now + 0.045, -0.2);
+            playCelestaAt(ctx, 1479.98, 0.58, 0.066, sfx, now + 0.075, 0.2);
+            break;
+        }
+        case "railgun": {
+            audio.duckBrief(0.62, 0.30);
+            playToneAt(ctx, sfx, 220, 0.075, "sawtooth", 0.06, now, 1180);
+            playNoiseAt(ctx, sfx, 0.26, 0.16, 2600, now + 0.045, "bandpass", 1.1, 460);
+            playToneAt(ctx, sfx, 580, 0.26, "square", 0.072, now + 0.048, 68);
+            playToneAt(ctx, sfx, 110, 0.28, "sine", 0.12, now + 0.05, 34);
+            break;
+        }
+        case "shield": {
+            playToneAt(ctx, sfx, 330, 0.18, "triangle", 0.06, now, 660);
+            playCelestaAt(ctx, 659.25, 0.28, 0.05, sfx, now + 0.02, -0.15);
+            playCelestaAt(ctx, 987.77, 0.30, 0.04, sfx, now + 0.05, 0.15);
+            break;
+        }
+        case "flare": {
+            playNoiseAt(ctx, sfx, 0.24, 0.11, 2800, now, "bandpass", 2.0, 1200);
+            playToneAt(ctx, sfx, 1046.5, 0.42, "sine", 0.062, now + 0.03, 1040);
+            playCelestaAt(ctx, 1567.98, 0.38, 0.045, sfx, now + 0.08, 0);
+            break;
+        }
+        case "emp": {
+            audio.duckBrief(0.55, 0.34);
+            playToneAt(ctx, sfx, 620, 0.38, "sawtooth", 0.085, now, 42);
+            playNoiseAt(ctx, sfx, 0.28, 0.15, 3200, now, "bandpass", 2.4, 240);
+            playToneAt(ctx, sfx, 120, 0.36, "sine", 0.12, now, 28);
+            break;
+        }
+        case "chrono": {
+            audio.duckBrief(0.60, 0.45);
+            playToneAt(ctx, sfx, 980, 0.42, "triangle", 0.065, now, 180);
+            playCelestaAt(ctx, 1174.66, 0.45, 0.048, sfx, now, -0.2);
+            playCelestaAt(ctx, 880, 0.55, 0.048, sfx, now + 0.09, 0.2);
+            playNoiseAt(ctx, sfx, 0.32, 0.075, 2200, now, "lowpass", 1.8, 220);
+            break;
+        }
+        case "skill_ready": {
+            playCelestaAt(ctx, 880, 0.22, 0.042, sfx, now, -0.1);
+            playCelestaAt(ctx, 1318.5, 0.30, 0.048, sfx, now + 0.055, 0.1);
+            break;
+        }
+
+        // ==================== COMBAT IMPACTS ====================
+        case "hit": {
+            const base = [210, 238, 265, 294][(Math.random() * 4) | 0];
+            playNoiseAt(ctx, sfx, 0.025, 0.045 * v, 2400, now, "bandpass", 1.4);
+            playToneAt(ctx, sfx, base, 0.055, "triangle", 0.056 * v, now, base * 0.42);
+            break;
+        }
+        case "crit": {
+            // Layered impact + golden stinger +50ms later (from game-feel-juice!)
+            playNoiseAt(ctx, sfx, 0.045, 0.085, 3400, now, "highpass", 1.1);
+            playToneAt(ctx, sfx, 310, 0.085, "square", 0.056, now, 115);
+            playToneAt(ctx, sfx, 130, 0.09, "sine", 0.075, now, 52);
+            playCelestaAt(ctx, 987.77, 0.20, 0.058, sfx, now + 0.048, -0.15);
+            playCelestaAt(ctx, 1479.98, 0.26, 0.052, sfx, now + 0.068, 0.15);
+            break;
+        }
+        case "enemy_kill": {
+            const p = randRange(0.92, 1.12);
+            playNoiseAt(ctx, sfx, 0.11, 0.10, 1400 * p, now, "bandpass", 1.0, 280);
+            playToneAt(ctx, sfx, 185 * p, 0.15, "sawtooth", 0.075, now, 42);
+            playToneAt(ctx, sfx, 520 * p, 0.08, "triangle", 0.036, now + 0.015, 240);
+            break;
+        }
+        case "boss_kill": {
+            audio.duckBrief(0.32, 0.85);
+            playNoiseAt(ctx, sfx, 0.65, 0.24, 1100, now, "lowpass", 0.8, 120);
+            playToneAt(ctx, sfx, 140, 0.72, "sawtooth", 0.15, now, 26);
+            playCelestaAt(ctx, m2f(62), 1.4, 0.08, audio.musicBus || sfx, now + 0.22, -0.25);
+            playCelestaAt(ctx, m2f(69), 1.5, 0.08, audio.musicBus || sfx, now + 0.30, 0.25);
+            playCelestaAt(ctx, m2f(74), 1.8, 0.09, audio.musicBus || sfx, now + 0.38, 0);
+            break;
+        }
+        case "player_hurt": {
+            audio.duckBrief(0.45, 0.30);
+            playNoiseAt(ctx, sfx, 0.18, 0.19, 1600, now, "bandpass", 1.0, 280);
+            playToneAt(ctx, sfx, 145, 0.24, "sawtooth", 0.13, now, 34);
+            playToneAt(ctx, sfx, 440, 0.12, "square", 0.048, now, 110);
+            break;
+        }
+        case "parry": {
+            playToneAt(ctx, sfx, 1046.5, 0.09, "sine", 0.058, now, 1568);
+            playCelestaAt(ctx, 2093, 0.24, 0.042, sfx, now + 0.01, 0);
+            break;
+        }
+        case "boom": {
+            audio.duckBrief(0.72, 0.18);
+            playToneAt(ctx, sfx, 150, 0.21, "sawtooth", 0.08, now, 36);
+            playNoiseAt(ctx, sfx, 0.17, 0.08, 680, now, "lowpass", 0.9, 180);
+            break;
+        }
+        case "explode": {
+            audio.duckBrief(0.50, 0.35);
+            playNoiseAt(ctx, sfx, 0.36, 0.18, 920, now, "lowpass", 0.8, 120);
+            playNoiseAt(ctx, sfx, 0.12, 0.11, 2800, now, "bandpass", 1.5);
+            playToneAt(ctx, sfx, 124, 0.38, "sawtooth", 0.115, now, 26);
+            break;
+        }
+
+        // ==================== WORLD / ENVIRONMENT / UI ====================
+        case "trap_arm": {
+            playNoiseAt(ctx, sfx, 0.025, 0.042, 3200, now, "bandpass", 3.0);
+            playToneAt(ctx, sfx, 620, 0.032, "triangle", 0.026, now, 420);
+            break;
+        }
+        case "trap_snap": {
+            playNoiseAt(ctx, sfx, 0.055, 0.095, 2900, now, "highpass", 1.4);
+            playToneAt(ctx, sfx, 290, 0.075, "sawtooth", 0.052, now, 88);
+            break;
+        }
+        case "pickup": {
+            // Subtle combo pitch climb when picking up orbs rapidly!
+            const step = audio.bumpPickupCombo();
+            const semi = Math.min(10, step);
+            const hz = 783.99 * Math.pow(2, semi / 12);
+            playCelestaAt(ctx, hz, 0.22, 0.064, sfx, now, 0);
+            break;
+        }
+        case "pickup_gold": {
+            const step = audio.bumpPickupCombo();
+            const hz = 987.77 * Math.pow(2, Math.min(7, step) / 12);
+            playCelestaAt(ctx, hz, 0.16, 0.058, sfx, now, -0.1);
+            playCelestaAt(ctx, hz * 1.25, 0.22, 0.052, sfx, now + 0.045, 0.1);
+            break;
+        }
+        case "pickup_flower": {
+            [659.25, 783.99, 1046.5].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.36, 0.055, sfx, now + i * 0.04, (i - 1) * 0.25);
+            });
+            break;
+        }
+        case "chest_open": {
+            playNoiseAt(ctx, sfx, 0.06, 0.07, 920, now, "bandpass", 1.4);
+            [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.38, 0.065, sfx, now + 0.04 + i * 0.055, (i - 1.5) * 0.2);
+            });
+            break;
+        }
+        case "door_lock": {
+            playToneAt(ctx, sfx, 185, 0.12, "sawtooth", 0.058, now, 62);
+            playNoiseAt(ctx, sfx, 0.09, 0.09, 860, now, "bandpass", 1.8);
+            break;
+        }
+        case "door_open": {
+            playNoiseAt(ctx, sfx, 0.16, 0.07, 1400, now, "bandpass", 1.5, 420);
+            playCelestaAt(ctx, 587.33, 0.25, 0.05, sfx, now + 0.03, 0);
+            playCelestaAt(ctx, 880, 0.32, 0.055, sfx, now + 0.08, 0);
+            break;
+        }
+        case "heartbeat": {
+            playToneAt(ctx, sfx, 68, 0.095, "sine", 0.085, now, 42);
+            playToneAt(ctx, sfx, 58, 0.115, "sine", 0.062, now + 0.16, 36);
+            break;
+        }
+        case "crystal": {
+            playCelestaAt(ctx, 880, 0.38, 0.072, sfx, now, -0.15);
+            playCelestaAt(ctx, 1318.5, 0.46, 0.066, sfx, now + 0.058, 0.15);
+            break;
+        }
+        case "glass": {
+            playNoiseAt(ctx, sfx, 0.14, 0.14, 3400, now, "highpass", 1.2);
+            [2100, 1680, 2640, 1320, 1980].forEach((f, idx) => {
+                playToneAt(ctx, sfx, f + randRange(-120, 180), 0.058, "triangle", 0.044, now + idx * 0.022, f * 0.65);
+            });
+            break;
+        }
+        case "tvglitch": {
+            playNoiseAt(ctx, sfx, 0.16, 0.12, 1800, now, "bandpass", 1.8);
+            playToneAt(ctx, sfx, 420, 0.09, "sawtooth", 0.042, now, 130);
+            playNoiseAt(ctx, sfx, 0.12, 0.085, 2600, now + 0.125, "highpass", 1.5);
+            playToneAt(ctx, sfx, 190, 0.08, "square", 0.032, now + 0.125, 580);
+            break;
+        }
+        case "seal": {
+            [440, 554.37, 659.25, 880].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.36, 0.064, sfx, now + idx * 0.052, (idx - 1.5) * 0.18);
+            });
+            break;
+        }
+        case "alarm": {
+            playToneAt(ctx, sfx, 520, 0.12, "sawtooth", 0.044, now, 360);
+            playToneAt(ctx, sfx, 520, 0.12, "sawtooth", 0.044, now + 0.15, 360);
+            break;
+        }
+        case "thunder": {
+            audio.duckBrief(0.48, 0.55);
+            playNoiseAt(ctx, sfx, 0.52, 0.22, 3400, now, "highpass", 0.9);
+            playNoiseAt(ctx, sfx, 1.15, 0.26, 360, now, "lowpass", 0.8, 120);
+            playToneAt(ctx, sfx, 110, 0.72, "sawtooth", 0.13, now, 34);
+            playNoiseAt(ctx, sfx, 0.75, 0.17, 240, now + 0.11, "lowpass", 0.9, 95);
+            playToneAt(ctx, sfx, 72, 0.5, "triangle", 0.095, now + 0.11, 28);
+            break;
+        }
+        case "laugh": {
+            [392, 349, 311, 261].forEach((f, idx) => {
+                playToneAt(ctx, sfx, f, 0.16, "sawtooth", 0.046, now + idx * 0.092, f * 0.88);
+            });
+            break;
+        }
+        case "death_explode": {
+            audio.duckBrief(0.28, 0.95);
+            playNoiseAt(ctx, sfx, 0.55, 0.22, 900, now, "lowpass", 0.8, 140);
+            playNoiseAt(ctx, sfx, 0.28, 0.16, 2800, now, "bandpass", 1.2);
+            playToneAt(ctx, sfx, 160, 0.65, "sawtooth", 0.14, now, 28);
+            playToneAt(ctx, sfx, 440, 0.48, "triangle", 0.088, now, 110);
+            playPianoAt(ctx, m2f(50), 1.6, 0.12, audio.musicBus || sfx, now + 0.22, false, 0);
+            break;
+        }
+        case "teleport_recall": {
+            playToneAt(ctx, sfx, 240, 0.58, "sine", 0.076, now, 1280);
+            playToneAt(ctx, sfx, 360, 0.52, "triangle", 0.056, now, 1760);
+            [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.45, 0.068, sfx, now + idx * 0.072, (idx - 2) * 0.18);
+            });
+            break;
+        }
+        case "stage_card": {
+            playPianoAt(ctx, m2f(62), 1.15, 0.088, audio.musicBus || sfx, now, true, -0.1);
+            playCelestaAt(ctx, m2f(74), 0.95, 0.062, audio.musicBus || sfx, now + 0.085, 0.1);
+            break;
+        }
+        case "ui_hover": {
+            playToneAt(ctx, sfx, randRange(660, 720), 0.025, "sine", 0.018, now);
+            break;
+        }
+        case "ui_confirm": {
+            playCelestaAt(ctx, 783.99, 0.16, 0.044, sfx, now, 0);
+            break;
+        }
+        case "ui_back": {
+            playToneAt(ctx, sfx, 420, 0.04, "triangle", 0.026, now, 280);
+            break;
+        }
+        case "ui_error": {
+            playToneAt(ctx, sfx, 190, 0.06, "sawtooth", 0.036, now, 145);
+            playToneAt(ctx, sfx, 155, 0.075, "sawtooth", 0.036, now + 0.065, 115);
+            break;
+        }
+        default:
+            playToneAt(ctx, sfx, 620, 0.045, "triangle", 0.032, now);
+    }
+}
+
+// Upgraded Formant-Filtered Character Voice Blips (genuine vowel formants F1/F2!)
+const VOWEL_FORMANTS = {
+    a: { semi: 0.4, f1: 730, f2: 1180 },
+    e: { semi: 1.6, f1: 520, f2: 1840 },
+    i: { semi: 3.1, f1: 310, f2: 2290 },
+    o: { semi: -1.4, f1: 490, f2: 880 },
+    u: { semi: -2.6, f1: 320, f2: 710 },
+    y: { semi: 2.5, f1: 360, f2: 2050 }
+};
+
+export function playFormantVoiceBlip(audio, char, speaker = "SAPHYNIEL", portrait = "neutral", info = {}) {
+    const ctx = audio.ctx;
+    const bus = audio.voiceBus;
+    if (!ctx || !bus || !char) return;
+
+    const clean = char.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (!/[A-Za-z0-9]/.test(clean)) return;
+
+    const low = clean.toLowerCase();
+    const isUpper = clean !== low && (info.index || 0) > 0;
+    const sp = String(speaker || "SAPHYNIEL").toUpperCase();
+    const vf = VOWEL_FORMANTS[low];
+    let semi = vf ? vf.semi : (((low.charCodeAt(0) * 7) % 7) - 3) * 0.55;
+
+    const prog = info.progress || 0;
+    if (info.isQuestion && prog > 0.68) semi += (prog - 0.68) * 10;
+    if (info.isExclaim) semi += 1.0;
+    if (info.isEllipsis && prog > 0.6) semi -= 1.6;
+    if (isUpper) semi += 1.2;
+
+    let baseHz = 365, dur = 0.052, vol = 0.058, glideRatio = 1.05, wave = "sawtooth", useFormant = true;
+
+    if (sp.includes("UNIDAD") || sp.includes("M3R") || sp.includes("ROBOT")) {
+        baseHz = 260; wave = "square"; dur = 0.044; vol = 0.032; useFormant = true;
+        semi = Math.round(semi * 1.4);
+        glideRatio = (low.charCodeAt(0) % 2 === 0) ? 1.12 : 0.90;
+    } else if (sp.includes("ARCHIVO") || sp.includes("SISTEMA") || sp.includes("OBSERVA")) {
+        baseHz = sp.includes("OBSERVA") ? 420 : 510;
+        wave = "sine"; dur = 0.030; vol = 0.022; glideRatio = 1.0; useFormant = false;
+    } else if (sp.includes("PILOTO")) {
+        baseHz = 235; wave = "sawtooth"; dur = 0.046; vol = 0.048; glideRatio = 1.02;
+    } else {
+        const p = String(portrait || "neutral").toLowerCase();
+        if (p === "excited" || p === "happy") { baseHz = 435; glideRatio = 1.12; vol = 0.064; }
+        else if (p === "angry" || p === "shocked") { baseHz = 395; glideRatio = 0.92; vol = 0.056; dur = 0.044; }
+        else if (p === "sad" || p === "sleepy" || p === "deadpan") { baseHz = 310; glideRatio = 0.93; vol = 0.050; dur = 0.062; }
+        else if (p === "smug" || p === "flustered") { baseHz = 360; glideRatio = 1.09; vol = 0.056; }
+        else if (p === "serious" || sp.includes("APHYL")) { baseHz = 285; glideRatio = 0.91; vol = 0.052; dur = 0.056; }
+        else if (p === "confused" || p === "worried") { baseHz = 390; glideRatio = 1.10; vol = 0.054; }
+    }
+
+    const freq = Math.max(150, Math.min(920, baseHz * Math.pow(2, semi / 12)));
+    const endFreq = Math.max(130, Math.min(1040, freq * glideRatio));
+    const t = ctx.currentTime;
+
+    if (!useFormant) {
+        playToneAt(ctx, bus, freq, dur, wave, vol, t, endFreq);
+        return;
+    }
+
+    // Dual vocal formant filter bank (sounds dramatically warmer and more expressive than raw waves!)
+    const f1Hz = (vf?.f1 || 520) * (sp.includes("PILOTO") ? 0.85 : 1.0);
+    const f2Hz = (vf?.f2 || 1480) * (sp.includes("UNIDAD") ? 0.78 : 1.0);
+
+    const osc = ctx.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+
+    const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = f1Hz; f1.Q.value = 3.2;
+    const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.value = f2Hz; f2.Q.value = 4.2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.65;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(vol, t + 0.007);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(f1); osc.connect(f2);
+    f1.connect(env);
+    f2.connect(g2); g2.connect(env);
+    env.connect(bus);
+
+    osc.start(t); osc.stop(t + dur + 0.015);
+}

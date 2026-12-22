@@ -6,10 +6,50 @@ import { HP_PER_HEART } from "../data/enemies-config.js";
 import { ICONS, iconHtml } from "./icons.js";
 import { decryptText } from "./reactbits.js";
 
+let locFadeTimer = null;
+let lastLocShown = "";
+
+export function triggerLocationWhisper(el, text, animate = false) {
+    if (!el) return;
+    const changed = text !== lastLocShown;
+    if (animate) decryptText(el, text, 280);
+    else el.textContent = text;
+    if (changed || animate) {
+        lastLocShown = text;
+        el.classList.remove("is-faded");
+        el.classList.add("is-showing");
+        clearTimeout(locFadeTimer);
+        locFadeTimer = setTimeout(() => {
+            el.classList.remove("is-showing");
+            el.classList.add("is-faded");
+        }, 2900);
+    }
+}
+
+export function pushPickupPulse(iconKey, text, variant = "flower") {
+    const feed = document.getElementById("hud-pickup-feed");
+    if (!feed) return;
+    const pill = document.createElement("div");
+    pill.className = `hud-pickup-pill is-${variant}`;
+    pill.innerHTML = `${iconHtml(iconKey)}<span>${text}</span>`;
+    feed.appendChild(pill);
+    while (feed.children.length > 4) feed.firstElementChild?.remove();
+    requestAnimationFrame(() => pill.classList.add("show"));
+    setTimeout(() => {
+        pill.classList.remove("show");
+        pill.classList.add("out");
+        setTimeout(() => pill.remove(), 340);
+    }, 2100);
+}
+
 export function syncHUD(g, animateTitle = false) {
     const hudLayer = document.getElementById("hud-layer");
     const inActiveCombat = g.mode === "COMBAT" && !g.roomState.cleared;
-    if (hudLayer) hudLayer.classList.toggle("hud-combat-minimal", inActiveCombat);
+    const isSilentPrologue = g.mode === "PROLOGUE";
+    if (hudLayer) {
+        hudLayer.classList.toggle("hud-combat-minimal", inActiveCombat);
+        hudLayer.classList.toggle("hud-empty-prologue", isSilentPrologue);
+    }
 
     const locEl = document.getElementById("hud-location");
     const refugioWingNames = {
@@ -35,22 +75,44 @@ export function syncHUD(g, animateTitle = false) {
     };
     const dngSub = g.dungeon ? (roomTypeLabels[g.roomState.activeRoomType] || "EXPLORANDO") : "";
     const nextLoc = g.mode === "PROLOGUE"
-        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS // 00-B" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR // VACÍO" : "PRÓLOGO // ZONA 1"))
+        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR" : "ZONA 1"))
         : (g.mode === "REFUGIO"
             ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
-            : (g.mode === "PASILLO"
-                ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
-                : (g.roomState.isBossRoom
-                    ? `ZONA ${g.roomState.floor} · JEFE`
-                    : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`)));
-    if (animateTitle) decryptText(locEl, nextLoc, 280);
-    else locEl.textContent = nextLoc;
+            : (g.arenaMode === "camerino"
+                ? `EL GRAN TEATRO · CAMERINO ${g.pasilloState?.intermission === 2 ? "II" : "I"}`
+                : (g.arenaMode === "theater"
+                    ? (g.theater?.bossSpawned
+                        ? "EL GRAN TEATRO · ACTO III · LA PRINCESA"
+                        : `EL GRAN TEATRO · ACTO ${g.theater?.act === 3 ? "III" : (g.theater?.act === 2 ? "II" : "I")} · OLEADA ${(g.theater?.waveIndex || 0) + 1}/${Math.max(1, g.theater?.waveTotal || 1)}`)
+                    : (g.mode === "PASILLO"
+                        ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
+                        : (g.roomState.isBossRoom
+                            ? `ZONA ${g.roomState.floor} · JEFE`
+                            : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`)))));
+    triggerLocationWhisper(locEl, nextLoc, animateTitle);
 
-    document.getElementById("hud-attempt").textContent = `INTENTO #${Math.max(1, g.save.attempts)}`;
-    document.getElementById("hud-gold").textContent = g.run ? g.run.gold : 0;
-    document.getElementById("hud-flowers").textContent = g.save.flores;
-    document.getElementById("hud-gifts").textContent = g.save.gifts.length;
-    document.getElementById("hud-affinity").textContent = g.save.affinity;
+    const goldVal = g.run ? g.run.gold : 0;
+    const flowerVal = g.save.flores || 0;
+    const giftVal = g.save.gifts?.length || 0;
+
+    const goldEl = document.getElementById("hud-gold");
+    const flowerEl = document.getElementById("hud-flowers");
+    const giftEl = document.getElementById("hud-gifts");
+    if (goldEl) goldEl.textContent = goldVal;
+    if (flowerEl) flowerEl.textContent = flowerVal;
+    if (giftEl) giftEl.textContent = giftVal;
+
+    // Contextual / Progressive chip visibility (no permanent zeroes or irrelevant stats!)
+    const nearStId = String(g.nearestStation?.id || "");
+    const nearFlowerStation = Boolean(nearStId === "flowers" || nearStId === "saphyniel" || nearStId.startsWith("inv_plot_"));
+    const nearShopStation = Boolean(g.mode === "PASILLO" || g.roomState?.activeRoomType === "shop");
+    const showGold = (g.mode === "COMBAT" && g.roomState.cleared && goldVal > 0) || (nearShopStation && goldVal > 0);
+    const showFlowers = (g.mode === "INVERNADERO") || (g.mode === "REFUGIO" && (g.refugioZone === "greenhouse" || nearFlowerStation));
+    const showGifts = (g.mode === "REFUGIO" || g.mode === "PASILLO") && giftVal > 0;
+
+    document.getElementById("hud-gold-chip")?.classList.toggle("hidden", !showGold);
+    document.getElementById("hud-flowers-chip")?.classList.toggle("hidden", !showFlowers);
+    document.getElementById("hud-gifts-chip")?.classList.toggle("hidden", !showGifts);
 
     // 1 Base Heart = 20 HP; ZERO warning effects when at full HP or unharmed!
     const maxHp = g.run ? g.run.maxHp : (1 + (g.save.upgrades.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * HP_PER_HEART;
@@ -64,20 +126,24 @@ export function syncHUD(g, animateTitle = false) {
         : "";
 
     const hpTop = document.getElementById("hud-hp-top");
-    if (hpTop) hpTop.className = `hud-chip heart ${warnClass}`;
+    if (hpTop) {
+        hpTop.className = `hud-chip heart ${warnClass}`;
+        // In peaceful Refugio/Invernadero when at full HP, hide HP chip so sanctuary feels calm
+        hpTop.classList.toggle("hidden", (g.mode === "REFUGIO" || g.mode === "INVERNADERO") && hp >= maxHp);
+    }
 
     const lowV = document.getElementById("low-hp-vignette");
     if (lowV) lowV.className = `low-hp-vignette ${warnClass}`;
 
-    // Equipped 1-slot skill badge in post-combat/Refugio HUD (starts empty until unlocked!)
+    // Equipped 1-slot skill badge: HIDDEN entirely when no skill is unlocked yet!
     const sk = g.getEquippedSkill();
     const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
     const skChip = document.getElementById("hud-skill-chip");
     const skIco = document.getElementById("hud-skill-ico");
     const skName = document.getElementById("hud-skill-name");
-    if (skChip) skChip.style.opacity = skCfg ? "1" : "0.48";
-    if (skIco) skIco.innerHTML = ICONS[skCfg ? skCfg.icon : "lock"] || "";
-    if (skName) skName.textContent = skCfg ? skCfg.shortName : "SIN HABILIDAD";
+    if (skChip) skChip.classList.toggle("hidden", !skCfg);
+    if (skIco && skCfg) skIco.innerHTML = ICONS[skCfg.icon] || "";
+    if (skName && skCfg) skName.textContent = skCfg.shortName;
 
     const boonsRow = document.getElementById("hud-boons");
     boonsRow.innerHTML = g.run ? g.run.boons.map((b) => `<span class="boon-tag">${b}</span>`).join("") : "";
@@ -115,7 +181,7 @@ export function syncHUD(g, animateTitle = false) {
 
 // ================= SOUL KNIGHT MINIMAP (HABITACIONES, CANALES ESTRECHOS & ICONOS) =================
 export function renderMinimap(g, nowSec) {
-    if (g.mode !== "COMBAT" || !g.minimapCtx || !g.voxelMap) return;
+    if (g.mode !== "COMBAT" || g.arenaMode === "theater" || !g.minimapCtx || !g.voxelMap) return;
     const mctx = g.minimapCtx;
     const mw = g.minimapCanvas.width;
     const mh = g.minimapCanvas.height;
@@ -282,27 +348,38 @@ export function renderScannerOverlay(g) {
         }
     }
 
-    // C. Active Combat: Scan hovered visible enemy OR targeted visible enemy (Name + HP!)
+    // C. Active Combat: Scan hovered visible enemy OR sticky target (with hysteresis to avoid jitter in swarms!)
     // NEVER show scanner name/HP on Zone Bosses (they have their own dedicated HUD boss bar)!
     if (g.mode === "COMBAT" && g.enemies.length) {
         const isZoneBoss = (e) => e.kind === "chess_boss" || e.kind === "aphyl" || Boolean(g.roomState?.isBossRoom && e.bossTitle);
+        const isValid = (e) => e && !e.isAlly && !e.broken && e.visibleInLight && e.hp > 0 && !isZoneBoss(e) && g.enemies.includes(e);
         let scanned = null;
         if (g.mouseView.active) {
             const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
             for (const e of g.enemies) {
-                if (e.isAlly || !e.visibleInLight || isZoneBoss(e)) continue;
+                if (!isValid(e)) continue;
                 if (Math.hypot(e.x - mw.x, e.y - mw.y) < e.radius + 36) { scanned = e; break; }
             }
         }
         if (!scanned) {
-            let best = null, bestD = Infinity;
-            for (const e of g.enemies) {
-                if (e.isAlly || !e.visibleInLight || e.hp <= 0 || isZoneBoss(e)) continue;
-                const d = Math.hypot(e.x - g.ship.x, e.y - g.ship.y);
-                if (d < bestD) { bestD = d; best = e; }
+            // Prefer miniboss if visible in light
+            const mini = g.enemies.find((e) => isValid(e) && e.bossTitle);
+            if (mini) {
+                scanned = mini;
+            } else {
+                const prev = isValid(g._lastScannedEnemy) ? g._lastScannedEnemy : null;
+                const prevD = prev ? Math.hypot(prev.x - g.ship.x, prev.y - g.ship.y) : Infinity;
+                let best = prev, bestD = prevD;
+                for (const e of g.enemies) {
+                    if (!isValid(e)) continue;
+                    const d = Math.hypot(e.x - g.ship.x, e.y - g.ship.y);
+                    // Require a challenger to be noticeably closer (75px) before switching targets
+                    if (!prev || d < bestD - 75) { best = e; bestD = d; }
+                }
+                scanned = best;
             }
-            scanned = best;
         }
+        g._lastScannedEnemy = scanned;
         if (scanned) {
             const hackSub = (scanned.hackPct || 0) > 0 ? `HACKEO ${Math.round(scanned.hackPct)}%` : undefined;
             targets.push({
@@ -315,6 +392,8 @@ export function renderScannerOverlay(g) {
                 preferDown: false
             });
         }
+    } else {
+        g._lastScannedEnemy = null;
     }
 
     // D. Refugio, Invernadero, Pasillo, Dungeon Exploration & Prologue: Scan hovered or nearby Station/Prop

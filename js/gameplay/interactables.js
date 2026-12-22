@@ -3,6 +3,7 @@
 import { persistSave } from "../core/save.js";
 import { GIFT_CATALOG, GIFT_IDS } from "../data/catalog.js";
 import { LORE_LOGS } from "../dialogue/endings.js";
+import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 
 export function spawnRoomInteractables(g, floor, room) {
     const occupied = [{ x: g.ship.x, y: g.ship.y, r: 145 }];
@@ -114,13 +115,13 @@ export function updateRoomProps(g, dt) {
                 p.timer -= dt;
                 if (shipOn || enemyOn || p.timer <= 0) {
                     p.state = "arming"; p.timer = 0.62;
-                    g.audio.beep(520, 0.04, "square", 0.02);
+                    g.audio.playSfx("trap_arm");
                 }
             } else if (p.state === "arming") {
                 p.timer -= dt;
                 if (p.timer <= 0) {
                     p.state = "active"; p.timer = 0.58;
-                    g.audio.beep(220, 0.07, "sawtooth", 0.032);
+                    g.audio.playSfx("trap_snap");
                     g.r2d.spawnRing(p.x, p.y, "#e84858", 38);
                 }
             } else if (p.state === "active") {
@@ -169,12 +170,14 @@ export function claimSecretCache(g) {
     g.r2d.spawnParticles(alc.x, alc.y, "#9ce6f2", 18, 180);
 
     g.save.seeds = (g.save.seeds || 0) + 1;
+    pushPickupPulse("seed", "+1", "seed");
     if (Math.random() < 0.45) {
         const gId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
         g.save.gifts.push(gId);
-        g.ui.toast(`Cámara secreta: +1 Semilla y ${GIFT_CATALOG[gId].name}`);
+        pushPickupPulse("gift", GIFT_CATALOG[gId].name, "gift");
+        g.ui.toast(`Cámara secreta: ${GIFT_CATALOG[gId].name}`);
     } else {
-        g.ui.toast("Cámara secreta: +1 Semilla Lunar y Registro de Archivo");
+        g.ui.toast("Cámara secreta: Registro de Archivo");
     }
 
     const logIdx = Math.min(LORE_LOGS.length - 1, g.save.stats.loreFound || 0);

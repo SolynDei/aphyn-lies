@@ -39,7 +39,7 @@ export function beginGreatswordCharge(g) {
     g.ship.gsCharge = 0.08;
     g.ship.gsMaxHold = 0;
     g.ship.gsAudioTick = 0;
-    g.audio.beep(260, 0.09, "triangle", 0.036);
+    g.audio.playSfx("greatsword_charge", { charge: 0.08 });
     g.r2d.spawnRing(g.ship.x, g.ship.y, "#dcd6c2", 42);
 }
 
@@ -80,8 +80,7 @@ export function unleashGreatswordSlash(g) {
         g.r2d.spawnRing(g.ship.x, g.ship.y, "#ffffff", range * 0.92);
     }
 
-    g.audio.playSfx(full ? "thunder" : "railgun");
-    g.audio.beep(full ? 980 : 620, 0.11, "triangle", 0.046);
+    g.audio.playSfx("greatsword_release", { full });
 
     // 1. Shatter ALL enemy projectiles caught in the colossal cleave!
     let parried = 0;
@@ -179,7 +178,7 @@ export function updateGreatswordSkill(g, dt, rawDt) {
         g.ship.gsAudioTick = (g.ship.gsAudioTick || 0) - rawDt;
         if (g.ship.gsAudioTick <= 0) {
             g.ship.gsAudioTick = g.ship.gsCharge >= 0.99 ? 0.16 : 0.11;
-            g.audio.beep(260 + g.ship.gsCharge * 620, 0.045, "triangle", 0.026);
+            g.audio.playSfx("greatsword_charge", { charge: g.ship.gsCharge });
             const a = Math.random() * Math.PI * 2;
             const r = 46 + g.ship.gsCharge * 34;
             g.r2d.spawnParticles(
@@ -233,8 +232,7 @@ export function updateGreatswordSkill(g, dt, rawDt) {
             g.r2d.addShake(11);
             g.r2d.addChroma(7);
             g.r2d.addFlash(0.24, "255, 245, 215");
-            g.audio.playSfx("explode");
-            g.audio.playSfx("crit");
+            g.audio.playSfx("greatsword_detonate");
         }
     }
 }
@@ -313,7 +311,7 @@ function fireFlareSkill(g) {
     g.r2d.spawnBeam(g.ship.x, g.ship.y, spot.x, spot.y, "#ffe29a");
     g.r2d.spawnRing(spot.x, spot.y, "#ffe29a", 125);
     g.r2d.spawnParticles(spot.x, spot.y, "#ffe29a", 16, 175);
-    g.audio.playSfx("crystal");
+    g.audio.playSfx("flare");
 }
 
 function fireEmpSkill(g) {
@@ -326,7 +324,7 @@ function fireEmpSkill(g) {
     g.r2d.addChroma(7);
     g.r2d.addFlash(0.24, "156, 230, 242");
     g.r2d.spawnRing(g.ship.x, g.ship.y, "#9ce6f2", empR);
-    g.audio.playSfx("tvglitch");
+    g.audio.playSfx("emp");
 
     const broken = [];
     for (const l of g.voxelMap.lamps) {
@@ -361,5 +359,5 @@ function fireChronoSkill(g) {
     g.r2d.addChroma(6);
     g.r2d.addFlash(0.2, "180, 235, 255");
     g.r2d.spawnRing(g.ship.x, g.ship.y, "#9ce6f2", 180);
-    g.audio.playSfx("seal");
+    g.audio.playSfx("chrono");
 }

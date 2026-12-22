@@ -90,7 +90,7 @@ function decodeOneImage(src) {
     });
 }
 
-async function runPreloadScreen() {
+async function runPreloadScreen(onBeforeFadeOut = null) {
     const scr = document.getElementById("boot-loader-screen");
     const fill = document.getElementById("boot-load-fill");
     const pctEl = document.getElementById("boot-load-pct");
@@ -125,6 +125,11 @@ async function runPreloadScreen() {
     if (elapsed < 480) {
         await new Promise((r) => setTimeout(r, 480 - elapsed));
     }
+
+    // Mount the next opaque screen (??? VN or Lampyris Splash) UNDERNEATH the loader BEFORE fading out!
+    // Prevents any transparent frame from ever revealing the game canvas during boot.
+    onBeforeFadeOut?.();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
     if (scr) {
         scr.classList.add("fade-out");
@@ -172,8 +177,11 @@ export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = fa
     const finishToSplash = () => {
         if (proceeded) return;
         proceeded = true;
-        vnEl?.classList.remove("vn-startup-mode");
+        // Show Lampyris splash BEFORE removing the opaque startup VN backdrop (zero gap frame!)
         onProceedToSplash();
+        requestAnimationFrame(() => {
+            vnEl?.classList.remove("vn-startup-mode");
+        });
     };
 
     const showStartupVN = (lines, meta, onDone) => {
@@ -366,6 +374,5 @@ export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = fa
 }
 
 export async function runBootLoaderAndIntroVN(g, onProceedToSplash) {
-    await runPreloadScreen();
-    launchStartupBriefingVN(g, onProceedToSplash);
+    await runPreloadScreen(() => launchStartupBriefingVN(g, onProceedToSplash));
 }

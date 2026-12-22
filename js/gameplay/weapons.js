@@ -48,7 +48,7 @@ export function applyEnemyHack(g, e, hackAmt) {
             g.r2d.spawnParticles(e.x, e.y, "#6ee7ff", 18, 195);
             g.r2d.spawnParticles(e.x, e.y, "#ffffff", 8, 150);
             g.r2d.spawnFloatText(e.x, e.y - e.radius - 10, "¡HACKEADO!", "#6ee7ff", true);
-            g.audio.playSfx("seal");
+            g.audio.playSfx("hack_complete");
         }
     }
 }
@@ -97,8 +97,7 @@ export function throwChargedLance(g, charge = 1) {
         life: 7.5
     });
 
-    g.audio.beep(c >= 0.95 ? 740 : 540, 0.08, "triangle", 0.048);
-    g.audio.playSfx("shot");
+    g.audio.playSfx("shot_lance", { charge: c });
     g.events.emit("onPrimaryFired", { weapon: wep, charge: c });
 }
 
@@ -134,8 +133,7 @@ export function fireKatanaSlash(g) {
     g.ship.scaleY = 0.8;
     g.r2d.addCameraPunch(nx, ny, 2.4);
     g.r2d.spawnSlashArc(g.ship.x, g.ship.y, baseAng, range, arc, swingDir, isCrit ? "#ffffff" : "#dcd6c2");
-    g.audio.beep(isCrit ? 820 : 620, 0.06, "sawtooth", 0.032);
-    g.audio.beep(isCrit ? 480 : 340, 0.075, "triangle", 0.028);
+    g.audio.playSfx("shot_katana", { crit: isCrit });
 
     // 1. Destroy all enemy projectiles inside the slash cone
     let parried = 0;
@@ -263,7 +261,7 @@ export function firePodVolley(g) {
             life: (wep.life || 2.2) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
         });
     }
-    g.audio.beep(780, 0.045, "sine", 0.032);
+    g.audio.playSfx("shot_pod");
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
 
@@ -325,7 +323,7 @@ export function firePrimaryWeapon(g) {
             life: (wep.life || 1.65) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
         });
     }
-    g.audio.playSfx(wep.id === "shotgun" ? "hit" : "shot");
+    g.audio.playSfx(wep.id === "shotgun" ? "shot_shotgun" : "shot_pulse");
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
 

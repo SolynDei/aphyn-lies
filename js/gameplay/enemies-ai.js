@@ -2,6 +2,7 @@
 
 import { getSecretRevealDialogue } from "../dialogue/endings.js";
 import { updateChessBoss } from "./chess-boss.js";
+import { updateTheaterEnemy } from "./theater-mode.js";
 
 export function updateEnemies(g, dt, nowSec) {
     const espr = Math.exp(-14 * dt);
@@ -71,6 +72,8 @@ export function updateEnemies(g, dt, nowSec) {
 
         if (e.kind === "chess_boss") {
             updateChessBoss(g, e, edt, nx, ny);
+        } else if (e.kind && e.kind.startsWith("theater_") && updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec)) {
+            // Handled by Zona 2 El Gran Teatro AI & Princess Boss
         } else if (e.kind === "chess_pawn") {
             if (e.dashTimer > 0) {
                 e.dashTimer -= edt;

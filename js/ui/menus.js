@@ -2,6 +2,7 @@
 
 import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
 import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
+import { pickEmergencyRecallLine } from "../dialogue/reactions/deaths.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
 import { closeUpgradesMatrix } from "./upgrades-menu.js";
@@ -231,12 +232,12 @@ export function playLampyrisIntro(g) {
             pressScreen.classList.add("visible");
             decryptText(document.getElementById("press-title-txt"), "APHYN LIES", 460);
             setTimeout(() => { if (loadFill) loadFill.style.width = "100%"; }, 80);
-            setTimeout(() => { if (pressCta) pressCta.classList.add("ready"); }, 820);
+            setTimeout(() => { if (pressCta) pressCta.classList.add("ready"); }, 480);
         });
-        setTimeout(() => splash.classList.add("hidden"), 680);
+        setTimeout(() => splash.classList.add("hidden"), 560);
     };
 
-    const timer = setTimeout(goToPressScreen, 2100);
+    const timer = setTimeout(goToPressScreen, 1650);
     splash.addEventListener("pointerdown", () => {
         clearTimeout(timer);
         g.audio.unlock();
@@ -405,16 +406,12 @@ export function refreshMenuButtons(g) {
     document.getElementById("btn-menu-new").classList.toggle("hidden", !hasSave);
     document.getElementById("btn-menu-start").classList.toggle("hidden", hasSave);
 
-    const statusTxt = document.getElementById("menu-status-text");
     if (hasSave) {
         const d = g.save.lastSafeZone?.door;
         document.getElementById("menu-continue-meta").textContent = inDungeon
             ? (d.isBoss ? `ZONA ${d.zone} · JEFE` : `ZONA ${d.zone} · NIVEL ${d.level}`)
             : (inPasillo ? `ZONA ${d.nextFloor} · DESCANSO` : "REFUGIO LUNAR");
         document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INCURSIÓN" : "BASE SEGURA";
-        if (statusTxt) statusTxt.textContent = `FLORES: ${g.save.flores} // AFINIDAD: ${g.save.affinity}`;
-    } else {
-        if (statusTxt) statusTxt.textContent = "REFUGIO // EN ESPERA";
     }
 }
 
@@ -484,6 +481,7 @@ export function returnToMainMenu(g) {
     g.closeChangelogModal?.();
     g.ui.closeVN();
     g.ui.closePanel();
+    g.events?.emit("boss:presentationReset");
     runSceneTransition(() => {
         g.mode = "TITLE";
         g.audio.playBgm("menu", { intense: true });
@@ -559,143 +557,230 @@ export function startFromMenu(g, forceRefugio = false) {
     launch(needsPrologue);
 }
 
-// Stage 1-3 Cinematic Death Sequence: Explosion -> Dramatic Slow-Mo -> Scenario Darkens -> Emergency Teleport Beam to Refugio!
+// Unified Single-Scene Death & Emergency Teleport Sequence:
+// Fatal Hit -> Everything Turns Pitch Black (Ship Isolated) -> Animated Teleport Circle Below
+// -> Saphyniel Speaks Simultaneously -> Extended Teleport Beam Dematerializes Ship -> Transition to Refugio!
 export function triggerDeath(g, killerName) {
     if (g.mode === "DYING" || g.mode === "RESULT") return;
     g.mode = "DYING";
     g.isFiringPrimary = false;
+    g.events?.emit("boss:presentationReset");
     g.ship.dead = true;
     g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
 
-    // 1. Ship Explosion + Heavy Hit-Stop + Slow-Mo + Shattered 9S Debris
-    g.hitStop = 0.095;
-    g.r2d.addShake(18);
-    g.r2d.addChroma(11);
-    g.r2d.addFlash(0.55, "255, 240, 238");
+    // Heavy Impact + Hit-Stop + Subtle Shockwave (no chaotic screen-covering debris!)
+    g.hitStop = 0.085;
+    g.r2d.addShake(16);
+    g.r2d.addChroma(10);
+    g.r2d.addFlash(0.48, "255, 240, 238");
     g.r2d.spawnRing(g.ship.x, g.ship.y, "#ffffff", 135);
-    g.r2d.spawnRing(g.ship.x, g.ship.y, "#ff384c", 96);
-    g.r2d.spawnRing(g.ship.x, g.ship.y, "#e5c158", 64);
-    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#f4f2ea", 26, 280);
-    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#ff384c", 22, 235);
-    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#e5c158", 14, 190);
-    for (let k = 0; k < 24; k++) {
-        const a = (Math.PI * 2 * k) / 24 + Math.random() * 0.3;
-        const sp = 90 + Math.random() * 210;
-        g.r2d.spawnShipPixelShard(g.ship.x, g.ship.y, Math.cos(a) * sp, Math.sin(a) * sp, k % 3 === 0);
-    }
+    g.r2d.spawnRing(g.ship.x, g.ship.y, "#ff384c", 92);
+    g.r2d.spawnParticles(g.ship.x, g.ship.y, "#9ce6f2", 18, 170);
 
     g.audio.playSfx("death_explode");
-    g.audio.setMusicStems({ a: 0.25, b: 0.0001, c: 0.0001, tempoMult: 0.78, rampSec: 0.8 });
+    g.audio.setMusicStems({ a: 0.14, b: 0.0001, c: 0.0001, tempoMult: 0.72, rampSec: 0.7 });
 
+    const lostGold = g.run?.gold || 0;
+    const sectorCode = g.roomState.isBossRoom ? `${g.roomState.floor}-JEFE` : `${g.roomState.floor}-${g.roomState.room}`;
     g.deathSeq = {
         t: 0,
         x: g.ship.x,
         y: g.ship.y,
         killerName: killerName || "Búnker",
+        sectorCode,
+        lostGold,
         darkness: 0,
+        circlePhase: 0,
+        circleFade: 1,
         beamPhase: 0,
-        coreLift: 0,
+        shipLift: 0,
+        shipAlpha: 1,
+        shipStretchY: 1,
+        shipGone: false,
         teleportStarted: false,
-        coreGone: false
+        teleportDone: false,
+        dialogueStarted: false,
+        dialogueDone: false,
+        finishDelay: 0,
+        transitioning: false
     };
 
     g.save.lastDeath = { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" };
     g.events.emit("onPlayerDeath", { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" });
+    g.clearActiveRun();
     document.getElementById("hud-layer")?.classList.add("hud-combat-minimal");
     if (g.minimapWrap) g.minimapWrap.classList.add("hidden");
     if (g.scannerLayer) g.scannerLayer.classList.add("hidden");
 }
 
-export function updateDeathCinematic(g, rawDt) {
-    const ds = g.deathSeq;
-    if (!ds) return;
-    ds.t += rawDt;
+let deathCinemaCleanup = null;
 
-    // Stage 2 (0.28s -> 1.35s): Scenario fades into deep lunar darkness around the glowing core
-    if (ds.t > 0.28) {
-        ds.darkness = Math.min(0.93, (ds.t - 0.28) / 1.0);
+function beginDeathTransitionToRefugio(g, ds) {
+    if (!ds || ds.transitioning) return;
+    ds.transitioning = true;
+
+    const overlay = document.getElementById("death-cinema-overlay");
+    if (deathCinemaCleanup) {
+        deathCinemaCleanup();
+        deathCinemaCleanup = null;
     }
 
-    // Stage 3 (1.30s -> 2.18s): Emergency Teleportation Beam locks onto core & extracts it to Refugio!
-    if (ds.t >= 1.30) {
+    runSceneTransition(() => {
+        if (overlay) {
+            overlay.classList.remove("show", "speaking");
+            overlay.classList.add("hidden");
+            overlay.setAttribute("aria-hidden", "true");
+        }
+        g.deathSeq = null;
+        g.enterRefugio(true, true);
+        if (ds.lostGold > 0) {
+            setTimeout(() => {
+                g.ui.toast(`Oro perdido en ${ds.sectorCode} · Flores y obsequios a salvo`);
+            }, 950);
+        }
+    });
+}
+
+function startInlineDeathDialogue(g, ds) {
+    const overlay = document.getElementById("death-cinema-overlay");
+    const kickerEl = document.getElementById("dc-kicker");
+    const lineEl = document.getElementById("dc-line");
+    const subEl = document.getElementById("dc-sub");
+    const recall = pickEmergencyRecallLine(g.save, ds.killerName);
+
+    g.audio.stopSequencer?.();
+
+    if (!overlay || !lineEl) {
+        ds.dialogueDone = true;
+        return;
+    }
+
+    if (kickerEl) kickerEl.textContent = recall.kicker;
+    if (subEl) {
+        subEl.textContent = ds.lostGold > 0
+            ? `SECTOR ${ds.sectorCode}  ·  -${ds.lostGold} ORO`
+            : `SECTOR ${ds.sectorCode}`;
+    }
+    lineEl.textContent = "";
+    overlay.classList.remove("hidden", "fade-out", "speaking");
+    overlay.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => overlay.classList.add("show"));
+
+    const fullText = recall.line;
+    let charIdx = 0;
+    let typingTimer = null;
+    let canSkip = false;
+
+    const onSkip = (e) => {
+        if (!canSkip || ds.transitioning) return;
+        if (e.type === "keydown" && !["Space", "Enter", "Escape"].includes(e.code)) return;
+        e.preventDefault?.();
+        // Skip straight to transition once player taps after seeing the scene
+        ds.dialogueDone = true;
+        ds.teleportDone = true;
+        beginDeathTransitionToRefugio(g, ds);
+    };
+
+    overlay.addEventListener("pointerdown", onSkip);
+    window.addEventListener("keydown", onSkip);
+    deathCinemaCleanup = () => {
+        clearTimeout(typingTimer);
+        overlay.removeEventListener("pointerdown", onSkip);
+        window.removeEventListener("keydown", onSkip);
+    };
+
+    setTimeout(() => { canSkip = true; }, 650);
+
+    overlay.classList.add("speaking");
+    const step = () => {
+        if (ds.transitioning) return;
+        const ch = fullText[charIdx];
+        charIdx += 1;
+        lineEl.textContent = fullText.slice(0, charIdx);
+        if (!recall.silent) {
+            g.audio.playVoiceBlip(ch, recall.speaker, recall.expr, {
+                index: charIdx - 1,
+                progress: charIdx / Math.max(1, fullText.length)
+            });
+        }
+        if (charIdx >= fullText.length) {
+            overlay.classList.remove("speaking");
+            ds.dialogueDone = true;
+            return;
+        }
+        let delay = 28;
+        if (ch === "," || ch === ";" || ch === ":") delay = 110;
+        else if (ch === "." || ch === "!" || ch === "?" || ch === "…" || ch === "—") delay = 175;
+        typingTimer = setTimeout(step, delay);
+    };
+    typingTimer = setTimeout(step, 80);
+}
+
+export function updateDeathCinematic(g, rawDt) {
+    const ds = g.deathSeq;
+    if (!ds || ds.transitioning) return;
+    ds.t += rawDt;
+
+    // 1. Surround fades rapidly to 100% PURE BLACK, leaving ONLY the ship! (0.00s -> 0.30s)
+    ds.darkness = Math.min(1, ds.t / 0.30);
+
+    // 2. Teleportation Circle unfolds & spins beneath the ship (0.16s -> 1.15s)
+    if (ds.t >= 0.16) {
+        ds.circlePhase = Math.min(1, (ds.t - 0.16) / 0.90);
+    }
+
+    // 3. Simultaneously start Saphyniel's voice line over the scene (0.28s)
+    if (ds.t >= 0.28 && !ds.dialogueStarted) {
+        ds.dialogueStarted = true;
+        startInlineDeathDialogue(g, ds);
+    }
+
+    // 4. Extended Teleport Beam & Ship Dematerialization (1.15s -> 3.05s = 1.90s!)
+    if (ds.t >= 1.15) {
         if (!ds.teleportStarted) {
             ds.teleportStarted = true;
             g.audio.playSfx("teleport_recall");
-            g.r2d.spawnRing(ds.x, ds.y, "#9ce6f2", 95);
-            g.r2d.addShake(6);
+            g.r2d.addShake(5);
         }
-        const u = Math.min(1, (ds.t - 1.30) / 0.82);
+        const u = Math.min(1, (ds.t - 1.15) / 1.90);
         ds.beamPhase = u;
-        ds.coreLift = u * u * 520;
-        if (Math.random() < 0.75) {
-            g.r2d.spawnParticles(ds.x + (Math.random() - 0.5) * 26, ds.y - ds.coreLift * 0.25, "#9ce6f2", 2, 95);
+
+        // Ship gently lifts & stretches vertically before vanishing into cyan light
+        if (u > 0.25) {
+            const liftU = (u - 0.25) / 0.75;
+            ds.shipLift = liftU * liftU * 145;
+            ds.shipStretchY = 1 + liftU * 1.15;
+            ds.shipAlpha = Math.max(0, 1 - Math.pow(liftU, 1.8));
         }
-        if (u >= 0.92 && !ds.coreGone) {
-            ds.coreGone = true;
-            g.r2d.addFlash(0.45, "215, 245, 255");
-            g.r2d.spawnRing(ds.x, ds.y, "#ffffff", 110);
+
+        if (u >= 0.94 && !ds.shipGone) {
+            ds.shipGone = true;
+            ds.shipAlpha = 0;
+            g.r2d.addFlash(0.38, "215, 245, 255");
+            g.r2d.spawnRing(ds.x, ds.y, "#9ce6f2", 110);
         }
     }
 
-    // Stage 4 (2.35s): Reveal Overhauled Defeat Screen!
-    if (ds.t >= 2.35) {
-        const killer = ds.killerName;
-        g.deathSeq = null;
-        showDefeatScreen(g, killer);
+    // 5. Teleport circle gently contracts & fades away (2.95s -> 3.40s)
+    if (ds.t >= 2.95) {
+        ds.circleFade = Math.max(0, 1 - (ds.t - 2.95) / 0.45);
+    }
+    if (ds.t >= 3.40) {
+        ds.teleportDone = true;
+    }
+
+    // 6. Wait until BOTH the full teleport animation AND Saphyniel's full dialogue finish!
+    if (ds.teleportDone && ds.dialogueDone) {
+        ds.finishDelay += rawDt;
+        if (ds.finishDelay >= 0.45) {
+            beginDeathTransitionToRefugio(g, ds);
+        }
     }
 }
 
-const DEFEAT_QUOTES = [
-    "«El vínculo de emergencia te trajo entero... casi. Descansa un segundo en el Refugio.» — SAPHYNIEL",
-    "«Cada intento deja grietas nuevas en el Búnker. Vuelve a intentarlo cuando estés listo.» — SAPHYNIEL",
-    "«Tu oro se quedó allá abajo, pero las Flores y Obsequios siempre vuelven a salvo.» — SAPHYNIEL",
-    "«Aún te queda camino por recorrer, piloto. Las cámaras ya te están esperando arriba.» — SAPHYNIEL"
-];
-
+// Legacy fallback wrapper kept for compatibility
 export function showDefeatScreen(g, killerName) {
-    g.mode = "RESULT";
-    const lostGold = g.run?.gold || 0;
-    const sectorCode = g.roomState.isBossRoom ? `${g.roomState.floor}-JEFE` : `${g.roomState.floor}-${g.roomState.room}`;
-    g.clearActiveRun();
-    g.syncCrtVisibility();
-
-    const panel = document.getElementById("result-panel");
-    if (panel) {
-        panel.classList.remove("is-victory");
-        panel.classList.add("is-defeat");
-    }
-    document.getElementById("result-kicker").textContent = `RETORNO DE EMERGENCIA // INTENTO #${g.save.attempts}`;
-    const sectorEl = document.getElementById("result-sector");
-    if (sectorEl) sectorEl.textContent = `SECTOR ${sectorCode}`;
-    decryptText(document.getElementById("result-title"), "CONEXIÓN PERDIDA", 340);
-    const causeEl = document.getElementById("result-cause");
-    if (causeEl) causeEl.textContent = `CAUSA DE DESTRUCCIÓN: ${(killerName || "BÚNKER").toUpperCase()}`;
-    document.getElementById("result-desc").textContent = `Tu nave fue reconstruida mediante teletransporte de emergencia hacia el Refugio Lunar desde el sector ${sectorCode}.`;
-    document.getElementById("result-stats").innerHTML = `
-        <div class="result-tel-card lost">
-            <div class="result-tel-head">PERDIDO EN EL BÚNKER</div>
-            <div class="result-tel-chips">
-                <span class="hud-chip gold">${iconHtml("gold")} ${lostGold} ORO</span>
-            </div>
-        </div>
-        <div class="result-tel-card saved">
-            <div class="result-tel-head">RECUPERADO AL REFUGIO</div>
-            <div class="result-tel-chips">
-                <span class="hud-chip flower">${iconHtml("flower")} ${g.save.flores} FLORES</span>
-                <span class="hud-chip">${iconHtml("flower")} ${g.save.seeds || 0} SEMILLAS</span>
-                <span class="hud-chip gift">${iconHtml("gift")} ${g.save.gifts.length} OBSEQUIOS</span>
-            </div>
-        </div>
-    `;
-    const quoteEl = document.getElementById("result-quote");
-    if (quoteEl) {
-        quoteEl.textContent = g.save.metIntro
-            ? DEFEAT_QUOTES[g.save.attempts % DEFEAT_QUOTES.length]
-            : "[SISTEMA // EXTRACCIÓN DE EMERGENCIA COMPLETADA. NINGÚN ENLACE DE VOZ ACTIVO EN EL SECTOR 00.]";
-    }
-    const ctaLbl = document.getElementById("result-cta-lbl");
-    if (ctaLbl) ctaLbl.textContent = "RECONSTRUIR EN EL REFUGIO";
-    document.getElementById("result-screen").classList.remove("hidden");
+    triggerDeath(g, killerName);
 }
 
 export function triggerVictory(g, endingType = "normal") {
@@ -742,7 +827,7 @@ export function triggerVictory(g, endingType = "normal") {
             <div class="result-tel-card">
                 <div class="result-tel-head">CICLOS COMPLETADOS</div>
                 <div class="result-tel-chips">
-                    <span class="hud-chip strong">CLEARS: ${g.save.clears} · INESTABILIDAD: ${g.save.instability || 0}%</span>
+                    <span class="hud-chip strong">CLEARS: ${g.save.clears}</span>
                 </div>
             </div>
         `;

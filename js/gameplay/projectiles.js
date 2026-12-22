@@ -5,6 +5,7 @@
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
 import { applyEnemyHack } from "./weapons.js";
 import { damageEnemy, damagePlayer } from "./combat.js";
+import { damageTheaterObstacle } from "./theater-mode.js";
 
 export function updateBullets(g, dt) {
     const enemyBulletDt = (g.chronoTimer || 0) > 0 ? dt * 0.32 : dt;
@@ -77,7 +78,7 @@ export function updateBullets(g, dt) {
 
                 if (dShip < 26 || b.life <= 0) {
                     g.r2d.spawnParticles(g.ship.x, g.ship.y, b.fastReturn ? "#9ce6f2" : "#ffe596", 6, 115);
-                    g.audio.beep(b.fastReturn ? 860 : 660, 0.035, "triangle", 0.024);
+                    g.audio.playSfx("lance_return");
                     g.bullets.splice(i, 1);
                     continue;
                 }
@@ -167,6 +168,16 @@ export function updateBullets(g, dt) {
                 }
             }
         }
+        if (!dead && g.arenaMode === "theater" && g.theater?.obstacles?.length) {
+            for (const obs of g.theater.obstacles) {
+                if (obs.broken) continue;
+                if (Math.hypot(obs.x - b.x, obs.y - b.y) < obs.r + b.radius) {
+                    damageTheaterObstacle(g, obs, b.friendly ? (b.dmg || 16) : 12);
+                    dead = true;
+                    break;
+                }
+            }
+        }
         if (!dead && g.voxelMap.isSolidWorld(b.x, b.y)) {
             const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
             const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
@@ -179,7 +190,7 @@ export function updateBullets(g, dt) {
             for (const e of g.enemies) {
                 if (!e) continue;
                 const elevatedShield = e.kind === "chess_boss" && e.invuln;
-                if (e.isAlly || (!elevatedShield && (e.jumpOffset || 0) > 22)) continue;
+                if (e.isAlly || e.broken || (!elevatedShield && (e.jumpOffset || 0) > 22)) continue;
                 if (b.hitIds && b.hitIds.has(e)) continue;
                 const ey = elevatedShield ? (e.y - (e.jumpOffset || 0)) : e.y;
                 if (Math.hypot(e.x - b.x, ey - b.y) < e.radius + b.radius) {

@@ -11,6 +11,12 @@ import { getFirstShopMeetingLines } from "../dialogue/shop.js";
 import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
 import { startMinigameRoom } from "../gameplay/minigame.js";
 import { openBoonPicker, startSaphyPowerWakeupCinematic } from "../gameplay/hub-zones.js";
+import {
+    startTheaterZone, goToCamerinoWithCurtain, triggerPrincessPhase2,
+    onTheaterRoomCleared, spawnTheaterPrincess, breakPrincessArm,
+    triggerTheaterChoreo, breakAllTheaterObstacles, onPrincessDefeated,
+    playBrokenApplauseBurst, playRealApplause
+} from "../gameplay/theater-mode.js";
 import { resetStartupPrompts, launchStartupBriefingVN } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
@@ -295,6 +301,30 @@ export class DebugController {
             </div>
 
             <div class="dbg-sec">
+                <div class="dbg-sec-title">2B. ZONA 2 — EL GRAN TEATRO (TESTEO TOTAL)</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="z2_act1">ACTO I (INVITACIONES)</button>
+                    <button class="dbg-btn" data-act="z2_cam1">CAMERINO I (2420)</button>
+                    <button class="dbg-btn" data-act="z2_act2">ACTO II (APLAUSOS)</button>
+                    <button class="dbg-btn" data-act="z2_cam2">CAMERINO II (EXTRAS)</button>
+                    <button class="dbg-btn" data-act="z2_act3">ACTO III (ESTRENO)</button>
+                    <button class="dbg-btn" data-act="z2_boss_now">PRINCESA (INTRO)</button>
+                    <button class="dbg-btn" data-act="z2_break_l">ROMPER BRAZO IZQ</button>
+                    <button class="dbg-btn" data-act="z2_break_r">ROMPER BRAZO DER</button>
+                    <button class="dbg-btn" data-act="z2_p2">PRINCESA FASE 2</button>
+                    <button class="dbg-btn" data-act="z2_curtain_call">TELÓN FINAL (2 APLAUSOS)</button>
+                    <button class="dbg-btn" data-act="z2_choreo_waltz">COREO: VALS</button>
+                    <button class="dbg-btn" data-act="z2_choreo_chorus">COREO: CORO</button>
+                    <button class="dbg-btn" data-act="z2_choreo_mirror">COREO: ESPEJO</button>
+                    <button class="dbg-btn" data-act="z2_break_obs">ROMPER OBSTÁCULOS</button>
+                    <button class="dbg-btn" data-act="z2_clear_wave">SALTAR OLEADA / ACTO</button>
+                    <button class="dbg-btn" data-act="z2_toggle_cleared">TOGGLE TEATRO COMPLETADO</button>
+                    <button class="dbg-btn" data-act="z2_test_applause">AUDIO: APLAUSO ROTO/REAL</button>
+                    <button class="dbg-btn" data-act="z2_give_emp">+CONDENSADOR EMP</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
                 <div class="dbg-sec-title">4. RECURSOS, PROGRESO Y DESBLOQUEOS</div>
                 <div class="dbg-grid">
                     <button class="dbg-btn" data-act="add_gold">+500 ORO</button>
@@ -466,6 +496,90 @@ export class DebugController {
 
             // Resources & Unlocks
             case "add_gold": this.ensureRunExists(); g.run.gold += 500; g.syncHUD(false); g.ui.toast("+500 Oro"); break;
+            // Zona 2 — El Gran Teatro
+            case "z2_act1": this.ensureGameVisible(); this.closeModal(); startTheaterZone(g, { directEntry: true, actNum: 1 }); return;
+            case "z2_act2": this.ensureGameVisible(); this.closeModal(); startTheaterZone(g, { directEntry: true, actNum: 2 }); return;
+            case "z2_act3": this.ensureGameVisible(); this.closeModal(); startTheaterZone(g, { directEntry: true, actNum: 3 }); return;
+            case "z2_boss_now":
+                this.ensureGameVisible();
+                this.closeModal();
+                startTheaterZone(g, { directEntry: true, actNum: 3 });
+                setTimeout(() => {
+                    if (g.arenaMode === "theater" && g.theater && !g.theater.bossSpawned) {
+                        g.enemies = []; g.pendingSpawns = [];
+                        g.theater.reinforcementsQueue = []; g.theater.reinforcementsSpawned = true;
+                        g.audio?.playBgm?.("boss");
+                        spawnTheaterPrincess(g);
+                    }
+                }, 760);
+                return;
+            case "z2_cam1": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToCamerinoWithCurtain(g, 1); return;
+            case "z2_cam2": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToCamerinoWithCurtain(g, 2); return;
+            case "z2_break_l": {
+                const arm = g.enemies.find((e) => e?.kind === "princess_arm_left" && !e.broken);
+                if (arm) { breakPrincessArm(g, arm); g.ui.toast("Brazo izquierdo (Marfil) destruido"); }
+                else g.ui.toast("Invoca primero a la Princesa");
+                break;
+            }
+            case "z2_break_r": {
+                const arm = g.enemies.find((e) => e?.kind === "princess_arm_right" && !e.broken);
+                if (arm) { breakPrincessArm(g, arm); g.ui.toast("Brazo derecho (Espectral) destruido"); }
+                else g.ui.toast("Invoca primero a la Princesa");
+                break;
+            }
+            case "z2_p2": {
+                const pr = g.enemies.find((e) => e.kind === "theater_princess");
+                if (pr) { pr.hp = Math.min(pr.hp, Math.round(pr.maxHp * 0.45)); triggerPrincessPhase2(g, pr); g.ui.toast("Princesa → Fase 2"); }
+                else g.ui.toast("Entra primero al Acto III para probar la Fase 2");
+                break;
+            }
+            case "z2_curtain_call":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                g.mode = "COMBAT";
+                g.arenaMode = "theater";
+                g.roomState = { floor: 2, room: 3, isBossRoom: true, cleared: false };
+                if (!g.theater) g.theater = { act: 3, hazardSpots: [] };
+                onPrincessDefeated(g);
+                return;
+            case "z2_choreo_waltz":
+                g.ui.toast(triggerTheaterChoreo(g, "waltz") ? "Coreografía: Vals" : "Necesitas ≥2 enemigos en el Teatro");
+                break;
+            case "z2_choreo_chorus":
+                g.ui.toast(triggerTheaterChoreo(g, "chorus_line") ? "Coreografía: Línea de Coro" : "Necesitas ≥2 enemigos en el Teatro");
+                break;
+            case "z2_choreo_mirror":
+                g.ui.toast(triggerTheaterChoreo(g, "mirror") ? "Coreografía: Espejo Real" : "Necesitas ≥2 enemigos en el Teatro");
+                break;
+            case "z2_break_obs": {
+                const n = breakAllTheaterObstacles(g);
+                g.ui.toast(n > 0 ? `${n} obstáculos teatrales rotos` : "No hay obstáculos intactos");
+                break;
+            }
+            case "z2_toggle_cleared":
+                g.save.theaterCleared = !g.save.theaterCleared;
+                persistSave(g.save);
+                g.ui.toast(`Teatro completado: ${g.save.theaterCleared ? "SÍ (sin altavoz, libreto escrito)" : "NO (altavoz roto, hoja en blanco)"}`);
+                break;
+            case "z2_test_applause":
+                playBrokenApplauseBurst(g);
+                setTimeout(() => playRealApplause(g), 1000);
+                g.ui.toast("Reproduciendo: aplauso roto → 2 aplausos reales");
+                break;
+            case "z2_clear_wave":
+                if (g.arenaMode === "theater") {
+                    g.enemies = []; g.pendingSpawns = [];
+                    onTheaterRoomCleared(g);
+                    g.ui.toast("Oleada / Acto saltado");
+                } else g.ui.toast("No estás en El Gran Teatro");
+                break;
+            case "z2_give_emp":
+                if (!g.save.skillParts) g.save.skillParts = {};
+                g.save.skillParts.emp = Math.min(3, (g.save.skillParts.emp || 0) + 1);
+                persistSave(g.save);
+                g.ui.toast(`Condensador de Eslabón (${g.save.skillParts.emp}/3)`);
+                break;
             case "add_flowers": g.save.flores += 25; persistSave(g.save); g.syncHUD(false); g.ui.toast("+25 Flores"); break;
             case "add_tokens":
                 g.save.upgradeTokens = (g.save.upgradeTokens || 0) + 25;

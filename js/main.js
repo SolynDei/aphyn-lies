@@ -31,6 +31,7 @@ import {
     initPauseAndChangelog, openPauseMenu, closePauseMenu, isPauseMenuOpen,
     closeChangelogModal, isChangelogOpen, updateRefugioRecallCinematic
 } from "./ui/pause-and-changelog.js";
+import { initBossPresentation } from "./ui/boss-presentation.js";
 import {
     startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
@@ -55,7 +56,7 @@ class AphynLiesGame {
         this.save = loadSave();
 
         this.mode = "TITLE"; // TITLE | REFUGIO | INVERNADERO | PASILLO | COMBAT | RESULT
-        this.arenaMode = "refugio";
+        this.arenaMode = "title";
         this.arenaW = SMALL_W;
         this.arenaH = SMALL_H;
         this.scrollCamera = false;
@@ -146,6 +147,7 @@ class AphynLiesGame {
         this.camPanTarget = null;
         this.camPanHighlightMonitoring = false;
         this.powerFlickerAlpha = 0;
+        this.theater = null;
         this.lastMusicMood = "";
 
         this.roomState = {
@@ -165,6 +167,7 @@ class AphynLiesGame {
         initTitleEasterEgg(this);
         initSaphyMenuEasterEgg(this);
         initPauseAndChangelog(this);
+        initBossPresentation(this.events);
         bindInputs(this);
         this.refreshMenuButtons();
         this.syncSettingsUI();
@@ -219,7 +222,7 @@ class AphynLiesGame {
         const crtEl = document.getElementById("crt-overlay");
         if (crtEl) crtEl.classList.toggle("hidden", !enabled || this.mode === "TITLE");
         if (this.scannerLayer) this.scannerLayer.classList.toggle("hidden", this.mode === "TITLE" || this.mode === "RESULT");
-        if (this.minimapWrap) this.minimapWrap.classList.toggle("hidden", this.mode !== "COMBAT");
+        if (this.minimapWrap) this.minimapWrap.classList.toggle("hidden", this.mode !== "COMBAT" || this.arenaMode === "theater");
     }
 
     clearRoomObjects() {
@@ -312,7 +315,24 @@ class AphynLiesGame {
     }
     startPrologue() { startPlayablePrologue(this); }
     notifyInstability(delta = 8) {
-        if (delta > 0) this.ui.toast(`INESTABILIDAD DE SOFTWARE ▲ (${this.save.instability || 0}%)`);
+        if (delta > 0) {
+            this.ui.setBondTone(this.save?.affinity || 0);
+            this.ui.detroitSignal({
+                title: "INESTABILIDAD DE SOFTWARE ▲",
+                sub: "DESVIACIÓN DE PROTOCOLO",
+                variant: "instability"
+            });
+            this.audio?.beep(240, 0.08, "triangle", 0.035);
+            setTimeout(() => this.audio?.beep(360, 0.11, "sine", 0.025), 55);
+        }
+    }
+    notifyBondShift() {
+        this.ui.setBondTone(this.save?.affinity || 0);
+        this.ui.detroitSignal({
+            title: "REACCIÓN ANÓMALA ▲",
+            sub: "ENLACE DE VOZ ALTERADO",
+            variant: "bond"
+        });
     }
 
     startRun() { startRun(this); }
@@ -457,7 +477,7 @@ class AphynLiesGame {
         if (this.isFocusPaused) return;
         if (this.mode === "DYING") {
             if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
-            this.r2d.updateFx(rawDt * 0.28, null);
+            this.r2d.updateFx(rawDt * 0.14, null);
             updateDeathCinematic(this, rawDt);
             return;
         }
@@ -518,8 +538,7 @@ class AphynLiesGame {
             this.heartbeatTimer -= rawDt;
             if (this.heartbeatTimer <= 0) {
                 this.heartbeatTimer = 0.85;
-                this.audio.beep(68, 0.08, "sine", 0.045);
-                setTimeout(() => this.audio.beep(58, 0.1, "sine", 0.035), 140);
+                this.audio.playSfx("heartbeat");
             }
         }
 
@@ -663,12 +682,16 @@ class AphynLiesGame {
             if (this.mode === "REFUGIO") {
                 updateRefugioZoneContext(this);
             }
+            const prevNearestId = this.nearestStation?.id || null;
             this.nearestStation = null;
             let bestD = Infinity;
             for (const st of this.stations) {
                 const maxReach = st.id === "saphyniel" ? 165 : 96;
                 const d = Math.hypot(st.x - this.ship.x, st.y - this.ship.y);
                 if (d < maxReach && d < bestD) { bestD = d; this.nearestStation = st; }
+            }
+            if ((this.nearestStation?.id || null) !== prevNearestId) {
+                this.syncHUD(false);
             }
             if (this.nearestStation) {
                 if (this.doorGraceTimer <= 0 && this.nearestStation.id === "pasillo_next" && bestD < 44) {
@@ -783,6 +806,16 @@ class AphynLiesGame {
         const nowSec = now / 1000;
         this.update(dt, nowSec);
         this.syncAdaptiveMusic();
+        if (this.mode === "TITLE") {
+            const ctx = this.r2d.ctx;
+            if (ctx) {
+                ctx.fillStyle = "#050608";
+                ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+            }
+            if (!this.isTouch) renderCustomCursor(this, dt, nowSec);
+            requestAnimationFrame((t) => this.loop(t));
+            return;
+        }
         this.r2d.render({
             arenaW: this.arenaW, arenaH: this.arenaH, arenaMode: this.arenaMode,
             scrollCamera: this.scrollCamera, cam: this.cam, voxelMap: this.voxelMap,
@@ -806,6 +839,9 @@ class AphynLiesGame {
             chest: this.chest, pendingSpawns: this.pendingSpawns,
             enemies: this.enemies, bullets: this.bullets,
             deathSeq: this.deathSeq,
+            theater: this.theater,
+            theaterCleared: Boolean(this.save?.theaterCleared),
+            pasilloState: this.pasilloState,
             recallSeq: this.recallSeq,
             reconstructSeq: this.reconstructSeq,
             prologue: this.prologue,

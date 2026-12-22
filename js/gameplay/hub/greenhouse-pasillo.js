@@ -1,0 +1,146 @@
+// Greenhouse Garden Plots & Inter-Floor Pasillo Zones
+
+import { VoxelMap } from "../../engine/voxel-map.js";
+import { persistSave } from "../../core/save.js";
+import { buildPasilloShopStock } from "../../data/catalog.js";
+import { getFirstPasilloDialogue } from "../../dialogue/corridors.js";
+import { enterRefugio, rebuildRefugioStations, updateRefugioZoneContext } from "./refugio.js";
+import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
+
+const PASILLO_W = 350, PASILLO_H = 255;
+
+export function enterInvernadero(g) {
+    g.save.unlockedGreenhouse = true;
+    persistSave(g.save);
+    enterRefugio(g, false, false);
+    g.ship.x = 520; g.ship.y = -280;
+    g.cam.x = g.ship.x; g.cam.y = g.ship.y;
+    updateRefugioZoneContext(g);
+}
+
+export function interactGardenPlot(g, idx) {
+    const p = g.save.garden[idx];
+    if (!p) return;
+    if (p.stage === 0) {
+        if ((g.save.seeds || 0) <= 0) { g.ui.toast("No tienes Semillas. Encuentra más en los cofres del Búnker."); return; }
+        g.save.seeds -= 1; p.stage = 1; p.watered = false; p.wasWatered = false;
+        persistSave(g.save); g.audio.playSfx("pickup");
+        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#dcd6c2", 8, 110);
+        g.ui.toast("Semilla plantada. Crecerá con tu próximo intento.");
+    } else if (p.stage < 3) {
+        if (p.watered) { g.ui.toast("Ya está regada. Crecerá más rápido tras tu próximo intento."); return; }
+        p.watered = true; persistSave(g.save); g.audio.playSfx("crystal");
+        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 10, 120);
+        g.ui.toast("Maceta regada (+crecimiento y cosecha extra en tu próximo intento)");
+    } else {
+        const yieldFlores = p.wasWatered ? 2 : 1;
+        p.stage = 0; p.watered = false; p.wasWatered = false;
+        g.save.flores += yieldFlores; persistSave(g.save); g.audio.playSfx("seal");
+        g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 68);
+        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 16, 175);
+        pushPickupPulse("flower", `+${yieldFlores}`, "flower");
+        g.ui.toast(`Cosecha lunar: +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"}`);
+    }
+    rebuildRefugioStations(g);
+    g.syncHUD(false);
+}
+
+export function enterPasillo(g, door, alreadyClaimed = false) {
+    g.mode = "PASILLO";
+    g.arenaMode = "pasillo";
+    g.arenaW = PASILLO_W; g.arenaH = PASILLO_H;
+    g.scrollCamera = false; g.cam.x = 0; g.cam.y = 0;
+    g.voxelMap = new VoxelMap(PASILLO_W, PASILLO_H, 10);
+    g.voxelMap.generateOpenRoom(true);
+    g.clearRoomObjects();
+    g.audio.playBgm("pasillo");
+
+    const rw = (door.reward === "gift") ? "shop" : (door.reward || "gold");
+    g.pasilloState = {
+        floor: door.nextFloor, nextFloor: door.nextFloor, nextRoom: door.nextRoom,
+        nextIsBoss: Boolean(door.isBoss), rewardType: rw,
+        boonClaimed: Boolean(alreadyClaimed),
+        shopStock: buildPasilloShopStock(),
+        shopGreeted: false, shopBrokeCommented: false
+    };
+    g.saveRunCheckpoint("pasillo", { ...door, reward: rw }, alreadyClaimed);
+
+    g.ship.x = 0; g.ship.y = g.arenaH - 58;
+    g.ship.dead = false; g.deathSeq = null;
+    g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+    g.ship.angle = 0; g.ship.shieldTimer = 0;
+
+    const nextShort = door.isBoss ? (door.nextFloor < 3 ? "TABLERO DEL JEFE" : "TRONO DE APHYL") : `PISO ${door.nextFloor} · SALA ${door.nextRoom}/5`;
+    const nextSub = door.isBoss ? "ENCUENTRO DE JEFE" : "SIGUIENTE FASE";
+
+    g.stations = [
+        { id: "pasillo_next", propKind: "portal", icon: door.isBoss ? "crown" : "portal", x: 0, y: -g.arenaH + 50, color: door.isBoss ? "#ff3b4e" : "#f4f3ec", shortLabel: nextShort, label: nextSub }
+    ];
+
+    const hasLocator = Boolean(g.save.refugioQuest?.locatorGiven);
+    if (rw === "boon") {
+        if (hasLocator) {
+            g.stations.push({
+                id: "pasillo_saphy", propKind: "saphy", icon: "saphy", x: 0, y: 12, color: "#e5c158",
+                shortLabel: "SAPHYNIEL", label: alreadyClaimed ? "HABLAR CON SAPHYNIEL" : "HABLAR · RECIBIR BENDICIÓN"
+            });
+        } else {
+            g.stations.push({
+                id: "pasillo_boon", propKind: "portal", icon: "boon", x: 0, y: 12, color: "#e5c158",
+                shortLabel: "CONSOLA DE CALIBRACIÓN", label: alreadyClaimed ? "AGOTADA" : "RECIBIR BENDICIÓN", claimed: alreadyClaimed
+            });
+        }
+    } else {
+        if (hasLocator) {
+            g.stations.push({ id: "pasillo_saphy", propKind: "saphy", icon: "saphy", x: -162, y: 12, color: "#e5c158", shortLabel: "SAPHYNIEL", label: "HABLAR EN EL PASILLO" });
+        }
+        if (rw === "shop") {
+            g.stations.push({ id: "pasillo_shop", propKind: "shop", icon: "shop", x: hasLocator ? 162 : 0, y: 12, color: "#dad4bb", shortLabel: "UNIDAD-M3R · TIENDA", label: "HABLAR CON EL ROBOT VENDEDOR" });
+        } else if (rw === "flower") {
+            g.stations.push({ id: "pasillo_reward", rewardKind: "flower", propKind: "vase", icon: "flower", x: hasLocator ? 162 : 0, y: 12, color: "#6ee7ff", shortLabel: "FLORERO DE CRISTAL", label: alreadyClaimed ? "RECLAMADO" : "RECOGER +2 FLORES", claimed: alreadyClaimed });
+        } else {
+            g.stations.push({ id: "pasillo_reward", rewardKind: "gold", propKind: "chest", icon: "gold", x: hasLocator ? 162 : 0, y: 12, color: "#e5c158", shortLabel: "COFRE DE ORO", label: alreadyClaimed ? "RECLAMADO" : "ABRIR (+25 ORO)", claimed: alreadyClaimed });
+        }
+    }
+
+    const rq = g.save.refugioQuest || {};
+    if (g.save.metIntro && !rq.cableFound && !rq.cableInstalled) {
+        g.stations.push({
+            id: "quest_cable", propKind: "quest_cable", icon: "scan", x: -125, y: 92,
+            color: "#9ce6f2", shortLabel: "CABLE DE ENERGÍA",
+            label: "RECOGER (INDISPENSABLE PARA EL REFUGIO)"
+        });
+    }
+
+    document.getElementById("boss-bar-wrap").classList.add("hidden");
+    g.syncMobileButtons();
+    g.syncHUD(true);
+    g.syncCrtVisibility();
+
+    if (!g.save.seenDialogues) g.save.seenDialogues = {};
+    if (hasLocator && !g.save.seenDialogues.first_pasillo) {
+        g.save.seenDialogues.first_pasillo = true;
+        persistSave(g.save);
+        g.ui.showVN(getFirstPasilloDialogue(g.save), `PASILLO // PISO ${door.nextFloor}`, null, { inPerson: true });
+    }
+}
+
+export function claimPasilloProp(g, st) {
+    st.claimed = true; st.label = "RECLAMADO";
+    g.saveRunCheckpoint(null, null, true);
+    g.audio.playSfx("crystal");
+    g.r2d.spawnRing(st.x, st.y, st.color, 72);
+    g.r2d.spawnParticles(st.x, st.y, st.color, 14, 175);
+
+    if (st.rewardKind === "gold") {
+        for (let k = 0; k < 5; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => { g.run.gold += 5; g.audio.playSfx("pickup_gold"); g.syncHUD(false); });
+        }
+        g.ui.toast("Cofre abierto: +25 Oro");
+    } else if (st.rewardKind === "flower") {
+        for (let k = 0; k < 2; k++) {
+            g.r2d.spawnTeleportOrb(st.x, st.y, "flower", "#6ee7ff", () => { g.save.flores += 1; persistSave(g.save); g.audio.playSfx("pickup_flower"); g.syncHUD(false); });
+        }
+        g.ui.toast("Florero recogido: +2 Flores");
+    }
+}

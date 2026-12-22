@@ -6,6 +6,60 @@
 
 import { CHANNELS } from "../narrative-engine.js";
 
+// Hades II-style single emergency recall line spoken by Saphyniel while the screen fades to black
+export function pickEmergencyRecallLine(save, killerName = "Búnker") {
+    if (!save?.metIntro) {
+        return {
+            speaker: "SISTEMA",
+            kicker: "ENLACE DE EMERGENCIA // SIN VOZ",
+            line: "Núcleo detectado. Extracción de emergencia hacia el Refugio en curso...",
+            expr: "neutral",
+            silent: true
+        };
+    }
+
+    const k = String(killerName || "Búnker").toLowerCase();
+    const aff = save?.affinity || 0;
+    const idx = Math.max(0, (save?.attempts || 0) + Math.floor(Math.random() * 3));
+
+    if (k.includes("caballo")) {
+        if (aff >= 4) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "¡No—! Eso hizo temblar toda la señal... agárrate, ya te saco de ahí.", expr: "worried" };
+        if (aff >= 2) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "¿Un Caballo encima? Qué golpe... espera, estoy abriendo el retorno.", expr: "surprised" };
+        return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "Impacto crítico detectado. Activando teletransporte de emergencia.", expr: "serious" };
+    }
+    if (k.includes("barril")) {
+        if (aff >= 2) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "¿Tu propio barril...? Respira. Ya te traigo arriba antes de que se corte el enlace.", expr: "flustered" };
+        return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "Detonación cercana. Iniciando recuperación de chasis.", expr: "neutral" };
+    }
+    if (k.includes("torre") || k.includes("rey") || k.includes("peón")) {
+        if (aff >= 4) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "Otra vez no... no te muevas, ya fijé tu núcleo. Vuelve conmigo.", expr: "sad" };
+    }
+
+    if (aff >= 4) {
+        const lines = [
+            "¡Espera—! Ya te tengo en la señal. Aguanta un segundo, te traigo a casa.",
+            "Otra vez no... el teletransporte ya está bajando. Quédate conmigo.",
+            "Corto la conexión ahí abajo. Te reconstruyo ahora mismo, ¿sí?"
+        ];
+        return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: lines[idx % lines.length], expr: "worried" };
+    }
+    if (aff >= 2) {
+        const lines = [
+            "Señal perdida... uf, qué susto. Quédate quieto, ya te subo.",
+            "Hora de volver arriba, piloto. No voy a dejarte tirado ahí abajo.",
+            "Enlace inestable... tirando del teletransporte. Nos vemos en un segundo."
+        ];
+        return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: lines[idx % lines.length], expr: "serious" };
+    }
+
+    const coldLines = [
+        "Señal caída. Activando teletransporte de emergencia.",
+        "Chasis comprometido. Retorno al Refugio iniciado.",
+        "Conexión interrumpida. Recuperando núcleo ahora."
+    ];
+    return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: coldLines[idx % coldLines.length], expr: "neutral" };
+}
+
 export function buildDeathReactionLines(save) {
     if (!save?.lastDeath) return null;
     const { floor, room, killer } = save.lastDeath;

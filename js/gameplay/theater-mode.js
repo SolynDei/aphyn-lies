@@ -1,0 +1,1632 @@
+// Zona 2 — «El Gran Teatro» (Stage Arena by Acts, Dynamic Spotlights, Camerino & Princess Boss)
+// Fully DOM-free & EventBus-decoupled so core logic can be tested headless in Node.js!
+
+import { VoxelMap } from "../engine/voxel-map.js";
+import { persistSave } from "../core/save.js";
+import { ENEMY_REGISTRY, HP_PER_HEART, getTheaterEnemyBaseHp } from "../data/enemies-config.js";
+import { SKILLS_REGISTRY } from "../data/catalog.js";
+import {
+    THEATER_ACT_CARDS, pickNarratorLine,
+    getCamerinoSaphyDialogue, getCamerinoM3RLines, getCamerinoClueDialogue,
+    getCamerinoExtrasDialogue, getPrincessIntroLines, getPrincessDefeatLines
+} from "../dialogue/story/theater.js";
+import { runCurtainTransition, sayNarrator, hideNarrator } from "../ui/theater-ui.js";
+import { pushPickupPulse } from "../ui/hud-and-scanner.js";
+
+// Expanded theatrical stage (+~75% area) for the upcoming 3-piece Princess boss & obstacles!
+export const THEATER_W = 672;
+export const THEATER_H = 384;
+export const CAMERINO_W = 480;
+export const CAMERINO_H = 272;
+
+// Destructible theatrical obstacles per Act — always leaving wide lanes (>= 140px)!
+export function buildTheaterObstacles(actNum = 1) {
+    if (actNum === 1) {
+        return [
+            { id: "t_tree_l", kind: "bosque_tree", x: -340, y: 18, r: 26, hp: 135, maxHp: 135, broken: false, hitFlash: 0 },
+            { id: "t_tree_r", kind: "bosque_tree", x: 340, y: 18, r: 26, hp: 135, maxHp: 135, broken: false, hitFlash: 0 },
+            { id: "t_tree_m", kind: "bosque_tree", x: 0, y: -96, r: 24, hp: 120, maxHp: 120, broken: false, hitFlash: 0 }
+        ];
+    }
+    if (actNum === 2) {
+        return [
+            { id: "t_pil_nw", kind: "corte_pillar", x: -300, y: -92, r: 24, hp: 175, maxHp: 175, broken: false, hitFlash: 0 },
+            { id: "t_pil_ne", kind: "corte_pillar", x: 300, y: -92, r: 24, hp: 175, maxHp: 175, broken: false, hitFlash: 0 },
+            { id: "t_pil_sw", kind: "corte_pillar", x: -300, y: 124, r: 24, hp: 175, maxHp: 175, broken: false, hitFlash: 0 },
+            { id: "t_pil_se", kind: "corte_pillar", x: 300, y: 124, r: 24, hp: 175, maxHp: 175, broken: false, hitFlash: 0 }
+        ];
+    }
+    return [
+        { id: "t_crate_l", kind: "stage_crate", x: -410, y: 72, r: 28, hp: 210, maxHp: 210, broken: false, hitFlash: 0 },
+        { id: "t_crate_r", kind: "stage_crate", x: 410, y: 72, r: 28, hp: 210, maxHp: 210, broken: false, hitFlash: 0 },
+        { id: "t_lamp_l", kind: "stage_lamp", x: -205, y: 196, r: 18, hp: 95, maxHp: 95, broken: false, hitFlash: 0 },
+        { id: "t_lamp_r", kind: "stage_lamp", x: 205, y: 196, r: 18, hp: 95, maxHp: 95, broken: false, hitFlash: 0 }
+    ];
+}
+
+export function damageTheaterObstacle(g, obs, dmg = 12) {
+    if (!obs || obs.broken) return false;
+    obs.hp -= Math.max(1, dmg);
+    obs.hitFlash = 0.09;
+    g.r2d?.spawnParticles?.(obs.x, obs.y, obs.kind === "bosque_tree" ? "#4e8c68" : "#d8b458", 4, 95);
+    if (obs.hp <= 0) {
+        obs.broken = true;
+        g.r2d?.addShake?.(3.2);
+        g.r2d?.spawnParticles?.(obs.x, obs.y, obs.kind === "bosque_tree" ? "#3b7556" : "#a8764c", 14, 155);
+        g.r2d?.spawnRing?.(obs.x, obs.y, "#e5c158", obs.r * 1.4);
+        g.audio?.beep?.(180, 0.09, "square", 0.028);
+    }
+    return true;
+}
+
+// Distinct cast per Act — zero filler recycling!
+// Each wave lists `initial` (spawns right away) and `reinforcements` (mid-wave respawns, just like Zone 1).
+export const THEATER_ACTS = {
+    1: {
+        name: "EL BOSQUE DE LAS INVITACIONES",
+        choreoPool: ["waltz", "chorus_line"],
+        waves: [
+            {
+                initial: ["theater_puppet", "theater_bush", "theater_lantern"],
+                reinforcements: ["theater_puppet", "theater_sprite"]
+            },
+            {
+                initial: ["theater_sprite", "theater_sprite", "theater_bush", "theater_lantern"],
+                reinforcements: ["theater_puppet", "theater_puppet", "theater_bush"]
+            },
+            {
+                initial: ["theater_puppet", "theater_bush", "theater_bush", "theater_sprite"],
+                reinforcements: ["theater_lantern", "theater_sprite", "theater_puppet"]
+            },
+            {
+                initial: ["theater_puppet", "theater_sprite", "theater_bush", "theater_lantern"],
+                reinforcements: ["theater_sprite", "theater_bush", "theater_puppet", "theater_lantern"]
+            }
+        ]
+    },
+    2: {
+        name: "LA CORTE DE LOS APLAUSOS",
+        choreoPool: ["mirror", "chorus_line", "waltz"],
+        waves: [
+            {
+                initial: ["theater_guard", "theater_actor", "theater_jester"],
+                reinforcements: ["theater_cello", "theater_jester"]
+            },
+            {
+                initial: ["theater_actor", "theater_actor", "theater_cello", "theater_guard"],
+                reinforcements: ["theater_jester", "theater_jester", "theater_guard"]
+            },
+            {
+                initial: ["theater_jester", "theater_guard", "theater_cello", "theater_actor"],
+                reinforcements: ["theater_actor", "theater_actor", "theater_cello"]
+            },
+            {
+                initial: ["theater_guard", "theater_guard", "theater_jester", "theater_cello", "theater_actor"],
+                reinforcements: ["theater_actor", "theater_jester", "theater_guard"]
+            },
+            {
+                initial: ["theater_guard", "theater_cello", "theater_actor"],
+                reinforcements: ["theater_jester", "theater_actor"],
+                miniBoss: { kind: "theater_guard", title: "CAPITÁN DE HOJALATA", hpMult: 5.2 }
+            }
+        ]
+    },
+    3: {
+        name: "EL ESTRENO VACÍO",
+        choreoPool: ["waltz", "mirror"],
+        waves: [
+            {
+                initial: ["theater_swan", "theater_swan", "theater_chandelier"],
+                reinforcements: ["theater_swan", "theater_swan"]
+            },
+            {
+                initial: ["theater_swan", "theater_chandelier", "theater_swan", "theater_chandelier"],
+                reinforcements: ["theater_swan", "theater_swan", "theater_chandelier"]
+            }
+        ]
+    }
+};
+
+export function createTheaterState(actNum = 1, directEntry = false) {
+    return {
+        act: actNum,
+        waveIndex: 0,
+        waveTotal: THEATER_ACTS[actNum]?.waves.length || 0,
+        reinforcementsQueue: [],
+        reinforcementsSpawned: false,
+        waitingNextWave: false,
+        waveDelay: 0,
+        directEntry: Boolean(directEntry),
+        bossSpawned: false,
+        bossIntroPending: false,
+        bossLowHpLineSaid: false,
+        inSpotlight: true,
+        spotlight: { x: 0, y: 80, r: 96 },
+        hazardSpots: [],
+        hazardTimer: actNum >= 2 ? 3.2 : 999,
+        hurtNarratorCd: 0,
+        spotNarratorSaid: false,
+        petals: [],
+        choreo: null,
+        choreoCooldown: 4.8,
+        applauseTimer: 5.5,
+        obstacles: buildTheaterObstacles(actNum)
+    };
+}
+
+// Two gentle metallic real claps in pure silence at the Curtain Call!
+export function playRealApplause(g) {
+    g.audio?.beep?.(185, 0.055, "triangle", 0.06);
+    g.audio?.beep?.(520, 0.032, "sine", 0.032);
+    setTimeout(() => {
+        g.audio?.beep?.(175, 0.06, "triangle", 0.058);
+        g.audio?.beep?.(495, 0.035, "sine", 0.030);
+    }, 460);
+}
+
+// Subtle stuttering canned-applause pulse (ONLY in Act II before clearing the Theater!)
+export function playBrokenApplauseBurst(g) {
+    const delays = [0, 75, 145, 290, 355];
+    delays.forEach((ms, idx) => {
+        setTimeout(() => {
+            g.audio?.beep?.(idx === 3 ? 110 : 210 + (idx % 2) * 35, idx === 3 ? 0.08 : 0.025, "square", 0.012);
+        }, ms);
+    });
+}
+
+// Helper callable by live AI AND Debug Mode to launch any choreography immediately
+export function triggerTheaterChoreo(g, kindOverride = null) {
+    const th = g?.theater;
+    if (!th || !g?.enemies?.length) return false;
+    const alive = g.enemies.filter((e) => e && !e.isAlly && !e.broken && e.hp > 0 && !e.bossTitle && e.kind?.startsWith("theater_"));
+    if (alive.length < 2) return false;
+    const pool = THEATER_ACTS[th.act]?.choreoPool || ["waltz"];
+    const kind = kindOverride || pool[Math.floor(Math.random() * pool.length)];
+    const members = alive.slice(0, Math.min(4, alive.length));
+    members.forEach((m, idx) => {
+        m.choreoRole = { idx, total: members.length, fired: false, dashed: false };
+    });
+    th.choreo = {
+        kind, t: 0, dur: kind === "waltz" ? 4.8 : 3.9,
+        cx: 0, cy: -52, r: 155, members
+    };
+    const cueKey = kind === "waltz" ? "choreo_waltz" : (kind === "mirror" ? "choreo_mirror" : "choreo_chorus");
+    sayNarrator(g, pickNarratorLine(cueKey), 2800);
+    g.audio?.beep?.(523, 0.06, "triangle", 0.03);
+    return true;
+}
+
+export function breakAllTheaterObstacles(g) {
+    let brokenCount = 0;
+    for (const obs of (g?.theater?.obstacles || [])) {
+        if (!obs.broken) {
+            damageTheaterObstacle(g, obs, obs.maxHp + 10);
+            brokenCount++;
+        }
+    }
+    return brokenCount;
+}
+
+export function spawnTheaterEnemy(g, kind, x, y, hpBase = 48) {
+    const cfg = ENEMY_REGISTRY[kind] || { name: "UTILERO", radius: 18, hpMult: 1 };
+    const hp = Math.round(hpBase * (cfg.hpMult || 1));
+    const e = {
+        kind,
+        displayName: cfg.name,
+        x, y,
+        vx: 0, vy: 0,
+        radius: cfg.radius,
+        hp, maxHp: hp,
+        hitFlash: 0,
+        squashX: 1, squashY: 1,
+        kbX: 0, kbY: 0,
+        aimX: 0, aimY: 1,
+        visibleInLight: true,
+        hasLOS: true,
+        actionTimer: 1.0 + Math.random() * 0.8,
+        fireTimer: 1.2 + Math.random() * 0.9,
+        telegraph: 0,
+        dashTimer: 0,
+        chargeDx: 0, chargeDy: 1,
+        orbitDir: Math.random() < 0.5 ? -1 : 1,
+        phase: 0
+    };
+    g.enemies.push(e);
+    return e;
+}
+
+export const PRINCESS_CORE_Y = -196;
+const PRINCESS_INTRO_DUR = 5.05;
+const PRINCESS_P2_CINEMA_DUR = 2.95;
+
+function easeInOutCubic(u) {
+    const t = Math.max(0, Math.min(1, u));
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function styledShoot(g, shoot, sx, sy, vx, vy, big, dmgUnits, style) {
+    const before = g.bullets?.length ?? -1;
+    shoot(sx, sy, vx, vy, big, dmgUnits);
+    if (style && before >= 0 && g.bullets && g.bullets.length > before) {
+        const last = g.bullets[g.bullets.length - 1];
+        if (last && !last.friendly) last.style = style;
+    }
+}
+
+export function createPrincessParts(g, coreHpOverride = null) {
+    const mult = g.save?.theaterCleared ? 1.15 : 1;
+    const coreHp = coreHpOverride ?? Math.round(2350 * mult);
+    const armHp = Math.round(820 * mult);
+
+    const core = {
+        kind: "theater_princess",
+        displayName: "LA PRINCESA MUY MUY MUY MALVADA",
+        bossTitle: "LA PRINCESA MUY MUY MUY MALVADA",
+        x: 0, y: -440, // Descends during cinematic intro to PRINCESS_CORE_Y!
+        homeX: 0, homeY: PRINCESS_CORE_Y,
+        vx: 0, vy: 0,
+        radius: 48,
+        hp: coreHp, maxHp: coreHp,
+        hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
+        aimX: 0, aimY: 1,
+        visibleInLight: true, hasLOS: true,
+        phase: 1, maskCracked: false,
+        introT: 0, introActive: true,
+        introLineSaid: false, introBannerShown: false,
+        p2CinemaT: 0, p2CinemaActive: false,
+        p2CrackFired: false, p2LineSaid: false,
+        attackTimer: 2.2, sweepAngle: 0, spiralTick: 0,
+        tiltAngle: 0, bobPhase: 0, vulnerableStun: 0
+    };
+
+    const armL = {
+        kind: "princess_arm_left",
+        displayName: "MANO DE MARFIL",
+        x: -245, y: -430,
+        homeX: -245, homeY: -76,
+        vx: 0, vy: 0,
+        radius: 32,
+        hp: armHp, maxHp: armHp,
+        hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
+        aimX: 0, aimY: 1,
+        visibleInLight: true, hasLOS: true,
+        broken: false, pose: "idle",
+        state: "idle", stateT: 0, actionCd: 2.2, actionIdx: 0,
+        slamTelegraph: null,
+        targetX: -245, targetY: -76
+    };
+
+    const armR = {
+        kind: "princess_arm_right",
+        displayName: "MANO ESPECTRAL",
+        x: 245, y: -430,
+        homeX: 245, homeY: -76,
+        vx: 0, vy: 0,
+        radius: 32,
+        hp: armHp, maxHp: armHp,
+        hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
+        aimX: 0, aimY: 1,
+        visibleInLight: true, hasLOS: true,
+        broken: false, pose: "idle",
+        state: "idle", stateT: 0, actionCd: 2.8, actionIdx: 0,
+        laserState: null, laserAngle: Math.PI / 2, laserSweepDir: 1,
+        targetX: 245, targetY: -76
+    };
+
+    return { core, armL, armR };
+}
+
+export function createTheaterPrincess(g, hpOverride = null) {
+    return createPrincessParts(g, hpOverride).core;
+}
+
+export function getAlivePrincessArms(g) {
+    if (!g?.enemies?.length) return 0;
+    return g.enemies.filter((e) => e && (e.kind === "princess_arm_left" || e.kind === "princess_arm_right") && !e.broken && e.hp > 0).length;
+}
+
+// Skeletron-style shield: Core takes reduced damage while detached arms remain intact!
+export function getPrincessDamageMult(g) {
+    const alive = getAlivePrincessArms(g);
+    if (alive >= 2) return 0.45;
+    if (alive === 1) return 0.75;
+    return 1.0;
+}
+
+export function breakPrincessArm(g, arm) {
+    if (!arm || arm.broken) return;
+    arm.broken = true;
+    arm.hp = 1; // Keep collapsed arm visible on the floor as a broken prop!
+    arm.invuln = true;
+    arm.pose = "idle";
+    arm.laserState = null;
+    arm.slamTelegraph = null;
+    arm.state = "broken";
+    const side = arm.kind === "princess_arm_left" ? -1 : 1;
+    arm.x = side * 375;
+    arm.y = 142;
+
+    g.hitStop = 0.09;
+    g.r2d?.addShake?.(14);
+    g.r2d?.addChroma?.(8);
+    g.r2d?.addFlash?.(0.28, side < 0 ? "239, 230, 216" : "196, 214, 226");
+    g.r2d?.spawnRing?.(arm.x, arm.y, side < 0 ? "#c9a658" : "#9eb8cb", 110);
+    g.r2d?.spawnParticles?.(arm.x, arm.y, side < 0 ? "#efe6d8" : "#c4d6e2", 20, 210);
+    g.audio?.playSfx?.("boss_phase");
+
+    const remaining = getAlivePrincessArms(g);
+    if (remaining === 1) {
+        sayNarrator(g, "Se cortó un hilo... su escudo de porcelana se debilita.", 3200);
+        const core = g.enemies?.find((e) => e?.kind === "theater_princess");
+        if (core) core.tiltAngle = side * 0.16;
+    } else if (remaining === 0) {
+        const core = g.enemies?.find((e) => e?.kind === "theater_princess");
+        if (core) {
+            core.vulnerableStun = 2.0;
+            core.tiltAngle = 0;
+            triggerPrincessPhase2(g, core);
+        }
+    }
+}
+
+export function triggerPrincessPhase2(g, e) {
+    if (!e || e.phase >= 2) return;
+    e.phase = 2;
+    e.maskCracked = true;
+    e.attackTimer = 1.85;
+    e.p2CinemaActive = true;
+    e.p2CinemaT = 0;
+    e.p2CrackFired = false;
+    e.p2LineSaid = false;
+    // Clear enemy projectiles so Phase 2 fracture close-up never deals cheap damage
+    if (Array.isArray(g.bullets)) {
+        for (let i = g.bullets.length - 1; i >= 0; i--) {
+            if (!g.bullets[i]?.friendly) g.bullets.splice(i, 1);
+        }
+    }
+    g.events?.emit("boss:phase2", { boss: e });
+    g.events?.emit("boss:letterbox", { active: true });
+    g.r2d?.addShake?.(10);
+    g.r2d?.addFlash?.(0.24, "224, 218, 208");
+    g.audio?.setMusicStems?.({ a: 0.72, b: 1.0, c: 1.0, tempoMult: 1.06, rampSec: 0.65 });
+    if (g.theater) {
+        g.theater.hazardSpots = [];
+        const swanHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY.theater_swan?.hpMult || 1.25));
+        for (const sx of [-260, 260]) {
+            g.pendingSpawns?.push({
+                x: sx, y: -60, kind: "theater_swan", hp: swanHp,
+                timer: PRINCESS_P2_CINEMA_DUR + 0.5, maxTimer: 0.95
+            });
+        }
+    }
+}
+
+export function ensureTheaterRun(g, directEntry = false) {
+    const up = g.save?.upgrades || {};
+    if (!g.run || directEntry) {
+        const baseMaxHp = (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
+        const skillCdFactor = Math.pow(0.91, up.skillCd || 0);
+        const homingLevels = [0, 0.48, 0.92, 1.42, 1.98];
+        const hasBribe = Boolean(!directEntry && g.save?.bribeActive);
+        if (hasBribe) g.save.bribeActive = false;
+
+        g.run = {
+            hp: baseMaxHp,
+            maxHp: baseMaxHp,
+            gold: directEntry ? 0 : (g.run?.gold || 0),
+            goldGainMult: 1 + (up.startGold || 0) * 0.12,
+            kills: directEntry ? 0 : (g.run?.kills || 0),
+            elapsedSec: 0,
+            tookDamage: false,
+            minigameDoneThisRun: false,
+            damageMult: (1 + (up.damage || 0) * 0.12) * (hasBribe ? 1.25 : 1),
+            fireRateMult: Math.pow(0.91, up.fireRate || 0),
+            moveSpeed: Math.round(315 * (1 + (up.moveSpeed || 0) * 0.085)),
+            offCdMult: skillCdFactor,
+            defCdMult: skillCdFactor,
+            railDmgMult: 1,
+            shieldDurBonus: 0,
+            accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
+            accuracyRank: up.accuracy || 0,
+            spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
+            projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
+            bonusPierce: up.pierce || 0,
+            bonusProjectiles: up.amount || 0,
+            homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
+            homingRank: up.homing || 0,
+            allyDamageMult: 1 + (up.homing || 0) * 0.18,
+            bonusIFrames: (up.armor || 0) * 0.25,
+            armorRank: up.armor || 0,
+            armorReduction: (up.armor || 0) * 3,
+            lightRank: 4,
+            lightHaloR: 326,
+            lightOuterHalf: 0.92,
+            lightDarkAlpha: 0.0,
+            lightBoostAlpha: 0.0,
+            nightVision: true,
+            radarRank: 0,
+            radarRange: 0,
+            radarInterval: 1.8,
+            boons: directEntry ? ["ENTRADA DIRECTA (SIN ENSAYO)"] : (g.run?.boons || [])
+        };
+        if (directEntry && g.save) {
+            g.save.attempts = (g.save.attempts || 0) + 1;
+            g.run.maxHp = Math.max(HP_PER_HEART, g.run.maxHp);
+            g.run.hp = Math.max(HP_PER_HEART, Math.round(g.run.maxHp * 0.85));
+            persistSave(g.save);
+        }
+    }
+    // Guarantee safe finite movement/cooldown defaults even when resuming older saves
+    if (!Number.isFinite(g.run.moveSpeed) || g.run.moveSpeed <= 0) g.run.moveSpeed = 315;
+    if (!Number.isFinite(g.run.offCdMult) || g.run.offCdMult <= 0) g.run.offCdMult = 1;
+    if (!Number.isFinite(g.run.defCdMult) || g.run.defCdMult <= 0) g.run.defCdMult = 1;
+    if (!Number.isFinite(g.run.accuracyFactor)) g.run.accuracyFactor = 1;
+    if (!Number.isFinite(g.run.spreadTighten)) g.run.spreadTighten = 1;
+    if (!Number.isFinite(g.run.allyDamageMult)) g.run.allyDamageMult = 1;
+    g.run.nightVision = true;
+}
+
+export function startTheaterZone(g, { directEntry = false, actNum = 1 } = {}) {
+    ensureTheaterRun(g, directEntry);
+    const card = THEATER_ACT_CARDS[actNum] || THEATER_ACT_CARDS[1];
+    runCurtainTransition(g, card, () => {
+        enterTheaterAct(g, actNum, { directEntry });
+    });
+}
+
+export function enterTheaterAct(g, actNum = 1, { directEntry = false } = {}) {
+    const act = Math.max(1, Math.min(3, actNum || 1));
+    ensureTheaterRun(g, false);
+    hideNarrator();
+
+    g.mode = "COMBAT";
+    g.arenaMode = "theater";
+    g.dungeon = null;
+    g.pasilloState = null;
+    g.scrollCamera = false;
+    g.arenaW = THEATER_W;
+    g.arenaH = THEATER_H;
+
+    g.voxelMap = new VoxelMap(THEATER_W, THEATER_H, 16);
+    g.voxelMap.generateOpenRoom(false, "bunker");
+    g.voxelMap.lamps = [];
+    g.voxelMap.rebuildCanvas();
+
+    g.clearRoomObjects();
+    g.events?.emit("boss:presentationReset");
+
+    g.ship.dead = false;
+    g.ship.x = 0;
+    g.ship.y = 215;
+    g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+    g.ship.angle = 0;
+    g.ship.iFrames = 0.8;
+    g.cam.x = 0; g.cam.y = 0;
+    g.deathSeq = null;
+
+    if ((g.save.highestFloor || 1) < 2) {
+        g.save.highestFloor = 2;
+        persistSave(g.save);
+    }
+
+    g.theater = createTheaterState(act, directEntry);
+    g.theater.spotlight.x = g.ship.x;
+    g.theater.spotlight.y = g.ship.y;
+
+    g.roomState = {
+        floor: 2,
+        room: act,
+        isBossRoom: act === 3,
+        isMinigame: false,
+        activeRoomType: act === 3 ? "boss" : "combat",
+        wave: 1,
+        maxWaves: Math.max(1, g.theater.waveTotal),
+        waveTimer: 999,
+        cleared: false
+    };
+
+    g.syncMobileButtons?.();
+    g.syncHUD?.(true);
+    g.syncCrtVisibility?.();
+
+    if (act === 3) {
+        g.audio?.playBgm?.("combat_f2");
+        g.audio?.setMusicStems?.({ a: 0.82, b: 0.96, c: 0.15, tempoMult: 1.05, rampSec: 0.45 });
+        spawnTheaterWave(g, 3, 0);
+        setTimeout(() => sayNarrator(g, pickNarratorLine("act3_start"), 3800), 650);
+    } else {
+        g.audio?.playBgm?.("combat_f2");
+        g.audio?.setMusicStems?.({ a: 0.85, b: 0.95, c: 0.0001, tempoMult: act === 2 ? 1.04 : 1.0, rampSec: 0.45 });
+        spawnTheaterWave(g, act, 0);
+        const startLine = directEntry && act === 1
+            ? pickNarratorLine("act1_direct")
+            : (act === 2 && g.save?.theaterCleared
+                ? pickNarratorLine("act2_start_quiet")
+                : pickNarratorLine(act === 1 ? "act1_start" : "act2_start"));
+        if (act === 1) {
+            setTimeout(() => sayNarrator(g, pickNarratorLine("prologue"), 2800), 120);
+            setTimeout(() => sayNarrator(g, startLine, 3800), 3050);
+        } else {
+            setTimeout(() => sayNarrator(g, startLine, 3800), 650);
+        }
+    }
+}
+
+function queueTheaterBatch(g, kinds, baseHp, delayOffset = 0, miniBoss = null) {
+    kinds.forEach((kind, i) => {
+        const spread = kinds.length > 1 ? ((i / (kinds.length - 1)) - 0.5) * 680 : 0;
+        const sx = Math.max(-THEATER_W + 76, Math.min(THEATER_W - 76, spread + (Math.random() - 0.5) * 56));
+        const sy = -110 - (i % 3) * 44 + (Math.random() - 0.5) * 24;
+        g.pendingSpawns.push({
+            x: sx, y: sy, kind, hp: Math.round(baseHp * (ENEMY_REGISTRY[kind]?.hpMult || 1)),
+            timer: delayOffset + 0.58 + i * 0.16, maxTimer: 0.95
+        });
+    });
+    if (miniBoss) {
+        g.pendingSpawns.push({
+            x: 0, y: -135, kind: miniBoss.kind,
+            hp: Math.round(baseHp * (miniBoss.hpMult || 4.2)),
+            bossTitle: miniBoss.title,
+            timer: delayOffset + 1.05, maxTimer: 1.15
+        });
+    }
+}
+
+export function spawnTheaterWave(g, actNum, waveIdx) {
+    const actCfg = THEATER_ACTS[actNum];
+    const waveDef = actCfg?.waves?.[waveIdx];
+    if (!waveDef) return;
+    // Benchmark strictly ABOVE Zone 1 Level 5 (~125 HP base), even on direct entry from Refugio!
+    const baseHp = getTheaterEnemyBaseHp(actNum, waveIdx);
+    const initial = Array.isArray(waveDef) ? waveDef : (waveDef.initial || []);
+    const reinforcements = Array.isArray(waveDef) ? [] : (waveDef.reinforcements || []);
+
+    if (g.theater) {
+        g.theater.reinforcementsQueue = [...reinforcements];
+        g.theater.reinforcementsSpawned = reinforcements.length === 0;
+    }
+
+    queueTheaterBatch(g, initial, baseHp, 0, waveDef.miniBoss || null);
+
+    if (g.roomState) {
+        g.roomState.wave = waveIdx + 1;
+        g.roomState.maxWaves = actCfg.waves.length;
+        g.roomState.cleared = false;
+    }
+    g.syncHUD?.(false);
+}
+
+export function spawnTheaterPrincess(g) {
+    if (!g.theater) g.theater = createTheaterState(3, false);
+    g.theater.bossSpawned = true;
+    g.theater.hazardSpots = [];
+    g.enemies = [];
+    g.pendingSpawns = [];
+    const { core, armL, armR } = createPrincessParts(g);
+    g.enemies.push(core, armL, armR);
+    g.bossCam = { zoom: 0.96, x: 0, y: -10 };
+
+    // All timed beats (camera zoom, Princess whisper, boss:smash, letterbox off) run deterministically inside updateTheaterPrincess!
+    g.events?.emit("boss:letterbox", { active: true });
+    g.audio?.playSfx?.("boss_phase");
+    g.r2d?.addShake?.(5);
+    g.syncHUD?.(false);
+}
+
+export function enterCamerino(g, intermissionNum = 1) {
+    const num = intermissionNum === 2 ? 2 : 1;
+    hideNarrator();
+
+    g.mode = "PASILLO";
+    g.arenaMode = "camerino";
+    g.dungeon = null;
+    g.scrollCamera = false;
+    g.arenaW = CAMERINO_W;
+    g.arenaH = CAMERINO_H;
+
+    g.voxelMap = new VoxelMap(CAMERINO_W, CAMERINO_H, 16);
+    g.voxelMap.generateOpenRoom(false, "bunker");
+    g.voxelMap.lamps = [];
+    g.voxelMap.rebuildCanvas();
+
+    g.clearRoomObjects();
+    g.events?.emit("boss:presentationReset");
+
+    g.ship.dead = false;
+    g.ship.x = 0;
+    g.ship.y = 128;
+    g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+    g.ship.angle = 0;
+    g.cam.x = 0; g.cam.y = 0;
+    g.doorGraceTimer = 0.65;
+
+    // Gentle healing restock between Acts (+15% maxHP)
+    if (g.run && g.run.hp < g.run.maxHp) {
+        g.run.hp = Math.min(g.run.maxHp, g.run.hp + Math.round(g.run.maxHp * 0.25));
+    }
+
+    g.pasilloState = {
+        floor: 2,
+        isCamerino: true,
+        intermission: num,
+        rewardClaimed: false,
+        saphyTalked: false,
+        shopStock: null,
+        shopGreeted: false,
+        shopBrokeCommented: false
+    };
+
+    const nextAct = num + 1;
+    g.stations = [
+        {
+            id: "cam_stage_door",
+            propKind: "stage_door",
+            icon: "portal",
+            x: 0, y: -195,
+            color: "#d94e5a",
+            shortLabel: `SALIR AL ACTO ${nextAct === 2 ? "II" : "III"}`,
+            label: nextAct === 2 ? "LA CORTE DE LOS ENGAÑOS" : "EL ÚLTIMO ACTO"
+        },
+        {
+            id: "cam_saphy",
+            propKind: "saphy",
+            tvOff: false,
+            tvAudioOnly: false,
+            icon: "saphy",
+            x: -220, y: -30,
+            color: "#f5a9c4",
+            shortLabel: "SAPHYNIEL",
+            label: "DESCANSAR Y HABLAR EN EL CAMERINO"
+        },
+        {
+            id: "cam_m3r",
+            propKind: "shop",
+            icon: "shop",
+            x: 225, y: -25,
+            color: "#9ce6f2",
+            shortLabel: "CARRITO DE M3R",
+            label: "TIENDA DE UTILERÍA Y RELIQUIAS"
+        },
+        {
+            id: "cam_boon",
+            propKind: "chest",
+            claimed: false,
+            icon: "boon",
+            x: 0, y: 12,
+            color: "#e5c158",
+            shortLabel: "BAÚL DEL INTERMEDIO",
+            label: "ABRIR RECOMPENSA DEL ACTO"
+        },
+        {
+            id: "cam_clue",
+            propKind: "curiosity",
+            curiosityKind: num === 1 ? "mug" : "book",
+            icon: "scan",
+            x: -115, y: -118,
+            color: "#f5c9b0",
+            shortLabel: num === 1 ? "INVITACIONES (2420)" : (g.save?.theaterCleared ? "LIBRETO Y CORONA SECA" : "LIBRETO DE LA OBRA"),
+            label: num === 1 ? "SELLOS BORROSOS Y TÉ FRÍO" : (g.save?.theaterCleared ? "«SE QUEDARON HASTA EL FINAL»" : "LA ÚLTIMA PÁGINA EN BLANCO")
+        }
+    ];
+    if (num === 2) {
+        g.stations.push({
+            id: "cam_extras",
+            propKind: "curiosity",
+            curiosityKind: "helmets",
+            icon: "scan",
+            x: -350, y: 122,
+            color: "#c4c8d8",
+            shortLabel: "EXTRAS DESCARTADOS",
+            label: "TRAS LA CORTINA LATERAL"
+        });
+    }
+
+    g.audio?.playBgm?.("pasillo");
+    g.audio?.setMusicStems?.({ a: 0.9, b: 0.25, c: 0.0001, tempoMult: 0.96, rampSec: 0.55 });
+    g.syncMobileButtons?.();
+    g.syncHUD?.(true);
+    g.syncCrtVisibility?.();
+}
+
+export function goToCamerinoWithCurtain(g, intermissionNum = 1) {
+    const key = intermissionNum === 2 ? "camerino2" : "camerino1";
+    runCurtainTransition(g, THEATER_ACT_CARDS[key], () => {
+        enterCamerino(g, intermissionNum);
+    });
+}
+
+export function goToTheaterActWithCurtain(g, actNum = 2) {
+    const card = THEATER_ACT_CARDS[actNum] || THEATER_ACT_CARDS[2];
+    runCurtainTransition(g, card, () => {
+        enterTheaterAct(g, actNum, { directEntry: false });
+    });
+}
+
+export function onTheaterRoomCleared(g) {
+    const th = g.theater;
+    if (!th) return;
+
+    // Clear enemy bullets gracefully
+    for (let i = g.bullets.length - 1; i >= 0; i--) {
+        if (!g.bullets[i]?.friendly) {
+            g.r2d?.spawnParticles?.(g.bullets[i].x, g.bullets[i].y, "#f5d796", 5, 110);
+            g.bullets.splice(i, 1);
+        }
+    }
+
+    if (th.act === 3) {
+        if (!th.bossSpawned && th.waveIndex + 1 >= th.waveTotal) {
+            th.waitingNextWave = true;
+            th.bossIntroPending = true;
+            th.waveDelay = 1.6;
+            g.audio?.playSfx?.("door_open");
+            sayNarrator(g, "Silencio en la sala... algo viene desde el balcón.", 2600);
+            return;
+        }
+        if (th.bossSpawned) {
+            onPrincessDefeated(g);
+            return;
+        }
+    }
+
+    // More waves left in this Act?
+    if (th.waveIndex + 1 < th.waveTotal) {
+        th.waveIndex += 1;
+        th.waitingNextWave = true;
+        th.waveDelay = 1.35;
+        const lineKey = th.waveIndex === 1
+            ? (th.act === 1 ? "act1_wave2" : "act2_wave2")
+            : "wave_clear";
+        sayNarrator(g, pickNarratorLine(lineKey), 2800);
+        g.audio?.playSfx?.("door_open");
+        return;
+    }
+
+    // Act complete -> drop small flower bonus + pull red curtains into Camerino!
+    g.roomState.cleared = true;
+    th.hazardSpots = [];
+    const bonusFlores = th.act === 1 ? 2 : 3;
+    if (g.save) {
+        g.save.flores = (g.save.flores || 0) + bonusFlores;
+        if (!g.save.skillParts) g.save.skillParts = {};
+        if ((g.save.skillParts.emp || 0) < 3) {
+            g.save.skillParts.emp = Math.min(3, (g.save.skillParts.emp || 0) + 1);
+            g.ui?.toast?.(`Condensador de Eslabón (${g.save.skillParts.emp}/3)`);
+        }
+        persistSave(g.save);
+    }
+    pushPickupPulse("flower", `+${bonusFlores}`, "flower");
+    g.audio?.playSfx?.("door_open");
+    sayNarrator(g, pickNarratorLine(th.act === 1 ? "act1_clear" : "act2_clear"), 3600);
+
+    setTimeout(() => {
+        if (g.mode === "COMBAT" && g.arenaMode === "theater") {
+            goToCamerinoWithCurtain(g, th.act);
+        }
+    }, 2400);
+}
+
+export function onPrincessDefeated(g) {
+    g.roomState.cleared = true;
+    g.bossCam = null;
+    if (g.theater) g.theater.hazardSpots = [];
+    g.audio?.playSfx?.("boss_kill");
+    g.audio?.setMusicStems?.({ a: 0.48, b: 0.0001, c: 0.0001, tempoMult: 0.85, rampSec: 0.8 });
+    g.r2d?.addFlash?.(0.36, "239, 230, 216");
+    g.r2d?.spawnRing?.(0, -60, "#c9a658", 160);
+    hideNarrator();
+
+    // Guaranteed Zona 2 rewards: +6 Flores + EMP part
+    const firstClear = !(g.save?.theaterCleared);
+    if (g.save) {
+        g.save.flores = (g.save.flores || 0) + 6;
+        g.save.seeds = (g.save.seeds || 0) + 1;
+        g.save.theaterCleared = true;
+        if (!g.save.skillParts) g.save.skillParts = {};
+        g.save.skillParts.emp = Math.min(3, (g.save.skillParts.emp || 0) + 2);
+        persistSave(g.save);
+    }
+    pushPickupPulse("flower", "+6", "flower");
+    pushPickupPulse("seed", "+1", "seed");
+
+    setTimeout(() => {
+        if (g.mode !== "COMBAT") return;
+        const lines = getPrincessDefeatLines({ theaterCleared: !firstClear });
+        // Two real metallic claps in pure silence right as the Narrator closes the book!
+        if (firstClear) setTimeout(() => playRealApplause(g), 1850);
+        g.ui?.showVN?.(lines, "EL GRAN TEATRO // TELÓN FINAL", () => {
+            runCurtainTransition(g, {
+                kicker: "FUNCIÓN TERMINADA",
+                code: "REGRESO",
+                name: "EL REFUGIO LUNAR"
+            }, () => {
+                g.enterRefugio(true, true);
+            });
+        }, { affinity: g.save?.affinity || 0 });
+    }, 950);
+}
+
+export function updateTheaterTick(g, dt, rawDt, nowSec) {
+    const th = g.theater;
+    if (!th || g.arenaMode !== "theater") return;
+
+    // Gentle follow-spotlight tracking the player (protagonist glow!)
+    const follow = 1 - Math.exp(-6.5 * dt);
+    th.spotlight.x += (g.ship.x - th.spotlight.x) * follow;
+    th.spotlight.y += (g.ship.y - th.spotlight.y) * follow;
+    th.inSpotlight = Math.hypot(g.ship.x - th.spotlight.x, g.ship.y - th.spotlight.y) <= th.spotlight.r;
+
+    if (th.hurtNarratorCd > 0) th.hurtNarratorCd -= rawDt;
+
+    // Broken canned-applause speaker stutters occasionally in Act II (permanently OFF after first clear!)
+    if (th.act === 2 && !g.save?.theaterCleared && !g.roomState.cleared) {
+        th.applauseTimer = (th.applauseTimer ?? 5.5) - rawDt;
+        if (th.applauseTimer <= 0) {
+            th.applauseTimer = 8.5 + Math.random() * 4;
+            playBrokenApplauseBurst(g);
+        }
+    }
+
+    // Mid-wave reinforcements respawn just like Zone 1 rooms once few enemies remain!
+    if (!th.bossSpawned && !th.reinforcementsSpawned && th.reinforcementsQueue?.length && !th.waitingNextWave) {
+        const aliveHostiles = g.enemies.filter((e) => e && !e.isAlly && e.hp > 0).length;
+        if (aliveHostiles <= 1 && g.pendingSpawns.length === 0) {
+            th.reinforcementsSpawned = true;
+            const baseHp = getTheaterEnemyBaseHp(th.act, th.waveIndex);
+            queueTheaterBatch(g, th.reinforcementsQueue, baseHp, 0.2, null);
+            th.reinforcementsQueue = [];
+            g.audio?.beep?.(320, 0.05, "triangle", 0.025);
+        }
+    }
+
+    // === LIVE STAGE CHOREOGRAPHY DIRECTOR (group dances, chorus lines & mirrored crosses!) ===
+    if (!g.roomState.cleared && !th.bossSpawned && !th.waitingNextWave) {
+        if (th.choreo) {
+            th.choreo.t += dt;
+            if (th.choreo.t >= th.choreo.dur) {
+                // Release performers back to solo routines
+                for (const m of th.choreo.members) {
+                    if (m) m.choreoRole = null;
+                }
+                th.choreo = null;
+                th.choreoCooldown = 7.2 + Math.random() * 2.5;
+            }
+        } else {
+            th.choreoCooldown -= dt;
+            const alive = g.enemies.filter((e) => e && !e.isAlly && e.hp > 0 && !e.bossTitle && e.kind?.startsWith("theater_"));
+            if (th.choreoCooldown <= 0 && alive.length >= 2) {
+                triggerTheaterChoreo(g, null);
+            }
+        }
+    } else if (th.choreo) {
+        for (const m of th.choreo.members) { if (m) m.choreoRole = null; }
+        th.choreo = null;
+    }
+
+    // Waiting to spawn next wave OR the Princess finale in Act 3
+    if (th.waitingNextWave) {
+        th.waveDelay -= rawDt;
+        if (th.waveDelay <= 0) {
+            th.waitingNextWave = false;
+            if (th.bossIntroPending) {
+                th.bossIntroPending = false;
+                g.audio?.playBgm?.("boss");
+                g.audio?.setMusicStems?.({ a: 0.78, b: 0.88, c: 0.25, tempoMult: 0.98, rampSec: 0.5 });
+                spawnTheaterPrincess(g);
+            } else {
+                spawnTheaterWave(g, th.act, th.waveIndex);
+            }
+        }
+    }
+
+    // Update falling prop hazard spotlights in Act 2 & 3 (paused during Princess cinematics!)
+    const bossRef = g.enemies.find((e) => e.kind === "theater_princess");
+    const inPrincessCinema = Boolean(bossRef && (bossRef.introActive || bossRef.p2CinemaActive));
+    if (!g.roomState.cleared && !inPrincessCinema && th.act >= 2 && g.enemies.length > 0) {
+        th.hazardTimer -= dt;
+        if (th.hazardTimer <= 0) {
+            th.hazardTimer = th.act === 3 ? 3.8 : 4.6;
+            const hx = Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x + (Math.random() - 0.5) * 160));
+            const hy = Math.max(-THEATER_H + 80, Math.min(THEATER_H - 70, g.ship.y + (Math.random() - 0.5) * 110));
+            th.hazardSpots.push({ x: hx, y: hy, r: 54, age: 0, dur: 1.35, triggered: false });
+        }
+    }
+    for (let i = th.hazardSpots.length - 1; i >= 0; i--) {
+        const hs = th.hazardSpots[i];
+        hs.age += dt;
+        if (!hs.triggered && hs.age >= hs.dur) {
+            hs.triggered = true;
+            g.r2d?.addShake?.(6);
+            g.r2d?.spawnRing?.(hs.x, hs.y, "#e5c158", hs.r * 1.15);
+            g.r2d?.spawnParticles?.(hs.x, hs.y, "#d94e5a", 12, 165);
+            g.audio?.playSfx?.("trap_snap");
+            if (Math.hypot(g.ship.x - hs.x, g.ship.y - hs.y) <= hs.r + 8) {
+                g.damagePlayer?.("Utilería del escenario", 1);
+            }
+        }
+        if (hs.age >= hs.dur + 0.35) th.hazardSpots.splice(i, 1);
+    }
+
+    // Princess low-HP line
+    const boss = g.enemies.find((e) => e.kind === "theater_princess");
+    if (boss && !th.bossLowHpLineSaid && boss.hp > 0 && boss.hp <= boss.maxHp * 0.25) {
+        th.bossLowHpLineSaid = true;
+        sayNarrator(g, pickNarratorLine("boss_low_hp"), 3800);
+    }
+
+    // Keep ship nicely inside the theatrical stage boundaries & resolve intact obstacles
+    const marginX = THEATER_W - 28;
+    const marginY = THEATER_H - 32;
+    if (g.ship.x < -marginX) g.ship.x = -marginX;
+    if (g.ship.x > marginX) g.ship.x = marginX;
+    if (g.ship.y < -marginY + 46) g.ship.y = -marginY + 46;
+    if (g.ship.y > marginY) g.ship.y = marginY;
+
+    for (const obs of (th.obstacles || [])) {
+        if (obs.hitFlash > 0) obs.hitFlash = Math.max(0, obs.hitFlash - rawDt);
+        if (obs.broken) continue;
+        const dx = g.ship.x - obs.x, dy = g.ship.y - obs.y;
+        const d = Math.hypot(dx, dy);
+        const minDist = obs.r + 13;
+        if (d > 0 && d < minDist) {
+            const push = minDist - d;
+            g.ship.x += (dx / d) * push;
+            g.ship.y += (dy / d) * push;
+        }
+    }
+}
+
+export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
+    if (e.kind === "theater_princess") {
+        updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec);
+        return true;
+    }
+    if (e.kind === "princess_arm_left") {
+        updatePrincessLeftArm(g, e, edt, nx, ny, shoot, nowSec);
+        return true;
+    }
+    if (e.kind === "princess_arm_right") {
+        updatePrincessRightArm(g, e, edt, nx, ny, shoot, nowSec);
+        return true;
+    }
+
+    // Active Group Choreography Override (Waltz, Chorus Line, Mirrored Cross!)
+    const ch = g.theater?.choreo;
+    if (ch && e.choreoRole && !e.bossTitle) {
+        const { idx, total } = e.choreoRole;
+        const u = Math.max(0, Math.min(1, ch.t / ch.dur));
+
+        if (ch.kind === "waltz") {
+            // Smooth rotating waltz ring around center stage + pulsing ribbon shots on beat!
+            const targetAng = (Math.PI * 2 * idx) / total + ch.t * 1.45;
+            const tx = ch.cx + Math.cos(targetAng) * ch.r;
+            const ty = ch.cy + Math.sin(targetAng) * (ch.r * 0.64);
+            e.x += (tx - e.x) * Math.min(1, edt * 4.5);
+            e.y += (ty - e.y) * Math.min(1, edt * 4.5);
+            e.jumpOffset = Math.abs(Math.sin(ch.t * 3.8 + idx * 0.8)) * 9;
+            e.fireTimer -= edt;
+            if (e.fireTimer <= 0 && ch.t > 0.7) {
+                e.fireTimer = 1.15;
+                shoot(e.x, e.y, Math.cos(targetAng) * 210, Math.sin(targetAng) * 210, false, 1);
+                shoot(e.x, e.y, nx * 240, ny * 240, false, 1);
+            }
+            return true;
+        }
+
+        if (ch.kind === "chorus_line") {
+            // Snap into horizontal Broadway chorus line, hop left->right & fire wave curtain!
+            const spacing = Math.min(165, 580 / Math.max(1, total));
+            const tx = (idx - (total - 1) * 0.5) * spacing;
+            const ty = -62;
+            e.x += (tx - e.x) * Math.min(1, edt * 5.2);
+            e.y += (ty - e.y) * Math.min(1, edt * 5.2);
+            const hopBeat = Math.max(0, Math.sin((ch.t * 5.2 - idx * 0.55)));
+            e.jumpOffset = hopBeat * 18;
+            const cueAt = 0.95 + idx * 0.34;
+            if (!e.choreoRole.fired && ch.t >= cueAt) {
+                e.choreoRole.fired = true;
+                for (const off of [-0.22, 0, 0.22]) {
+                    const a = Math.PI / 2 + off;
+                    shoot(e.x, e.y, Math.cos(a) * 265, Math.sin(a) * 265, off === 0, off === 0 ? 2 : 1);
+                }
+                g.audio?.beep?.(360 + idx * 55, 0.055, "triangle", 0.028);
+            }
+            return true;
+        }
+
+        if (ch.kind === "mirror") {
+            // Symmetric mirror duel across x=0, then crisp X-cross dash!
+            const side = idx % 2 === 0 ? -1 : 1;
+            const row = Math.floor(idx / 2);
+            if (u < 0.52) {
+                const tx = side * (220 - row * 45);
+                const ty = -105 + row * 115;
+                e.x += (tx - e.x) * Math.min(1, edt * 4.8);
+                e.y += (ty - e.y) * Math.min(1, edt * 4.8);
+                e.chargeDx = -side;
+                e.chargeDy = row === 0 ? 0.45 : -0.45;
+            } else {
+                if (!e.choreoRole.dashed) {
+                    e.choreoRole.dashed = true;
+                    shoot(e.x, e.y, nx * 270, ny * 270, true, 2);
+                    g.audio?.beep?.(440, 0.06, "sawtooth", 0.026);
+                }
+                const len = Math.hypot(e.chargeDx, e.chargeDy) || 1;
+                e.x += (e.chargeDx / len) * 290 * edt;
+                e.y += (e.chargeDy / len) * 290 * edt;
+            }
+            return true;
+        }
+    }
+    e.jumpOffset = Math.max(0, (e.jumpOffset || 0) - edt * 60);
+
+    // === ACT I: EL BOSQUE DE CARTÓN ===
+    if (e.kind === "theater_puppet") {
+        if (e.dashTimer > 0) {
+            e.dashTimer -= edt;
+            e.x += e.chargeDx * 340 * edt;
+            e.y += e.chargeDy * 340 * edt;
+        } else if (e.telegraph > 0) {
+            e.telegraph -= edt;
+            if (e.telegraph <= 0) {
+                e.dashTimer = 0.34;
+                e.squashX = 0.78; e.squashY = 1.28;
+                g.audio?.beep?.(390, 0.05, "triangle", 0.025);
+            }
+        } else {
+            e.x += (nx * 96 - ny * 42 * e.orbitDir) * edt;
+            e.y += (ny * 96 + nx * 42 * e.orbitDir) * edt;
+            e.actionTimer -= edt;
+            if (e.actionTimer <= 0) {
+                e.telegraph = 0.46;
+                e.actionTimer = 1.9 + Math.random() * 0.7;
+                e.chargeDx = nx; e.chargeDy = ny;
+            }
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_bush") {
+        // Cardboard hedge on wheels: hides crouching (armored), then POPS open firing acorn scatter!
+        e.actionTimer -= edt;
+        e.bushOpen = Boolean(e.bushTimer > 0);
+        if (e.bushTimer > 0) {
+            e.bushTimer -= edt;
+            e.invuln = false;
+            if (e.bushTimer <= 0) {
+                const base = Math.atan2(ny, nx);
+                for (let k = -2; k <= 2; k++) {
+                    shoot(e.x, e.y, Math.cos(base + k * 0.24) * 235, Math.sin(base + k * 0.24) * 235, k === 0, k === 0 ? 2 : 1);
+                }
+                g.r2d?.spawnParticles?.(e.x, e.y, "#65a373", 8, 130);
+                g.audio?.beep?.(260, 0.06, "triangle", 0.026);
+                e.actionTimer = 2.0 + Math.random() * 0.6;
+            }
+        } else {
+            e.x += nx * 54 * edt;
+            e.y += ny * 54 * edt;
+            if (e.actionTimer <= 0) {
+                e.bushTimer = 0.62;
+                e.squashX = 1.24; e.squashY = 0.80;
+            }
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_sprite") {
+        // Origami paper fairy fluttering in graceful figure-8 ribbons!
+        e.spritePhase = (e.spritePhase || Math.random() * 6) + edt * 2.1;
+        const figX = Math.sin(e.spritePhase) * 105 * e.orbitDir;
+        const figY = Math.sin(e.spritePhase * 2) * 48;
+        e.x += (nx * 46 + figX) * edt;
+        e.y += (ny * 46 + figY) * edt;
+        e.jumpOffset = 10 + Math.sin(nowSec * 6 + e.spritePhase) * 5;
+        e.fireTimer -= edt;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = 1.65;
+            const base = Math.atan2(ny, nx);
+            shoot(e.x, e.y, Math.cos(base - 0.18) * 260, Math.sin(base - 0.18) * 260, false, 1);
+            shoot(e.x, e.y, Math.cos(base + 0.18) * 260, Math.sin(base + 0.18) * 260, false, 1);
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_lantern") {
+        e.x += (nx * 44 - ny * 72 * e.orbitDir) * edt;
+        e.y += (ny * 44 + nx * 72 * e.orbitDir) * edt;
+        e.fireTimer -= edt;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = 2.45;
+            for (let k = 0; k < 6; k++) {
+                const a = (Math.PI * 2 * k) / 6 + nowSec * 0.5;
+                shoot(e.x, e.y, Math.cos(a) * 200, Math.sin(a) * 200, false, 1);
+            }
+            g.r2d?.spawnRing?.(e.x, e.y, "#f5d796", 46);
+        }
+        return true;
+    }
+
+    // === ACT II: LA CORTE DE LOS ENGAÑOS ===
+    if (e.kind === "theater_guard") {
+        const isCaptain = Boolean(e.bossTitle);
+        e.x += nx * (isCaptain ? 66 : 58) * edt;
+        e.y += ny * (isCaptain ? 66 : 58) * edt;
+        e.fireTimer -= edt;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = isCaptain ? 1.5 : 1.95;
+            const base = Math.atan2(ny, nx);
+            const fan = isCaptain ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.26, 0, 0.26];
+            for (const off of fan) {
+                shoot(e.x, e.y, Math.cos(base + off) * (isCaptain ? 265 : 245), Math.sin(base + off) * (isCaptain ? 265 : 245), off === 0, off === 0 ? 2 : 1);
+            }
+            g.audio?.beep?.(isCaptain ? 185 : 220, 0.06, "sawtooth", 0.026);
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_jester") {
+        // Spring-loaded jester: hops in high parabolic arcs & lands with a confetti ring!
+        if ((e.hopT || 0) > 0) {
+            e.hopT = Math.max(0, e.hopT - edt);
+            const p = 1 - e.hopT / 0.58;
+            e.jumpOffset = Math.sin(p * Math.PI) * 58;
+            e.x += (e.hopVx || 0) * edt;
+            e.y += (e.hopVy || 0) * edt;
+            if (e.hopT === 0) {
+                e.jumpOffset = 0;
+                e.squashX = 1.34; e.squashY = 0.68;
+                g.r2d?.spawnRing?.(e.x, e.y, "#f5a9c4", 66);
+                g.audio?.beep?.(290, 0.07, "triangle", 0.032);
+                for (let k = 0; k < 6; k++) {
+                    const a = (Math.PI * 2 * k) / 6;
+                    shoot(e.x, e.y, Math.cos(a) * 235, Math.sin(a) * 235, k % 2 === 0, k % 2 === 0 ? 2 : 1);
+                }
+            }
+        } else {
+            e.actionTimer -= edt;
+            if (e.actionTimer <= 0) {
+                e.actionTimer = 1.75 + Math.random() * 0.5;
+                e.hopT = 0.58;
+                const d = Math.hypot(g.ship.x - e.x, g.ship.y - e.y) || 1;
+                e.hopVx = ((g.ship.x - e.x) / d) * Math.min(240, d * 1.15);
+                e.hopVy = ((g.ship.y - e.y) / d) * Math.min(240, d * 1.15);
+            }
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_cello") {
+        // Living ornate cello: tilts bow back, then sweeps a wide golden harmonic wave!
+        e.x += (-ny * 42 * e.orbitDir + nx * 18) * edt;
+        e.y += (nx * 42 * e.orbitDir + ny * 18) * edt;
+        e.fireTimer -= edt;
+        e.bowDraw = e.fireTimer < 0.55 ? (1 - e.fireTimer / 0.55) : 0;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = 2.25;
+            const base = Math.atan2(ny, nx);
+            for (let k = -3; k <= 3; k++) {
+                const a = base + k * 0.14;
+                const spd = 250 - Math.abs(k) * 14;
+                shoot(e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, k === 0, k === 0 ? 2 : 1);
+            }
+            g.r2d?.spawnRing?.(e.x, e.y, "#e5c158", 54);
+            g.audio?.beep?.(196, 0.14, "triangle", 0.032);
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_actor") {
+        if (e.dashTimer > 0) {
+            e.dashTimer -= edt;
+            e.x += e.chargeDx * 375 * edt;
+            e.y += e.chargeDy * 375 * edt;
+        } else {
+            e.x += (nx * 86 + ny * 54 * e.orbitDir) * edt;
+            e.y += (ny * 86 - nx * 54 * e.orbitDir) * edt;
+            e.fireTimer -= edt;
+            if (e.fireTimer <= 0) {
+                e.fireTimer = 1.78;
+                for (let k = 0; k < 4; k++) {
+                    const a = (Math.PI / 2) * k + Math.PI / 4;
+                    shoot(e.x, e.y, Math.cos(a) * 255, Math.sin(a) * 255, true, 2);
+                }
+                e.dashTimer = 0.25;
+                e.chargeDx = -ny * e.orbitDir;
+                e.chargeDy = nx * e.orbitDir;
+            }
+        }
+        return true;
+    }
+
+    // === ACT III: EL ÚLTIMO ACTO ===
+    if (e.kind === "theater_swan") {
+        // Ballet paper swan: graceful sweeping arcs firing paired ivory petal bolts!
+        e.swanPhase = (e.swanPhase || Math.random() * 6.28) + edt * 1.9;
+        const orbX = Math.cos(e.swanPhase) * 145 * e.orbitDir;
+        const orbY = Math.sin(e.swanPhase) * 90 - 40;
+        e.x += (orbX - e.x + g.ship.x * 0.25) * Math.min(1, edt * 1.8);
+        e.y += (orbY - e.y) * Math.min(1, edt * 1.8);
+        e.jumpOffset = 8 + Math.sin(nowSec * 4.5 + e.swanPhase) * 4;
+        e.fireTimer -= edt;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = 1.45;
+            const base = Math.atan2(ny, nx);
+            for (const off of [-0.28, 0, 0.28]) {
+                styledShoot(g, shoot, e.x, e.y, Math.cos(base + off) * 270, Math.sin(base + off) * 270, off === 0, off === 0 ? 2 : 1, "petal");
+            }
+            g.r2d?.spawnRing?.(e.x, e.y, "#e8d5d2", 38);
+        }
+        return true;
+    }
+
+    if (e.kind === "theater_chandelier") {
+        // Fallen gilded candelabra: hovers slowly then drops glowing wax rings + 8-way radial burst!
+        e.x += (nx * 36 - ny * 46 * e.orbitDir) * edt;
+        e.y += (ny * 36 + nx * 46 * e.orbitDir) * edt;
+        e.jumpOffset = 14 + Math.sin(nowSec * 3.2) * 5;
+        e.fireTimer -= edt;
+        if (e.fireTimer <= 0) {
+            e.fireTimer = 2.3;
+            for (let k = 0; k < 8; k++) {
+                const a = (Math.PI * 2 * k) / 8 + nowSec * 0.35;
+                shoot(e.x, e.y, Math.cos(a) * 225, Math.sin(a) * 225, k % 2 === 0, k % 2 === 0 ? 2 : 1);
+            }
+            if (g.theater) {
+                g.theater.hazardSpots.push({
+                    x: Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x)),
+                    y: Math.max(-THEATER_H + 85, Math.min(THEATER_H - 75, g.ship.y)),
+                    r: 52, age: 0, dur: 1.25, triggered: false
+                });
+            }
+            g.r2d?.spawnRing?.(e.x, e.y, "#ffe08a", 62);
+            g.audio?.beep?.(260, 0.08, "triangle", 0.03);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
+    const core = g.enemies.find((e) => e?.kind === "theater_princess");
+    if (!core || arm.broken) return;
+    if (core.introActive) {
+        const u = Math.max(0, Math.min(1, ((core.introT || 0) - 0.85) / 1.35));
+        const ease = 1 - Math.pow(1 - u, 3);
+        arm.x = arm.homeX - (1 - ease) * 38;
+        arm.y = -420 + (arm.homeY + 420) * ease;
+        return;
+    }
+    if (core.p2CinemaActive) {
+        arm.slamTelegraph = null;
+        arm.pose = "idle";
+        arm.x += ((arm.homeX - 18) - arm.x) * Math.min(1, edt * 3);
+        arm.y += ((arm.homeY - 26) - arm.y) * Math.min(1, edt * 3);
+        return;
+    }
+
+    const p2 = core.phase >= 2;
+    if (arm.state === "slam") {
+        if (!arm.slamTelegraph) return;
+        arm.slamTelegraph.t += edt;
+        const u = Math.min(1, arm.slamTelegraph.t / arm.slamTelegraph.dur);
+        arm.x += (arm.slamTelegraph.x - arm.x) * Math.min(1, edt * 7);
+        arm.y += ((arm.slamTelegraph.y - (1 - u) * 140) - arm.y) * Math.min(1, edt * 9);
+        if (u >= 1) {
+            const sx = arm.slamTelegraph.x, sy = arm.slamTelegraph.y;
+            arm.slamTelegraph = null;
+            g.r2d?.addShake?.(9);
+            g.r2d?.spawnRing?.(sx, sy, "#efe6d8", 108);
+            g.r2d?.spawnParticles?.(sx, sy, "#c9a658", 14, 175);
+            g.audio?.playSfx?.("trap_snap");
+            // Smash destructible obstacles caught underneath!
+            for (const obs of (g.theater?.obstacles || [])) {
+                if (!obs.broken && Math.hypot(obs.x - sx, obs.y - sy) <= 84 + obs.r) {
+                    damageTheaterObstacle(g, obs, obs.maxHp);
+                }
+            }
+            if (Math.hypot(g.ship.x - sx, g.ship.y - sy) <= 78) {
+                g.damagePlayer?.("Mano de Marfil", 2);
+            }
+            const petalCnt = p2 ? 12 : 8;
+            for (let k = 0; k < petalCnt; k++) {
+                const a = (Math.PI * 2 * k) / petalCnt + (k % 2) * 0.08;
+                const spd = k % 2 === 0 ? 245 : 195;
+                styledShoot(g, shoot, sx, sy, Math.cos(a) * spd, Math.sin(a) * spd, false, 1, "petal");
+            }
+            arm.state = "idle";
+            arm.pose = "idle";
+            arm.actionCd = p2 ? 2.1 : 2.9;
+        }
+        return;
+    }
+
+    if (arm.state === "sweep") {
+        arm.stateT += edt;
+        const u = Math.min(1, arm.stateT / 1.65);
+        arm.x = -385 + u * 770;
+        arm.y = 58 + Math.sin(u * Math.PI) * 62;
+        if (Math.floor(arm.stateT * 6) !== Math.floor((arm.stateT - edt) * 6)) {
+            const drift = Math.sin(u * Math.PI * 4) * 55;
+            styledShoot(g, shoot, arm.x, arm.y, drift, 228, false, 1, "petal");
+            g.r2d?.spawnParticles?.(arm.x, arm.y + 18, "#d8c4b0", 3, 80);
+        }
+        if (Math.hypot(g.ship.x - arm.x, g.ship.y - arm.y) <= 44) {
+            g.damagePlayer?.("Barrido de Utilería", 1);
+        }
+        if (u >= 1) {
+            arm.state = "idle";
+            arm.pose = "idle";
+            arm.actionCd = p2 ? 2.0 : 2.8;
+        }
+        return;
+    }
+
+    // Idle hover & pick next theatrical attack
+    arm.x += ((arm.homeX + Math.sin(nowSec * 1.6) * 24) - arm.x) * Math.min(1, edt * 3.2);
+    arm.y += ((arm.homeY + Math.cos(nowSec * 2.1) * 18) - arm.y) * Math.min(1, edt * 3.2);
+    arm.actionCd -= edt;
+    if (arm.actionCd <= 0) {
+        arm.actionIdx = (arm.actionIdx + 1) % 3;
+        if (arm.actionIdx === 0) {
+            arm.state = "slam";
+            arm.pose = "slam";
+            arm.slamTelegraph = {
+                x: Math.max(-THEATER_W + 120, Math.min(THEATER_W - 120, g.ship.x)),
+                y: Math.max(-140, Math.min(THEATER_H - 95, g.ship.y)),
+                r: 76, t: 0, dur: p2 ? 0.85 : 1.05
+            };
+        } else if (arm.actionIdx === 1) {
+            arm.state = "sweep";
+            arm.stateT = 0;
+            arm.pose = "slam";
+        } else {
+            // Bring pawns onto the stage! (capped so arena stays readable)
+            const minions = g.enemies.filter((m) => m && m.kind === "theater_puppet" || m.kind === "theater_swan").length;
+            if (minions < 3) {
+                arm.pose = "summon";
+                const spawnKind = p2 ? "theater_swan" : "theater_puppet";
+                const mHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY[spawnKind]?.hpMult || 1));
+                g.pendingSpawns?.push({ x: arm.x + 20, y: arm.y + 45, kind: spawnKind, hp: mHp, timer: 0.55, maxTimer: 0.65 });
+                g.r2d?.spawnRing?.(arm.x, arm.y, "#efe6d8", 54);
+                g.audio?.beep?.(340, 0.06, "triangle", 0.025);
+            }
+            arm.actionCd = p2 ? 2.4 : 3.2;
+        }
+    }
+}
+
+function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
+    const core = g.enemies.find((e) => e?.kind === "theater_princess");
+    if (!core || arm.broken) return;
+    if (core.introActive) {
+        const u = Math.max(0, Math.min(1, ((core.introT || 0) - 1.05) / 1.35));
+        const ease = 1 - Math.pow(1 - u, 3);
+        arm.x = arm.homeX + (1 - ease) * 38;
+        arm.y = -420 + (arm.homeY + 420) * ease;
+        return;
+    }
+    if (core.p2CinemaActive) {
+        arm.laserState = null;
+        arm.pose = "idle";
+        arm.x += ((arm.homeX + 18) - arm.x) * Math.min(1, edt * 3);
+        arm.y += ((arm.homeY - 26) - arm.y) * Math.min(1, edt * 3);
+        return;
+    }
+
+    const p2 = core.phase >= 2;
+    if (arm.state === "laser") {
+        arm.stateT += edt;
+        if (arm.stateT < 0.90) {
+            arm.laserState = "telegraph";
+            arm.pose = "laser";
+            arm.laserAngle = Math.atan2(g.ship.y - arm.y, g.ship.x - arm.x);
+        } else if (arm.stateT < (p2 ? 2.25 : 2.00)) {
+            arm.laserState = "fire";
+            arm.laserAngle += arm.laserSweepDir * edt * (p2 ? 0.58 : 0.42);
+            const ex = arm.x + Math.cos(arm.laserAngle) * 960;
+            const ey = arm.y + Math.sin(arm.laserAngle) * 960;
+            if (distToSegment(g.ship.x, g.ship.y, arm.x, arm.y, ex, ey) < 22) {
+                g.damagePlayer?.("Reflector del Escenario", 2);
+            }
+        } else {
+            arm.laserState = null;
+            arm.state = "idle";
+            arm.pose = "idle";
+            arm.actionCd = p2 ? 2.2 : 3.0;
+        }
+        return;
+    }
+
+    // Idle hover & pick spectral attack
+    arm.x += ((arm.homeX - Math.sin(nowSec * 1.5) * 24) - arm.x) * Math.min(1, edt * 3.2);
+    arm.y += ((arm.homeY + Math.sin(nowSec * 2.0 + 1.2) * 18) - arm.y) * Math.min(1, edt * 3.2);
+    arm.actionCd -= edt;
+    if (arm.actionCd <= 0) {
+        arm.actionIdx = (arm.actionIdx + 1) % 3;
+        if (arm.actionIdx === 0) {
+            // Sweeping antique champagne spotlight beam from brass prism lantern
+            arm.state = "laser";
+            arm.stateT = 0;
+            arm.laserState = "telegraph";
+            arm.laserSweepDir = g.ship.x < arm.x ? -1 : 1;
+            g.audio?.beep?.(520, 0.16, "triangle", 0.026);
+        } else if (arm.actionIdx === 1) {
+            const base = Math.atan2(ny, nx);
+            const cnt = p2 ? 7 : 5;
+            for (let i = 0; i < cnt; i++) {
+                const norm = (i / (cnt - 1)) - 0.5;
+                const a = base + norm * (p2 ? 1.08 : 0.80);
+                const spd = 278 - Math.abs(norm) * 65; // Graceful crescent arc!
+                styledShoot(g, shoot, arm.x, arm.y + 8, Math.cos(a) * spd, Math.sin(a) * spd, i === Math.floor(cnt / 2), i === Math.floor(cnt / 2) ? 2 : 1, "tear");
+            }
+            g.r2d?.spawnRing?.(arm.x, arm.y + 8, "#9eb8cb", 62);
+            g.audio?.beep?.(420, 0.08, "sine", 0.028);
+            arm.actionCd = p2 ? 1.7 : 2.35;
+        } else {
+            if (g.theater) {
+                for (let k = 0; k < (p2 ? 3 : 2); k++) {
+                    g.theater.hazardSpots.push({
+                        x: Math.max(-THEATER_W + 100, Math.min(THEATER_W - 100, g.ship.x + (k - 0.5) * 125)),
+                        y: Math.max(-130, Math.min(THEATER_H - 95, g.ship.y + (Math.random() - 0.5) * 65)),
+                        r: 58, age: 0, dur: p2 ? 1.15 : 1.35, triggered: false
+                    });
+                }
+            }
+            arm.actionCd = p2 ? 2.0 : 2.7;
+        }
+    }
+}
+
+export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
+    // 1. Simone (NieR:Automata)-style portrait intro cinematic!
+    if (e.introActive) {
+        e.introT = (e.introT || 0) + edt;
+        const t = e.introT;
+
+        // Descent into silk threads (0.0 -> 1.65s)
+        const dU = Math.max(0, Math.min(1, t / 1.65));
+        const dEase = 1 - Math.pow(1 - dU, 3);
+        e.x = e.homeX ?? 0;
+        e.y = -440 + ((e.homeY ?? PRINCESS_CORE_Y) + 440) * dEase;
+
+        // Camera glides smoothly into tight portrait zoom, holds while she lifts her head & speaks, then pulls back wide!
+        if (t < 1.15) {
+            const k = easeInOutCubic(t / 1.15);
+            g.bossCam = { zoom: 0.96 + 0.66 * k, x: 0, y: -10 + (-212 - (-10)) * k };
+        } else if (t < 3.85) {
+            g.bossCam = { zoom: 1.62 + Math.sin((t - 1.15) * 0.9) * 0.03, x: 0, y: -212 };
+        } else {
+            const k = easeInOutCubic((t - 3.85) / 1.2);
+            g.bossCam = { zoom: 1.62 + (0.88 - 1.62) * k, x: 0, y: -212 + (-30 - (-212)) * k };
+        }
+
+        if (!e.introLineSaid && t >= 1.85) {
+            e.introLineSaid = true;
+            sayNarrator(g, "«Al fin... alguien tomó asiento. No te vayas antes del final.»", 2300, "LA PRINCESA");
+        }
+        if (!e.introBannerShown && t >= 4.05) {
+            e.introBannerShown = true;
+            g.events?.emit("boss:smash", {
+                kicker: "ACTO III // EL ESTRENO VACÍO",
+                name: "LA PRINCESA MUY MUY MUY MALVADA",
+                sub: "ANFITRIONA DE LA SALA VACÍA"
+            });
+            g.r2d?.addShake?.(7);
+        }
+        if (t >= PRINCESS_INTRO_DUR) {
+            e.introActive = false;
+            e.y = e.homeY ?? PRINCESS_CORE_Y;
+            g.bossCam = null;
+            if (g.ship) g.ship.iFrames = Math.max(g.ship.iFrames || 0, 0.8);
+            g.events?.emit("boss:letterbox", { active: false });
+            sayNarrator(g, pickNarratorLine("boss_enter"), 3800);
+        }
+        return;
+    }
+
+    // 2. Phase 2 face-zoom fracture cinematic (porcelain cracks open to skull + glass tears!)
+    if (e.p2CinemaActive) {
+        e.p2CinemaT = (e.p2CinemaT || 0) + edt;
+        const t = e.p2CinemaT;
+        e.x = e.homeX ?? 0;
+        e.y = e.homeY ?? PRINCESS_CORE_Y;
+        e.tiltAngle = 0;
+
+        if (t < 0.52) {
+            const k = easeInOutCubic(t / 0.52);
+            g.bossCam = { zoom: 0.88 + (1.72 - 0.88) * k, x: 0, y: -30 + (-224 - (-30)) * k };
+        } else if (t < 2.15) {
+            g.bossCam = { zoom: 1.72, x: 0, y: -224 };
+        } else {
+            const k = easeInOutCubic((t - 2.15) / 0.8);
+            g.bossCam = { zoom: 1.72 + (0.88 - 1.72) * k, x: 0, y: -224 + (-30 - (-224)) * k };
+        }
+
+        if (!e.p2CrackFired && t >= 0.52) {
+            e.p2CrackFired = true;
+            g.r2d?.addShake?.(12);
+            g.r2d?.addChroma?.(7);
+            g.r2d?.addFlash?.(0.32, "230, 232, 236");
+            g.r2d?.spawnRing?.(e.x, e.y - 44, "#c4d6e2", 145);
+            g.r2d?.spawnParticles?.(e.x + 12, e.y - 44, "#efe6d8", 22, 195);
+            g.r2d?.spawnParticles?.(e.x + 12, e.y - 44, "#9eb8cb", 12, 140);
+            g.audio?.playSfx?.("boss_phase");
+        }
+        if (!e.p2LineSaid && t >= 0.72) {
+            e.p2LineSaid = true;
+            sayNarrator(g, "«...ya no puedo seguir sonriendo.»", 1850, "LA PRINCESA");
+        }
+        if (t >= PRINCESS_P2_CINEMA_DUR) {
+            e.p2CinemaActive = false;
+            g.bossCam = null;
+            if (g.ship) g.ship.iFrames = Math.max(g.ship.iFrames || 0, 0.75);
+            g.events?.emit("boss:letterbox", { active: false });
+            sayNarrator(g, pickNarratorLine("boss_phase2"), 3600);
+        }
+        return;
+    }
+
+    // 3. Torso stays anchored ABOVE the stage, gently tilting toward player!
+    e.x = e.homeX ?? 0;
+    e.y = e.homeY ?? PRINCESS_CORE_Y;
+    const wantTilt = Math.max(-0.12, Math.min(0.12, (g.ship.x / THEATER_W) * 0.14));
+    e.tiltAngle = (e.tiltAngle || 0) + (wantTilt - (e.tiltAngle || 0)) * Math.min(1, edt * 3);
+
+    if (e.phase === 1 && e.hp <= e.maxHp * 0.52) {
+        triggerPrincessPhase2(g, e);
+        return;
+    }
+
+    if ((e.vulnerableStun || 0) > 0) {
+        e.vulnerableStun = Math.max(0, e.vulnerableStun - edt);
+        return;
+    }
+
+    // 4. Reworked opera petal waltz & weeping double-helix glass tears!
+    const armsAlive = getAlivePrincessArms(g);
+    e.attackTimer -= edt;
+    if (e.attackTimer <= 0) {
+        if (e.phase >= 2) {
+            e.spiralTick = (e.spiralTick || 0) + 1;
+            const count = armsAlive === 0 ? 10 : 6;
+            e.sweepAngle = (e.sweepAngle || 0) + (e.spiralTick % 2 === 0 ? 0.32 : -0.24);
+            for (let k = 0; k < count; k++) {
+                const a = e.sweepAngle + (Math.PI * 2 * k) / count;
+                const isTear = k % 2 === 0;
+                const spd = isTear ? 228 : 196;
+                styledShoot(
+                    g, shoot, e.x, e.y + 10,
+                    Math.cos(a) * spd, Math.sin(a) * spd,
+                    false, 1, isTear ? "tear" : "petal"
+                );
+            }
+            g.r2d?.spawnRing?.(e.x, e.y + 10, "#9eb8cb", 82);
+            e.attackTimer = armsAlive === 0 ? 1.22 : 1.85;
+        } else {
+            const base = Math.atan2(ny, nx);
+            for (const off of [-0.44, -0.22, 0, 0.22, 0.44]) {
+                const spd = 248 - Math.abs(off) * 70;
+                styledShoot(g, shoot, e.x, e.y + 16, Math.cos(base + off) * spd, Math.sin(base + off) * spd, false, 1, "petal");
+            }
+            e.attackTimer = 2.65;
+        }
+    }
+}
+
+export function getCamerinoDialogues(num, save) {
+    return {
+        saphy: getCamerinoSaphyDialogue(num, save),
+        m3r: getCamerinoM3RLines(num),
+        clue: getCamerinoClueDialogue(num, save),
+        extras: getCamerinoExtrasDialogue(),
+        princessIntro: getPrincessIntroLines()
+    };
+}

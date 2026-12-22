@@ -143,17 +143,17 @@ export function bindInputs(g) {
                 e.preventDefault(); g.openPauseMenu(); return;
             }
         }
-    });
-
-    document.getElementById("btn-mute").addEventListener("click", (e) => {
-        const on = g.audio.toggle();
-        e.currentTarget.innerHTML = `${iconHtml(on ? "soundOn" : "soundOff")}<span>${on ? "ON" : "OFF"}</span>`;
-        g.syncSettingsUI();
+        if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey) {
+            const on = g.audio.toggle();
+            g.ui.toast(on ? "Audio activado" : "Audio silenciado");
+            g.syncSettingsUI();
+        }
     });
 
     document.querySelectorAll(".menu-btn").forEach((b) => {
-        b.addEventListener("pointerenter", () => g.audio.beep(680, 0.03, "triangle", 0.025));
+        b.addEventListener("pointerenter", () => g.audio.playSfx("ui_hover"));
         b.addEventListener("click", () => {
+            g.audio.playSfx("ui_confirm");
             b.classList.remove("btn-clicked");
             void b.offsetWidth;
             b.classList.add("btn-clicked");
@@ -226,8 +226,7 @@ export function bindInputs(g) {
         if (e.button === 2 || e.target.id === "settings-modal") g.closeSettingsModal();
     });
     document.getElementById("set-audio-toggle").addEventListener("click", () => {
-        const on = g.audio.toggle();
-        document.getElementById("btn-mute").innerHTML = `${iconHtml(on ? "soundOn" : "soundOff")}<span>${on ? "ON" : "OFF"}</span>`;
+        g.audio.toggle();
         g.syncSettingsUI();
     });
     document.getElementById("set-bgm-toggle").addEventListener("click", () => {

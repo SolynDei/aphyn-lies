@@ -1,0 +1,362 @@
+// Refugio Lunar State, Station Layout, Power Wakeup Cinematic & Zone Context
+
+import { VoxelMap } from "../../engine/voxel-map.js";
+import { persistSave } from "../../core/save.js";
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "../../data/catalog.js";
+import { getSaphyPowerWakeupDialogue } from "../../dialogue/story/restoration.js";
+import {
+    resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
+} from "../../dialogue/refugio.js";
+import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
+
+export const REFUGIO_W = 1080;
+export const REFUGIO_H = 620;
+export const GREENHOUSE_FLOWER_COST = 4;
+export const ARMORY_FLOWER_COST = 6;
+
+export function enterRefugio(g, triggerDialogue = false, withReconstruct = false) {
+    g.mode = "REFUGIO";
+    g.arenaMode = "refugio";
+    g.clearActiveRun();
+    g.run = null;
+    g.dungeon = null;
+    g.ship.dead = false;
+    g.deathSeq = null;
+    g.theater = null;
+    g.arenaW = REFUGIO_W; g.arenaH = REFUGIO_H;
+    g.scrollCamera = true;
+    g.refugioZone = "central";
+
+    g.voxelMap = new VoxelMap(REFUGIO_W, REFUGIO_H, 10);
+    g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge));
+    g.clearRoomObjects();
+    g.audio.playBgm("refugio");
+    g.pasilloState = null;
+
+    g.ship.x = 0; g.ship.y = 95; g.ship.angle = 0;
+    g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+    g.ship.shieldTimer = 0;
+    g.ship.offCd = 0; g.ship.defCd = 0;
+    g.cam.x = g.ship.x; g.cam.y = g.ship.y;
+    g.doorGraceTimer = 0.65;
+
+    if (withReconstruct) {
+        g.reconstructSeq = { t: 0, x: g.ship.x, y: g.ship.y, snapped: false };
+        g.audio.playSfx("teleport_recall");
+        g.r2d.spawnRing(g.ship.x, g.ship.y, "#9ce6f2", 92);
+    } else {
+        g.reconstructSeq = null;
+    }
+
+    const shouldWakeSaphyNow = triggerDialogue && !g.save.metIntro && (g.save.attempts || 0) >= 2;
+    if (!g.save.refugioRoomsSeen) g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
+    g.save.refugioRoomsSeen.central = true;
+    g.camPanTarget = null;
+    g.camPanHighlightMonitoring = false;
+    g.powerFlickerAlpha = 0;
+
+    rebuildRefugioStations(g, Boolean(g.save.metIntro));
+
+    document.getElementById("boss-bar-wrap").classList.add("hidden");
+    g.syncMobileButtons();
+    g.syncHUD(true);
+    g.syncCrtVisibility();
+
+    const startDialogue = () => {
+        if (shouldWakeSaphyNow) {
+            startSaphyPowerWakeupCinematic(g);
+        } else if (triggerDialogue && g.save.metIntro && g.save.refugioQuest?.locatorGiven) {
+            const autoEv = resolveRefugioDialogue(g.save, false, (pts) => g.notifyInstability(pts));
+            if (autoEv?.lines?.length) {
+                g.ui.showVN(autoEv.lines, autoEv.meta || "REFUGIO // TRANSMISIÓN", () => refreshRefugioNotif(g), { affinity: g.save.affinity || 0 });
+            }
+        }
+    };
+
+    if (withReconstruct) setTimeout(startDialogue, 1120);
+    else startDialogue();
+}
+
+export function startSaphyPowerWakeupCinematic(g) {
+    g.save.metIntro = true;
+    g.save.prologueDone = true;
+    g.save.refugioPower = Math.max(1, g.save.refugioPower || 0);
+    persistSave(g.save);
+
+    g.audio.playSfx("tvglitch");
+    g.r2d.addChroma(7);
+    const flickerSteps = [
+        [0, 0.85], [130, 0.25], [240, 0.72], [380, 0.18], [520, 0.45], [660, 0]
+    ];
+    flickerSteps.forEach(([ms, alpha]) => {
+        setTimeout(() => {
+            g.powerFlickerAlpha = alpha;
+            if (ms === 240) g.audio.playSfx("seal");
+            if (ms === 660) {
+                g.r2d.addFlash(0.22, "210, 240, 255");
+                rebuildRefugioStations(g, true);
+            }
+        }, ms);
+    });
+
+    setTimeout(() => {
+        const panToMonitoring = () => {
+            g.camPanHighlightMonitoring = true;
+            g.camPanTarget = { x: -650, y: -120 };
+        };
+        const panBack = () => {
+            g.camPanTarget = null;
+            setTimeout(() => { g.camPanHighlightMonitoring = false; }, 450);
+        };
+        g.ui.showVN(
+            getSaphyPowerWakeupDialogue(panToMonitoring, panBack),
+            "SEÑAL ENTRANTE // SOLO AUDIO",
+            () => {
+                g.camPanTarget = null;
+                g.camPanHighlightMonitoring = false;
+                rebuildRefugioStations(g, true);
+            },
+            { audioOnly: true }
+        );
+    }, 760);
+}
+
+export function rebuildRefugioStations(g, forceSaphyAwake = null) {
+    const saphyAwake = forceSaphyAwake !== null ? forceSaphyAwake : Boolean(g.save.metIntro);
+    const q = g.save.refugioQuest || {};
+    const hasVideo = Boolean(q.tvRepaired);
+    const fullyRestored = Boolean(q.locatorGiven);
+    const hasReadyInstall = Boolean(
+        (q.cableFound && !q.cableInstalled) ||
+        ((q.ledParts || 0) >= 3 && !q.tvRepaired) ||
+        (q.micFound && !q.micInstalled)
+    );
+    const notif = (saphyAwake && fullyRestored) ? getRefugioNotification(g.save) : null;
+    const list = [];
+
+    // 1. SALÓN CENTRAL — Stairs North (Zona 1) + Velvet Theater Arch (Zona 2 directo!)
+    list.push({
+        id: "portal", propKind: "stairs", icon: "portal", x: 0, y: -515,
+        color: "#f4f2ea", shortLabel: "ESCALERAS AL BÚNKER", label: "DESCENDER A ZONA 1 · NIVEL 1"
+    });
+    if (saphyAwake) {
+        list.push({
+            id: "theater_portal", propKind: "theater_portal", icon: "crown", x: -215, y: -190,
+            color: "#e5c158", shortLabel: "EL GRAN TEATRO (ZONA 2)",
+            label: "ENTRADA DIRECTA AL ACTO I · SIN ENSAYO"
+        });
+    }
+
+    // 2. ÁREA DE MONITOREO (Oeste) — Saphyniel Giant Monitor + Flower Chute
+    if (!saphyAwake) {
+        list.push({
+            id: "saphyniel", propKind: "saphy", tvOff: true, tvAudioOnly: false, icon: "saphy", x: -720, y: -245,
+            color: "#5c5e6e", hasNewMessage: false, newMessageChannel: 0,
+            shortLabel: "MONITOR APAGADO", label: "SIN ENERGÍA"
+        });
+    } else if (!fullyRestored) {
+        list.push({
+            id: "saphyniel", propKind: "saphy", tvOff: false, tvAudioOnly: !hasVideo, icon: "saphy", x: -720, y: -245,
+            color: hasReadyInstall ? "#e5c158" : "#9ce6f2",
+            hasNewMessage: true, newMessageChannel: hasReadyInstall ? 1 : 3,
+            shortLabel: hasReadyInstall ? "CONSOLA · INSTALAR COMPONENTE" : (hasVideo ? "MONITOR · SAPHYNIEL (REPARANDO)" : "CONSOLA · SOLO AUDIO"),
+            label: hasReadyInstall ? "CLIC PARA INSTALAR PIEZA ENCONTRADA" : "ESCUCHAR INSTRUCCIONES DE RESTAURACIÓN"
+        });
+    } else {
+        list.push({
+            id: "saphyniel", propKind: "saphy", tvOff: false, tvAudioOnly: false, icon: "saphy", x: -720, y: -245,
+            color: notif ? (notif.channel === 1 ? "#e5c158" : "#9ce6f2") : "#dcd6c2",
+            hasNewMessage: Boolean(notif), newMessageChannel: notif?.channel || 0,
+            shortLabel: notif ? `PANTALLA · ${notif.badge}` : "PANTALLA · SAPHYNIEL",
+            label: notif ? "TRANSMISIÓN PRIORITARIA PENDIENTE" : "TRANSMISIÓN · OBSEQUIOS · SOBORNO"
+        });
+    }
+
+    list.push(saphyAwake
+        ? {
+            id: "flowers", propKind: "flower_chute", icon: "flower", x: -985, y: -70,
+            color: "#9ce6f2", shortLabel: "ESCOTILLA DE FLORES",
+            label: "MEJORAS Y DESBLOQUEO DE PUERTAS CON FLORES"
+        }
+        : {
+            id: "flowers", propKind: "flower_chute", icon: "scan", x: -985, y: -70,
+            color: "#7a7e8f", shortLabel: "RENDIJA METÁLICA",
+            label: "EXAMINAR COMPUERTA SIN ENERGÍA"
+        });
+
+    // 3. SEALED CORRIDOR GATES
+    if (!g.save.unlockedGreenhouse) {
+        list.push({
+            id: "gate_greenhouse", propKind: "sealed_gate", icon: "lock", x: 382, y: -170,
+            color: saphyAwake ? "#9ce6f2" : "#6c7080",
+            shortLabel: saphyAwake ? "COMPUERTA SELLADA · INVERNADERO" : "COMPUERTA SELLADA",
+            label: saphyAwake ? `DESBLOQUEAR CON ${GREENHOUSE_FLOWER_COST} FLORES EN LA ESCOTILLA` : "SIN ENERGÍA · ACCESO BLOQUEADO"
+        });
+    }
+    if (!g.save.unlockedWing) {
+        list.push({
+            id: "gate_armory", propKind: "sealed_gate", icon: "lock", x: 382, y: 170,
+            color: saphyAwake ? "#e5c158" : "#6c7080",
+            shortLabel: saphyAwake ? "COMPUERTA SELLADA · ARMERÍA" : "COMPUERTA SELLADA",
+            label: saphyAwake ? `DESBLOQUEAR CON ${ARMORY_FLOWER_COST} FLORES EN LA ESCOTILLA` : "SIN ENERGÍA · ACCESO BLOQUEADO"
+        });
+    }
+    if (!g.save.unlockedLounge) {
+        list.push({
+            id: "gate_lounge", propKind: "sealed_gate", horizontal: true, icon: "lock", x: 0, y: 278,
+            color: saphyAwake ? "#e5c158" : "#6c7080",
+            shortLabel: saphyAwake ? "COMPUERTA · ZONA DE DESCANSO" : "COMPUERTA SELLADA",
+            label: saphyAwake ? "CIERRE MAGNÉTICO · HABLA CON LA CONSOLA DEL OESTE" : "SIN ENERGÍA · ACCESO BLOQUEADO"
+        });
+    }
+
+    // 3B. RESTORATION QUEST PICKUP: Microphone in the South Resting Lounge
+    if (saphyAwake && !q.micFound && !q.micInstalled) {
+        list.push({
+            id: "quest_mic", propKind: "quest_mic", icon: "scan", x: 145, y: 505,
+            color: "#e5c158", shortLabel: "MICRÓFONO DE ENLACE",
+            label: "RECOGER Y LLEVAR A LA CONSOLA DE MONITOREO"
+        });
+    }
+
+    // 4. INVERNADERO LUNAR (Noreste)
+    const planterCoords = [
+        [555, -390], [725, -390], [895, -390],
+        [555, -195], [725, -195], [895, -195]
+    ];
+    const garden = g.save.garden || [];
+    planterCoords.forEach(([px, py], idx) => {
+        const p = garden[idx] || { stage: 0, watered: false };
+        let sub = `VACÍA · SEMILLAS: ${g.save.seeds || 0}`, col = "#dcd6c2";
+        if (p.stage === 1) sub = p.watered ? "SEMILLA REGADA (CRECE AL BAJAR)" : "SEMILLA PLANTADA · REGAR";
+        else if (p.stage === 2) { sub = p.watered ? "BROTE REGADO (CASI LISTO)" : "BROTE LUNAR · REGAR"; col = "#98dbab"; }
+        else if (p.stage >= 3) { sub = "FLOR LUNAR MADURA · COSECHAR"; col = "#9ce6f2"; }
+        list.push({
+            id: `inv_plot_${idx}`, plotIdx: idx, propKind: "planter",
+            stage: p.stage, watered: p.watered, icon: "flower", x: px, y: py,
+            color: col, shortLabel: `MACETA #${idx + 1}`, label: sub
+        });
+    });
+
+    // 5. ARMERÍA (Sureste) — Physical Weapon & Skill Pedestals
+    const unlockedWeps = g.save.unlockedWeapons || ["pulse"];
+    const curWep = g.save.equippedWeapon || "pulse";
+    const wepLayout = [
+        ["pulse", 515, 185],
+        ["shotgun", 620, 185],
+        ["lance", 725, 185],
+        ["katana", 830, 185],
+        ["pod", 935, 185]
+    ];
+    wepLayout.forEach(([wId, wx, wy]) => {
+        const w = WEAPONS_REGISTRY[wId];
+        if (!w) return;
+        const owned = w.unlockedByDefault || unlockedWeps.includes(wId);
+        const eq = curWep === wId;
+        list.push({
+            id: `ped_wep_${wId}`, weaponId: wId, propKind: "armory_weapon",
+            unlocked: owned, equipped: eq, icon: "railgun", x: wx, y: wy,
+            color: eq ? "#e5c158" : (owned ? "#9ce6f2" : "#8b8d9e"),
+            shortLabel: `${w.name.toUpperCase()}${eq ? " [EQUIPADA]" : ""}`,
+            label: eq ? w.desc : (owned ? `CLIC PARA EQUIPAR · ${w.desc}` : `BLOQUEADA · DESBLOQUEAR CON ${w.flowerCost} FLORES`)
+        });
+    });
+
+    const curSk = g.getEquippedSkill();
+    const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];
+    const partsMap = g.save.skillParts || {};
+    const skLayout = [
+        ["railgun", 495, 395],
+        ["shield", 585, 395],
+        ["flare", 675, 395],
+        ["greatsword", 765, 395],
+        ["emp", 855, 395],
+        ["chrono", 945, 395]
+    ];
+    skLayout.forEach(([sId, sx, sy]) => {
+        const sk = SKILLS_REGISTRY[sId];
+        if (!sk) return;
+        const owned = unlockedSkills.includes(sId);
+        const eq = owned && curSk === sId;
+        const curParts = sk.partKey ? (partsMap[sk.partKey] || 0) : 0;
+        const canAssemble = !owned && sk.unlockMode === "parts" && curParts >= (sk.partsReq || 3);
+
+        let subLbl = "";
+        if (eq) subLbl = sk.desc;
+        else if (owned) subLbl = `CLIC PARA EQUIPAR (CLIC DER · ${sk.cooldown}s)`;
+        else if (canAssemble) subLbl = `¡LISTO PARA ENSAMBLAR! (${curParts}/${sk.partsReq} ${sk.partName.toUpperCase()})`;
+        else if (sk.unlockMode === "parts") {
+            const zTxt = sk.zoneExclusive > 1 ? ` · EXCLUSIVO ZONA ${sk.zoneExclusive}` : " · ZONA 1";
+            subLbl = `PIEZAS: ${curParts}/${sk.partsReq} ${sk.partName.toUpperCase()}${zTxt}`;
+        } else {
+            subLbl = sk.unlockHint || "SE DESBLOQUEA AVANZANDO EN ZONA 1";
+        }
+
+        list.push({
+            id: `ped_sk_${sId}`, skillId: sId, propKind: "armory_skill",
+            unlocked: owned, canAssemble, equipped: eq, icon: owned ? sk.icon : "lock", x: sx, y: sy,
+            color: eq ? "#e5c158" : (canAssemble ? "#6ee7ff" : (owned ? "#dcd6c2" : "#6c7082")),
+            shortLabel: `MÓDULO ${sk.shortName}${eq ? " [ACTIVO]" : (canAssemble ? " [ENSAMBLAR]" : (!owned ? " [BLOQUEADO]" : ""))}`,
+            label: subLbl
+        });
+    });
+
+    // 6. DESCRIPTIVE 3RD-PERSON ENVIRONMENTAL CURIOSITIES
+    Object.values(REFUGIO_CURIOSITIES).forEach((cur) => {
+        list.push({
+            id: cur.id, curiosityId: cur.id, propKind: "curiosity", curiosityKind: cur.curiosityKind,
+            icon: "scan", x: cur.x, y: cur.y, color: cur.color,
+            shortLabel: cur.shortLabel, label: cur.label
+        });
+    });
+
+    g.stations = list;
+}
+
+export function refreshRefugioNotif(g) {
+    if (g.mode !== "REFUGIO") return;
+    if (!g.save.refugioQuest?.locatorGiven) {
+        rebuildRefugioStations(g);
+        return;
+    }
+    const st = g.stations.find((s) => s.id === "saphyniel");
+    if (!st || st.tvOff) return;
+    const notif = getRefugioNotification(g.save);
+    st.hasNewMessage = Boolean(notif);
+    st.newMessageChannel = notif?.channel || 0;
+    st.color = notif ? (notif.channel === 1 ? "#e5c158" : "#9ce6f2") : "#dcd6c2";
+    st.shortLabel = notif ? `PANTALLA · ${notif.badge}` : "PANTALLA · SAPHYNIEL";
+    st.label = notif ? "TRANSMISIÓN PRIORITARIA PENDIENTE" : "TRANSMISIÓN · OBSEQUIOS · SOBORNO";
+}
+
+export function updateRefugioZoneContext(g) {
+    if (g.mode !== "REFUGIO") return;
+    let zone = "central";
+    if (g.ship.x < -410) zone = "monitoring";
+    else if (g.ship.x > 410 && g.ship.y < -20) zone = "greenhouse";
+    else if (g.ship.x > 410 && g.ship.y >= 20) zone = "armory";
+    else if (g.ship.y > 290) zone = "lounge";
+
+    if (zone !== g.refugioZone) {
+        g.refugioZone = zone;
+        if (!g.save.refugioRoomsSeen) g.save.refugioRoomsSeen = { central: true };
+        if (!g.save.refugioRoomsSeen[zone]) {
+            g.save.refugioRoomsSeen[zone] = true;
+            persistSave(g.save);
+            const names = { monitoring: "ÁREA DE MONITOREO", lounge: "ZONA DE DESCANSO", greenhouse: "INVERNADERO LUNAR", armory: "ARMERÍA" };
+            if (names[zone]) g.ui.toast(`Zona descubierta: ${names[zone]}`);
+        }
+        g.syncHUD(false);
+        if (zone === "greenhouse") {
+            g.audio.playBgm("invernadero");
+            if (!g.save.seenDialogues) g.save.seenDialogues = {};
+            if (g.save.refugioQuest?.locatorGiven && !g.save.seenDialogues.first_invernadero) {
+                g.save.seenDialogues.first_invernadero = true;
+                persistSave(g.save);
+                g.ui.showVN(getFirstInvernaderoDialogue(g.save), "INVERNADERO // PRIMERA VISITA", null, { affinity: g.save.affinity || 0 });
+            }
+        } else if (g.audio.currentKey === "invernadero") {
+            g.audio.playBgm("refugio");
+        }
+    }
+}

@@ -2,7 +2,7 @@
 // Delegates floors, props, entities, and unified lighting to focused modular layers!
 
 import { LightingSystem } from "./lighting.js";
-import { drawArenaFloor } from "./render-layers/floors.js";
+import { drawArenaFloor, drawTheaterSpotlights, drawTheaterObstacles } from "./render-layers/floors.js";
 import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps, drawDoors,
@@ -10,7 +10,7 @@ import {
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -293,6 +293,18 @@ export class Renderer2D {
         } else if (arenaMode === "invernadero") {
             viewScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
             camX = cam.x; camY = cam.y;
+        } else if (arenaMode === "theater") {
+            const baseScale = Math.min((VIEW_W - 44) / (arenaW * 2), (VIEW_H - 96) / (arenaH * 2));
+            if (state.bossCam && state.bossCam.zoom) {
+                viewScale = baseScale * state.bossCam.zoom;
+                camX = state.bossCam.x || 0;
+                camY = state.bossCam.y || 0;
+            } else {
+                const isBossView = Boolean(state.theater?.bossSpawned);
+                viewScale = baseScale * (isBossView ? 0.88 : 0.97);
+                camX = 0;
+                camY = isBossView ? -30 : -6;
+            }
         } else {
             const baseScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
             if (state.bossCam && state.bossCam.zoom) {
@@ -350,11 +362,17 @@ export class Renderer2D {
         drawSecretAlcoveCache(ctx, voxelMap?.secretAlcove, nowSec);
         if (chest) drawRewardChest(ctx, chest.x, chest.y, chest.opened, nowSec);
         if (roomProps.length) drawExplosiveBarrels(ctx, roomProps, nowSec);
+        if (arenaMode === "theater" && state.theater?.obstacles?.length) {
+            drawTheaterObstacles(ctx, state.theater.obstacles, nowSec);
+        }
         if (enemies.length) drawChessBossBoardTelegraphs(ctx, enemies, nowSec);
 
         for (const e of enemies) {
             if (e.visibleInLight === false) continue;
             drawEnemy(ctx, e, nowSec);
+        }
+        if (arenaMode === "theater" && enemies.length) {
+            drawPrincessComposite(ctx, enemies, nowSec);
         }
 
         // 9S Tumbling Pixel Shards
@@ -403,6 +421,13 @@ export class Renderer2D {
         const darkRefugio = arenaMode === "refugio" && (state.refugioPower === 0);
         if ((arenaMode === "combat" || arenaMode === "chess" || arenaMode === "vault" || darkRefugio) && !state.debugFlags?.fullBright) {
             this.lighting.applyToBuffer(ctx, state, originX, originY, scale, nowSec);
+        }
+        if (arenaMode === "theater") {
+            ctx.save();
+            ctx.translate(originX, originY);
+            ctx.scale(scale, scale);
+            drawTheaterSpotlights(ctx, state, nowSec);
+            ctx.restore();
         }
 
         // === UNDISCOVERED REFUGIO ROOMS SHROUD (Fog-of-War per Wing!) ===
@@ -628,56 +653,133 @@ export class Renderer2D {
             ctx.restore();
         }
 
-        // === CINEMATIC DEATH OVERLAY (SCENARIO DARKENS + GLOWING CORE + TELEPORTATION BEAM TO REFUGIO!) ===
+        // === UNIFIED CINEMATIC DEATH & TELEPORT CIRCLE (PITCH BLACK + CIRCLE + SHIP + BEAM!) ===
         if (state.deathSeq) {
             const ds = state.deathSeq;
             const cx = originX + ds.x * scale;
             const cy = originY + ds.y * scale;
+            const cFade = ds.circleFade ?? 1;
+            const cPhase = ds.isRescue ? 1 : (ds.circlePhase ?? 0);
 
-            // 1. Entire scenario darkens smoothly into lunar obsidian around the pilot's core
+            // 1. Everything around the ship turns COMPLETELY pitch black
             if (ds.darkness > 0.01) {
                 ctx.save();
-                const vig = ctx.createRadialGradient(cx, cy, 18 * scale, cx, cy, Math.max(this.bw, this.bh) * 0.72);
-                vig.addColorStop(0, `rgba(4, 5, 10, ${(ds.darkness * 0.55).toFixed(3)})`);
-                vig.addColorStop(0.55, `rgba(4, 5, 10, ${(ds.darkness * 0.92).toFixed(3)})`);
-                vig.addColorStop(1, `rgba(2, 3, 6, ${Math.min(0.98, ds.darkness * 1.04).toFixed(3)})`);
-                ctx.fillStyle = vig;
+                ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(1, ds.darkness).toFixed(3)})`;
                 ctx.fillRect(0, 0, this.bw, this.bh);
                 ctx.restore();
             }
 
-            // 2. Vertical NieR Teleportation Recall Beam extracting the core upward to Refugio
-            if (ds.beamPhase > 0) {
-                const u = ds.beamPhase;
-                const beamW = Math.max(2, (1 - u * 0.85) * 44 * scale);
-                const alpha = u < 0.85 ? (0.45 + Math.sin(u * Math.PI) * 0.5) : Math.max(0, (1 - u) * 6);
+            // 2. Animated Lunar-Cyan Teleportation Circle beneath the ship
+            const circAlpha = cPhase * cFade;
+            if (circAlpha > 0.01) {
+                const easeOut = 1 - Math.pow(1 - cPhase, 3);
+                const rOuter = (54 * easeOut + Math.sin(nowSec * 6) * 2) * scale;
+                const ySquash = 0.42;
+                const footY = cy + 20 * scale;
+                const spinA = nowSec * 1.45;
+                const spinB = -nowSec * 2.25;
+
                 ctx.save();
-                const bg = ctx.createLinearGradient(cx - beamW, 0, cx + beamW, 0);
-                bg.addColorStop(0, "rgba(156, 230, 242, 0)");
-                bg.addColorStop(0.5, `rgba(220, 248, 255, ${(alpha * 0.95).toFixed(3)})`);
-                bg.addColorStop(1, "rgba(156, 230, 242, 0)");
-                ctx.fillStyle = bg;
-                ctx.fillRect(cx - beamW, 0, beamW * 2, cy + 16 * scale);
+                // Soft radial floor light directly under the ship
+                const glow = ctx.createRadialGradient(cx, footY, 2, cx, footY, Math.max(8, rOuter * 1.55));
+                glow.addColorStop(0, `rgba(156, 230, 242, ${(0.34 * circAlpha).toFixed(3)})`);
+                glow.addColorStop(0.55, `rgba(110, 200, 230, ${(0.14 * circAlpha).toFixed(3)})`);
+                glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = glow;
+                ctx.fillRect(cx - rOuter * 1.8, footY - rOuter * 1.2, rOuter * 3.6, rOuter * 2.4);
 
-                // Razor-bright inner core pillar
-                ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`;
-                ctx.fillRect(cx - Math.max(1, beamW * 0.16), 0, Math.max(2, beamW * 0.32), cy + 10 * scale);
+                ctx.translate(cx, footY);
+                ctx.scale(1, ySquash);
 
-                // Ascending horizontal data rings along the beam
-                ctx.strokeStyle = `rgba(156, 230, 242, ${(alpha * 0.8).toFixed(3)})`;
-                ctx.lineWidth = 1.6;
-                for (let k = 0; k < 4; k++) {
-                    const ry = cy - ((u * 260 + k * 75) % 320) * scale;
-                    const rw = beamW * (0.65 + k * 0.14);
+                // Outer crisp ring
+                ctx.strokeStyle = `rgba(195, 244, 255, ${(0.92 * circAlpha).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+                ctx.beginPath();
+                ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Second rotating dashed ring
+                ctx.save();
+                ctx.rotate(spinA);
+                ctx.strokeStyle = `rgba(110, 231, 255, ${(0.80 * circAlpha).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+                ctx.setLineDash([12 * scale, 8 * scale]);
+                ctx.beginPath();
+                ctx.arc(0, 0, rOuter * 0.80, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 6 rotating rune ticks on the ring
+                for (let k = 0; k < 6; k++) {
+                    const ang = (Math.PI * 2 * k) / 6;
+                    const tx = Math.cos(ang) * rOuter * 0.90;
+                    const ty = Math.sin(ang) * rOuter * 0.90;
+                    ctx.fillStyle = `rgba(244, 252, 255, ${(0.95 * circAlpha).toFixed(3)})`;
                     ctx.beginPath();
-                    ctx.ellipse(cx, ry, rw, Math.max(2, 4 * scale), 0, 0, Math.PI * 2);
+                    ctx.arc(tx, ty, Math.max(1.5, 2.8 * scale), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Counter-rotating inner triangle / star seal
+                ctx.save();
+                ctx.rotate(spinB);
+                ctx.strokeStyle = `rgba(220, 248, 255, ${(0.68 * circAlpha).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1, 1.4 * scale);
+                const rIn = rOuter * 0.56;
+                for (let t = 0; t < 2; t++) {
+                    ctx.beginPath();
+                    for (let k = 0; k < 3; k++) {
+                        const a = (Math.PI * 2 * k) / 3 + t * Math.PI;
+                        const px = Math.cos(a) * rIn;
+                        const py = Math.sin(a) * rIn;
+                        if (k === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
                     ctx.stroke();
+                }
+                ctx.restore();
+                ctx.restore();
+
+                // Rising vertical light sparks off the circle edge
+                ctx.save();
+                for (let k = 0; k < 8; k++) {
+                    const prog = ((nowSec * 0.85 + k * 0.125) % 1);
+                    const ang = k * 0.785 + spinA * 0.4;
+                    const sx = cx + Math.cos(ang) * rOuter * 0.78;
+                    const sy = footY + Math.sin(ang) * rOuter * ySquash * 0.78 - prog * 95 * scale;
+                    const sa = Math.sin(prog * Math.PI) * circAlpha * 0.9;
+                    ctx.fillStyle = `rgba(210, 248, 255, ${sa.toFixed(3)})`;
+                    ctx.fillRect(sx - 1.2 * scale, sy - 4 * scale, 2.4 * scale, 8 * scale);
                 }
                 ctx.restore();
             }
 
-            // 3. Exposed glowing Pilot Core rising up into the teleport beam before dematerializing
-            if (!ds.coreGone) {
+            // 3. Draw the actual Ship isolated inside the void (floating, trembling, stretching into beam!)
+            if (!ds.isRescue && !ds.shipGone && (ds.shipAlpha ?? 1) > 0.01) {
+                const hover = Math.sin(nowSec * 4.5) * 3.5 * scale;
+                const jitterX = (ds.beamPhase > 0 && ds.beamPhase < 0.7) ? (Math.random() - 0.5) * 2.5 * ds.beamPhase * scale : 0;
+                const shipY = cy - (ds.shipLift || 0) * scale + hover;
+                const stretchY = ds.shipStretchY || 1;
+                const stretchX = 1 / Math.sqrt(stretchY);
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, ds.shipAlpha ?? 1));
+                ctx.translate(cx + jitterX, shipY);
+                ctx.scale(scale * stretchX, scale * stretchY);
+                const proxyShip = {
+                    ...ship,
+                    x: 0,
+                    y: 0,
+                    dead: false,
+                    hitFlash: ds.beamPhase > 0.45 ? (ds.beamPhase - 0.45) * 0.5 : 0,
+                    angle: ship.angle || 0
+                };
+                draw9SShip(ctx, proxyShip, nowSec, state.equippedWeapon);
+                ctx.restore();
+            } else if (ds.isRescue && !ds.coreGone) {
+                // Keep Prologue silent rescue core compatible
                 const coreY = cy - (ds.coreLift || 0) * scale;
                 const flick = 0.72 + Math.sin(nowSec * 36) * 0.28;
                 ctx.save();
@@ -688,6 +790,41 @@ export class Renderer2D {
                 ctx.fillRect(-r * 1.4, -r * 1.4, r * 2.8, r * 2.8);
                 ctx.fillStyle = "#ffffff";
                 ctx.fillRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
+                ctx.restore();
+            }
+
+            // 4. Vertical Cyan-White Teleportation Beam rising from the circle
+            if (ds.beamPhase > 0) {
+                const u = ds.beamPhase;
+                const fadeEnvelope = u < 0.14 ? (u / 0.14) : (u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1);
+                const beamW = Math.max(2, (1 - u * 0.55) * 46 * scale);
+                const alpha = fadeEnvelope * (0.72 + Math.sin(nowSec * 18) * 0.15);
+                const footY = cy + 20 * scale;
+
+                ctx.save();
+                const bg = ctx.createLinearGradient(cx - beamW, 0, cx + beamW, 0);
+                bg.addColorStop(0, "rgba(156, 230, 242, 0)");
+                bg.addColorStop(0.5, `rgba(215, 248, 255, ${(alpha * 0.82).toFixed(3)})`);
+                bg.addColorStop(1, "rgba(156, 230, 242, 0)");
+                ctx.fillStyle = bg;
+                ctx.fillRect(cx - beamW, 0, beamW * 2, footY);
+
+                // Crisp central light pillar
+                ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.88).toFixed(3)})`;
+                ctx.fillRect(cx - Math.max(1, beamW * 0.14), 0, Math.max(2, beamW * 0.28), footY);
+
+                // Ascending data rings along the teleport column
+                ctx.strokeStyle = `rgba(195, 244, 255, ${(alpha * 0.78).toFixed(3)})`;
+                ctx.lineWidth = Math.max(1.2, 1.8 * scale);
+                for (let k = 0; k < 5; k++) {
+                    const prog = ((u * 2.2 + k * 0.2) % 1);
+                    const ry = footY - prog * footY * 0.95;
+                    const rw = beamW * (0.55 + (1 - prog) * 0.45);
+                    ctx.globalAlpha = Math.sin(prog * Math.PI) * fadeEnvelope;
+                    ctx.beginPath();
+                    ctx.ellipse(cx, ry, rw, Math.max(2, 5 * scale), 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
                 ctx.restore();
             }
         }

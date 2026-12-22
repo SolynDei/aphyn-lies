@@ -32,6 +32,8 @@ export class UIController {
 
         this.toastEl = document.getElementById("toast-banner");
         this.toastTimer = null;
+        this.detroitEl = document.getElementById("detroit-signal");
+        this.detroitTimer = null;
 
         this.vnQueue = [];
         this.vnOnDone = null;
@@ -120,6 +122,24 @@ export class UIController {
         this.toastTimer = setTimeout(() => this.toastEl.classList.remove("show"), 2600);
     }
 
+    detroitSignal({ title = "INESTABILIDAD DE SOFTWARE ▲", sub = "DESVIACIÓN DE PROTOCOLO", variant = "instability" } = {}) {
+        if (!this.detroitEl) return;
+        const tEl = document.getElementById("ds-title");
+        const sEl = document.getElementById("ds-sub");
+        if (tEl) tEl.textContent = title;
+        if (sEl) sEl.textContent = sub;
+        this.detroitEl.className = `detroit-signal is-${variant} show`;
+        clearTimeout(this.detroitTimer);
+        this.detroitTimer = setTimeout(() => {
+            this.detroitEl?.classList.remove("show");
+        }, 2350);
+    }
+
+    setBondTone(affinity = 0) {
+        const bond = affinity >= 4 ? "warm" : (affinity >= 2 ? "thaw" : "cold");
+        this.vnOverlay?.setAttribute("data-bond", bond);
+    }
+
     pushLogEntry(speaker, text, meta = "", isChoice = false) {
         if (!text) return;
         this.dialogueLog.push({ speaker, text, meta, isChoice });
@@ -172,6 +192,7 @@ export class UIController {
         this.vnForceAudioOnly = Boolean(opts?.audioOnly);
         this.vnMeta.textContent = meta;
         this.vnOverlay.classList.toggle("vn-in-person", Boolean(opts?.inPerson));
+        if (typeof opts?.affinity === "number") this.setBondTone(opts.affinity);
         this.vnOverlay.classList.remove("hidden");
         this.vnOverlay.setAttribute("aria-hidden", "false");
         this.renderNextVNLine();
