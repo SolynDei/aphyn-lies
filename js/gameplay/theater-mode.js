@@ -238,6 +238,12 @@ export function spawnTheaterEnemy(g, kind, x, y, hpBase = 48) {
 export const PRINCESS_CORE_Y = -196;
 const PRINCESS_INTRO_DUR = 5.05;
 const PRINCESS_P2_CINEMA_DUR = 2.95;
+const PRINCESS_DEATH_DUR = 4.4;
+
+function clampPrincessArmToStage(arm) {
+    arm.x = Math.max(-THEATER_W + 96, Math.min(THEATER_W - 96, arm.x));
+    arm.y = Math.max(-148, Math.min(THEATER_H - 96, arm.y));
+}
 
 function easeInOutCubic(u) {
     const t = Math.max(0, Math.min(1, u));
@@ -275,6 +281,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         introLineSaid: false, introBannerShown: false,
         p2CinemaT: 0, p2CinemaActive: false,
         p2CrackFired: false, p2LineSaid: false,
+        dying: false, deathT: 0, deathLineSaid: false, deathSnapped: false,
         attackTimer: 2.2, sweepAngle: 0, spiralTick: 0,
         tiltAngle: 0, bobPhase: 0, vulnerableStun: 0
     };
@@ -291,7 +298,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         aimX: 0, aimY: 1,
         visibleInLight: true, hasLOS: true,
         broken: false, pose: "idle",
-        state: "idle", stateT: 0, actionCd: 2.2, actionIdx: 0,
+        state: "idle", stateT: 0, actionCd: 0.9, actionIdx: 0,
         slamTelegraph: null,
         targetX: -245, targetY: -76
     };
@@ -308,7 +315,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         aimX: 0, aimY: 1,
         visibleInLight: true, hasLOS: true,
         broken: false, pose: "idle",
-        state: "idle", stateT: 0, actionCd: 2.8, actionIdx: 0,
+        state: "idle", stateT: 0, actionCd: 1.5, actionIdx: 0,
         laserState: null, laserAngle: Math.PI / 2, laserSweepDir: 1,
         targetX: 245, targetY: -76
     };
@@ -806,14 +813,55 @@ export function onTheaterRoomCleared(g) {
     }, 2400);
 }
 
+export function startPrincessDeathCinematic(g, core) {
+    if (!core || core.dying) return;
+    core.dying = true;
+    core.hp = 1;
+    core.invuln = true;
+    core.introActive = false;
+    core.p2CinemaActive = false;
+    core.deathT = 0;
+    core.deathSnapped = false;
+    core.deathLineSaid = false;
+    core.tiltAngle = 0;
+
+    if (g.roomState) g.roomState.cleared = true;
+    if (g.theater) g.theater.hazardSpots = [];
+    if (Array.isArray(g.bullets)) {
+        for (let i = g.bullets.length - 1; i >= 0; i--) {
+            if (!g.bullets[i]?.friendly) g.bullets.splice(i, 1);
+        }
+    }
+    if (Array.isArray(g.pendingSpawns)) g.pendingSpawns.length = 0;
+    for (const part of (g.enemies || [])) {
+        if (part && (part.kind === "princess_arm_left" || part.kind === "princess_arm_right")) {
+            part.broken = true;
+            part.invuln = true;
+            part.laserState = null;
+            part.slamTelegraph = null;
+            part.state = "broken";
+        } else if (part && part !== core && !part.isAlly) {
+            part.hp = 0;
+        }
+    }
+
+    g.hitStop = 0.11;
+    g.r2d?.addShake?.(13);
+    g.r2d?.addFlash?.(0.32, "239, 230, 216");
+    g.r2d?.spawnRing?.(core.x, core.y - 36, "#c9a658", 165);
+    g.events?.emit("boss:letterbox", { active: true });
+    g.audio?.playSfx?.("boss_phase");
+    g.audio?.setMusicStems?.({ a: 0.42, b: 0.0001, c: 0.0001, tempoMult: 0.80, rampSec: 0.9 });
+    hideNarrator();
+}
+
 export function onPrincessDefeated(g) {
-    g.roomState.cleared = true;
+    if (g.roomState) g.roomState.cleared = true;
     g.bossCam = null;
     if (g.theater) g.theater.hazardSpots = [];
     g.audio?.playSfx?.("boss_kill");
     g.audio?.setMusicStems?.({ a: 0.48, b: 0.0001, c: 0.0001, tempoMult: 0.85, rampSec: 0.8 });
-    g.r2d?.addFlash?.(0.36, "239, 230, 216");
-    g.r2d?.spawnRing?.(0, -60, "#c9a658", 160);
+    g.events?.emit("boss:letterbox", { active: false });
     hideNarrator();
 
     // Guaranteed Zona 2 rewards: +6 Flores + EMP part
@@ -843,7 +891,7 @@ export function onPrincessDefeated(g) {
                 g.enterRefugio(true, true);
             });
         }, { affinity: g.save?.affinity || 0 });
-    }, 950);
+    }, 350);
 }
 
 export function updateTheaterTick(g, dt, rawDt, nowSec) {
@@ -921,7 +969,7 @@ export function updateTheaterTick(g, dt, rawDt, nowSec) {
 
     // Update falling prop hazard spotlights in Act 2 & 3 (paused during Princess cinematics!)
     const bossRef = g.enemies.find((e) => e.kind === "theater_princess");
-    const inPrincessCinema = Boolean(bossRef && (bossRef.introActive || bossRef.p2CinemaActive));
+    const inPrincessCinema = Boolean(bossRef && (bossRef.introActive || bossRef.p2CinemaActive || bossRef.dying));
     if (!g.roomState.cleared && !inPrincessCinema && th.act >= 2 && g.enemies.length > 0) {
         th.hazardTimer -= dt;
         if (th.hazardTimer <= 0) {
@@ -1296,7 +1344,7 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 
 function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
     const core = g.enemies.find((e) => e?.kind === "theater_princess");
-    if (!core || arm.broken) return;
+    if (!core || arm.broken || core.dying) return;
     if (core.introActive) {
         const u = Math.max(0, Math.min(1, ((core.introT || 0) - 0.85) / 1.35));
         const ease = 1 - Math.pow(1 - u, 3);
@@ -1309,41 +1357,43 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         arm.pose = "idle";
         arm.x += ((arm.homeX - 18) - arm.x) * Math.min(1, edt * 3);
         arm.y += ((arm.homeY - 26) - arm.y) * Math.min(1, edt * 3);
+        clampPrincessArmToStage(arm);
         return;
     }
 
     const p2 = core.phase >= 2;
     if (arm.state === "slam") {
-        if (!arm.slamTelegraph) return;
+        if (!arm.slamTelegraph) { arm.state = "idle"; return; }
         arm.slamTelegraph.t += edt;
         const u = Math.min(1, arm.slamTelegraph.t / arm.slamTelegraph.dur);
         arm.x += (arm.slamTelegraph.x - arm.x) * Math.min(1, edt * 7);
-        arm.y += ((arm.slamTelegraph.y - (1 - u) * 140) - arm.y) * Math.min(1, edt * 9);
+        arm.y += ((arm.slamTelegraph.y - (1 - u) * 145) - arm.y) * Math.min(1, edt * 9);
+        clampPrincessArmToStage(arm);
         if (u >= 1) {
             const sx = arm.slamTelegraph.x, sy = arm.slamTelegraph.y;
             arm.slamTelegraph = null;
-            g.r2d?.addShake?.(9);
-            g.r2d?.spawnRing?.(sx, sy, "#efe6d8", 108);
-            g.r2d?.spawnParticles?.(sx, sy, "#c9a658", 14, 175);
+            g.r2d?.addShake?.(10);
+            g.r2d?.spawnRing?.(sx, sy, "#f0d898", 132);
+            g.r2d?.spawnParticles?.(sx, sy, "#e03c58", 16, 185);
             g.audio?.playSfx?.("trap_snap");
             // Smash destructible obstacles caught underneath!
             for (const obs of (g.theater?.obstacles || [])) {
-                if (!obs.broken && Math.hypot(obs.x - sx, obs.y - sy) <= 84 + obs.r) {
+                if (!obs.broken && Math.hypot(obs.x - sx, obs.y - sy) <= 88 + obs.r) {
                     damageTheaterObstacle(g, obs, obs.maxHp);
                 }
             }
-            if (Math.hypot(g.ship.x - sx, g.ship.y - sy) <= 78) {
+            if (Math.hypot(g.ship.x - sx, g.ship.y - sy) <= 82) {
                 g.damagePlayer?.("Mano de Marfil", 2);
             }
             const petalCnt = p2 ? 12 : 8;
             for (let k = 0; k < petalCnt; k++) {
                 const a = (Math.PI * 2 * k) / petalCnt + (k % 2) * 0.08;
-                const spd = k % 2 === 0 ? 245 : 195;
-                styledShoot(g, shoot, sx, sy, Math.cos(a) * spd, Math.sin(a) * spd, false, 1, "petal");
+                const spd = k % 2 === 0 ? 255 : 200;
+                styledShoot(g, shoot, sx, sy, Math.cos(a) * spd, Math.sin(a) * spd, k % 2 === 0, 1, "petal");
             }
             arm.state = "idle";
             arm.pose = "idle";
-            arm.actionCd = p2 ? 2.1 : 2.9;
+            arm.actionCd = p2 ? 1.85 : 2.55;
         }
         return;
     }
@@ -1353,9 +1403,10 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         const u = Math.min(1, arm.stateT / 1.65);
         arm.x = -385 + u * 770;
         arm.y = 58 + Math.sin(u * Math.PI) * 62;
+        clampPrincessArmToStage(arm);
         if (Math.floor(arm.stateT * 6) !== Math.floor((arm.stateT - edt) * 6)) {
             const drift = Math.sin(u * Math.PI * 4) * 55;
-            styledShoot(g, shoot, arm.x, arm.y, drift, 228, false, 1, "petal");
+            styledShoot(g, shoot, arm.x, arm.y, drift, 232, false, 1, "petal");
             g.r2d?.spawnParticles?.(arm.x, arm.y + 18, "#d8c4b0", 3, 80);
         }
         if (Math.hypot(g.ship.x - arm.x, g.ship.y - arm.y) <= 44) {
@@ -1364,14 +1415,15 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         if (u >= 1) {
             arm.state = "idle";
             arm.pose = "idle";
-            arm.actionCd = p2 ? 2.0 : 2.8;
+            arm.actionCd = p2 ? 1.8 : 2.4;
         }
         return;
     }
 
-    // Idle hover & pick next theatrical attack
-    arm.x += ((arm.homeX + Math.sin(nowSec * 1.6) * 24) - arm.x) * Math.min(1, edt * 3.2);
-    arm.y += ((arm.homeY + Math.cos(nowSec * 2.1) * 18) - arm.y) * Math.min(1, edt * 3.2);
+    // Idle hover across left stage flank & pick next theatrical zone attack (never chases player!)
+    arm.x += ((arm.homeX + Math.sin(nowSec * 1.6) * 28) - arm.x) * Math.min(1, edt * 3.2);
+    arm.y += ((arm.homeY + Math.cos(nowSec * 2.1) * 20) - arm.y) * Math.min(1, edt * 3.2);
+    clampPrincessArmToStage(arm);
     arm.actionCd -= edt;
     if (arm.actionCd <= 0) {
         arm.actionIdx = (arm.actionIdx + 1) % 3;
@@ -1379,33 +1431,38 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
             arm.state = "slam";
             arm.pose = "slam";
             arm.slamTelegraph = {
-                x: Math.max(-THEATER_W + 120, Math.min(THEATER_W - 120, g.ship.x)),
-                y: Math.max(-140, Math.min(THEATER_H - 95, g.ship.y)),
-                r: 76, t: 0, dur: p2 ? 0.85 : 1.05
+                x: Math.max(-THEATER_W + 125, Math.min(THEATER_W - 125, g.ship.x)),
+                y: Math.max(-135, Math.min(THEATER_H - 95, g.ship.y)),
+                r: 82, t: 0, dur: p2 ? 0.85 : 1.05
             };
         } else if (arm.actionIdx === 1) {
             arm.state = "sweep";
             arm.stateT = 0;
             arm.pose = "slam";
         } else {
-            // Bring pawns onto the stage! (capped so arena stays readable)
-            const minions = g.enemies.filter((m) => m && m.kind === "theater_puppet" || m.kind === "theater_swan").length;
+            // Shockwave pulse ring across stage + optional minion summon!
+            g.r2d?.spawnRing?.(arm.x, arm.y, "#efe6d8", 92);
+            const waveN = p2 ? 10 : 6;
+            for (let k = 0; k < waveN; k++) {
+                const a = (Math.PI * 2 * k) / waveN + nowSec * 0.4;
+                styledShoot(g, shoot, arm.x, arm.y, Math.cos(a) * 220, Math.sin(a) * 220, k % 2 === 0, 1, "petal");
+            }
+            const minions = g.enemies.filter((m) => m && (m.kind === "theater_puppet" || m.kind === "theater_swan")).length;
             if (minions < 3) {
                 arm.pose = "summon";
                 const spawnKind = p2 ? "theater_swan" : "theater_puppet";
                 const mHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY[spawnKind]?.hpMult || 1));
-                g.pendingSpawns?.push({ x: arm.x + 20, y: arm.y + 45, kind: spawnKind, hp: mHp, timer: 0.55, maxTimer: 0.65 });
-                g.r2d?.spawnRing?.(arm.x, arm.y, "#efe6d8", 54);
+                g.pendingSpawns?.push({ x: arm.x + 20, y: Math.min(THEATER_H - 110, arm.y + 45), kind: spawnKind, hp: mHp, timer: 0.55, maxTimer: 0.65 });
                 g.audio?.beep?.(340, 0.06, "triangle", 0.025);
             }
-            arm.actionCd = p2 ? 2.4 : 3.2;
+            arm.actionCd = p2 ? 2.1 : 2.75;
         }
     }
 }
 
 function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
     const core = g.enemies.find((e) => e?.kind === "theater_princess");
-    if (!core || arm.broken) return;
+    if (!core || arm.broken || core.dying) return;
     if (core.introActive) {
         const u = Math.max(0, Math.min(1, ((core.introT || 0) - 1.05) / 1.35));
         const ease = 1 - Math.pow(1 - u, 3);
@@ -1418,6 +1475,7 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
         arm.pose = "idle";
         arm.x += ((arm.homeX + 18) - arm.x) * Math.min(1, edt * 3);
         arm.y += ((arm.homeY - 26) - arm.y) * Math.min(1, edt * 3);
+        clampPrincessArmToStage(arm);
         return;
     }
 
@@ -1440,14 +1498,15 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
             arm.laserState = null;
             arm.state = "idle";
             arm.pose = "idle";
-            arm.actionCd = p2 ? 2.2 : 3.0;
+            arm.actionCd = p2 ? 1.9 : 2.6;
         }
         return;
     }
 
-    // Idle hover & pick spectral attack
-    arm.x += ((arm.homeX - Math.sin(nowSec * 1.5) * 24) - arm.x) * Math.min(1, edt * 3.2);
-    arm.y += ((arm.homeY + Math.sin(nowSec * 2.0 + 1.2) * 18) - arm.y) * Math.min(1, edt * 3.2);
+    // Idle hover across right stage flank & pick theatrical zone attack (never chases player!)
+    arm.x += ((arm.homeX - Math.sin(nowSec * 1.5) * 28) - arm.x) * Math.min(1, edt * 3.2);
+    arm.y += ((arm.homeY + Math.sin(nowSec * 2.0 + 1.2) * 20) - arm.y) * Math.min(1, edt * 3.2);
+    clampPrincessArmToStage(arm);
     arm.actionCd -= edt;
     if (arm.actionCd <= 0) {
         arm.actionIdx = (arm.actionIdx + 1) % 3;
@@ -1464,28 +1523,76 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
             for (let i = 0; i < cnt; i++) {
                 const norm = (i / (cnt - 1)) - 0.5;
                 const a = base + norm * (p2 ? 1.08 : 0.80);
-                const spd = 278 - Math.abs(norm) * 65; // Graceful crescent arc!
+                const spd = 282 - Math.abs(norm) * 65; // Graceful crescent arc!
                 styledShoot(g, shoot, arm.x, arm.y + 8, Math.cos(a) * spd, Math.sin(a) * spd, i === Math.floor(cnt / 2), i === Math.floor(cnt / 2) ? 2 : 1, "tear");
             }
-            g.r2d?.spawnRing?.(arm.x, arm.y + 8, "#9eb8cb", 62);
+            g.r2d?.spawnRing?.(arm.x, arm.y + 8, "#4ea6ee", 64);
             g.audio?.beep?.(420, 0.08, "sine", 0.028);
-            arm.actionCd = p2 ? 1.7 : 2.35;
+            arm.actionCd = p2 ? 1.6 : 2.15;
         } else {
+            // Geometric flanking zone drops across the stage floor!
             if (g.theater) {
-                for (let k = 0; k < (p2 ? 3 : 2); k++) {
+                const offsets = p2 ? [[-140, -60], [140, -60], [-140, 75], [140, 75]] : [[-125, 0], [0, -75], [125, 0]];
+                for (const [ox, oy] of offsets) {
                     g.theater.hazardSpots.push({
-                        x: Math.max(-THEATER_W + 100, Math.min(THEATER_W - 100, g.ship.x + (k - 0.5) * 125)),
-                        y: Math.max(-130, Math.min(THEATER_H - 95, g.ship.y + (Math.random() - 0.5) * 65)),
+                        x: Math.max(-THEATER_W + 100, Math.min(THEATER_W - 100, g.ship.x + ox)),
+                        y: Math.max(-130, Math.min(THEATER_H - 95, g.ship.y + oy)),
                         r: 58, age: 0, dur: p2 ? 1.15 : 1.35, triggered: false
                     });
                 }
             }
-            arm.actionCd = p2 ? 2.0 : 2.7;
+            arm.actionCd = p2 ? 1.9 : 2.55;
         }
     }
 }
 
 export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
+    // 0. Dying cinematic (threads snap, portrait zoom, peaceful bow, whisper, dissolve -> VN!)
+    if (e.dying) {
+        e.deathT = (e.deathT || 0) + edt;
+        const t = e.deathT;
+        e.x = e.homeX ?? 0;
+        e.y = (e.homeY ?? PRINCESS_CORE_Y) + Math.min(18, t * 5);
+
+        if (t < 1.25) {
+            const k = easeInOutCubic(t / 1.25);
+            g.bossCam = { zoom: 0.88 + (1.56 - 0.88) * k, x: 0, y: -30 + (-212 - (-30)) * k };
+        } else if (t < 3.45) {
+            g.bossCam = { zoom: 1.56, x: 0, y: -212 };
+        } else {
+            const k = easeInOutCubic((t - 3.45) / 0.95);
+            g.bossCam = { zoom: 1.56 + (0.92 - 1.56) * k, x: 0, y: -212 + (-24 - (-212)) * k };
+        }
+
+        if (!e.deathSnapped && t >= 0.35) {
+            e.deathSnapped = true;
+            g.r2d?.spawnParticles?.(e.x, e.y - 34, "#efe6d8", 18, 130);
+            g.r2d?.spawnParticles?.(e.x, e.y - 20, "#c9a658", 12, 110);
+            g.audio?.beep?.(196, 0.22, "triangle", 0.032);
+        }
+        if (t > 0.6 && t < 3.6 && Math.random() < edt * 8) {
+            g.r2d?.spawnParticles?.(e.x + (Math.random() - 0.5) * 90, e.y - 50 + Math.random() * 40, "#e8d8cc", 1, 45);
+        }
+        if (!e.deathLineSaid && t >= 1.35) {
+            e.deathLineSaid = true;
+            const firstClear = !(g.save?.theaterCleared);
+            const line = firstClear
+                ? "«...Por fin se hizo silencio. Qué bonita vista desde aquí.»"
+                : "«...Gracias por acompañarme otra vez.»";
+            sayNarrator(g, line, 2100, "LA PRINCESA");
+        }
+        if (t >= PRINCESS_DEATH_DUR) {
+            for (let j = (g.enemies?.length || 0) - 1; j >= 0; j--) {
+                const p = g.enemies[j];
+                if (p && (p.kind === "theater_princess" || p.kind === "princess_arm_left" || p.kind === "princess_arm_right")) {
+                    g.enemies.splice(j, 1);
+                }
+            }
+            onPrincessDefeated(g);
+        }
+        return;
+    }
+
     // 1. Simone (NieR:Automata)-style portrait intro cinematic!
     if (e.introActive) {
         e.introT = (e.introT || 0) + edt;

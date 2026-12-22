@@ -14,9 +14,17 @@ export function updateEnemies(g, dt, nowSec) {
     for (const e of g.enemies) {
         const edt = chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt;
         if (e.hitFlash > 0) e.hitFlash -= dt;
+        if (e.broken) continue;
+        if (e.dying) {
+            if (e.kind === "theater_princess") {
+                updateTheaterEnemy(g, e, dt, 0, 1, () => {}, nowSec);
+            }
+            continue;
+        }
         e.squashX = 1 + ((e.squashX || 1) - 1) * espr;
         e.squashY = 1 + ((e.squashY || 1) - 1) * espr;
-        if (e.kbX || e.kbY) {
+        const isPrincessPart = e.kind === "theater_princess" || e.kind?.startsWith("princess_");
+        if (!isPrincessPart && (e.kbX || e.kbY)) {
             e.x += (e.kbX || 0) * edt; e.y += (e.kbY || 0) * edt;
             e.kbX = (e.kbX || 0) * kbdamp; e.kbY = (e.kbY || 0) * kbdamp;
         }
@@ -72,8 +80,8 @@ export function updateEnemies(g, dt, nowSec) {
 
         if (e.kind === "chess_boss") {
             updateChessBoss(g, e, edt, nx, ny);
-        } else if (e.kind && e.kind.startsWith("theater_") && updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec)) {
-            // Handled by Zona 2 El Gran Teatro AI & Princess Boss
+        } else if (e.kind && (e.kind.startsWith("theater_") || e.kind.startsWith("princess_")) && updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec)) {
+            // Handled by Zona 2 El Gran Teatro AI & 3-piece Princess Boss
         } else if (e.kind === "chess_pawn") {
             if (e.dashTimer > 0) {
                 e.dashTimer -= edt;
@@ -287,7 +295,7 @@ export function updateEnemies(g, dt, nowSec) {
             }
         }
 
-        if (e.kind !== "aphyl" && e.kind !== "chess_boss" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
+        if (e.kind !== "aphyl" && e.kind !== "chess_boss" && !isPrincessPart && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
         if (e.isAlly) {
             // Allied melee units damage hostile enemies on contact (NEVER harm the player!)
             if ((e.jumpOffset || 0) < 14 && (e.allyContactCd || 0) <= 0) {
@@ -301,7 +309,7 @@ export function updateEnemies(g, dt, nowSec) {
                     }
                 }
             }
-        } else if (!e.invuln && (e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
+        } else if (!e.invuln && !isPrincessPart && (e.jumpOffset || 0) < 14 && Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < e.radius + 11) {
             const cDmg = (e.kind === "chess_boss" && e.aiState === "execute") ? 2 : 1;
             g.damagePlayer(e.bossTitle || e.displayName || "Enemigo", cDmg);
         }

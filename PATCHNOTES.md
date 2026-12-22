@@ -4,15 +4,19 @@
 
 ---
 
-## Versión 2.0 — El Gran Teatro *(Actual)*
-- **NUEVO** **Zona 2 completa: «El Gran Teatro»** con la historia **«El Papel de la Villana»**. Juega tres actos distintos (El Bosque de las Invitaciones, La Corte de los Aplausos y El Estreno Vacío) con oleadas, refuerzos, reflectores dinámicos, coreografías en grupo, obstáculos destructibles y enemigos únicos en cada acto. Puedes entrar avanzando o directamente desde el nuevo arco de terciopelo en el Salón Central del Refugio.
-- **NUEVO** **El Camerino (Intermedios I y II)**: tras cada acto descansa entre bastidores junto a **Saphyniel**, el carrito de **UNIDAD-M3R**, un baúl de recompensa y detalles de la obra que cambian cuando completas la función.
-- **NUEVO** **El Narrador** y **telones rojos pixel-art**: subtítulos en vivo que acompañan la obra sin interrumpir el combate y transiciones animadas con cortinas curvas de terciopelo entre actos y camerinos.
-- **NUEVO** **Nueva jefa final de la Zona 2: «La Princesa Muy Muy Muy Malvada»**, diseñada en tres piezas (cuerpo y dos brazos articulados con codos reales y escudo vinculado). Incluye rediseño gótico de porcelana, ataques con pétalos de ópera, lágrimas de cristal y reflector champán, además de cinemática de presentación en primer plano y transformación fracturada en Fase 2.
-- **MEJORA** **Escena de derrota cinemática unificada**: al caer en combate, todo se oscurece en una sola toma continua alrededor de la nave mientras se activa el círculo de teletransporte y Saphyniel habla contigo antes de volver al Refugio.
-- **MEJORA** **Interfaz más limpia y menos invasiva**: HUD despejado, indicadores compactos de recolección, microbarras de vida en enemigos, avisos suaves de ubicación y lectura visual más sutil de la sintonía con Saphyniel.
-- **MEJORA** **Música y efectos de sonido renovados**: pistas más variadas con transiciones más orgánicas y efectos más expresivos en combate, interacciones y escenas clave.
-- **CORRECCIÓN** Eliminado el destello del Refugio detrás de las pantallas de carga al abrir el juego, corregido el acceso directo al Teatro desde el Refugio y ampliadas las herramientas de prueba para la Zona 2.
+## Versión 2.1 *(Actual)*
+- **NUEVO** Ajustes visuales y nuevas escenas en la Zona 2.
+- **MEJORA** El combate final de la Zona 2 ahora es más variado, claro y mejor equilibrado.
+- **MEJORA** Mayor visibilidad en los proyectiles durante las peleas.
+- **CORRECCIÓN** Corregidos errores de comportamiento y elementos visuales que quedaban en pantalla durante el cierre de ciertos ataques.
+
+---
+
+## Versión 2.0 — El Gran Teatro
+- **NUEVO** Zona 2 disponible desde el Refugio o avanzando en tu partida, con escenarios, enemigos y un descanso propios.
+- **NUEVO** Transiciones animadas y acompañamiento narrativo durante la zona.
+- **MEJORA** Interfaz más limpia, escena de derrota renovada y mejoras en música y sonido.
+- **CORRECCIÓN** Eliminado el destello del Refugio en la pantalla de carga inicial y ajustes de estabilidad.
 
 ---
 

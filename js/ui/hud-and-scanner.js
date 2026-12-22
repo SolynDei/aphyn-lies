@@ -27,6 +27,7 @@ export function triggerLocationWhisper(el, text, animate = false) {
 }
 
 export function pushPickupPulse(iconKey, text, variant = "flower") {
+    if (typeof document === "undefined") return;
     const feed = document.getElementById("hud-pickup-feed");
     if (!feed) return;
     const pill = document.createElement("div");

@@ -358,15 +358,18 @@ export function drawTheaterSpotlights(ctx, state, nowSec) {
     const phase2 = Boolean(boss && boss.phase >= 2);
     const introCinematic = Boolean(boss && boss.introActive);
     const p2Cinematic = Boolean(boss && boss.p2CinemaActive);
+    const deathCinematic = Boolean(boss && boss.dying);
 
     // Subtle Phase 2 dim OR Simone-style velvet blackout vignette focusing strictly on her face!
-    if (introCinematic || p2Cinematic) {
+    if (introCinematic || p2Cinematic || deathCinematic) {
         const fx = boss.x;
         const fy = boss.y - 46;
-        const t = introCinematic ? (boss.introT || 0) : (boss.p2CinemaT || 0);
+        const t = introCinematic ? (boss.introT || 0) : (p2Cinematic ? (boss.p2CinemaT || 0) : (boss.deathT || 0));
         const dim = introCinematic
             ? Math.min(0.84, t * 1.15) * Math.max(0, 1 - Math.max(0, (t - 4.05) / 0.95))
-            : Math.min(0.86, t * 2.2) * Math.max(0, 1 - Math.max(0, (t - 2.15) / 0.75));
+            : (p2Cinematic
+                ? Math.min(0.86, t * 2.2) * Math.max(0, 1 - Math.max(0, (t - 2.15) / 0.75))
+                : Math.min(0.88, t * 1.1) * Math.max(0.25, 1 - Math.max(0, (t - 3.6) / 0.9)));
         if (dim > 0.01) {
             ctx.save();
             const vig = ctx.createRadialGradient(fx, fy, introCinematic ? 92 : 76, fx, fy, 330);
@@ -379,8 +382,9 @@ export function drawTheaterSpotlights(ctx, state, nowSec) {
         }
         // Overhead soft champagne spotlight cone illuminating only her porcelain portrait
         ctx.save();
+        const coneAlpha = deathCinematic ? (0.20 * Math.max(0, 1 - Math.max(0, (t - 3.2) / 1.1))) : (0.22 * (dim + 0.15));
         const cone = ctx.createLinearGradient(fx, -arenaH - 80, fx, fy + 180);
-        cone.addColorStop(0, `rgba(248, 232, 198, ${(0.22 * (dim + 0.15)).toFixed(2)})`);
+        cone.addColorStop(0, `rgba(248, 232, 198, ${coneAlpha.toFixed(2)})`);
         cone.addColorStop(1, "rgba(248, 232, 198, 0)");
         ctx.fillStyle = cone;
         ctx.beginPath();
@@ -391,7 +395,7 @@ export function drawTheaterSpotlights(ctx, state, nowSec) {
         ctx.closePath();
         ctx.fill();
         ctx.restore();
-        return; // Keep entire rest of stage plunged in velvet darkness during Simone intro / Phase 2 portrait zoom!
+        return; // Keep entire rest of stage plunged in velvet darkness during cinematics!
     } else if (phase2) {
         ctx.save();
         ctx.fillStyle = "rgba(10, 6, 12, 0.46)";
@@ -426,12 +430,13 @@ export function drawTheaterSpotlights(ctx, state, nowSec) {
     ctx.fill();
     ctx.restore();
 
-    // B. Enemy / Boss Spotlight Pools (warm antique champagne & dusty rose during Princess — zero neon!)
+    // B. Enemy / Boss Spotlight Pools (skip destroyed props completely so zero orphan glows linger!)
     for (const e of (enemies || [])) {
-        if (!e || e.hp <= 0) continue;
+        if (!e || e.hp <= 0 || e.broken || e.dying) continue;
         const isBoss = e.kind === "theater_princess";
-        const er = isBoss ? 148 : 44;
-        const col = isBoss ? (phase2 ? "196, 214, 226" : "238, 218, 182") : "235, 198, 148";
+        const isArm = e.kind === "princess_arm_left" || e.kind === "princess_arm_right";
+        const er = isBoss ? 148 : (isArm ? 52 : 44);
+        const col = isBoss ? (phase2 ? "196, 214, 226" : "238, 218, 182") : (isArm ? "216, 198, 174" : "235, 198, 148");
         ctx.save();
         if (isBoss) {
             const bShaft = ctx.createLinearGradient(e.x + 28, -arenaH - 20, e.x, e.y);

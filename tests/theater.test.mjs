@@ -12,8 +12,10 @@ import {
     THEATER_W, THEATER_H, CAMERINO_W, CAMERINO_H,
     THEATER_ACTS, buildTheaterObstacles, damageTheaterObstacle,
     createTheaterState, createPrincessParts, getPrincessDamageMult, breakPrincessArm,
-    triggerPrincessPhase2, updateTheaterPrincess, ensureTheaterRun
+    triggerPrincessPhase2, updateTheaterPrincess, ensureTheaterRun,
+    startPrincessDeathCinematic
 } from "../js/gameplay/theater-mode.js";
+import { updateEnemies } from "../js/gameplay/enemies-ai.js";
 
 test("Theater stage and Camerino dimensions are expanded multiples of 16", () => {
     assert.equal(THEATER_W % 16, 0);
@@ -158,6 +160,57 @@ test("princess-boss.js uses zero neon colors", () => {
     for (const neon of ["#6ee7ff", "#78e8ff", "#ff4455", "#ff00ff", "#00ffff"]) {
         assert.equal(src.toLowerCase().includes(neon), false, `Found forbidden neon color ${neon} in princess-boss.js`);
     }
+});
+
+test("enemies-ai routes princess arms to Skeletron AI and freezes broken arms", () => {
+    const events = new EventBus();
+    const g = {
+        events,
+        mode: "COMBAT",
+        arenaMode: "theater",
+        roomState: { cleared: false },
+        save: { theaterCleared: false },
+        theater: createTheaterState(3, false),
+        ship: { x: 400, y: 260 },
+        enemies: [],
+        bullets: [],
+        pendingSpawns: [],
+        voxelMap: { resolveCircleCollision() {}, hasLineOfSight: () => true },
+        spawnEnemyBullet(x, y, vx, vy, big, dmg) { g.bullets.push({ friendly: false, x, y, vx, vy, big, dmg }); },
+        damagePlayer() { throw new Error("Princess arms must not deal passive contact damage"); },
+        r2d: { addShake() {}, addChroma() {}, addFlash() {}, spawnRing() {}, spawnParticles() {} },
+        audio: { playSfx() {}, setMusicStems() {}, beep() {} }
+    };
+
+    const { core, armL, armR } = createPrincessParts(g, 1000);
+    core.introActive = false;
+    core.y = core.homeY;
+    armL.x = armL.homeX; armL.y = armL.homeY;
+    armR.x = armR.homeX; armR.y = armR.homeY;
+    g.enemies.push(core, armL, armR);
+
+    // Advance enough for both arms to fire their real theatrical zone patterns instead of chasing ship!
+    updateEnemies(g, 1.0, 2.0);
+    assert.ok(armL.state !== "idle" || armR.state !== "idle" || g.theater.hazardSpots.length > 0, "Expected arms to run zone attacks via updateTheaterEnemy");
+
+    // Break left arm and confirm it stays frozen where it fell (never chases player!)
+    breakPrincessArm(g, armL);
+    const bx = armL.x, by = armL.y;
+    updateEnemies(g, 1.0, 3.0);
+    assert.equal(armL.x, bx, "Broken arm must not move toward player");
+    assert.equal(armL.y, by, "Broken arm must not move toward player");
+
+    // Death cinematic clears bullets, zooms bossCam, and finishes cleanly
+    g.bullets.push({ friendly: false, x: 0, y: 0, vx: 0, vy: 100 });
+    startPrincessDeathCinematic(g, core);
+    assert.equal(core.dying, true);
+    assert.equal(g.bullets.length, 0);
+    updateEnemies(g, 1.5, 4.5);
+    assert.ok(g.bossCam && g.bossCam.zoom > 1.4, "Expected dying portrait zoom");
+    assert.equal(core.deathSnapped, true);
+    updateEnemies(g, 3.2, 7.7);
+    assert.equal(g.save.theaterCleared, true);
+    assert.equal(g.bossCam, null);
 });
 
 test("theater-mode.js contains zero direct document/DOM access", () => {

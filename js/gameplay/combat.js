@@ -14,7 +14,7 @@ import { DUNGEON_W, DUNGEON_H, MAX_LEVELS_PER_ZONE, generateZoneDungeon, findRoo
 import { interactStation } from "./hub-zones.js";
 import { getRoomCardInfo } from "../ui/menus.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
-import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm } from "./theater-mode.js";
+import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm, startPrincessDeathCinematic } from "./theater-mode.js";
 import { pickNarratorLine } from "../dialogue/story/theater.js";
 import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
@@ -421,6 +421,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
         return;
     }
 
+    if (!e || e.hp <= 0 || e.broken || e.dying) return;
     const ev = g.events.emit("onHitDealt", { enemy: e, amount, isCrit });
     let baseAmt = ev.amount ?? amount;
     // Protagonist Spotlight Bonus (+15%) inside El Gran Teatro!
@@ -440,7 +441,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
     e.hitFlash = isCrit ? 0.11 : 0.06;
     e.squashX = isCrit ? 1.32 : 1.18; e.squashY = isCrit ? 0.72 : 0.84;
 
-    const kbMag = e.kind === "chess_boss" ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
+    const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
     e.kbX = (e.kbX || 0) + dirX * kbMag; e.kbY = (e.kbY || 0) + dirY * kbMag;
 
     g.r2d.spawnFloatText(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, isCrit ? `★-${finalAmt}` : `-${finalAmt}`, isCrit ? "#e5c158" : "#f4f3ec", isCrit);
@@ -901,23 +902,16 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
             } else g.hitStop = Math.max(g.hitStop, 0.025);
             g.audio.playSfx(isBig ? "boss_kill" : "enemy_kill");
             if (e.kind === "theater_princess") {
-                for (let j = g.enemies.length - 1; j >= 0; j--) {
-                    const part = g.enemies[j];
-                    if (part && (part.kind === "princess_arm_left" || part.kind === "princess_arm_right")) {
-                        g.r2d.spawnParticles(part.x, part.y, "#78e8ff", 14, 180);
-                        g.enemies.splice(j, 1);
-                    }
+                if (!e.dying) {
+                    startPrincessDeathCinematic(g, e);
                 }
-                i = Math.min(i, g.enemies.length);
-                const ci = g.enemies.indexOf(e);
-                if (ci >= 0) g.enemies.splice(ci, 1);
                 continue;
             }
             g.enemies.splice(i, 1);
         }
     }
 
-    const hostilesRemaining = g.enemies.some((e) => e && !e.isAlly && !e.broken);
+    const hostilesRemaining = g.enemies.some((e) => e && !e.isAlly && !e.broken && !e.dying);
     const waitingTheaterWave = Boolean(g.arenaMode === "theater" && g.theater?.waitingNextWave);
     const waitingTheaterRespawn = Boolean(g.arenaMode === "theater" && g.theater && !g.theater.bossSpawned && !g.theater.reinforcementsSpawned && g.theater.reinforcementsQueue?.length);
     if (!g.roomState.isMinigame && !g.roomState.cleared && !waitingTheaterWave && !waitingTheaterRespawn && (g.arenaMode === "theater" || g.roomState.wave >= g.roomState.maxWaves) && !hostilesRemaining && g.pendingSpawns.length === 0) {

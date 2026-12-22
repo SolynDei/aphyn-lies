@@ -523,7 +523,7 @@ export function drawPendingSpawns(ctx, pendingSpawns, nowSec) {
 }
 
 export function drawLastEnemyArrows(ctx, ship, enemies) {
-    const hostiles = enemies.filter((e) => !e.isAlly);
+    const hostiles = enemies.filter((e) => !e.isAlly && !e.broken && !e.dying);
     if (hostiles.length <= 0 || hostiles.length > 3) return;
     for (const e of hostiles) {
         const dx = e.x - ship.x, dy = e.y - ship.y;

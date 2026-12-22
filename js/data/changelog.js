@@ -3,21 +3,30 @@
 
 export const PATCH_NOTES = [
     {
-        version: "v2.0",
+        version: "v2.1",
         date: "DIC 2026",
-        title: "Versión 2.0 — El Gran Teatro",
-        tagline: "Nueva Zona 2 con tres actos, El Camerino, telones pixel-art, jefa gótico-porcelana de 3 piezas y derrota cinemática.",
+        title: "Versión 2.1",
+        tagline: "Ajustes visuales, mayor claridad en combate y correcciones en la Zona 2.",
         banner: "assets/img/coshot.jpeg",
         isLatest: true,
         changes: [
-            { tag: "NUEVO", text: "Zona 2 completa: «El Gran Teatro» con la historia «El Papel de la Villana». Tres actos distintos con oleadas, refuerzos, reflectores dinámicos, coreografías en grupo, obstáculos destructibles y enemigos exclusivos en cada acto. Accesible también desde el arco de terciopelo en el Salón Central del Refugio." },
-            { tag: "NUEVO", text: "El Camerino (Intermedios I y II): espacio de descanso entre actos junto a Saphyniel, el carrito de UNIDAD-M3R, baúl de recompensas y detalles de la historia que evolucionan al completar la obra." },
-            { tag: "NUEVO", text: "El Narrador en vivo y transiciones con telones rojos curvos de estilo pixel-art entre actos y camerinos." },
-            { tag: "NUEVO", text: "Nueva jefa de 3 piezas: «La Princesa Muy Muy Muy Malvada». Modelo gótico de porcelana con brazos articulados con codos reales, escudo vinculado a sus manos, ataques de pétalos, lágrimas de cristal y reflector champán, cinemática de presentación y fractura en primer plano al entrar en Fase 2." },
-            { tag: "MEJORA", text: "Derrota cinemática unificada en una sola toma: oscuridad alrededor de la nave, círculo de teletransporte animado y diálogo simultáneo de Saphyniel antes de regresar al Refugio." },
-            { tag: "MEJORA", text: "Interfaz más limpia y cinematográfica: HUD despejado, avisos compactos al recoger objetos, microbarras de vida en enemigos y lectura más sutil de la conexión con Saphyniel." },
-            { tag: "MEJORA", text: "Música más variada y menos repetitiva junto a efectos de sonido más expresivos en combate y cinemáticas." },
-            { tag: "CORRECCIÓN", text: "Corregido el destello del Refugio tras la pantalla de carga inicial y la entrada directa al Teatro desde el Refugio." }
+            { tag: "NUEVO", text: "Ajustes visuales y nuevas escenas en la Zona 2." },
+            { tag: "MEJORA", text: "El combate final de la Zona 2 ahora es más variado, claro y mejor equilibrado." },
+            { tag: "MEJORA", text: "Mayor visibilidad en los proyectiles durante las peleas." },
+            { tag: "FIX", text: "Corregidos errores de comportamiento y elementos que seguían en pantalla tras algunos ataques." }
+        ]
+    },
+    {
+        version: "v2.0",
+        date: "DIC 2026",
+        title: "Versión 2.0 — El Gran Teatro",
+        tagline: "Nueva Zona 2 con escenarios, enemigos y descanso propios, además de mejoras de interfaz y audio.",
+        banner: "assets/img/coshot.jpeg",
+        changes: [
+            { tag: "NUEVO", text: "Zona 2 disponible desde el Refugio o avanzando en tu partida, con escenarios, enemigos y un descanso propios." },
+            { tag: "NUEVO", text: "Transiciones animadas y acompañamiento narrativo durante la zona." },
+            { tag: "MEJORA", text: "Interfaz más limpia, escena de derrota renovada y mejoras en música y sonido." },
+            { tag: "FIX", text: "Eliminado el destello del Refugio en la pantalla de carga inicial y ajustes de estabilidad." }
         ]
     },
     {

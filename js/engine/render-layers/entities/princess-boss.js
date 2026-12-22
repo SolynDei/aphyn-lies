@@ -117,8 +117,10 @@ function drawArticulatedDollArm(ctx, sx, sy, hx, hy, isRight, nowSec, broken = f
         return;
     }
 
-    const L1 = 158;
-    const L2 = 162;
+    const dRaw = Math.hypot(hx - sx, hy - sy) || 1;
+    // Skeletron-style telescopic porcelain limbs: shoulders stay locked to her torso while elbows flex smoothly across the whole arena!
+    const L1 = Math.max(190, dRaw * 0.56);
+    const L2 = Math.max(195, dRaw * 0.58);
     const bendDir = isRight ? -1 : 1; // Elbows arch gracefully outward away from torso!
     const { ex, ey } = solveArmIK(sx, sy, hx, hy, L1, L2, bendDir);
 
@@ -283,22 +285,35 @@ function drawSculptedDollHand(ctx, hx, hy, isRight, pose, flash, broken, nowSec,
 
 export function drawPrincessTorso(ctx, e, nowSec, flash, armsAlive = 2) {
     const isP2 = e.phase >= 2;
-    const bob = Math.sin(nowSec * 1.9) * 5;
-    const tilt = (e.tiltAngle || 0) + Math.sin(nowSec * 0.9) * 0.025;
+    const isDying = Boolean(e.dying);
+    const deathT = e.deathT || 0;
+    const bob = isDying ? Math.sin(deathT * 8) * Math.max(0, 1 - deathT * 0.7) * 3 : Math.sin(nowSec * 1.9) * 5;
+    // Periodic eerie marionette head-tilt twitch!
+    const twitchPulse = !isDying && !e.introActive ? Math.pow(Math.max(0, Math.sin(nowSec * 0.92)), 24) : 0;
+    const tilt = (e.tiltAngle || 0) + Math.sin(nowSec * 0.9) * 0.02 + twitchPulse * 0.14;
     const introHeadLift = e.introActive ? Math.max(0, Math.min(1, ((e.introT || 0) - 1.1) / 1.15)) : 1;
+    const deathBow = isDying ? Math.max(0, Math.min(1, (deathT - 0.6) / 1.4)) : 0;
     const p2Shatter = Boolean(e.p2CinemaActive && (e.p2CinemaT || 0) < 0.52);
     const showSkull = isP2 && !p2Shatter;
+    const stringsAlive = !(isDying && deathT > 0.35);
 
     ctx.save();
     ctx.translate(e.x, e.y + bob);
     ctx.rotate(tilt);
     ctx.scale(1.36, 1.36); // Monumental, imposing presence above the stage!
 
-    // 1. Muted dried-burgundy suspension strings climbing straight into the dark flies
-    drawFineSilkThread(ctx, -46, -12, -78, -320, 0.50, 1.3, true);
-    drawFineSilkThread(ctx, 46, -12, 78, -320, 0.50, 1.3, true);
-    drawFineSilkThread(ctx, -18, -68, -28, -320, 0.36, 1.0, false);
-    drawFineSilkThread(ctx, 18, -68, 28, -320, 0.36, 1.0, false);
+    // 1. Muted dried-burgundy suspension strings climbing straight into the dark flies (snap on death!)
+    if (stringsAlive) {
+        drawFineSilkThread(ctx, -46, -12, -78, -320, 0.50, 1.3, true);
+        drawFineSilkThread(ctx, 46, -12, 78, -320, 0.50, 1.3, true);
+        drawFineSilkThread(ctx, -18, -68, -28, -320, 0.36, 1.0, false);
+        drawFineSilkThread(ctx, 18, -68, 28, -320, 0.36, 1.0, false);
+    } else {
+        // Snapped limp cords fluttering slowly downward
+        const fall = Math.min(34, (deathT - 0.35) * 28);
+        drawFineSilkThread(ctx, -46, -12, -62, -48 + fall, 0.35, 1.1, false);
+        drawFineSilkThread(ctx, 46, -12, 62, -48 + fall, 0.35, 1.1, false);
+    }
 
     // 2. Soft dark velvet shadow halo & dried crimson silk fan behind shoulders (no neon glow!)
     const bh = ctx.createRadialGradient(0, -10, 16, 0, -10, isP2 ? 105 : 88);
@@ -381,93 +396,167 @@ export function drawPrincessTorso(ctx, e, nowSec, flash, armsAlive = 2) {
         ctx.beginPath(); ctx.moveTo(cx, -26); ctx.lineTo(cx, -12); ctx.stroke();
     }
 
-    // 4. Sculpted Head (lifts slowly during Simone-style intro!)
+    // 4. Sweeping Gothic Hair & Uncanny Porcelain Mask Head (lifts on intro, bows peacefully on death!)
+    const swayA = Math.sin(nowSec * 1.25) * 4.5;
+    const swayB = Math.sin(nowSec * 1.7 + 1.1) * 6;
     ctx.save();
-    ctx.translate(0, (1 - introHeadLift) * 11);
-    ctx.rotate((1 - introHeadLift) * 0.08);
+    ctx.translate(0, (1 - introHeadLift) * 11 + deathBow * 13);
+    ctx.rotate((1 - introHeadLift) * 0.08 + deathBow * 0.14 + twitchPulse * -0.18);
 
-    // Layered flowing moonlight-silver wavy hair behind shoulders
-    ctx.fillStyle = flash ? "#fff" : PAL.hairDark; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2;
+    // 4a. Deep midnight-indigo back hair mantle billowing dramatically past her waist!
+    ctx.fillStyle = flash ? "#fff" : "#222436";
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-36, -34); ctx.quadraticCurveTo(-50, 0, -40, 28);
-    ctx.lineTo(-18, 12); ctx.lineTo(18, 12);
-    ctx.lineTo(40, 28); ctx.quadraticCurveTo(50, 0, 36, -34);
-    ctx.quadraticCurveTo(0, -84, -36, -34);
+    ctx.moveTo(-26, -66);
+    ctx.bezierCurveTo(-62, -52, -74, 4, -58 + swayA, 52);
+    ctx.quadraticCurveTo(-44 + swayB, 34, -36, 48);
+    ctx.quadraticCurveTo(-18, 28, 0, 56 + swayA * 0.5);
+    ctx.quadraticCurveTo(18, 28, 36, 48);
+    ctx.quadraticCurveTo(44 - swayB, 34, 58 - swayA, 52);
+    ctx.bezierCurveTo(74, 4, 62, -52, 26, -66);
+    ctx.quadraticCurveTo(0, -86, -26, -66);
     ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Soft silver hair highlights framing temples
-    ctx.fillStyle = flash ? "#fff" : PAL.hair;
-    ctx.beginPath();
-    ctx.moveTo(-30, -42); ctx.quadraticCurveTo(-39, -16, -29, 12); ctx.lineTo(-21, 6); ctx.quadraticCurveTo(-28, -20, -22, -46); ctx.closePath();
-    ctx.moveTo(30, -42); ctx.quadraticCurveTo(39, -16, 29, 12); ctx.lineTo(21, 6); ctx.quadraticCurveTo(28, -20, 22, -46); ctx.closePath();
-    ctx.fill();
+    // 4b. Sculpted moonlight-silver cascading wing curls framing both flanks
+    const sideLocks = [
+        [-29, -56, -56, -24, -64 + swayA, 22, -48 + swayB, 46, -40, 12],
+        [ 29, -56,  56, -24,  64 - swayA, 22,  48 - swayB, 46,  40, 12],
+        [-24, -52, -44, -18, -42 + swayB * 0.7, 28, -32 + swayA, 56, -22, 16],
+        [ 24, -52,  44, -18,  42 - swayB * 0.7, 28,  32 - swayA, 56,  22, 16]
+    ];
+    for (const [x0, y0, c1x, c1y, c2x, c2y, tx, ty, bx, by] of sideLocks) {
+        ctx.fillStyle = flash ? "#fff" : PAL.hair;
+        ctx.strokeStyle = "#2d3144"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty);
+        ctx.quadraticCurveTo(bx, by, x0 * 0.72, y0 + 18);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
 
-    // Porcelain face oval
-    ctx.fillStyle = flash ? "#fff" : PAL.porcelain;
-    ctx.beginPath(); ctx.ellipse(0, -40, 21, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // 4c. Glossy ivory hair ribbon sheen sweeps on outer curves
+    ctx.strokeStyle = flash ? "#fff" : PAL.hairLit; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-22, -62); ctx.quadraticCurveTo(-48, -30, -48 + swayA * 0.5, 6);
+    ctx.moveTo(22, -62);  ctx.quadraticCurveTo(48, -30, 48 - swayA * 0.5, 6);
+    ctx.stroke();
+
+    // 4d. Elongated, austere porcelain mask (unnatural stillness, zero anime cute!)
+    ctx.fillStyle = flash ? "#fff" : "#ebe3d8";
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -40, 19.5, 25.5, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
 
     if (!showSkull) {
-        // Aristocratic Furina face: serene arched lashes, twilight-blue irises, closed theatrical smile
-        ctx.fillStyle = "#1b2234";
-        ctx.fillRect(-12, -43, 7, 5.5); ctx.fillRect(5, -43, 7, 5.5);
-        ctx.fillStyle = "#5c7c9e";
-        ctx.fillRect(-10.5, -41.5, 4.5, 4); ctx.fillRect(6.5, -41.5, 4.5, 4);
-        ctx.fillStyle = "#eef4f8";
-        ctx.fillRect(-10, -42, 1.8, 1.8); ctx.fillRect(7, -42, 1.8, 1.8);
-        // Subtle arched lashes & muted rose blush
-        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(-13, -44); ctx.lineTo(-4, -42.5); ctx.moveTo(13, -44); ctx.lineTo(4, -42.5); ctx.stroke();
-        ctx.fillStyle = "rgba(180, 112, 116, 0.36)";
-        ctx.beginPath(); ctx.ellipse(-12, -34, 4, 2, 0, 0, Math.PI * 2); ctx.ellipse(12, -34, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
-        // Composed closed smile
-        ctx.strokeStyle = "#5c2e34"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(0, -33, 5.5, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
-        // Single hairline fracture on right temple (spreads violently during Phase 2 fracture beat!)
-        ctx.strokeStyle = p2Shatter ? "rgba(23, 20, 30, 0.94)" : "rgba(42, 34, 40, 0.65)";
-        ctx.lineWidth = p2Shatter ? 2.2 : 1.2;
-        ctx.beginPath(); ctx.moveTo(11, -56); ctx.lineTo(7, -46); ctx.lineTo(12, -38);
-        if (p2Shatter) {
-            ctx.moveTo(7, -46); ctx.lineTo(1, -40); ctx.lineTo(6, -28); ctx.lineTo(2, -18);
-            ctx.moveTo(12, -38); ctx.lineTo(18, -32);
-            ctx.moveTo(1, -40); ctx.lineTo(-8, -36);
+        // UNCANNY MASK: Asymmetric hollow eye cutouts, NO nose, stitched over-wide smile!
+        // Left eye: too-tall narrow slanted vertical teardrop void
+        ctx.fillStyle = "#09080e";
+        ctx.beginPath();
+        ctx.moveTo(-9, -51);
+        ctx.bezierCurveTo(-15.5, -46, -13.5, -35, -8.5, -33);
+        ctx.bezierCurveTo(-4, -36, -5, -46, -9, -51);
+        ctx.closePath(); ctx.fill();
+
+        // Right eye: wider off-level unblinking dead circle (deliberately misaligned!)
+        ctx.beginPath();
+        ctx.ellipse(9.5, -43.5, 6.2, 5.2, 0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Unsettling tiny off-center trembling pinpoints staring directly out
+        const jx = Math.sin(nowSec * 19) * 0.45;
+        ctx.fillStyle = "#d8e0ea";
+        ctx.beginPath(); ctx.arc(-9.2 + jx, -41.5, 1.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10.6 - jx, -44.2, 1.6, 0, Math.PI * 2); ctx.fill();
+
+        // Eerily blank mid-face — just two tiny vertical needle pinholes instead of a nose
+        ctx.fillStyle = "#2b252c";
+        ctx.fillRect(-2.2, -33, 1.2, 3.2);
+        ctx.fillRect(1.4, -32.2, 1.2, 3.0);
+
+        // Over-wide asymmetrical stitched smile curving unnaturally high up the left cheek
+        ctx.strokeStyle = "#191016"; ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(-14.5, -26.5);
+        ctx.quadraticCurveTo(-1, -18, 13.5, -29.5);
+        ctx.stroke();
+        // Thin vertical porcelain suture stitches across the sealed grin
+        ctx.lineWidth = 1.1;
+        for (const [sx, sy] of [[-10, -24.5], [-5, -22.8], [0, -22.2], [5, -23.2], [10, -26.2]]) {
+            ctx.beginPath(); ctx.moveTo(sx, sy - 2.6); ctx.lineTo(sx, sy + 2.6); ctx.stroke();
+        }
+
+        // Right-temple hairline crack (spreads violently during Phase 2 shatter beat!)
+        ctx.strokeStyle = p2Shatter ? "rgba(18, 14, 24, 0.96)" : "rgba(42, 34, 40, 0.65)";
+        ctx.lineWidth = p2Shatter ? 2.4 : 1.3;
+        ctx.beginPath(); ctx.moveTo(11, -60); ctx.lineTo(7, -48); ctx.lineTo(14, -36);
+        if (p2Shatter || isDying) {
+            ctx.moveTo(7, -48); ctx.lineTo(0, -40); ctx.lineTo(6, -26); ctx.lineTo(1, -16);
+            ctx.moveTo(14, -36); ctx.lineTo(19, -31);
+            ctx.moveTo(0, -40); ctx.lineTo(-9, -34);
         }
         ctx.stroke();
     } else {
-        // PHASE 2: Revenant hollow bone skull + Furina quiet luminous mist-blue tears!
+        // PHASE 2: Mask shatters open into cavernous void, misaligned elongated teeth & glass tears!
         ctx.fillStyle = PAL.skullVoid;
         ctx.beginPath();
-        ctx.ellipse(0, -40, 21, 24, 0, -0.45 * Math.PI, 0.45 * Math.PI);
-        ctx.lineTo(2, -18); ctx.lineTo(6, -29); ctx.lineTo(0, -40); ctx.lineTo(5, -52);
+        ctx.ellipse(0, -40, 19.5, 25.5, 0, -0.45 * Math.PI, 0.45 * Math.PI);
+        ctx.lineTo(1, -15); ctx.lineTo(5, -28); ctx.lineTo(-2, -41); ctx.lineTo(5, -54);
         ctx.closePath(); ctx.fill();
 
-        // Sculpted bone cheek edge & hollow recessed socket
-        ctx.strokeStyle = PAL.bone; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(4, -52); ctx.lineTo(1, -40); ctx.lineTo(6, -28); ctx.lineTo(2, -18); ctx.stroke();
-        ctx.fillStyle = "#09080e";
-        ctx.beginPath(); ctx.ellipse(9.5, -42, 5.8, 6.4, 0, 0, Math.PI * 2); ctx.fill();
-        // Tiny dusty watercolor ember deep inside hollow eye
-        ctx.fillStyle = `rgba(158, 184, 203, ${(0.55 + Math.sin(nowSec * 6) * 0.2).toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(9.5, -41.5, 2.2, 0, Math.PI * 2); ctx.fill();
-        // Subtle aged bone teeth row
-        ctx.fillStyle = PAL.bone;
-        for (let tx = 4; tx <= 12; tx += 3) ctx.fillRect(tx, -27, 2, 4);
+        // Jagged bone fracture edge
+        ctx.strokeStyle = PAL.bone; ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.moveTo(4, -54); ctx.lineTo(-2, -41); ctx.lineTo(5, -28); ctx.lineTo(1, -15); ctx.stroke();
+        // Oversized cavernous right orbit
+        ctx.fillStyle = "#06050b";
+        ctx.beginPath(); ctx.ellipse(9.5, -42, 6.8, 7.6, 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(196, 214, 226, ${(0.55 + Math.sin(nowSec * 7) * 0.25).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(9.8, -42.5, 1.9, 0, Math.PI * 2); ctx.fill();
 
-        // Soft drifting watercolor spirit mist curling up from the fracture
+        // Misaligned elongated porcelain/bone teeth row (deeply unsettling!)
+        ctx.fillStyle = PAL.bone;
+        for (const [tx, ty, th] of [[3, -27, 6], [6.5, -28, 7.5], [10, -26.5, 5.5], [13.5, -28, 6.5]]) {
+            ctx.fillRect(tx, ty, 2.2, th);
+        }
+
+        // Drifting watercolor frost-mist curling up out of the empty cavity
         for (let k = 0; k < 4; k++) {
             const p = (nowSec * 0.55 + k * 0.25) % 1;
             ctx.fillStyle = `rgba(158, 184, 203, ${(Math.sin(p * Math.PI) * 0.28).toFixed(2)})`;
             ctx.beginPath(); ctx.arc(10 + Math.sin(nowSec * 2 + k) * 5, -44 - p * 32, 4 + p * 6, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Left eye: grieving Furina twilight eye pouring soft glass-silver tears down the porcelain
-        ctx.fillStyle = "#182032"; ctx.fillRect(-12, -43, 7, 6);
-        ctx.fillStyle = PAL.mistSoft; ctx.fillRect(-10.5, -41.5, 4, 4);
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(-10, -42, 1.6, 1.6);
-        ctx.fillStyle = "rgba(196, 214, 226, 0.72)";
-        ctx.fillRect(-9.5, -36, 2.5, 18);
-        const dropY = -18 + ((nowSec * 36) % 26);
-        ctx.beginPath(); ctx.ellipse(-8.5, dropY, 1.6, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        // Left eye: stretched hollow vertical void weeping heavy liquid glass-silver streams!
+        ctx.fillStyle = "#09080e";
+        ctx.beginPath();
+        ctx.moveTo(-9, -51);
+        ctx.bezierCurveTo(-15.5, -46, -13.5, -35, -8.5, -33);
+        ctx.bezierCurveTo(-4, -36, -5, -46, -9, -51);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#e6eef6";
+        ctx.beginPath(); ctx.arc(-8.8, -42, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(196, 214, 226, 0.80)";
+        ctx.fillRect(-10, -34, 2.8, 22);
+        const dropY = -16 + ((nowSec * 40) % 26);
+        ctx.beginPath(); ctx.ellipse(-8.6, dropY, 1.8, 3.6, 0, 0, Math.PI * 2); ctx.fill();
     }
+
+    // 4e. Asymmetric Hime-Cut Front Bangs framing the eerie porcelain mask + antique gold hairpins!
+    ctx.fillStyle = flash ? "#fff" : PAL.hair;
+    ctx.strokeStyle = "#2b2f42"; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-21, -56); ctx.quadraticCurveTo(-18, -40, -15, -24); ctx.lineTo(-22, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(21, -56);  ctx.quadraticCurveTo(19, -38, 16, -24);  ctx.lineTo(23, -34);  ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Swept jagged crown bangs partially parting over the left temple
+    ctx.fillStyle = flash ? "#fff" : PAL.hairLit;
+    ctx.beginPath();
+    ctx.moveTo(-20, -60); ctx.lineTo(-10, -49); ctx.lineTo(-5, -57); ctx.lineTo(2, -46); ctx.lineTo(8, -56); ctx.lineTo(19, -59);
+    ctx.quadraticCurveTo(0, -76, -20, -60);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Tiny antique gold hairpins tucked into left bangs
+    ctx.strokeStyle = PAL.goldLit; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-16, -48); ctx.lineTo(-9, -45); ctx.moveTo(-17, -44); ctx.lineTo(-10, -42); ctx.stroke();
 
     // Revenant Floral Wreath & Antique Tarnished Filigree Tiara
     ctx.save();
@@ -505,8 +594,17 @@ export function drawPrincessComposite(ctx, enemies, nowSec) {
     const armR = enemies.find((e) => e && e.kind === "princess_arm_right");
     const armsAlive = (armL && !armL.broken && armL.hp > 0 ? 1 : 0) + (armR && !armR.broken && armR.hp > 0 ? 1 : 0);
 
-    const bob = Math.sin(nowSec * 1.9) * 5;
-    // Wide aristocratic shoulder anchors scaled to match 1.36× torso!
+    // Graceful fade-out dissolve during the final second of the dying cinematic
+    const fadeAlpha = core.dying
+        ? Math.max(0, 1 - Math.max(0, ((core.deathT || 0) - 3.15) / 1.15))
+        : 1;
+    if (fadeAlpha <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha = fadeAlpha;
+
+    const bob = core.dying ? Math.sin((core.deathT || 0) * 8) * Math.max(0, 1 - (core.deathT || 0) * 0.7) * 3 : Math.sin(nowSec * 1.9) * 5;
+    // Wide aristocratic shoulder anchors rigidly locked to upper gown!
     const sxL = core.x - 66, syL = core.y + bob - 16;
     const sxR = core.x + 66, syR = core.y + bob - 16;
 
@@ -593,7 +691,7 @@ export function drawPrincessComposite(ctx, enemies, nowSec) {
     }
 
     // 5. Phase 2 translucent porcelain spirit hands framing her fractured face when real arms are broken!
-    if (core.phase >= 2 && armsAlive === 0) {
+    if (core.phase >= 2 && armsAlive === 0 && !core.dying) {
         for (const side of [-1, 1]) {
             const gx = core.x + side * (138 + Math.sin(nowSec * 2.1 + side) * 14);
             const gy = core.y - 4 + Math.cos(nowSec * 1.8 + side) * 16;
@@ -603,4 +701,5 @@ export function drawPrincessComposite(ctx, enemies, nowSec) {
             ctx.restore();
         }
     }
+    ctx.restore();
 }

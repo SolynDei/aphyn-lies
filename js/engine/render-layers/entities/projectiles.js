@@ -117,35 +117,36 @@ export function drawBullets(ctx, bullets, nowSec) {
         }
         if (b.style === "petal" || b.style === "tear") {
             const ang = Math.atan2(b.vy, b.vx);
+            const r = Math.max(5.5, (b.radius || 5) * 1.18);
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(ang);
             if (b.style === "tear") {
-                // Soft watercolor glass teardrop (Furina / Revenant — zero neon!)
-                ctx.fillStyle = "rgba(196, 214, 226, 0.28)";
-                ctx.beginPath(); ctx.ellipse(-2, 0, b.radius * 2.2, b.radius * 1.35, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = b.heavy ? "#d8e6f0" : "#b8cedc";
-                ctx.strokeStyle = "#263042"; ctx.lineWidth = 1.4;
+                // High-visibility sapphire-frost glass teardrop (readable like common enemy bullets!)
+                ctx.fillStyle = b.heavy ? "rgba(245, 210, 110, 0.46)" : "rgba(78, 166, 238, 0.48)";
+                ctx.beginPath(); ctx.ellipse(-1, 0, r * 2.55, r * 1.75, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = b.heavy ? "#f5d87e" : "#4ea6ee";
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = b.heavy ? 2.2 : 1.9;
                 ctx.beginPath();
-                ctx.moveTo(b.radius * 1.8, 0);
-                ctx.quadraticCurveTo(0, -b.radius * 1.25, -b.radius * 1.4, 0);
-                ctx.quadraticCurveTo(0, b.radius * 1.25, b.radius * 1.8, 0);
+                ctx.moveTo(r * 2.05, 0);
+                ctx.quadraticCurveTo(0, -r * 1.38, -r * 1.6, 0);
+                ctx.quadraticCurveTo(0, r * 1.38, r * 2.05, 0);
                 ctx.closePath(); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = "#ffffff";
-                ctx.fillRect(-1, -1.2, 3.2, 2.2);
+                ctx.beginPath(); ctx.ellipse(r * 0.25, 0, r * 0.55, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
             } else {
-                // Antique champagne-ivory & muted rose opera petal
-                ctx.fillStyle = b.heavy ? "rgba(216, 180, 88, 0.34)" : "rgba(200, 124, 134, 0.28)";
-                ctx.beginPath(); ctx.ellipse(0, 0, b.radius * 2.1, b.radius * 1.3, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = b.heavy ? "#f0d898" : "#e8d8cc";
-                ctx.strokeStyle = "#3e1d26"; ctx.lineWidth = 1.4;
+                // High-visibility opera crimson-rose petal with crisp white rim & glowing halo
+                ctx.fillStyle = b.heavy ? "rgba(245, 200, 91, 0.48)" : "rgba(224, 60, 88, 0.48)";
+                ctx.beginPath(); ctx.ellipse(0, 0, r * 2.45, r * 1.72, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = b.heavy ? "#f5c85b" : "#e03c58";
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = b.heavy ? 2.2 : 1.9;
                 ctx.beginPath();
-                ctx.moveTo(b.radius * 1.6, 0);
-                ctx.quadraticCurveTo(0, -b.radius * 1.2, -b.radius * 1.5, 0);
-                ctx.quadraticCurveTo(0, b.radius * 1.2, b.radius * 1.6, 0);
+                ctx.moveTo(r * 1.95, 0);
+                ctx.quadraticCurveTo(0, -r * 1.36, -r * 1.65, 0);
+                ctx.quadraticCurveTo(0, r * 1.36, r * 1.95, 0);
                 ctx.closePath(); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = b.heavy ? "#fff8df" : "#c87c86";
-                ctx.fillRect(-2, -1, 4, 2);
+                ctx.fillStyle = "#fff5f7";
+                ctx.beginPath(); ctx.ellipse(0, 0, r * 0.58, r * 0.30, 0, 0, Math.PI * 2); ctx.fill();
             }
             ctx.restore();
             continue;
