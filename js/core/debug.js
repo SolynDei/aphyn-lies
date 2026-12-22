@@ -260,22 +260,22 @@ export class DebugController {
             </div>
 
             <div class="dbg-sec">
-                <div class="dbg-sec-title">2. TELETRANSPORTE — 3 ZONAS × 5 NIVELES Y HABITACIONES</div>
+                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS, ZONA 2 BETA Y EL GRAN TEATRO</div>
                 <div class="dbg-row">
                     <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">ZONA 1</button>
-                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">ZONA 2</button>
+                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">ZONA 2 BETA</button>
                     <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">ZONA 3</button>
                     <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
                     <button class="dbg-btn" data-act="tp_menu">MENÚ</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
-                    <button class="dbg-btn" data-act="tp_r1">Z${this.selectedFloor} · NIVEL 1</button>
-                    <button class="dbg-btn" data-act="tp_r2">Z${this.selectedFloor} · NIVEL 2</button>
-                    <button class="dbg-btn" data-act="tp_r3">Z${this.selectedFloor} · NIVEL 3</button>
-                    <button class="dbg-btn" data-act="tp_r4">Z${this.selectedFloor} · NIVEL 4</button>
-                    <button class="dbg-btn" data-act="tp_r5">Z${this.selectedFloor} · NIVEL 5</button>
-                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ZONA ${this.selectedFloor}</button>
+                    <button class="dbg-btn" data-act="tp_r1">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 1</button>
+                    <button class="dbg-btn" data-act="tp_r2">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 2</button>
+                    <button class="dbg-btn" data-act="tp_r3">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 3</button>
+                    <button class="dbg-btn" data-act="tp_r4">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 4</button>
+                    <button class="dbg-btn" data-act="tp_r5">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 5</button>
+                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ${this.selectedFloor === 2 ? "ZONA 2 BETA" : `ZONA ${this.selectedFloor}`}</button>
                     <button class="dbg-btn" data-act="tp_hab_mb">HAB. MINIJEFE</button>
                     <button class="dbg-btn" data-act="tp_hab_stairs">HAB. ESCALERAS</button>
                     <button class="dbg-btn" data-act="tp_hab_shop">HAB. TIENDA M3R</button>
@@ -286,22 +286,7 @@ export class DebugController {
                     <button class="dbg-btn" data-act="tp_hab_srv">SALA SERVIDORES</button>
                     <button class="dbg-btn" data-act="tp_hab_chest">HAB. COFRE</button>
                 </div>
-            </div>
-
-            <div class="dbg-sec">
-                <div class="dbg-sec-title">3. ACCIONES DE COMBATE Y VIDA</div>
-                <div class="dbg-grid">
-                    <button class="dbg-btn" data-act="clear_room">LIMPIAR SALA YA</button>
-                    <button class="dbg-btn" data-act="open_boon">ELEGIR BENDICIÓN</button>
-                    <button class="dbg-btn" data-act="set_low_hp">FORZAR POCA VIDA (10 ♥)</button>
-                    <button class="dbg-btn" data-act="heal_full">CURAR + MAX HP (+60)</button>
-                    <button class="dbg-btn" data-act="breach_secret">ABRIR MURO SECRETO</button>
-                    <button class="dbg-btn danger" data-act="test_death">PROBAR MUERTE CINEMÁTICA</button>
-                </div>
-            </div>
-
-            <div class="dbg-sec">
-                <div class="dbg-sec-title">2B. ZONA 2 — EL GRAN TEATRO (TESTEO TOTAL)</div>
+                <div class="dbg-sec-title" style="margin-top:10px; opacity:0.85;">ZONA 2 — EL GRAN TEATRO</div>
                 <div class="dbg-grid">
                     <button class="dbg-btn" data-act="z2_act1">ACTO I (INVITACIONES)</button>
                     <button class="dbg-btn" data-act="z2_cam1">CAMERINO I (2420)</button>
@@ -321,6 +306,18 @@ export class DebugController {
                     <button class="dbg-btn" data-act="z2_toggle_cleared">TOGGLE TEATRO COMPLETADO</button>
                     <button class="dbg-btn" data-act="z2_test_applause">AUDIO: APLAUSO ROTO/REAL</button>
                     <button class="dbg-btn" data-act="z2_give_emp">+CONDENSADOR EMP</button>
+                </div>
+            </div>
+
+            <div class="dbg-sec">
+                <div class="dbg-sec-title">3. ACCIONES DE COMBATE Y VIDA</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="clear_room">LIMPIAR SALA YA</button>
+                    <button class="dbg-btn" data-act="open_boon">ELEGIR BENDICIÓN</button>
+                    <button class="dbg-btn" data-act="set_low_hp">FORZAR POCA VIDA (10 ♥)</button>
+                    <button class="dbg-btn" data-act="heal_full">CURAR + MAX HP (+60)</button>
+                    <button class="dbg-btn" data-act="breach_secret">ABRIR MURO SECRETO</button>
+                    <button class="dbg-btn danger" data-act="test_death">PROBAR MUERTE CINEMÁTICA</button>
                 </div>
             </div>
 

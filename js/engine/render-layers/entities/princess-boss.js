@@ -118,9 +118,9 @@ function drawArticulatedDollArm(ctx, sx, sy, hx, hy, isRight, nowSec, broken = f
     }
 
     const dRaw = Math.hypot(hx - sx, hy - sy) || 1;
-    // Skeletron-style telescopic porcelain limbs: shoulders stay locked to her torso while elbows flex smoothly across the whole arena!
-    const L1 = Math.max(190, dRaw * 0.56);
-    const L2 = Math.max(195, dRaw * 0.58);
+    // Detached Exo-Ares-style porcelain limbs: floating shoulder anchor -> outward elbow -> stage-roaming hand!
+    const L1 = Math.max(155, dRaw * 0.56);
+    const L2 = Math.max(160, dRaw * 0.58);
     const bendDir = isRight ? -1 : 1; // Elbows arch gracefully outward away from torso!
     const { ex, ey } = solveArmIK(sx, sy, hx, hy, L1, L2, bendDir);
 
@@ -129,7 +129,8 @@ function drawArticulatedDollArm(ctx, sx, sy, hx, hy, isRight, nowSec, broken = f
     const angFore = Math.atan2(hy - ey, hx - ex);
 
     ctx.save();
-    // Delicate crimson puppet strings lifting elbow & wrist toward flies (muted, never neon!)
+    // Separate ceiling silk strings suspending the floating shoulder, elbow & wrist!
+    drawFineSilkThread(ctx, sx, -480, sx, sy - 10, 0.44, 1.3, true);
     drawFineSilkThread(ctx, ex, -480, ex, ey - 8, 0.42, 1.25, true);
     drawFineSilkThread(ctx, hx, -480, hx, hy - 18, 0.48, 1.35, false);
 
@@ -603,10 +604,14 @@ export function drawPrincessComposite(ctx, enemies, nowSec) {
     ctx.save();
     ctx.globalAlpha = fadeAlpha;
 
-    const bob = core.dying ? Math.sin((core.deathT || 0) * 8) * Math.max(0, 1 - (core.deathT || 0) * 0.7) * 3 : Math.sin(nowSec * 1.9) * 5;
-    // Wide aristocratic shoulder anchors rigidly locked to upper gown!
-    const sxL = core.x - 66, syL = core.y + bob - 16;
-    const sxR = core.x + 66, syR = core.y + bob - 16;
+    // Detached Exo-Ares-style floating arm origins perched separately high on left & right of the stage!
+    const introArmLift = core.introActive
+        ? -420 + (202) * (1 - Math.pow(1 - Math.max(0, Math.min(1, ((core.introT || 0) - 0.65) / 1.2)), 3))
+        : -218;
+    const sxL = -355 + Math.sin(nowSec * 1.15) * 8;
+    const syL = introArmLift + Math.cos(nowSec * 1.4) * 6;
+    const sxR = 355 + Math.sin(nowSec * 1.15 + 1.4) * 8;
+    const syR = introArmLift + Math.cos(nowSec * 1.4 + 1.2) * 6;
 
     // 1. Slam floor sigil (antique rose clockwork seal — drawn beneath arms!)
     if (armL && !armL.broken && armL.slamTelegraph) {
@@ -674,17 +679,17 @@ export function drawPrincessComposite(ctx, enemies, nowSec) {
             ctx.save();
             ctx.translate(armR.x, armR.y + 7);
             ctx.rotate(ang);
-            // Soft widening gilded stage spotlight cone
+            // Soft widening gilded stage spotlight cone (narrower to match fairer dodge hitbox!)
             const grad = ctx.createLinearGradient(0, 0, len, 0);
-            grad.addColorStop(0, "rgba(255, 244, 212, 0.72)");
-            grad.addColorStop(0.55, "rgba(232, 208, 152, 0.36)");
-            grad.addColorStop(1, "rgba(216, 180, 88, 0.04)");
+            grad.addColorStop(0, "rgba(255, 244, 212, 0.68)");
+            grad.addColorStop(0.55, "rgba(232, 208, 152, 0.30)");
+            grad.addColorStop(1, "rgba(216, 180, 88, 0.03)");
             ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.moveTo(0, -10); ctx.lineTo(len, -46); ctx.lineTo(len, 46); ctx.lineTo(0, 10);
+            ctx.moveTo(0, -7); ctx.lineTo(len, -26); ctx.lineTo(len, 26); ctx.lineTo(0, 7);
             ctx.closePath(); ctx.fill();
             // Warm crisp ivory center shaft
-            ctx.strokeStyle = "rgba(255, 248, 226, 0.90)"; ctx.lineWidth = 9; ctx.lineCap = "round";
+            ctx.strokeStyle = "rgba(255, 248, 226, 0.90)"; ctx.lineWidth = 6.5; ctx.lineCap = "round";
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
             ctx.restore();
         }

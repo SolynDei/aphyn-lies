@@ -132,13 +132,16 @@ test("3-piece Princess enforces Skeletron shield reduction, Simone intro, Phase 
     assert.equal(armL.broken, true);
     assert.equal(getPrincessDamageMult(g), 0.75, "1 intact arm reduces core damage to 75%");
 
-    // Breaking right arm drops shield to 100% and triggers Phase 2 face-zoom cinematic!
+    // Breaking right arm triggers Phase 2, which RECONSTRUCTS both arms with fresh HP & extra attacks!
     breakPrincessArm(g, armR);
-    assert.equal(armR.broken, true);
-    assert.equal(getPrincessDamageMult(g), 1.0, "0 intact arms expose core to 100% damage");
     assert.equal(core.phase, 2);
     assert.equal(core.maskCracked, true);
     assert.equal(core.p2CinemaActive, true);
+    assert.equal(armL.broken, false, "Phase 2 must reconstruct left arm");
+    assert.equal(armR.broken, false, "Phase 2 must reconstruct right arm");
+    assert.equal(armL.hp, armL.maxHp);
+    assert.equal(armR.hp, armR.maxHp);
+    assert.equal(getPrincessDamageMult(g), 0.45, "Reconstructed arms restore shield until broken in Phase 2");
     assert.equal(seen.length, 1);
     assert.ok(g.pendingSpawns.length >= 2, "Phase 2 spawns backup swans");
 
@@ -150,16 +153,25 @@ test("3-piece Princess enforces Skeletron shield reduction, Simone intro, Phase 
     assert.equal(core.p2CinemaActive, false);
     assert.equal(g.bossCam, null);
 
+    // Breaking both reconstructed arms in Phase 2 permanently exposes core (100% dmg) without re-triggering Phase 2!
+    breakPrincessArm(g, armL);
+    breakPrincessArm(g, armR);
+    assert.equal(armL.broken, true);
+    assert.equal(armR.broken, true);
+    assert.equal(getPrincessDamageMult(g), 1.0, "0 intact arms expose core to 100% damage");
+    assert.equal(seen.length, 1);
+
     // Idempotent Phase 2 trigger
     triggerPrincessPhase2(g, core);
     assert.equal(seen.length, 1);
 });
 
-test("princess-boss.js uses zero neon colors", () => {
+test("princess-boss.js uses zero neon colors and detached upper shoulder origins", () => {
     const src = fs.readFileSync(path.resolve("js/engine/render-layers/entities/princess-boss.js"), "utf8");
     for (const neon of ["#6ee7ff", "#78e8ff", "#ff4455", "#ff00ff", "#00ffff"]) {
         assert.equal(src.toLowerCase().includes(neon), false, `Found forbidden neon color ${neon} in princess-boss.js`);
     }
+    assert.ok(src.includes("-355") && src.includes("355"), "Expected detached upper left/right shoulder origins");
 });
 
 test("enemies-ai routes princess arms to Skeletron AI and freezes broken arms", () => {

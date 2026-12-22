@@ -673,7 +673,7 @@ export class Renderer2D {
             const circAlpha = cPhase * cFade;
             if (circAlpha > 0.01) {
                 const easeOut = 1 - Math.pow(1 - cPhase, 3);
-                const rOuter = (54 * easeOut + Math.sin(nowSec * 6) * 2) * scale;
+                const rOuter = Math.max(1, (54 * easeOut + Math.sin(nowSec * 6) * 2) * scale);
                 const ySquash = 0.42;
                 const footY = cy + 20 * scale;
                 const spinA = nowSec * 1.45;

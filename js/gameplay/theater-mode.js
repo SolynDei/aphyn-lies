@@ -289,8 +289,8 @@ export function createPrincessParts(g, coreHpOverride = null) {
     const armL = {
         kind: "princess_arm_left",
         displayName: "MANO DE MARFIL",
-        x: -245, y: -430,
-        homeX: -245, homeY: -76,
+        x: -275, y: -430,
+        homeX: -275, homeY: -36,
         vx: 0, vy: 0,
         radius: 32,
         hp: armHp, maxHp: armHp,
@@ -299,15 +299,15 @@ export function createPrincessParts(g, coreHpOverride = null) {
         visibleInLight: true, hasLOS: true,
         broken: false, pose: "idle",
         state: "idle", stateT: 0, actionCd: 0.9, actionIdx: 0,
-        slamTelegraph: null,
-        targetX: -245, targetY: -76
+        slamTelegraph: null, doubleSlamLeft: 0,
+        targetX: -275, targetY: -36
     };
 
     const armR = {
         kind: "princess_arm_right",
         displayName: "MANO ESPECTRAL",
-        x: 245, y: -430,
-        homeX: 245, homeY: -76,
+        x: 275, y: -430,
+        homeX: 275, homeY: -36,
         vx: 0, vy: 0,
         radius: 32,
         hp: armHp, maxHp: armHp,
@@ -317,7 +317,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         broken: false, pose: "idle",
         state: "idle", stateT: 0, actionCd: 1.5, actionIdx: 0,
         laserState: null, laserAngle: Math.PI / 2, laserSweepDir: 1,
-        targetX: 245, targetY: -76
+        targetX: 275, targetY: -36
     };
 
     return { core, armL, armR };
@@ -362,16 +362,18 @@ export function breakPrincessArm(g, arm) {
     g.audio?.playSfx?.("boss_phase");
 
     const remaining = getAlivePrincessArms(g);
+    const core = g.enemies?.find((e) => e?.kind === "theater_princess");
     if (remaining === 1) {
         sayNarrator(g, "Se cortó un hilo... su escudo de porcelana se debilita.", 3200);
-        const core = g.enemies?.find((e) => e?.kind === "theater_princess");
         if (core) core.tiltAngle = side * 0.16;
-    } else if (remaining === 0) {
-        const core = g.enemies?.find((e) => e?.kind === "theater_princess");
-        if (core) {
-            core.vulnerableStun = 2.0;
-            core.tiltAngle = 0;
+    } else if (remaining === 0 && core) {
+        core.tiltAngle = 0;
+        if (core.phase < 2) {
+            core.vulnerableStun = 1.2;
             triggerPrincessPhase2(g, core);
+        } else {
+            core.vulnerableStun = 2.0;
+            sayNarrator(g, "Sus dos manos cayeron por segunda vez... ahora el centro quedó expuesto.", 3400);
         }
     }
 }
@@ -380,11 +382,28 @@ export function triggerPrincessPhase2(g, e) {
     if (!e || e.phase >= 2) return;
     e.phase = 2;
     e.maskCracked = true;
-    e.attackTimer = 1.85;
+    e.attackTimer = 1.75;
     e.p2CinemaActive = true;
     e.p2CinemaT = 0;
     e.p2CrackFired = false;
     e.p2LineSaid = false;
+    // Reconstruct both arms if they were destroyed in Phase 1 (fresh bars + stronger Phase 2 patterns!)
+    for (const arm of (g.enemies || [])) {
+        if (!arm || (arm.kind !== "princess_arm_left" && arm.kind !== "princess_arm_right")) continue;
+        arm.broken = false;
+        arm.invuln = false;
+        arm.hp = arm.maxHp;
+        arm.state = "idle";
+        arm.pose = "idle";
+        arm.laserState = null;
+        arm.slamTelegraph = null;
+        arm.doubleSlamLeft = 0;
+        arm.actionCd = arm.kind === "princess_arm_left" ? 0.85 : 1.25;
+        arm.x = arm.homeX;
+        arm.y = arm.homeY - 24;
+        g.r2d?.spawnRing?.(arm.x, arm.y, "#c4d6e2", 86);
+        g.r2d?.spawnParticles?.(arm.x, arm.y, "#efe6d8", 12, 145);
+    }
     // Clear enemy projectiles so Phase 2 fracture close-up never deals cheap damage
     if (Array.isArray(g.bullets)) {
         for (let i = g.bullets.length - 1; i >= 0; i--) {
@@ -1391,9 +1410,19 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
                 const spd = k % 2 === 0 ? 255 : 200;
                 styledShoot(g, shoot, sx, sy, Math.cos(a) * spd, Math.sin(a) * spd, k % 2 === 0, 1, "petal");
             }
-            arm.state = "idle";
-            arm.pose = "idle";
-            arm.actionCd = p2 ? 1.85 : 2.55;
+            if (p2 && (arm.doubleSlamLeft || 0) > 0) {
+                // Phase 2 extra attack: chains straight into a second slam!
+                arm.doubleSlamLeft -= 1;
+                arm.slamTelegraph = {
+                    x: Math.max(-THEATER_W + 125, Math.min(THEATER_W - 125, g.ship.x)),
+                    y: Math.max(-135, Math.min(THEATER_H - 95, g.ship.y)),
+                    r: 82, t: 0, dur: 0.90
+                };
+            } else {
+                arm.state = "idle";
+                arm.pose = "idle";
+                arm.actionCd = p2 ? 1.8 : 2.55;
+            }
         }
         return;
     }
@@ -1404,9 +1433,11 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         arm.x = -385 + u * 770;
         arm.y = 58 + Math.sin(u * Math.PI) * 62;
         clampPrincessArmToStage(arm);
-        if (Math.floor(arm.stateT * 6) !== Math.floor((arm.stateT - edt) * 6)) {
+        const step = p2 ? 8 : 6;
+        if (Math.floor(arm.stateT * step) !== Math.floor((arm.stateT - edt) * step)) {
             const drift = Math.sin(u * Math.PI * 4) * 55;
-            styledShoot(g, shoot, arm.x, arm.y, drift, 232, false, 1, "petal");
+            styledShoot(g, shoot, arm.x, arm.y, drift, 228, p2 && Math.floor(arm.stateT * step) % 3 === 0, 1, "petal");
+            if (p2) styledShoot(g, shoot, arm.x, arm.y, -drift, 195, false, 1, "tear");
             g.r2d?.spawnParticles?.(arm.x, arm.y + 18, "#d8c4b0", 3, 80);
         }
         if (Math.hypot(g.ship.x - arm.x, g.ship.y - arm.y) <= 44) {
@@ -1415,7 +1446,7 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         if (u >= 1) {
             arm.state = "idle";
             arm.pose = "idle";
-            arm.actionCd = p2 ? 1.8 : 2.4;
+            arm.actionCd = p2 ? 1.75 : 2.4;
         }
         return;
     }
@@ -1430,22 +1461,27 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
         if (arm.actionIdx === 0) {
             arm.state = "slam";
             arm.pose = "slam";
+            arm.doubleSlamLeft = p2 ? 1 : 0;
             arm.slamTelegraph = {
                 x: Math.max(-THEATER_W + 125, Math.min(THEATER_W - 125, g.ship.x)),
                 y: Math.max(-135, Math.min(THEATER_H - 95, g.ship.y)),
-                r: 82, t: 0, dur: p2 ? 0.85 : 1.05
+                r: 82, t: 0, dur: p2 ? 0.88 : 1.05
             };
         } else if (arm.actionIdx === 1) {
             arm.state = "sweep";
             arm.stateT = 0;
             arm.pose = "slam";
         } else {
-            // Shockwave pulse ring across stage + optional minion summon!
+            // Shockwave pulse ring across stage (+ double concentric offset ring in Phase 2!) + optional minion summon
             g.r2d?.spawnRing?.(arm.x, arm.y, "#efe6d8", 92);
             const waveN = p2 ? 10 : 6;
             for (let k = 0; k < waveN; k++) {
                 const a = (Math.PI * 2 * k) / waveN + nowSec * 0.4;
                 styledShoot(g, shoot, arm.x, arm.y, Math.cos(a) * 220, Math.sin(a) * 220, k % 2 === 0, 1, "petal");
+                if (p2 && k % 2 === 0) {
+                    const a2 = a + Math.PI / waveN;
+                    styledShoot(g, shoot, arm.x, arm.y, Math.cos(a2) * 165, Math.sin(a2) * 165, false, 1, "tear");
+                }
             }
             const minions = g.enemies.filter((m) => m && (m.kind === "theater_puppet" || m.kind === "theater_swan")).length;
             if (minions < 3) {
@@ -1482,23 +1518,26 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
     const p2 = core.phase >= 2;
     if (arm.state === "laser") {
         arm.stateT += edt;
-        if (arm.stateT < 0.90) {
+        // Nerfed spotlight beam: longer telegraph that locks angle 0.35s before firing, slower sweep, narrower 14px hitbox, 1 dmg!
+        if (arm.stateT < 1.35) {
             arm.laserState = "telegraph";
             arm.pose = "laser";
-            arm.laserAngle = Math.atan2(g.ship.y - arm.y, g.ship.x - arm.x);
-        } else if (arm.stateT < (p2 ? 2.25 : 2.00)) {
+            if (arm.stateT < 1.00) {
+                arm.laserAngle = Math.atan2(g.ship.y - arm.y, g.ship.x - arm.x);
+            }
+        } else if (arm.stateT < (p2 ? 3.20 : 3.00)) {
             arm.laserState = "fire";
-            arm.laserAngle += arm.laserSweepDir * edt * (p2 ? 0.58 : 0.42);
+            arm.laserAngle += arm.laserSweepDir * edt * (p2 ? 0.34 : 0.24);
             const ex = arm.x + Math.cos(arm.laserAngle) * 960;
             const ey = arm.y + Math.sin(arm.laserAngle) * 960;
-            if (distToSegment(g.ship.x, g.ship.y, arm.x, arm.y, ex, ey) < 22) {
-                g.damagePlayer?.("Reflector del Escenario", 2);
+            if (distToSegment(g.ship.x, g.ship.y, arm.x, arm.y, ex, ey) < 14) {
+                g.damagePlayer?.("Reflector del Escenario", 1);
             }
         } else {
             arm.laserState = null;
             arm.state = "idle";
             arm.pose = "idle";
-            arm.actionCd = p2 ? 1.9 : 2.6;
+            arm.actionCd = p2 ? 2.8 : 3.6;
         }
         return;
     }
@@ -1530,7 +1569,7 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
             g.audio?.beep?.(420, 0.08, "sine", 0.028);
             arm.actionCd = p2 ? 1.6 : 2.15;
         } else {
-            // Geometric flanking zone drops across the stage floor!
+            // Geometric flanking zone drops across the stage floor (+ diagonal lantern cross-burst in Phase 2!)
             if (g.theater) {
                 const offsets = p2 ? [[-140, -60], [140, -60], [-140, 75], [140, 75]] : [[-125, 0], [0, -75], [125, 0]];
                 for (const [ox, oy] of offsets) {
@@ -1539,6 +1578,11 @@ function updatePrincessRightArm(g, arm, edt, nx, ny, shoot, nowSec) {
                         y: Math.max(-130, Math.min(THEATER_H - 95, g.ship.y + oy)),
                         r: 58, age: 0, dur: p2 ? 1.15 : 1.35, triggered: false
                     });
+                }
+            }
+            if (p2) {
+                for (const a of [0.65, 1.57, 2.49, 0.25]) {
+                    styledShoot(g, shoot, arm.x, arm.y + 8, Math.cos(a) * 230, Math.sin(a) * 230, false, 1, "tear");
                 }
             }
             arm.actionCd = p2 ? 1.9 : 2.55;
@@ -1697,26 +1741,39 @@ export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
         return;
     }
 
-    // 4. Reworked opera petal waltz & weeping double-helix glass tears!
+    // 4. Reworked opera petal waltz, weeping double-helix glass tears & Phase 2 cross-bloom volley!
     const armsAlive = getAlivePrincessArms(g);
     e.attackTimer -= edt;
     if (e.attackTimer <= 0) {
         if (e.phase >= 2) {
             e.spiralTick = (e.spiralTick || 0) + 1;
-            const count = armsAlive === 0 ? 10 : 6;
-            e.sweepAngle = (e.sweepAngle || 0) + (e.spiralTick % 2 === 0 ? 0.32 : -0.24);
-            for (let k = 0; k < count; k++) {
-                const a = e.sweepAngle + (Math.PI * 2 * k) / count;
-                const isTear = k % 2 === 0;
-                const spd = isTear ? 228 : 196;
-                styledShoot(
-                    g, shoot, e.x, e.y + 10,
-                    Math.cos(a) * spd, Math.sin(a) * spd,
-                    false, 1, isTear ? "tear" : "petal"
-                );
+            if (e.spiralTick % 3 === 0) {
+                // Phase 2 extra pattern: rotating 4-arm rose-cross rain volley!
+                const rot = e.spiralTick * 0.42;
+                for (let arm = 0; arm < 4; arm++) {
+                    const a = rot + (Math.PI / 2) * arm;
+                    for (const spd of [175, 225, 275]) {
+                        styledShoot(g, shoot, e.x, e.y + 10, Math.cos(a) * spd, Math.sin(a) * spd, spd === 275, 1, "petal");
+                    }
+                }
+                g.r2d?.spawnRing?.(e.x, e.y + 10, "#e03c58", 94);
+                e.attackTimer = armsAlive === 0 ? 1.35 : 1.85;
+            } else {
+                const count = armsAlive === 0 ? 10 : 6;
+                e.sweepAngle = (e.sweepAngle || 0) + (e.spiralTick % 2 === 0 ? 0.32 : -0.24);
+                for (let k = 0; k < count; k++) {
+                    const a = e.sweepAngle + (Math.PI * 2 * k) / count;
+                    const isTear = k % 2 === 0;
+                    const spd = isTear ? 228 : 196;
+                    styledShoot(
+                        g, shoot, e.x, e.y + 10,
+                        Math.cos(a) * spd, Math.sin(a) * spd,
+                        false, 1, isTear ? "tear" : "petal"
+                    );
+                }
+                g.r2d?.spawnRing?.(e.x, e.y + 10, "#4ea6ee", 82);
+                e.attackTimer = armsAlive === 0 ? 1.22 : 1.85;
             }
-            g.r2d?.spawnRing?.(e.x, e.y + 10, "#9eb8cb", 82);
-            e.attackTimer = armsAlive === 0 ? 1.22 : 1.85;
         } else {
             const base = Math.atan2(ny, nx);
             for (const off of [-0.44, -0.22, 0, 0.22, 0.44]) {
