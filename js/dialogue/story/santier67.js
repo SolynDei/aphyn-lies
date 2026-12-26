@@ -10,7 +10,7 @@ export const SANTIER_BREAK_QUIPS = [
     "¡Eso cuenta como empate!",
     "¡Récord!… creo. No sé contar bien.",
     "¡M3R, no mires, me desarmé!",
-    "¡Chiiik! ¡Las orejas no se tocan!"
+    "¡Chiiik! ¡Los bigotes no se tocan!"
 ];
 
 export const SANTIER_REVIVE_QUIPS = [
@@ -54,7 +54,7 @@ export function getSantierDialogue(save, callbacks = {}) {
                 speaker: "SAN-TIER 67",
                 portrait: "santier67_mouse",
                 meta: "BESTIARIO // INTERFERENCIA MENOR",
-                text: "¡CHIIIK—! Per-perdón. Me salió el… ejem. Cuando me pongo nervioso o muy triste me brotan las orejas de ratón. No se lo digas a M3R."
+                text: "¡CHIIIK—! Per-perdón. Me salió el… ejem. Cuando me pongo nervioso o muy triste me brotan los bigotes de ratón. No se lo digas a M3R."
             },
             {
                 speaker: "SAN-TIER 67",
@@ -80,13 +80,13 @@ export function getSantierDialogue(save, callbacks = {}) {
                         ]
                     },
                     {
-                        label: "¿Y esas orejas de ratón?",
+                        label: "¿Y esos bigotes de ratón?",
                         next: [
                             {
                                 speaker: "SAN-TIER 67",
                                 portrait: "santier67_mouse",
                                 meta: "BESTIARIO // ALTER EGO",
-                                text: "¡SON ANTENA DE ALTA SENSIBILIDAD! Bueno, no… a veces me siento chiquito como ratón de bodega y me da por chillar. Al menos no muerdo cables. Ya no."
+                                text: "¡SON SENSORES DE ALTA PRECISIÓN! Bueno, no… a veces me siento chiquito como ratón de bodega y me da por chillar. Al menos no muerdo cables. Ya no."
                             }
                         ]
                     },
@@ -144,7 +144,7 @@ export function getSantierDialogue(save, callbacks = {}) {
                                 speaker: "SAN-TIER 67",
                                 portrait: "santier67_mouse",
                                 meta: "BESTIARIO // CHIIIK",
-                                text: "¡CHIIIIIK! ¡Listo! Cinco segundos de orejas tácticas… ¿feliz? Mi dignidad ya se fue hace tres actualizaciones."
+                                text: "¡CHIIIIIK! ¡Listo! Cinco segundos de bigotes tácticos… ¿feliz? Mi dignidad ya se fue hace tres actualizaciones."
                             }
                         ],
                         onSelect: () => callbacks.onMouseToggle?.()

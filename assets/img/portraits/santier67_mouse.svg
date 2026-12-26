@@ -1,67 +1,96 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
-  <!-- Background vignette (subtle blush-cyan mouse glitch tint) -->
-  <rect width="64" height="64" fill="#100e1a"/>
-  <rect x="0" y="42" width="64" height="22" fill="#1b1426"/>
-  <rect x="0" y="16" width="64" height="1" fill="#f596b8" fill-opacity="0.22"/>
-  <rect x="0" y="36" width="64" height="1" fill="#6ee7ff" fill-opacity="0.16"/>
+  <!-- EXACT same palette, body, background & silhouette as santier67.svg — ONLY adds whiskers! -->
+  <rect width="64" height="64" fill="#0d1018"/>
+  <rect x="0" y="42" width="64" height="22" fill="#151924"/>
+  <rect x="0" y="13" width="64" height="1" fill="#e5c158" fill-opacity="0.14"/>
+  <rect x="0" y="31" width="64" height="1" fill="#6ee7ff" fill-opacity="0.11"/>
 
-  <!-- Popped-up giant robotic ROUND MOUSE EARS! -->
-  <rect x="7" y="4" width="16" height="16" fill="#08090d"/>
-  <rect x="9" y="6" width="12" height="12" fill="#b4b0a0"/>
-  <rect x="11" y="8" width="8" height="8" fill="#f596b8"/>
-  <rect x="12" y="9" width="4" height="4" fill="#ffd0e2"/>
+  <!-- Twin angled servo antenna rods & telemetry dish -->
+  <rect x="19" y="6" width="2" height="11" fill="#70788d"/>
+  <rect x="17" y="4" width="6" height="3" fill="#e5c158"/>
+  <rect x="44" y="8" width="2" height="9" fill="#596175"/>
+  <rect x="43" y="6" width="5" height="3" fill="#6ee7ff"/>
+  <rect x="46" y="10" width="2" height="6" fill="#3a4052"/>
 
-  <rect x="41" y="4" width="16" height="16" fill="#08090d"/>
-  <rect x="43" y="6" width="12" height="12" fill="#9c9888"/>
-  <rect x="45" y="8" width="8" height="8" fill="#e879a4"/>
-  <rect x="46" y="9" width="4" height="4" fill="#ffd0e2"/>
+  <!-- Heavy hydraulic chassis pedestal -->
+  <rect x="8" y="48" width="48" height="16" fill="#08090d"/>
+  <rect x="10" y="50" width="44" height="14" fill="#3b4152"/>
+  <rect x="10" y="50" width="22" height="14" fill="#545b6f"/>
+  <rect x="6" y="44" width="8" height="14" fill="#232836"/>
+  <rect x="8" y="46" width="4" height="10" fill="#8b92a6"/>
+  <rect x="50" y="44" width="8" height="14" fill="#1f2330"/>
+  <rect x="52" y="46" width="4" height="10" fill="#6b7286"/>
+  <rect x="12" y="60" width="4" height="4" fill="#e5c158"/>
+  <rect x="20" y="60" width="4" height="4" fill="#e5c158"/>
+  <rect x="40" y="60" width="4" height="4" fill="#e5c158"/>
+  <rect x="48" y="60" width="4" height="4" fill="#e5c158"/>
+  <rect x="23" y="50" width="18" height="11" fill="#181b24"/>
+  <rect x="24" y="51" width="16" height="9" fill="#d8ab44"/>
+  <rect x="24" y="51" width="16" height="2" fill="#f5da88"/>
+  <rect x="31" y="53" width="2" height="5" fill="#181b24"/>
+  <rect x="29" y="54" width="2" height="1" fill="#181b24"/>
+  <rect x="21" y="49" width="5" height="3" fill="#cfc9b6" fill-opacity="0.88"/>
+  <rect x="38" y="57" width="5" height="3" fill="#cfc9b6" fill-opacity="0.88"/>
 
-  <!-- Bent antenna sparking nervously -->
-  <rect x="31" y="7" width="2" height="8" fill="#8b92a6"/>
-  <rect x="29" y="4" width="6" height="3" fill="#f596b8"/>
+  <!-- Articulated hydraulic neck piston & braided cables -->
+  <rect x="24" y="40" width="16" height="10" fill="#12151e"/>
+  <rect x="26" y="40" width="12" height="10" fill="#62697d"/>
+  <rect x="28" y="40" width="3" height="10" fill="#9ea6ba"/>
+  <rect x="21" y="42" width="4" height="8" fill="#a68232"/>
+  <rect x="39" y="42" width="4" height="8" fill="#323848"/>
 
-  <!-- Shoulders -->
-  <rect x="10" y="46" width="44" height="18" fill="#08090d"/>
-  <rect x="12" y="48" width="40" height="16" fill="#5a6070"/>
-  <rect x="14" y="48" width="18" height="16" fill="#a8a395"/>
-  <rect x="24" y="50" width="14" height="11" fill="#1a1c26"/>
-  <rect x="25" y="51" width="12" height="9" fill="#e5c158"/>
-  <rect x="29" y="53" width="2" height="5" fill="#161822"/>
+  <!-- Chamfered Industrial Rangefinder Sensor Head -->
+  <rect x="11" y="16" width="42" height="25" fill="#08090d"/>
+  <rect x="14" y="14" width="36" height="29" fill="#08090d"/>
+  <rect x="13" y="18" width="38" height="21" fill="#a09a88"/>
+  <rect x="15" y="16" width="34" height="25" fill="#a09a88"/>
+  <rect x="15" y="16" width="17" height="25" fill="#cfc9b6"/>
+  <rect x="16" y="16" width="32" height="3" fill="#ece7d8"/>
+  <rect x="16" y="36" width="32" height="4" fill="#3b4152"/>
+  <rect x="18" y="37" width="5" height="2" fill="#121620"/>
+  <rect x="25" y="37" width="5" height="2" fill="#121620"/>
+  <rect x="34" y="37" width="5" height="2" fill="#121620"/>
+  <rect x="41" y="37" width="5" height="2" fill="#121620"/>
+  <rect x="8" y="21" width="5" height="12" fill="#2b3040"/>
+  <rect x="9" y="23" width="3" height="8" fill="#6b7286"/>
+  <rect x="51" y="21" width="5" height="12" fill="#232836"/>
+  <rect x="52" y="23" width="3" height="8" fill="#4f566b"/>
+  <rect x="40" y="17" width="8" height="3" fill="#6e7588"/>
+  <rect x="43" y="15" width="3" height="7" fill="#545b6e"/>
 
-  <!-- Neck spring -->
-  <rect x="26" y="41" width="12" height="8" fill="#141620"/>
-  <rect x="24" y="42" width="16" height="2" fill="#f596b8"/>
-  <rect x="25" y="45" width="14" height="2" fill="#687084"/>
+  <!-- Recessed Armored Optical Housing (exact same dual lenses) -->
+  <rect x="16" y="21" width="32" height="14" fill="#0d111a"/>
+  <rect x="17" y="22" width="30" height="12" fill="#151d2a"/>
+  <rect x="19" y="23" width="10" height="10" fill="#232b3b"/>
+  <rect x="20" y="24" width="8" height="8" fill="#0d2230"/>
+  <rect x="21" y="25" width="6" height="6" fill="#6ee7ff"/>
+  <rect x="22" y="26" width="2" height="2" fill="#ffffff"/>
+  <rect x="24" y="29" width="2" height="1" fill="#ccf6ff"/>
+  <rect x="33" y="24" width="11" height="8" fill="#232b3b"/>
+  <rect x="34" y="25" width="9" height="6" fill="#21180c"/>
+  <rect x="35" y="26" width="7" height="4" fill="#e5c158"/>
+  <rect x="38" y="27" width="2" height="2" fill="#181b24"/>
+  <rect x="30" y="26" width="2" height="5" fill="#4f586e"/>
+  <rect x="30" y="27" width="2" height="2" fill="#6ee7ff"/>
 
-  <!-- Head -->
-  <rect x="14" y="15" width="36" height="28" fill="#08090d"/>
-  <rect x="16" y="13" width="32" height="3" fill="#08090d"/>
-  <rect x="16" y="17" width="32" height="24" fill="#cfc9b6"/>
-  <rect x="32" y="17" width="16" height="24" fill="#9f9a88"/>
-  <rect x="18" y="15" width="28" height="3" fill="#ece7d8"/>
-  <rect x="39" y="16" width="8" height="3" fill="#6f7588"/>
+  <!-- ONLY ADDITION IN MOUSE MODE: Crisp robotic whiskers in the EXACT same ivory/brass/slate palette! -->
+  <rect x="4" y="31" width="11" height="2" fill="#08090d"/>
+  <rect x="5" y="31" width="10" height="1" fill="#ece7d8"/>
+  <rect x="2" y="34" width="13" height="2" fill="#08090d"/>
+  <rect x="3" y="34" width="12" height="1" fill="#e5c158"/>
+  <rect x="5" y="37" width="10" height="2" fill="#08090d"/>
+  <rect x="6" y="37" width="9" height="1" fill="#cfc9b6"/>
 
-  <!-- LED glowing whiskers on cheeks! -->
-  <rect x="9" y="29" width="8" height="2" fill="#f596b8"/>
-  <rect x="8" y="33" width="9" height="2" fill="#6ee7ff"/>
-  <rect x="47" y="29" width="8" height="2" fill="#f596b8"/>
-  <rect x="47" y="33" width="9" height="2" fill="#6ee7ff"/>
+  <rect x="49" y="31" width="11" height="2" fill="#08090d"/>
+  <rect x="49" y="31" width="10" height="1" fill="#ece7d8"/>
+  <rect x="49" y="34" width="13" height="2" fill="#08090d"/>
+  <rect x="49" y="34" width="12" height="1" fill="#e5c158"/>
+  <rect x="49" y="37" width="10" height="2" fill="#08090d"/>
+  <rect x="49" y="37" width="9" height="1" fill="#cfc9b6"/>
 
-  <!-- CRT visor in Mouse Alter-Ego mode -->
-  <rect x="19" y="21" width="26" height="16" fill="#0b1019"/>
-  <rect x="20" y="22" width="24" height="14" fill="#1a1224"/>
-  <!-- Wide jittery round mouse eyes -->
-  <rect x="23" y="24" width="6" height="6" fill="#f596b8"/>
-  <rect x="25" y="25" width="3" height="3" fill="#ffffff"/>
-  <rect x="35" y="24" width="6" height="6" fill="#f596b8"/>
-  <rect x="36" y="25" width="3" height="3" fill="#ffffff"/>
-  <!-- Little pink triangle nose + bucktooth squeak smile -->
-  <rect x="30" y="29" width="4" height="3" fill="#ff9cc2"/>
-  <rect x="27" y="33" width="10" height="2" fill="#ffe28a"/>
-  <rect x="30" y="33" width="4" height="3" fill="#ffffff"/>
-
-  <!-- Badge -->
-  <rect x="3" y="4" width="21" height="8" fill="#0b0d14" stroke="#f596b8" stroke-opacity="0.65" stroke-width="1"/>
-  <rect x="5" y="7" width="10" height="2" fill="#f596b8"/>
-  <rect x="17" y="7" width="4" height="2" fill="#6ee7ff"/>
+  <!-- Same ST-67 stencil stamp -->
+  <rect x="3" y="4" width="19" height="8" fill="#0b0d14" stroke="#e5c158" stroke-opacity="0.5" stroke-width="1"/>
+  <rect x="5" y="7" width="4" height="2" fill="#e5c158"/>
+  <rect x="11" y="7" width="3" height="2" fill="#6ee7ff"/>
+  <rect x="16" y="7" width="4" height="2" fill="#cfc9b6"/>
 </svg>

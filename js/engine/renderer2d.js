@@ -2,6 +2,7 @@
 // Delegates floors, props, entities, and unified lighting to focused modular layers!
 
 import { LightingSystem } from "./lighting.js";
+import { drawCachedSpecimen } from "./holo-cache.js";
 import { drawArenaFloor, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay } from "./render-layers/floors.js";
 import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
@@ -386,39 +387,11 @@ export class Renderer2D {
 
         for (const e of enemies) {
             if (e.visibleInLight === false) continue;
-            if (e.museumDisplay && e.discoveryState === "unseen") {
-                ctx.save();
-                ctx.filter = "brightness(0)";
-                drawEnemy(ctx, e, nowSec);
-                ctx.restore();
-            } else if (e.museumDisplay && e.discoveryState === "seen") {
-                ctx.save();
-                ctx.filter = "grayscale(1) brightness(0.76) contrast(1.14)";
-                drawEnemy(ctx, e, nowSec);
-                ctx.restore();
-                // Animated TV static scanlines & snow pixels over unseen-defeat specimen
-                const sr = (e.radius || 18) + 8;
-                const bx = Math.round(e.x - sr);
-                const by = Math.round(e.y - sr - 4);
-                const bw = Math.round(sr * 2);
-                const bh = Math.round(sr * 2);
-                ctx.save();
-                ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
-                const tick = Math.floor(nowSec * 16);
-                for (let sy = by; sy < by + bh; sy += 4) {
-                    const h = Math.sin(sy * 1.7 + tick * 2.3 + e.x * 0.13);
-                    if (h > 0.28) {
-                        ctx.fillStyle = h > 0.7 ? "rgba(236, 242, 252, 0.34)" : "rgba(182, 192, 208, 0.20)";
-                        ctx.fillRect(bx, sy, bw, 2);
-                    }
-                }
-                for (let p = 0; p < 12; p++) {
-                    const sx = bx + (Math.abs(Math.floor(Math.sin(tick * 13.7 + p * 7.3 + e.x) * 997)) % Math.max(1, bw - 3));
-                    const sy = by + (Math.abs(Math.floor(Math.cos(tick * 11.1 + p * 5.9 + e.y) * 997)) % Math.max(1, bh - 2));
-                    ctx.fillStyle = (p % 2 === 0) ? "rgba(246, 249, 255, 0.50)" : "rgba(16, 20, 30, 0.50)";
-                    ctx.fillRect(sx, sy, 3, 2);
-                }
-                ctx.restore();
+            if (e.museumDisplay) {
+                const dState = e.discoveryState || "defeated";
+                const mScale = e.kind === "theater_princess" ? 0.34 : (e.isBossDisplay ? 0.72 : 0.96);
+                const drew = drawCachedSpecimen(ctx, e.kind, dState, e.x, e.y, mScale, nowSec, true);
+                if (!drew) drawEnemy(ctx, e, nowSec);
             } else {
                 drawEnemy(ctx, e, nowSec);
             }
@@ -427,41 +400,33 @@ export class Renderer2D {
             drawPrincessComposite(ctx, enemies, nowSec);
         }
 
-        // Central live hologram projection floating inside the Bestiary room!
+        // Central live hologram projection floating inside the Bestiary room (cached bitmap = ZERO lag!)
         if (arenaMode === "bestiary" && state.bestiary?.holoKind && !state.bestiary?.duelEnemy) {
             const hKind = state.bestiary.holoKind;
             const hState = state.bestiary?.holoState || "defeated";
             const hBob = Math.sin(nowSec * 2.8) * 4;
             ctx.save();
-            // Upward cyan light beam from emitter pad (0, 20)
-            const beam = ctx.createLinearGradient(0, 26, 0, -90);
-            beam.addColorStop(0, hState === "unseen" ? "rgba(90,104,132,0.28)" : "rgba(110,231,255,0.24)");
-            beam.addColorStop(1, "rgba(110,231,255,0)");
-            ctx.fillStyle = beam;
+            // Flat soft cyan light beam from emitter pad (0, 20)
+            ctx.fillStyle = hState === "unseen" ? "rgba(86,98,124,0.16)" : "rgba(110,231,255,0.14)";
             ctx.beginPath();
-            ctx.moveTo(-42, 22); ctx.lineTo(42, 22);
+            ctx.moveTo(-40, 22); ctx.lineTo(40, 22);
             ctx.lineTo(66, -86); ctx.lineTo(-66, -86);
             ctx.closePath(); ctx.fill();
+            ctx.fillStyle = hState === "unseen" ? "rgba(86,98,124,0.10)" : "rgba(110,231,255,0.10)";
+            ctx.beginPath();
+            ctx.moveTo(-26, 22); ctx.lineTo(26, 22);
+            ctx.lineTo(44, -76); ctx.lineTo(-44, -76);
+            ctx.closePath(); ctx.fill();
 
-            ctx.translate(0, -18 + hBob);
-            ctx.scale(hKind === "theater_princess" ? 0.65 : 1.48, hKind === "theater_princess" ? 0.65 : 1.48);
-            ctx.globalAlpha = hState === "unseen" ? 0.78 : 0.86;
-            if (hState === "unseen") ctx.filter = "brightness(0)";
-            else if (hState === "seen") ctx.filter = "grayscale(1) brightness(0.85)";
-            const hMock = {
-                kind: hKind, x: 0, y: 0, radius: 20, hp: 100, maxHp: 100,
-                hitFlash: 0, squashX: 1, squashY: 1, faceAng: nowSec * 0.7,
-                aimX: Math.cos(nowSec * 0.7), aimY: Math.sin(nowSec * 0.7),
-                visibleInLight: true, hasLOS: true, museumDisplay: true
-            };
-            if (hKind === "theater_princess") {
-                drawPrincessComposite(ctx, [
-                    { ...hMock, phase: 1, introActive: false },
-                    { kind: "princess_arm_left", x: -58, y: 18, shoulderX: -48, shoulderY: -22, broken: false, hitFlash: 0, radius: 20 },
-                    { kind: "princess_arm_right", x: 58, y: 18, shoulderX: 48, shoulderY: -22, broken: false, hitFlash: 0, radius: 20 }
-                ], nowSec);
-            } else {
-                drawEnemy(ctx, hMock, nowSec);
+            ctx.globalAlpha = hState === "unseen" ? 0.85 : 0.90;
+            const hScale = hKind === "theater_princess" ? 0.68 : 1.38;
+            drawCachedSpecimen(ctx, hKind, hState, 0, -24 + hBob, hScale, nowSec, true);
+
+            // Subtle rising scan bar inside beam
+            if (hState !== "unseen") {
+                const scanY = 18 - ((nowSec * 46) % 92);
+                ctx.fillStyle = "rgba(110, 231, 255, 0.28)";
+                ctx.fillRect(-38, scanY, 76, 2.5);
             }
             ctx.restore();
         }

@@ -656,6 +656,26 @@ export function renderScannerOverlay(g) {
         `;
     }
 
+    // Crisp non-CRT DOM HUD labels, live DPS readout & dialogue bubbles for SAN-TIER 67 (ALWAYS legible!)
+    if (g.arenaMode === "bestiary" && g.bestiary?.dummy) {
+        const d = g.bestiary.dummy;
+        const p = g.r2d.worldToViewport(d.x, d.y - 66);
+        if (p.x >= -120 && p.x <= 1400 && p.y >= -80 && p.y <= 780) {
+            const isMouse = d.mood === "mouse" || (d.mouseTimer || 0) > 0;
+            const escTxt = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;transform:translate(-50%,-100%);font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:0.6px;color:#f4f2ea;text-shadow:0 2px 6px #05060a,0 0 2px #05060a;white-space:nowrap;">${isMouse ? "SAN-TIER 67 [BIGOTES]" : "SAN-TIER 67"}</div>`;
+            let topOffset = 18;
+            if ((d.comboDmg || 0) > 0) {
+                cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y - topOffset)}px;transform:translate(-50%,-100%);padding:3px 9px;background:rgba(10,14,22,0.92);border:1px solid rgba(110,231,255,0.62);font-family:var(--font-mono);font-size:11px;font-weight:800;color:#6ee7ff;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.5);">DPS ${Math.round(d.dps || 0)} · Σ${Math.round(d.comboDmg)} · ${d.hitCount || 0} HITS</div>`;
+                topOffset += 28;
+            }
+            if (d.quipText && (d.quipTimer || 0) > 0) {
+                const qAlpha = Math.min(1, d.quipTimer * 1.35);
+                cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y - topOffset)}px;transform:translate(-50%,-100%);padding:5px 11px;background:rgba(14,17,26,0.95);border:1px solid #e5c158;font-family:var(--font-ui);font-size:12.5px;font-weight:600;color:#f4f2ea;opacity:${qAlpha.toFixed(2)};white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.62);">${escTxt(d.quipText)}</div>`;
+            }
+        }
+    }
+
     // Crisp non-pixel damage numbers rendered ABOVE CRT
     for (const ft of g.r2d.floatingTexts) {
         const p = g.r2d.worldToViewport(ft.x, ft.y);

@@ -6,8 +6,7 @@ import {
     ALL_BESTIARY_ENTRIES, getBestiaryEntryMeta, computeBestiaryStats
 } from "../data/bestiary-data.js";
 import { ENEMY_REGISTRY } from "../data/enemies-config.js";
-import { drawEnemy } from "../engine/render-layers/entities/enemies.js";
-import { drawPrincessComposite } from "../engine/render-layers/entities/princess-boss.js";
+import { drawCachedSpecimen } from "../engine/holo-cache.js";
 import {
     getBestiaryEntryState, getBestiaryDefeatCount, getBestiaryProgress,
     setBestiaryHoloKind, startBestiaryDuel
@@ -170,40 +169,10 @@ function drawHoloPreviewFrame(g) {
         ctx.setLineDash([]);
         ctx.restore();
 
-        // Draw specimen using REAL game renderer!
-        const cfg = ENEMY_REGISTRY[selectedKind] || { radius: 18 };
-        const scale = selectedKind === "theater_princess" ? 0.92 : (meta?.category === "boss" ? 1.55 : 2.15);
+        // Cached bitmap draw = ZERO per-frame ctx.filter lag (even for La Princesa!)
+        const pScale = selectedKind === "theater_princess" ? 0.88 : (meta?.category === "boss" ? 1.24 : 1.72);
         const bob = Math.sin(nowSec * 2.8) * 3.5;
-        const mockE = {
-            kind: selectedKind,
-            x: 0, y: 0,
-            radius: cfg.radius || 18,
-            hp: 100, maxHp: 100,
-            hitFlash: 0, squashX: 1, squashY: 1,
-            faceAng: nowSec * 0.65,
-            aimX: Math.cos(nowSec * 0.65),
-            aimY: Math.sin(nowSec * 0.65),
-            visibleInLight: true, hasLOS: true,
-            museumDisplay: true
-        };
-
-        ctx.save();
-        ctx.translate(w * 0.5, h * 0.50 + bob);
-        ctx.scale(scale, scale);
-        if (isUnseen) ctx.filter = "brightness(0)";
-        else if (isSeen) ctx.filter = "grayscale(1) brightness(0.8) contrast(1.15)";
-
-        if (selectedKind === "theater_princess") {
-            const pMock = [
-                { ...mockE, y: 4, phase: 1, introActive: false },
-                { kind: "princess_arm_left", x: -58, y: 20, shoulderX: -48, shoulderY: -22, broken: false, hitFlash: 0, radius: 22 },
-                { kind: "princess_arm_right", x: 58, y: 20, shoulderX: 48, shoulderY: -22, broken: false, hitFlash: 0, radius: 22 }
-            ];
-            drawPrincessComposite(ctx, pMock, nowSec);
-        } else {
-            drawEnemy(ctx, mockE, nowSec);
-        }
-        ctx.restore();
+        drawCachedSpecimen(ctx, selectedKind, dState, w * 0.5, h * 0.49 + bob, pScale, nowSec, false);
 
         // Animated TV static scanlines for seen state / subtle holo scanline for defeated
         if (isSeen) {
