@@ -2,6 +2,7 @@
 
 import { persistSave, addInstability } from "../../core/save.js";
 import { GIFT_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
+import { getAvailableSeedVarieties } from "../../data/flowers.js";
 import { DESCENT_PACTS, computePactProfile, sanitizeActivePacts } from "../../data/pacts.js";
 import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
@@ -103,6 +104,27 @@ export function openGiftPickerPanel(g) {
 export function openFlowersPanel(g) {
     openUpgradesMatrix(g, {
         onDoorUnlocked: () => rebuildRefugioStations(g)
+    });
+}
+
+export function openSeedPickerPanel(g, plotIdx, onPickSeed) {
+    const available = getAvailableSeedVarieties(g?.save);
+    const cards = available.map(({ spec, count }) => ({
+        tagHtml: `${iconHtml("seed")} SEMILLA (x${count})`,
+        title: `Plantar ${spec.name}`,
+        desc: `Cosecha base: +${spec.baseYield} Flor(es) · Regada: +${spec.wateredYield} Flor(es).`,
+        costHtml: `${iconHtml("seed")} PLANTAR`,
+        onSelect: () => {
+            g.ui.closePanel();
+            onPickSeed?.(spec.id);
+        }
+    }));
+
+    g.ui.openPanel({
+        kicker: `${iconHtml("seed")} INVERNADERO · MACETA #${(Number(plotIdx) || 0) + 1}`,
+        title: "ELEGIR SEMILLA A PLANTAR",
+        desc: "Selecciona qué variedad quieres cultivar en esta maceta.",
+        cards
     });
 }
 

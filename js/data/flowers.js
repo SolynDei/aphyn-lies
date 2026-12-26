@@ -59,11 +59,31 @@ export function rollSeedVariety(zone = 1, isSpecial = false, rng = Math.random) 
     return SEED_VARIETIES.luna;
 }
 
+const SEED_ORDER = ["luna", "aurora", "eclipse"];
+
 export function getBestAvailableSeedType(save) {
     const bag = save?.seedBag || {};
     if ((bag.eclipse || 0) > 0) return "eclipse";
     if ((bag.aurora || 0) > 0) return "aurora";
     return "luna";
+}
+
+export function getAvailableSeedVarieties(save) {
+    if (!save) return [];
+    const bag = save.seedBag && typeof save.seedBag === "object" ? save.seedBag : null;
+    const out = [];
+    if (bag) {
+        for (const id of SEED_ORDER) {
+            const count = Number(bag[id]) || 0;
+            if (count > 0 && SEED_VARIETIES[id]) {
+                out.push({ spec: SEED_VARIETIES[id], count });
+            }
+        }
+    }
+    if (out.length === 0 && (save.seeds || 0) > 0) {
+        out.push({ spec: SEED_VARIETIES.luna, count: save.seeds });
+    }
+    return out;
 }
 
 export function addSeedToSave(save, varietyId = "luna", count = 1) {
@@ -76,19 +96,28 @@ export function addSeedToSave(save, varietyId = "luna", count = 1) {
     save.seedBag[id] = (save.seedBag[id] || 0) + count;
 }
 
-export function consumeSeedFromSave(save) {
-    if (!save || (save.seeds || 0) <= 0) return null;
-    if (!save.seedBag || typeof save.seedBag !== "object") {
-        save.seedBag = { luna: 0, aurora: 0, eclipse: 0 };
+export function consumeSeedById(save, varietyId) {
+    if (!save || !SEED_VARIETIES[varietyId]) return null;
+    const bag = save.seedBag && typeof save.seedBag === "object" ? save.seedBag : null;
+    const bagTotal = bag
+        ? SEED_ORDER.reduce((sum, id) => sum + Math.max(0, Number(bag[id]) || 0), 0)
+        : 0;
+
+    if (bagTotal === 0 && (save.seeds || 0) > 0 && varietyId === "luna") {
+        save.seeds = Math.max(0, (save.seeds || 0) - 1);
+        return SEED_VARIETIES.luna;
     }
-    const chosen = getBestAvailableSeedType(save);
-    if ((save.seedBag[chosen] || 0) > 0) {
-        save.seedBag[chosen] -= 1;
-    } else if ((save.seedBag.luna || 0) > 0) {
-        save.seedBag.luna -= 1;
-    }
+
+    if (!bag || (Number(bag[varietyId]) || 0) <= 0) return null;
+    bag[varietyId] = Math.max(0, (Number(bag[varietyId]) || 0) - 1);
     save.seeds = Math.max(0, (save.seeds || 0) - 1);
-    return SEED_VARIETIES[chosen] || SEED_VARIETIES.luna;
+    return SEED_VARIETIES[varietyId];
+}
+
+export function consumeSeedFromSave(save) {
+    if (!save) return null;
+    const chosen = getBestAvailableSeedType(save);
+    return consumeSeedById(save, chosen);
 }
 
 export function getPlotHarvestYield(plot) {
