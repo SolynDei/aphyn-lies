@@ -343,47 +343,171 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         return;
     }
 
-    if (kind === "stage_door" || kind === "theater_portal") {
-        // Handcrafted velvet-curtained Theater Stage Entrance Arch!
-        const pulse = 0.55 + Math.sin(nowSec * 3.4) * 0.35;
-        ctx.fillStyle = "rgba(0,0,0,0.45)";
-        ctx.fillRect(-52, -34, 108, 72);
-        // Dark doorway interior
-        ctx.fillStyle = "#09060c";
+    if (kind === "aphyl_door") {
+        // Monumental Final Threshold Arch leading to Aphyn (108 x 84 symmetric footprint!)
+        const pulse = 0.62 + Math.sin(nowSec * 2.8) * 0.30;
+        const breathe = Math.sin(nowSec * 1.7) * 2.2;
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+        ctx.fillRect(-56, 36, 112, 12);
+        const spill = ctx.createRadialGradient(0, 38, 6, 0, 38, 72);
+        spill.addColorStop(0, `rgba(255, 226, 148, ${(0.24 + pulse * 0.14).toFixed(2)})`);
+        spill.addColorStop(0.55, "rgba(255, 92, 114, 0.10)");
+        spill.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = spill;
+        ctx.fillRect(-72, -16, 144, 72);
+
+        // Outer ivory-obsidian frame with gold filigree
+        ctx.fillStyle = "#16121b"; ctx.strokeStyle = "#f4f2ea"; ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(-46, 34); ctx.lineTo(-46, -14);
-        ctx.quadraticCurveTo(0, -44, 46, -14);
-        ctx.lineTo(46, 34); ctx.closePath();
-        ctx.fill();
-        // Warm amber floor glow spilling slightly out
-        const gl = ctx.createRadialGradient(0, 22, 4, 0, 22, 48);
-        gl.addColorStop(0, `rgba(255, 206, 128, ${(0.28 * pulse).toFixed(2)})`);
-        gl.addColorStop(1, "rgba(255, 180, 90, 0)");
-        ctx.fillStyle = gl;
-        ctx.fillRect(-52, -8, 104, 52);
-        // Pleated red velvet curtain halves flanking the doorway
-        ctx.fillStyle = "#751b28";
-        ctx.fillRect(-48, -22, 16, 56);
-        ctx.fillRect(32, -22, 16, 56);
-        ctx.fillStyle = "#4d1019";
-        ctx.fillRect(-40, -22, 6, 56);
-        ctx.fillRect(34, -22, 6, 56);
-        // Gilded proscenium arch border & top marquee bulbs
-        ctx.strokeStyle = "#d8b458";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(-48, 34); ctx.lineTo(-48, -16);
-        ctx.quadraticCurveTo(0, -48, 48, -16);
-        ctx.lineTo(48, 34);
-        ctx.stroke();
-        for (const [bx, by] of [[-28, -28], [-10, -34], [10, -34], [28, -28]]) {
-            ctx.fillStyle = `rgba(255, 236, 178, ${(0.65 + pulse * 0.3).toFixed(2)})`;
-            ctx.beginPath(); ctx.arc(bx, by, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.moveTo(-54, 42); ctx.lineTo(-54, -26);
+        ctx.lineTo(-42, -40); ctx.lineTo(42, -40); ctx.lineTo(54, -26);
+        ctx.lineTo(54, 42); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Inner luminous dawn void + glowing vertical slit
+        const voidG = ctx.createLinearGradient(0, -30, 0, 40);
+        voidG.addColorStop(0, "#fff5d8");
+        voidG.addColorStop(0.45, "#f5d7a8");
+        voidG.addColorStop(0.82, "#7e2a3c");
+        voidG.addColorStop(1, "#1e0c14");
+        ctx.fillStyle = voidG;
+        ctx.fillRect(-42, -30, 84, 70);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(0.65 + pulse * 0.35).toFixed(2)})`;
+        ctx.fillRect(-3, -28, 6, 68);
+
+        // Side winged-ivory pillars
+        for (const sx of [-52, 42]) {
+            ctx.fillStyle = "#261c26"; ctx.strokeStyle = "#e5c158"; ctx.lineWidth = 1.4;
+            ctx.fillRect(sx, -26, 10, 68); ctx.strokeRect(sx, -26, 10, 68);
+            ctx.fillStyle = "#f4f2ea";
+            ctx.fillRect(sx + 3, -18, 4, 46);
         }
-        // Beckoning chevron
-        ctx.strokeStyle = `rgba(255, 238, 198, ${pulse.toFixed(2)})`;
+
+        // Floating halo crest plaque centered on top lintel
+        ctx.fillStyle = "#141018"; ctx.strokeStyle = "#ffe28a"; ctx.lineWidth = 1.8;
+        ctx.fillRect(-20, -46, 40, 14); ctx.strokeRect(-20, -46, 40, 14);
+        ctx.strokeStyle = "#fff8dc"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(0, -39, 10, 3.2, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#ff5c72";
+        ctx.fillRect(-2, -41, 4, 4);
+
+        // Rising golden feather/light motes & chevron
+        for (let m = 0; m < 6; m++) {
+            const mx = -28 + m * 11 + Math.sin(nowSec * 1.4 + m * 1.8) * 4;
+            const my = 32 - ((nowSec * 18 + m * 14) % 58);
+            ctx.fillStyle = m % 2 === 0 ? "rgba(255, 248, 220, 0.72)" : "rgba(255, 160, 178, 0.56)";
+            ctx.fillRect(mx, my, 2.5, 2.5);
+        }
+        ctx.strokeStyle = `rgba(255, 248, 224, ${pulse.toFixed(2)})`;
         ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(-9, 8 + bob * 0.4); ctx.lineTo(0, -1 + bob * 0.4); ctx.lineTo(9, 8 + bob * 0.4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-9, 12 + breathe); ctx.lineTo(0, 3 + breathe); ctx.lineTo(9, 12 + breathe); ctx.stroke();
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "stage_door" || kind === "theater_portal") {
+        // Symmetric flat wall-mounted Theater Portal (exact 108 x 84 footprint!)
+        const isLocked = Boolean(st.locked);
+        const pulse = isLocked ? (0.35 + Math.sin(nowSec * 2.0) * 0.14) : (0.58 + Math.sin(nowSec * 3.4) * 0.32);
+        const sway = isLocked ? 0 : Math.sin(nowSec * 1.9) * 1.8;
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.50)";
+        ctx.fillRect(-56, 36, 112, 12);
+        if (!isLocked) {
+            ctx.fillStyle = `rgba(255, 206, 128, ${(0.12 + pulse * 0.08).toFixed(2)})`;
+            ctx.fillRect(-48, 36, 96, 24);
+        }
+
+        // Outer gilded proscenium wall frame (108 x 84: -54..54, -40..42)
+        ctx.fillStyle = isLocked ? "#17141a" : "#22141a";
+        ctx.strokeStyle = isLocked ? "#6e5c3e" : "#d8b458";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-54, 42); ctx.lineTo(-54, -26);
+        ctx.lineTo(-44, -40); ctx.lineTo(44, -40); ctx.lineTo(54, -26);
+        ctx.lineTo(54, 42); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Warm lit interior stage doorway (or closed dark velvet/iron shutter when locked)
+        ctx.fillStyle = "#0a060b"; ctx.fillRect(-44, -30, 88, 70);
+        if (isLocked) {
+            ctx.fillStyle = "#2b161e"; ctx.fillRect(-42, -26, 84, 66);
+            ctx.fillStyle = "#1d0f15";
+            for (let fx = -34; fx <= 30; fx += 16) ctx.fillRect(fx, -26, 5, 66);
+            // Crossed iron seal bars & centered brass padlock
+            ctx.strokeStyle = "#4c4654"; ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(-40, -10); ctx.lineTo(40, 26);
+            ctx.moveTo(40, -10); ctx.lineTo(-40, 26);
+            ctx.stroke();
+            ctx.fillStyle = "#3a3140"; ctx.strokeStyle = "#9a7a42"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, 6, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = `rgba(216, 180, 88, ${pulse.toFixed(2)})`; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 2, 4, Math.PI, 0); ctx.stroke();
+            ctx.fillStyle = `rgba(216, 180, 88, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+            ctx.fillRect(-5, 3, 10, 8);
+            ctx.fillStyle = "#1a1216"; ctx.fillRect(-1.5, 5.5, 3, 3.5);
+        } else {
+            const stageLit = 0.16 + Math.sin(nowSec * 2.1) * 0.05;
+            ctx.fillStyle = `rgba(255, 204, 128, ${stageLit.toFixed(2)})`;
+            ctx.beginPath(); ctx.moveTo(-14, -28); ctx.lineTo(14, -28); ctx.lineTo(36, 40); ctx.lineTo(-36, 40); ctx.closePath(); ctx.fill();
+            // Tiny wooden stage planks inside
+            ctx.fillStyle = "#3a221b"; ctx.fillRect(-42, 24, 84, 16);
+            ctx.fillStyle = "rgba(229, 193, 88, 0.25)"; ctx.fillRect(-42, 24, 84, 1.5);
+
+            // Animated pleated crimson velvet curtains flanking the entrance
+            ctx.fillStyle = "#7a1b2a";
+            ctx.beginPath();
+            ctx.moveTo(-46, -28); ctx.lineTo(-17 + sway * 0.5, -28);
+            ctx.quadraticCurveTo(-24 + sway, 8, -40 + sway * 0.3, 40);
+            ctx.lineTo(-46, 40); ctx.closePath(); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(46, -28); ctx.lineTo(17 - sway * 0.5, -28);
+            ctx.quadraticCurveTo(24 - sway, 8, 40 - sway * 0.3, 40);
+            ctx.lineTo(46, 40); ctx.closePath(); ctx.fill();
+            // Deeper shadow folds & top valance drape
+            ctx.fillStyle = "#4c101a";
+            ctx.fillRect(-39, -28, 5, 66); ctx.fillRect(34, -28, 5, 66);
+        }
+        ctx.fillStyle = isLocked ? "#451b24" : "#8a2030";
+        ctx.fillRect(-46, -32, 92, 10);
+        ctx.fillStyle = isLocked ? "#6e5c3e" : "#e5c158";
+        ctx.fillRect(-46, -22, 92, 2); // golden valance fringe
+
+        // Side brass pilasters & chasing marquee bulbs!
+        for (const sx of [-52, 42]) {
+            ctx.fillStyle = isLocked ? "#221d26" : "#362028"; ctx.strokeStyle = "#0f0a0c"; ctx.lineWidth = 1.6;
+            ctx.fillRect(sx, -26, 10, 68); ctx.strokeRect(sx, -26, 10, 68);
+            ctx.fillStyle = isLocked ? "#6e5c3e" : "#e5c158";
+            ctx.fillRect(sx + 1, -24, 8, 3); ctx.fillRect(sx + 1, 36, 8, 3);
+        }
+        for (let b = 0; b < 5; b++) {
+            const bx = -32 + b * 16;
+            const lit = !isLocked && (Math.floor(nowSec * 5) % 5 === b);
+            ctx.fillStyle = isLocked ? "#302b36" : (lit ? "#fff4cc" : "rgba(229, 193, 88, 0.50)");
+            ctx.beginPath(); ctx.arc(bx, -36, lit ? 3.1 : 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+        // Keystone crown emblem plaque (Zone 2 identity!)
+        ctx.fillStyle = "#1a0f14"; ctx.strokeStyle = isLocked ? "#6e5c3e" : "#e5c158"; ctx.lineWidth = 1.6;
+        ctx.fillRect(-16, -44, 32, 14); ctx.strokeRect(-16, -44, 32, 14);
+        ctx.fillStyle = isLocked ? "#7a684a" : "#ffe28a";
+        ctx.fillRect(-6, -36, 12, 3);
+        ctx.fillRect(-6, -39, 3, 3); ctx.fillRect(-1.5, -40, 3, 4); ctx.fillRect(3, -39, 3, 3);
+
+        // Drifting golden spotlight motes & beckoning chevron (unlocked only)
+        if (!isLocked) {
+            for (let m = 0; m < 4; m++) {
+                const mx = -20 + m * 13 + Math.sin(nowSec * 1.4 + m * 2.1) * 4;
+                const my = 30 - ((nowSec * 12 + m * 17) % 48);
+                ctx.fillStyle = "rgba(255, 224, 152, 0.48)";
+                ctx.fillRect(mx, my, 2, 2);
+            }
+            ctx.strokeStyle = `rgba(255, 238, 198, ${pulse.toFixed(2)})`;
+            ctx.lineWidth = 2.2;
+            const chY = Math.sin(nowSec * 3.5) * 2.4;
+            ctx.beginPath(); ctx.moveTo(-9, 10 + chY); ctx.lineTo(0, 1 + chY); ctx.lineTo(9, 10 + chY); ctx.stroke();
+        }
         ctx.restore();
         return;
     }

@@ -5,7 +5,7 @@
 
 import { pRect, pEllipse, pCable, hash2 } from "./reality/helpers.js";
 import { DEUX_NORTH_WALL_Y } from "../../../gameplay/deux-boss/constants.js";
-import { drawDeuxLunarFloor, drawDeuxSpaceFloor, drawDeuxAscentFloor } from "./deux-cosmos-floor.js";
+import { drawDeuxLunarFloor, drawDeuxSpaceFloor, drawDeuxAscentFloor, drawPixelEarth } from "./deux-cosmos-floor.js";
 
 function drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec) {
     const wallTop = -arenaH;
@@ -122,14 +122,78 @@ function drawDeuxCovers(ctx, covers, nowSec) {
     }
 }
 
+function drawBlownOpenLunarSkyWall(ctx, arenaW, arenaH, nowSec) {
+    // Roof completely shattered open after Deux Dei breakout -> real starry lunar sky & Crescent Earth!
+    const wallTop = -arenaH;
+    const wallH = DEUX_NORTH_WALL_Y - wallTop;
+    const sky = ctx.createLinearGradient(0, wallTop, 0, DEUX_NORTH_WALL_Y + 40);
+    sky.addColorStop(0, "#03060f");
+    sky.addColorStop(0.65, "#091327");
+    sky.addColorStop(1, "#14243b");
+    pRect(ctx, -arenaW, wallTop, arenaW * 2, wallH + 6, sky);
+
+    // Real steady twinkling stars (never glitchy CRT pixels!)
+    for (let i = 0; i < 68; i++) {
+        const sx = -arenaW + 24 + hash2(i * 19, 5) * (arenaW * 2 - 48);
+        const sy = wallTop + 10 + hash2(i * 7, 13) * Math.max(24, wallH - 22);
+        const tw = 0.45 + 0.55 * Math.sin(nowSec * (1.2 + hash2(i, 3) * 1.8) + i * 2.1);
+        const sz = i % 7 === 0 ? 3 : 2;
+        ctx.fillStyle = i % 5 === 0
+            ? `rgba(198, 232, 255, ${tw.toFixed(2)})`
+            : `rgba(255, 250, 234, ${tw.toFixed(2)})`;
+        ctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+    }
+
+    // Iconic Crescent Earth watching calmly over the open plaza
+    drawPixelEarth(ctx, -185, wallTop + Math.round(wallH * 0.48), 38, 1.0);
+
+    // Jagged shattered ceiling girders & bent reinforcing rods framing the blown-out opening
+    pRect(ctx, -arenaW, wallTop, 92, wallH, "#10141f");
+    pRect(ctx, arenaW - 92, wallTop, 92, wallH, "#10141f");
+    ctx.save();
+    ctx.fillStyle = "#181e2d";
+    ctx.beginPath();
+    ctx.moveTo(-arenaW + 90, wallTop); ctx.lineTo(-arenaW + 172, wallTop + 26);
+    ctx.lineTo(-arenaW + 132, wallTop + 62); ctx.lineTo(-arenaW + 190, DEUX_NORTH_WALL_Y);
+    ctx.lineTo(-arenaW + 90, DEUX_NORTH_WALL_Y); ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(arenaW - 90, wallTop); ctx.lineTo(arenaW - 184, wallTop + 24);
+    ctx.lineTo(arenaW - 140, wallTop + 68); ctx.lineTo(arenaW - 196, DEUX_NORTH_WALL_Y);
+    ctx.lineTo(arenaW - 90, DEUX_NORTH_WALL_Y); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#4d5e7a"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-arenaW + 172, wallTop + 26); ctx.lineTo(-arenaW + 204, wallTop + 42);
+    ctx.moveTo(arenaW - 184, wallTop + 24); ctx.lineTo(arenaW - 216, wallTop + 40);
+    ctx.stroke();
+    ctx.restore();
+
+    // Fractured low parapet wall with soft starlight trim + faint pale remnant of 04:17 plaque
+    pRect(ctx, -arenaW, DEUX_NORTH_WALL_Y - 6, arenaW * 2, 10, "#1d2332");
+    pRect(ctx, -arenaW, DEUX_NORTH_WALL_Y + 2, arenaW * 2, 2.5, "rgba(182, 224, 248, 0.55)");
+    for (let cx = -arenaW + 110; cx < arenaW - 110; cx += 260) {
+        pCable(ctx, cx, DEUX_NORTH_WALL_Y - 12, cx + 64, DEUX_NORTH_WALL_Y + 3, 11, 2.5, "#6c2f3b", "#c97482");
+    }
+    // Broken silent memorial screen fragment on far left parapet
+    pRect(ctx, -340, DEUX_NORTH_WALL_Y - 26, 78, 22, "#131722");
+    ctx.save();
+    ctx.font = "bold 11px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "rgba(255, 198, 112, 0.42)";
+    ctx.textAlign = "center";
+    ctx.fillText("04:17", -301, DEUX_NORTH_WALL_Y - 11);
+    ctx.restore();
+}
+
 function drawPhase1PlazaFloor(ctx, state, nowSec) {
     const { arenaW, arenaH } = state;
     const d = state.deux || {};
     const stage = d.backdropStage || 0;
+    const roofBroken = Boolean(d.roofBroken || d.aftermath);
 
     pRect(ctx, -arenaW - 220, -arenaH - 180, (arenaW + 220) * 2, (arenaH + 180) * 2, "#05060b");
     pRect(ctx, -arenaW, DEUX_NORTH_WALL_Y, arenaW * 2, arenaH - DEUX_NORTH_WALL_Y,
-        stage === 0 ? "#161b28" : (stage === 1 ? "#12131f" : "#07090f"));
+        roofBroken ? "#111622" : (stage === 0 ? "#161b28" : (stage === 1 ? "#12131f" : "#07090f")));
 
     const tile = 96;
     for (let y = DEUX_NORTH_WALL_Y; y < arenaH; y += tile) {
@@ -170,21 +234,43 @@ function drawPhase1PlazaFloor(ctx, state, nowSec) {
     pRect(ctx, -1, -108, 2, 264, "rgba(156, 230, 242, 0.14)");
 
     drawFallenPilotRelics(ctx);
-    drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec);
+    if (roofBroken) drawBlownOpenLunarSkyWall(ctx, arenaW, arenaH, nowSec);
+    else drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec);
 
-    ctx.strokeStyle = stage === 2 ? "#e5c158" : "#4d5e7a";
+    ctx.strokeStyle = roofBroken ? "rgba(182, 224, 248, 0.55)" : (stage === 2 ? "#e5c158" : "#4d5e7a");
     ctx.lineWidth = 5;
     ctx.strokeRect(-arenaW + 3, DEUX_NORTH_WALL_Y + 3, arenaW * 2 - 6, arenaH - DEUX_NORTH_WALL_Y - 6);
     for (const [bx, by] of [[-arenaW + 18, DEUX_NORTH_WALL_Y + 18], [arenaW - 18, DEUX_NORTH_WALL_Y + 18], [-arenaW + 18, arenaH - 18], [arenaW - 18, arenaH - 18]]) {
-        pEllipse(ctx, bx, by, 10, 10, stage === 1 ? "#ff9b42" : "#6ee7ff", 2);
+        pEllipse(ctx, bx, by, 10, 10, roofBroken ? "#9ce6f2" : (stage === 1 ? "#ff9b42" : "#6ee7ff"), 2);
         pRect(ctx, bx - 3, by - 3, 6, 6, "#ffffff");
     }
 
-    const glow = ctx.createRadialGradient(0, -150, 20, 0, -150, 320);
-    glow.addColorStop(0, stage === 2 ? "rgba(229, 193, 88, 0.11)" : "rgba(255, 198, 112, 0.13)");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(-arenaW, DEUX_NORTH_WALL_Y, arenaW * 2, arenaH - DEUX_NORTH_WALL_Y);
+    if (roofBroken) {
+        // Soft natural moonlight beam washing across the quiet broken plaza + fallen white petals
+        const moonWash = ctx.createLinearGradient(-220, DEUX_NORTH_WALL_Y - 60, 160, arenaH - 40);
+        moonWash.addColorStop(0, "rgba(166, 214, 255, 0.16)");
+        moonWash.addColorStop(0.55, "rgba(128, 182, 232, 0.08)");
+        moonWash.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = moonWash;
+        ctx.fillRect(-arenaW, DEUX_NORTH_WALL_Y, arenaW * 2, arenaH - DEUX_NORTH_WALL_Y);
+        // Gentle drifting starlight dust & single pale petal beside MK-00 memorial
+        for (let m = 0; m < 10; m++) {
+            const mx = -360 + m * 82 + Math.sin(nowSec * 0.7 + m * 1.9) * 18;
+            const my = DEUX_NORTH_WALL_Y + 30 + ((nowSec * 12 + m * 47) % (arenaH - DEUX_NORTH_WALL_Y - 40));
+            ctx.fillStyle = "rgba(232, 244, 255, 0.34)";
+            ctx.fillRect(Math.round(mx), Math.round(my), 2, 2);
+        }
+        ctx.fillStyle = "#f4f2ea";
+        ctx.fillRect(190, -48, 5, 3);
+        ctx.fillStyle = "#98dbab";
+        ctx.fillRect(216, -64, 4, 2);
+    } else {
+        const glow = ctx.createRadialGradient(0, -150, 20, 0, -150, 320);
+        glow.addColorStop(0, stage === 2 ? "rgba(229, 193, 88, 0.11)" : "rgba(255, 198, 112, 0.13)");
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(-arenaW, DEUX_NORTH_WALL_Y, arenaW * 2, arenaH - DEUX_NORTH_WALL_Y);
+    }
 
     drawDeuxCovers(ctx, d.covers, nowSec);
 }

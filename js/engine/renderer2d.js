@@ -475,8 +475,9 @@ export class Renderer2D {
         // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS ===
         // Applies in Combat, Prologue Vault, AND Unpowered Refugio (refugioPower === 0 -> use ship flashlight!)
         const darkRefugio = arenaMode === "refugio" && (state.refugioPower === 0);
-        const darkTheater = arenaMode === "theater" && !state.theater?.bossSpawned;
-        if ((arenaMode === "combat" || arenaMode === "chess" || arenaMode === "vault" || arenaMode === "reality" || darkRefugio || darkTheater) && !state.debugFlags?.fullBright) {
+        const darkTheater = arenaMode === "theater" && !state.theater?.bossSpawned && !state.theater?.aftermath;
+        const darkChess = arenaMode === "chess" && state.aftermath?.kind !== "chess";
+        if ((arenaMode === "combat" || darkChess || arenaMode === "vault" || arenaMode === "reality" || darkRefugio || darkTheater) && !state.debugFlags?.fullBright) {
             this.lighting.applyToBuffer(ctx, state, originX, originY, scale, nowSec);
         }
         if (arenaMode === "theater") {

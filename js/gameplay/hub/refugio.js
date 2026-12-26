@@ -18,6 +18,14 @@ export const REFUGIO_H = 620;
 export const GREENHOUSE_FLOWER_COST = 4;
 export const ARMORY_FLOWER_COST = 6;
 
+export function isTheaterPortalUnlocked(save) {
+    return Boolean(save && (save.enemiesDefeated?.chess_boss || (save.clears || 0) >= 1 || save.theaterCleared || save.deuxCleared));
+}
+
+export function isRealityPortalUnlocked(save) {
+    return Boolean(save && (save.theaterCleared || save.enemiesDefeated?.theater_princess || save.deuxCleared));
+}
+
 export function enterRefugio(g, triggerDialogue = false, withReconstruct = false, opts = null) {
     g.mode = "REFUGIO";
     g.arenaMode = "refugio";
@@ -30,6 +38,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.reality = null;
     g.deux = null;
     g.bestiary = null;
+    g.aftermath = null;
     g.realityHazards = [];
     g.arenaW = REFUGIO_W; g.arenaH = REFUGIO_H;
     g.scrollCamera = true;
@@ -165,23 +174,38 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     const notif = (saphyAwake && fullyRestored) ? getRefugioNotification(g.save) : null;
     const list = [];
 
-    // 1. SALÓN CENTRAL — Stairs North (Zona 1) + Velvet Theater Arch (Zona 2 directo!)
+    // 1. SALÓN CENTRAL — Flat North Portal Gallery (3 symmetric wall-mounted arches!)
+    // Left: Zona 1 (Búnker) · Center: Zona 2 (Teatro) · Right: Zona 3 (La Realidad)
+    const z2Open = saphyAwake && isTheaterPortalUnlocked(g.save);
+    const z3Open = saphyAwake && isRealityPortalUnlocked(g.save);
     list.push({
-        id: "portal", propKind: "stairs", icon: "portal", x: 0, y: -515,
-        color: "#f4f2ea", shortLabel: "ESCALERAS AL BÚNKER", label: "DESCENDER A ZONA 1 · NIVEL 1"
+        id: "portal", propKind: "stairs", icon: "portal", x: -188, y: -282,
+        color: "#f4f2ea", shortLabel: "ZONA 1 · EL TABLERO", label: "DESCENDER AL BÚNKER · NIVEL 1"
     });
-    if (saphyAwake) {
-        list.push({
-            id: "theater_portal", propKind: "theater_portal", icon: "crown", x: -215, y: -190,
-            color: "#e5c158", shortLabel: "EL GRAN TEATRO (ZONA 2)",
-            label: "ENTRADA DIRECTA AL ACTO I · SIN ENSAYO"
+    list.push(z2Open
+        ? {
+            id: "theater_portal", propKind: "theater_portal", locked: false, icon: "crown", x: 0, y: -282,
+            color: "#e5c158", shortLabel: "ZONA 2 · EL GRAN TEATRO",
+            label: "VIAJE RÁPIDO · INICIAR EN EL ACTO I"
+        }
+        : {
+            id: "theater_portal", propKind: "theater_portal", locked: true, icon: "lock", x: 0, y: -282,
+            color: saphyAwake ? "#9a7a42" : "#6b7280",
+            shortLabel: saphyAwake ? "ZONA 2 · SELLADA" : "COMPUERTA SELLADA",
+            label: saphyAwake ? "DERROTA AL JEFE DE LA ZONA 1" : "SIN ENERGÍA"
         });
-        list.push({
-            id: "reality_portal", propKind: "reality_portal", icon: "portal", x: 215, y: -190,
-            color: "#9ce6f2", shortLabel: "LA REALIDAD (ZONA 3)",
-            label: "PRUEBA · 3 SALAS ABIERTAS"
+    list.push(z3Open
+        ? {
+            id: "reality_portal", propKind: "reality_portal", locked: false, icon: "portal", x: 188, y: -282,
+            color: "#9ce6f2", shortLabel: "ZONA 3 · LA REALIDAD",
+            label: "VIAJE RÁPIDO · 3 SECTORES ABIERTOS"
+        }
+        : {
+            id: "reality_portal", propKind: "reality_portal", locked: true, icon: "lock", x: 188, y: -282,
+            color: saphyAwake ? "#5b7d88" : "#6b7280",
+            shortLabel: saphyAwake ? "ZONA 3 · SELLADA" : "COMPUERTA SELLADA",
+            label: saphyAwake ? "DERROTA AL JEFE DE LA ZONA 2" : "SIN ENERGÍA"
         });
-    }
     if (isPactsUnlocked(g.save) || g.debug?.unlocked) {
         const pactProf = computePactProfile(g.save);
         const bonusPct = Math.round((pactProf.rewardMult - 1) * 100);

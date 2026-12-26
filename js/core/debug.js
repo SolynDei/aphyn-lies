@@ -13,7 +13,7 @@ import { startMinigameRoom } from "../gameplay/minigame.js";
 import { openBoonPicker, startSaphyPowerWakeupCinematic } from "../gameplay/hub-zones.js";
 import {
     startTheaterZone, goToCamerinoWithCurtain, triggerPrincessPhase2,
-    onTheaterRoomCleared, spawnTheaterPrincess, breakPrincessArm,
+    onTheaterRoomCleared, spawnTheaterPrincess, enterTheaterPrincessArena, breakPrincessArm,
     triggerTheaterChoreo, breakAllTheaterObstacles, onPrincessDefeated,
     playBrokenApplauseBurst, playRealApplause
 } from "../gameplay/theater-mode.js";
@@ -22,6 +22,7 @@ import {
 } from "../gameplay/reality-mode.js";
 import { startDeuxBoss, startDeuxDefeat } from "../gameplay/deux-boss.js";
 import { enterBestiaryRoom, rebuildBestiaryRoom, unlockAllBestiaryEntries, resetBestiaryEntries } from "../gameplay/bestiary-room.js";
+import { enterChessAftermath, enterTheaterAftermath, enterDeuxAftermath, triggerAphylMemeEnding } from "../gameplay/boss-aftermath.js";
 import { resetStartupPrompts, launchStartupBriefingVN } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
@@ -244,10 +245,9 @@ export class DebugController {
             </div>
 
             <div class="dbg-sec">
-                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS, ZONA 2 BETA, TEATRO Y LA REALIDAD</div>
+                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS, TEATRO Y LA REALIDAD</div>
                 <div class="dbg-row">
                     <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">ZONA 1</button>
-                    <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">ZONA 2 BETA</button>
                     <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">ZONA 3</button>
                     <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
@@ -257,12 +257,12 @@ export class DebugController {
                     <button class="dbg-btn" data-act="tp_menu">MENÚ</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
-                    <button class="dbg-btn" data-act="tp_r1">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 1</button>
-                    <button class="dbg-btn" data-act="tp_r2">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 2</button>
-                    <button class="dbg-btn" data-act="tp_r3">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 3</button>
-                    <button class="dbg-btn" data-act="tp_r4">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 4</button>
-                    <button class="dbg-btn" data-act="tp_r5">${this.selectedFloor === 2 ? "Z2 BETA" : `Z${this.selectedFloor}`} · NIVEL 5</button>
-                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ${this.selectedFloor === 2 ? "ZONA 2 BETA" : `ZONA ${this.selectedFloor}`}</button>
+                    <button class="dbg-btn" data-act="tp_r1">Z${this.selectedFloor} · NIVEL 1</button>
+                    <button class="dbg-btn" data-act="tp_r2">Z${this.selectedFloor} · NIVEL 2</button>
+                    <button class="dbg-btn" data-act="tp_r3">Z${this.selectedFloor} · NIVEL 3</button>
+                    <button class="dbg-btn" data-act="tp_r4">Z${this.selectedFloor} · NIVEL 4</button>
+                    <button class="dbg-btn" data-act="tp_r5">Z${this.selectedFloor} · NIVEL 5</button>
+                    <button class="dbg-btn danger" data-act="tp_boss">JEFE ZONA ${this.selectedFloor}</button>
                     <button class="dbg-btn" data-act="tp_hab_mb">HAB. MINIJEFE</button>
                     <button class="dbg-btn" data-act="tp_hab_stairs">HAB. ESCALERAS</button>
                     <button class="dbg-btn" data-act="tp_hab_shop">HAB. TIENDA M3R</button>
@@ -280,6 +280,7 @@ export class DebugController {
                     <button class="dbg-btn" data-act="z2_act2">ACTO II (APLAUSOS)</button>
                     <button class="dbg-btn" data-act="z2_cam2">CAMERINO II (EXTRAS)</button>
                     <button class="dbg-btn" data-act="z2_act3">ACTO III (ESTRENO)</button>
+                    <button class="dbg-btn" data-act="z2_cam3">CAMERINO III (PRE-JEFA)</button>
                     <button class="dbg-btn" data-act="z2_boss_now">PRINCESA (INTRO)</button>
                     <button class="dbg-btn" data-act="z2_break_l">ROMPER BRAZO IZQ</button>
                     <button class="dbg-btn" data-act="z2_break_r">ROMPER BRAZO DER</button>
@@ -307,6 +308,13 @@ export class DebugController {
                     <button class="dbg-btn" data-act="z3_deux_p1">JEFE: DEUX (F1)</button>
                     <button class="dbg-btn" data-act="z3_deux_p2">JEFE: DEUX DEI (F2)</button>
                     <button class="dbg-btn danger" data-act="z3_deux_death">MUERTE CINEMÁTICA DEUX</button>
+                </div>
+                <div class="dbg-sec-title" style="margin-top:10px; opacity:0.85;">EPÍLOGOS POST-JEFE Y TRANSICIONES</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="dbg_after_z1">POST-JEFE Z1 (PEÓN → Z2)</button>
+                    <button class="dbg-btn" data-act="dbg_after_z2">POST-JEFE Z2 (PRINCESA → Z3)</button>
+                    <button class="dbg-btn" data-act="dbg_after_z3">POST-JEFE Z3 (DEUX → CIELO)</button>
+                    <button class="dbg-btn danger" data-act="dbg_aphyl_meme">FINAL MEME APHYN (:v)</button>
                 </div>
             </div>
 
@@ -400,7 +408,6 @@ export class DebugController {
 
             // Teleportation
             case "sel_f1": this.selectedFloor = 1; break;
-            case "sel_f2": this.selectedFloor = 2; break;
             case "sel_f3": this.selectedFloor = 3; break;
             case "tp_prologue": this.ensureGameVisible(); this.closeModal(); g.startPrologue(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
@@ -502,18 +509,11 @@ export class DebugController {
             case "z2_boss_now":
                 this.ensureGameVisible();
                 this.closeModal();
-                startTheaterZone(g, { directEntry: true, actNum: 3 });
-                setTimeout(() => {
-                    if (g.arenaMode === "theater" && g.theater && !g.theater.bossSpawned) {
-                        g.enemies = []; g.pendingSpawns = [];
-                        g.theater.reinforcementsQueue = []; g.theater.reinforcementsSpawned = true;
-                        g.audio?.playBgm?.("boss");
-                        spawnTheaterPrincess(g);
-                    }
-                }, 760);
+                enterTheaterPrincessArena(g);
                 return;
             case "z2_cam1": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToCamerinoWithCurtain(g, 1); return;
             case "z2_cam2": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToCamerinoWithCurtain(g, 2); return;
+            case "z2_cam3": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToCamerinoWithCurtain(g, 3); return;
             case "z2_break_l": {
                 const arm = g.enemies.find((e) => e?.kind === "princess_arm_left" && !e.broken);
                 if (arm) { breakPrincessArm(g, arm); g.ui.toast("Brazo izquierdo (Marfil) destruido"); }
@@ -593,6 +593,30 @@ export class DebugController {
                 this.closeModal();
                 startDeuxBoss(g, { startPhase: 2, skipIntro: true });
                 if (g.enemies?.[0]) startDeuxDefeat(g, g.enemies[0]);
+                return;
+            case "dbg_after_z1":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                enterChessAftermath(g, { playIntro: true });
+                return;
+            case "dbg_after_z2":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                enterTheaterAftermath(g, { firstClear: true, playIntro: true });
+                return;
+            case "dbg_after_z3":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                enterDeuxAftermath(g, { playIntro: true });
+                return;
+            case "dbg_aphyl_meme":
+                this.ensureGameVisible();
+                this.ensureRunExists();
+                this.closeModal();
+                triggerAphylMemeEnding(g);
                 return;
             case "z3_clear_pillar":
                 if (g.arenaMode === "reality" && g.reality?.activePillarId) {

@@ -165,39 +165,103 @@ export function drawRealityExitProp(ctx, st, nowSec, bob) {
 }
 
 export function drawRealityPortalArch(ctx, st, nowSec, bob) {
-    // Discreet Simulation Arch inside Refugio Central Salón (mirror of Theater velvet arch!)
-    const pulse = 0.55 + Math.sin(nowSec * 3.2) * 0.32;
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillRect(-50, -34, 100, 72);
-    ctx.fillStyle = "#0b1018";
-    ctx.fillRect(-44, -24, 88, 58);
-    // Mini simulated sky-green screen inside archway
-    const gr = ctx.createLinearGradient(0, -22, 0, 32);
-    gr.addColorStop(0, "rgba(130, 196, 224, 0.48)");
-    gr.addColorStop(0.55, "rgba(92, 168, 120, 0.42)");
-    gr.addColorStop(1, "rgba(22, 26, 36, 0.85)");
-    ctx.fillStyle = gr;
-    ctx.fillRect(-38, -18, 76, 48);
-    // Subtle damaged glitch corner inside the arch preview
-    ctx.fillStyle = "#181a24";
-    ctx.fillRect(14, 10, 24, 20);
-    ctx.fillStyle = "#ff9b42";
-    ctx.fillRect(18, 16, 8, 2);
-    ctx.fillStyle = "#6ee7ff";
-    ctx.fillRect(22, 22, 10, 2);
-    // Steel frame + corner LEDs
-    ctx.strokeStyle = "#9ce6f2";
+    // Symmetric flat wall-mounted Simulation Arch (exact 108 x 84 footprint matching Bunker & Theater!)
+    const isLocked = Boolean(st?.locked);
+    const pulse = isLocked ? (0.35 + Math.sin(nowSec * 2.0) * 0.14) : (0.58 + Math.sin(nowSec * 3.2) * 0.30);
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.50)";
+    ctx.fillRect(-56, 36, 112, 12);
+    if (!isLocked) {
+        ctx.fillStyle = `rgba(110, 231, 255, ${(0.10 + pulse * 0.08).toFixed(2)})`;
+        ctx.fillRect(-48, 36, 96, 24);
+    }
+
+    // Outer obsidian-steel frame with cyan & brass accents (108 x 84: -54..54, -40..42)
+    ctx.fillStyle = isLocked ? "#13161f" : "#141a26";
+    ctx.strokeStyle = isLocked ? "#4f6270" : "#9ce6f2";
     ctx.lineWidth = 2.6;
-    ctx.strokeRect(-44, -24, 88, 58);
-    ctx.fillStyle = `rgba(156, 230, 242, ${(0.5 + pulse * 0.45).toFixed(2)})`;
-    ctx.fillRect(-46, -26, 6, 6);
-    ctx.fillRect(40, -26, 6, 6);
-    // Chevron
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-8, 10 + bob * 0.35); ctx.lineTo(0, 1 + bob * 0.35); ctx.lineTo(8, 10 + bob * 0.35);
-    ctx.stroke();
+    ctx.moveTo(-54, 42); ctx.lineTo(-54, -26);
+    ctx.lineTo(-44, -40); ctx.lineTo(44, -40); ctx.lineTo(54, -26);
+    ctx.lineTo(54, 42); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Inner recessed live LED simulation viewport (or dormant powered-off screen when locked)
+    ctx.fillStyle = "#080d14"; ctx.fillRect(-44, -30, 88, 70);
+    if (isLocked) {
+        ctx.fillStyle = "#0d121a"; ctx.fillRect(-40, -26, 80, 62);
+        ctx.strokeStyle = "rgba(110, 145, 165, 0.12)"; ctx.lineWidth = 1;
+        for (let gy = -18; gy <= 30; gy += 8) {
+            ctx.beginPath(); ctx.moveTo(-40, gy); ctx.lineTo(40, gy); ctx.stroke();
+        }
+        // Crossed steel lock bars & centered padlock emblem
+        ctx.strokeStyle = "#3f4c5a"; ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-40, -10); ctx.lineTo(40, 26);
+        ctx.moveTo(40, -10); ctx.lineTo(-40, 26);
+        ctx.stroke();
+        ctx.fillStyle = "#202a36"; ctx.strokeStyle = "#5b7d88"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 6, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = `rgba(156, 230, 242, ${pulse.toFixed(2)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 2, 4, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = `rgba(156, 230, 242, ${(0.45 + pulse * 0.4).toFixed(2)})`;
+        ctx.fillRect(-5, 3, 10, 8);
+        ctx.fillStyle = "#101620"; ctx.fillRect(-1.5, 5.5, 3, 3.5);
+    } else {
+        const sky = ctx.createLinearGradient(0, -28, 0, 38);
+        sky.addColorStop(0, "rgba(74, 152, 206, 0.55)");
+        sky.addColorStop(0.52, "rgba(116, 198, 178, 0.44)");
+        sky.addColorStop(0.58, "rgba(68, 134, 92, 0.52)");
+        sky.addColorStop(1, "rgba(18, 28, 36, 0.90)");
+        ctx.fillStyle = sky; ctx.fillRect(-40, -26, 80, 62);
+
+        // Distant simulated sun/moon & LED tile grid lines
+        ctx.fillStyle = "rgba(244, 248, 255, 0.65)";
+        ctx.beginPath(); ctx.arc(-18, -12, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(110, 231, 255, 0.22)"; ctx.lineWidth = 1;
+        for (let gx = -24; gx <= 24; gx += 16) { ctx.beginPath(); ctx.moveTo(gx, -26); ctx.lineTo(gx, 36); ctx.stroke(); }
+        for (let gy = -10; gy <= 22; gy += 16) { ctx.beginPath(); ctx.moveTo(-40, gy); ctx.lineTo(40, gy); ctx.stroke(); }
+
+        // Animated rising CRT scanline + subtle glitch spark flicker on broken tile corner
+        const scanY = -26 + ((nowSec * 38) % 62);
+        ctx.fillStyle = "rgba(196, 246, 255, 0.26)";
+        ctx.fillRect(-40, scanY, 80, 2.6);
+
+        ctx.fillStyle = "#161a24"; ctx.fillRect(14, 12, 26, 24);
+        const gl = Math.floor(nowSec * 12);
+        ctx.fillStyle = gl % 3 === 0 ? "#ff9b42" : "#ff5c72";
+        ctx.fillRect(18, 18, gl % 2 === 0 ? 11 : 7, 2.2);
+        ctx.fillStyle = gl % 4 === 0 ? "#ffffff" : "#6ee7ff";
+        ctx.fillRect(20, 25, gl % 3 === 0 ? 14 : 9, 2.2);
+    }
+
+    // Side steel pilasters & pulsing vertical LED strips
+    for (const sx of [-52, 42]) {
+        ctx.fillStyle = isLocked ? "#1c222c" : "#202838"; ctx.strokeStyle = "#0a0e14"; ctx.lineWidth = 1.6;
+        ctx.fillRect(sx, -26, 10, 68); ctx.strokeRect(sx, -26, 10, 68);
+        ctx.fillStyle = isLocked ? "#2a3542" : `rgba(110, 231, 255, ${(0.45 + pulse * 0.5).toFixed(2)})`;
+        ctx.fillRect(sx + 3.5, -18, 3, 48);
+    }
+
+    // Keystone diamond screen plaque (Zone 3 identity!)
+    ctx.fillStyle = "#0e1522"; ctx.strokeStyle = isLocked ? "#4f6270" : "#9ce6f2"; ctx.lineWidth = 1.6;
+    ctx.fillRect(-16, -44, 32, 14); ctx.strokeRect(-16, -44, 32, 14);
+    ctx.fillStyle = isLocked ? "#485e6c" : "#6ee7ff";
+    ctx.beginPath(); ctx.moveTo(0, -41.5); ctx.lineTo(5, -37); ctx.lineTo(0, -32.5); ctx.lineTo(-5, -37); ctx.closePath(); ctx.fill();
+
+    // Animated drifting data pixels & chevron (unlocked only)
+    if (!isLocked) {
+        for (let m = 0; m < 4; m++) {
+            const mx = -24 + m * 16 + Math.cos(nowSec * 1.6 + m * 2) * 3;
+            const my = 32 - ((nowSec * 18 + m * 14) % 52);
+            ctx.fillStyle = "rgba(156, 230, 242, 0.52)";
+            ctx.fillRect(mx, my, 2, 2);
+        }
+        ctx.strokeStyle = `rgba(244, 252, 255, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        const chY = Math.sin(nowSec * 3.5) * 2.4;
+        ctx.beginPath(); ctx.moveTo(-9, 10 + chY); ctx.lineTo(0, 1 + chY); ctx.lineTo(9, 10 + chY); ctx.stroke();
+    }
 }
 
 export function drawRealityInterProps(ctx, st, nowSec, bob) {

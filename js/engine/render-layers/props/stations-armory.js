@@ -366,57 +366,241 @@ export function drawArmoryPedestalProp(ctx, st, nowSec, bob) {
         }
         ctx.restore();
     } else if (st.skillId === "greatsword") {
+        // Mandoble Tratado Virtuoso — Monumental ceremonial odachi with ivory tassel, gold habaki & traveling gleam
         ctx.save();
-        ctx.rotate(-0.56);
+        ctx.rotate(-0.52);
+        ctx.scale(1.12, 1.12);
+        const sway = Math.sin(nowSec * 3.1) * 1.6;
+        // Flowing pommel cord tassel
+        ctx.strokeStyle = unlocked ? "#e5c158" : "#5e6272"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-24, 0.5); ctx.quadraticCurveTo(-27, 4 + sway, -29, 8 + sway); ctx.stroke();
+        // Ornate pommel cap + diamond-wrapped ivory grip
         ctx.fillStyle = unlocked ? "#161822" : "#3a3d4c";
-        ctx.fillRect(-23, -2.5, 4, 5);
+        ctx.fillRect(-24, -2.8, 4.5, 5.6); ctx.strokeRect(-24, -2.8, 4.5, 5.6);
         ctx.fillStyle = unlocked ? "#e5c158" : "#6c7082";
-        ctx.fillRect(-22, -1.5, 2, 3);
-        ctx.fillStyle = unlocked ? "#f4f2ea" : "#555868";
-        ctx.fillRect(-19, -2, 10, 4); ctx.strokeRect(-19, -2, 10, 4);
+        ctx.fillRect(-23, -1.6, 2.2, 3.2);
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#555868";
+        ctx.fillRect(-19.5, -2.2, 10.5, 4.4); ctx.strokeRect(-19.5, -2.2, 10.5, 4.4);
         ctx.fillStyle = "#161822";
-        for (let wx = -17; wx <= -11; wx += 3) ctx.fillRect(wx, -1.2, 1.6, 2.4);
-        ctx.fillStyle = unlocked ? "#cfd5e2" : "#5c6070";
+        for (let wx = -17.5; wx <= -11.5; wx += 3) {
+            ctx.beginPath();
+            ctx.moveTo(wx, -1.6); ctx.lineTo(wx + 1.4, 0); ctx.lineTo(wx, 1.6); ctx.lineTo(wx - 1.4, 0);
+            ctx.closePath(); ctx.fill();
+        }
+        // Sculpted flared crossguard & gilded habaki
+        ctx.fillStyle = unlocked ? "#dce2ee" : "#5c6070";
         ctx.beginPath();
-        ctx.moveTo(-9, -6.5); ctx.lineTo(-5, -2.5); ctx.lineTo(-5, 2.5); ctx.lineTo(-9, 6.5); ctx.lineTo(-10.5, 0);
+        ctx.moveTo(-9, -7.2); ctx.lineTo(-4.8, -2.8); ctx.lineTo(-4.8, 2.8); ctx.lineTo(-9, 7.2); ctx.lineTo(-10.8, 0);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = unlocked ? "#14161f" : "#3a3d4c";
+        ctx.fillStyle = unlocked ? "#e5c158" : "#686c7c";
+        ctx.fillRect(-5.2, -3.2, 3, 6.4);
+        // Split twin-profile blade (dark obsidian spine + gleaming porcelain-silver cutting edge)
+        ctx.fillStyle = unlocked ? "#181c26" : "#3a3d4c";
         ctx.beginPath();
-        ctx.moveTo(-5, -2.4); ctx.lineTo(8, -2.8); ctx.lineTo(11, -1.2); ctx.lineTo(-5, 1.2);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = unlocked ? "#e6eaf2" : "#686c7c";
-        ctx.lineWidth = 1.6;
+        ctx.moveTo(-2.5, -3); ctx.lineTo(10, -3.6); ctx.lineTo(13, -1.2); ctx.lineTo(-2.5, 1.4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = unlocked ? "#eef2f8" : "#686c7c"; ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(0, -1.5); ctx.lineTo(2, 2.8);
-        ctx.moveTo(6, -1.5); ctx.lineTo(8, 2.8);
+        ctx.moveTo(1.5, -1.4); ctx.lineTo(3.5, 3);
+        ctx.moveTo(7.5, -1.6); ctx.lineTo(9.5, 3);
         ctx.stroke();
-        ctx.fillStyle = unlocked ? "#eef2f8" : "#5a5e70";
-        ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.5;
+        ctx.fillStyle = unlocked ? "#f2f6fc" : "#5a5e70";
         ctx.beginPath();
-        ctx.moveTo(-1, 2.6); ctx.lineTo(22, 1.8); ctx.lineTo(26, 3.8); ctx.lineTo(20, 6.2); ctx.lineTo(-1, 6.2);
+        ctx.moveTo(-1, 2.2); ctx.lineTo(22.5, 1.2); ctx.lineTo(27.5, 3.8); ctx.lineTo(21, 6.8); ctx.lineTo(-1, 6.8);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#161822";
-        ctx.fillRect(2, 3.3, 4.5, 2.2);
+        ctx.fillStyle = unlocked ? "#ffffff" : "#74788c";
+        ctx.fillRect(0.5, 5.1, 19, 1.1);
+        ctx.fillStyle = "#161822"; ctx.fillRect(2.5, 3.1, 5, 2.1);
+        ctx.fillStyle = unlocked ? "#e5c158" : "#686c7c"; ctx.fillRect(3.2, 3.6, 2, 1.1);
+        if (unlocked) {
+            const gU = (nowSec * 0.58) % 1;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(1 + gU * 22, 3.4 - gU * 0.6, 2.6, 2.6);
+        }
         ctx.restore();
     } else if (st.skillId === "railgun") {
-        ctx.fillRect(-16, -6, 32, 12); ctx.strokeRect(-16, -6, 32, 12);
-        ctx.fillStyle = unlocked ? "#e5c158" : "#6e7285"; ctx.fillRect(-12, -2, 24, 4);
+        // Cañón Railgun Perforador — Twin magnetic rails, copper induction coils & pulsing cyan plasma channel
+        ctx.save();
+        ctx.rotate(-0.14);
+        ctx.scale(1.16, 1.16);
+        // Rear capacitor stock & gold buttplate
+        ctx.fillStyle = unlocked ? "#191c26" : "#363948";
+        ctx.fillRect(-23, -4.5, 11, 10.5); ctx.strokeRect(-23, -4.5, 11, 10.5);
+        ctx.fillStyle = unlocked ? "#e5c158" : "#646878";
+        ctx.fillRect(-24, -4.5, 2.2, 10.5);
+        ctx.fillStyle = unlocked ? "#6ee7ff" : "#5d6172";
+        ctx.fillRect(-20, -1.8, 5, 3.6);
+        // Heavy porcelain-ivory mid receiver
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#525566";
+        ctx.fillRect(-12, -6.5, 13, 13); ctx.strokeRect(-12, -6.5, 13, 13);
+        ctx.fillStyle = unlocked ? "#ffffff" : "#6a6e82";
+        ctx.fillRect(-11, -5.5, 11, 2);
+        ctx.fillStyle = "#191c26";
+        ctx.fillRect(-9, -2.5, 7, 5);
+        // Twin extended magnetic accelerator rails
+        ctx.fillStyle = unlocked ? "#dce4f0" : "#505464";
+        ctx.fillRect(1, -6.2, 20.5, 4.2); ctx.strokeRect(1, -6.2, 20.5, 4.2);
+        ctx.fillStyle = unlocked ? "#a9b3c4" : "#434756";
+        ctx.fillRect(1, 2, 20.5, 4.2); ctx.strokeRect(1, 2, 20.5, 4.2);
+        // Copper-gold induction coil wraps
+        ctx.fillStyle = unlocked ? "#d8a244" : "#646878";
+        for (const cx of [4, 9.5, 15]) {
+            ctx.fillRect(cx, -7.2, 2.6, 5.8);
+            ctx.fillRect(cx, 1.4, 2.6, 5.8);
+        }
+        // Pulsing cyan plasma core beam between rails
+        const rPulse = 0.65 + Math.sin(nowSec * 6.4) * 0.35;
+        ctx.fillStyle = "#0e1d2c";
+        ctx.fillRect(1, -2.1, 20.5, 4.2);
+        ctx.fillStyle = unlocked ? `rgba(110, 231, 255, ${rPulse.toFixed(2)})` : "#5e6270";
+        ctx.fillRect(1.5, -1.2, 19.5, 2.4);
+        if (unlocked) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(17 + Math.sin(nowSec * 9) * 2, -1.4, 3.6, 2.8);
+            ctx.fillRect(-10, -8.8, 5, 2.5); // upper iron sight
+        }
+        ctx.restore();
     } else if (st.skillId === "shield") {
-        ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, -7); ctx.lineTo(10, 9); ctx.lineTo(0, 14); ctx.lineTo(-10, 9); ctx.lineTo(-13, -7); ctx.closePath();
-        ctx.fill(); ctx.stroke();
+        // Escudo de Fase Lunar — Chamfered ivory & gold Aegis buckler with pulsing cyan phase lattice
+        ctx.save();
+        ctx.scale(1.12, 1.12);
+        const drawHex = (rx, ry) => {
+            ctx.beginPath();
+            ctx.moveTo(0, -ry); ctx.lineTo(rx, -ry * 0.48); ctx.lineTo(rx * 0.84, ry * 0.56);
+            ctx.lineTo(0, ry); ctx.lineTo(-rx * 0.84, ry * 0.56); ctx.lineTo(-rx, -ry * 0.48);
+            ctx.closePath();
+        };
+        // Outer porcelain-ivory armored shield frame
+        drawHex(15, 16);
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#4b4e5e"; ctx.fill(); ctx.stroke();
+        // Antique gold inner trim bezel
+        drawHex(11.8, 12.6);
+        ctx.fillStyle = unlocked ? "#d8ab44" : "#626678"; ctx.fill(); ctx.stroke();
+        // Recessed obsidian energy core + translucent pulsing cyan phase field
+        drawHex(9, 9.6);
+        ctx.fillStyle = unlocked ? "#102030" : "#252936"; ctx.fill();
+        if (unlocked) {
+            const sGlow = 0.42 + Math.sin(nowSec * 4.2) * 0.24;
+            ctx.fillStyle = `rgba(110, 231, 255, ${sGlow.toFixed(2)})`;
+            ctx.fill();
+            ctx.strokeStyle = "rgba(216, 250, 255, 0.72)"; ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(-7, -2); ctx.lineTo(7, -2);
+            ctx.moveTo(-5, 3);  ctx.lineTo(5, 3);
+            ctx.moveTo(0, -8);  ctx.lineTo(0, 8);
+            ctx.stroke();
+        }
+        // Center diamond crest + corner boss rivets
+        ctx.fillStyle = unlocked ? "#ffffff" : "#787d90";
+        ctx.beginPath(); ctx.moveTo(0, -4.2); ctx.lineTo(3.6, 0); ctx.lineTo(0, 4.2); ctx.lineTo(-3.6, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = unlocked ? "#ffe596" : "#6c7082";
+        ctx.fillRect(-1.5, -13.5, 3, 2.4);
+        ctx.fillRect(-1.5, 11.2, 3, 2.4);
+        ctx.restore();
     } else if (st.skillId === "flare") {
-        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = unlocked ? "#ffe29a" : "#6e7285";
-        ctx.fillRect(-2, -13, 4, 5); ctx.fillRect(-2, 8, 4, 5);
-        ctx.fillRect(-13, -2, 5, 4); ctx.fillRect(8, -2, 5, 4);
+        // Bengala Sonora — Acoustic beacon canister with brass fins, crimson band & pulsing sonar waves
+        ctx.save();
+        ctx.scale(1.12, 1.12);
+        const fPulse = (nowSec * 1.45) % 1;
+        // Expanding subtle sonar rings when unlocked
+        if (unlocked) {
+            ctx.strokeStyle = `rgba(255, 224, 132, ${(0.55 * (1 - fPulse)).toFixed(2)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(0, -5, 7 + fPulse * 14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        }
+        // Heavy ribbed brass lower canister
+        ctx.fillStyle = unlocked ? "#262b38" : "#3a3d4c";
+        ctx.fillRect(-8, 1, 16, 11); ctx.strokeRect(-8, 1, 16, 11);
+        ctx.fillStyle = unlocked ? "#d8ab44" : "#646878";
+        ctx.fillRect(-9.5, 9.5, 19, 3.2); ctx.strokeRect(-9.5, 9.5, 19, 3.2);
+        ctx.fillRect(-9.5, 1.2, 19, 2.4);
+        // Ivory acoustic body + crimson hazard collar
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#525566";
+        ctx.fillRect(-7, -4.5, 14, 6); ctx.strokeRect(-7, -4.5, 14, 6);
+        ctx.fillStyle = unlocked ? "#c94048" : "#4b4e5e";
+        ctx.fillRect(-6, -2.5, 12, 2.4);
+        // Twin side sonic dish horns
+        ctx.fillStyle = unlocked ? "#c8cdd8" : "#565a6b";
+        ctx.fillRect(-12, -5.5, 4.5, 6); ctx.strokeRect(-12, -5.5, 4.5, 6);
+        ctx.fillRect(7.5, -5.5, 4.5, 6); ctx.strokeRect(7.5, -5.5, 4.5, 6);
+        // Domed glowing strobe cap
+        ctx.fillStyle = unlocked ? "#ffe28a" : "#6e7285";
+        ctx.beginPath(); ctx.arc(0, -5.5, 6.2, Math.PI, Math.PI * 2); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        if (unlocked) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-2.5, -9.8, 5, 3);
+        }
+        ctx.restore();
     } else if (st.skillId === "emp") {
-        ctx.beginPath();
-        ctx.moveTo(3, -14); ctx.lineTo(-9, 2); ctx.lineTo(-1, 2); ctx.lineTo(-3, 14); ctx.lineTo(9, -2); ctx.lineTo(1, -2);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Pulso EMP — Tesla capacitor spire with copper prongs, insulator rings & live electric arc
+        ctx.save();
+        ctx.scale(1.12, 1.12);
+        // Armored base deck + ceramic insulator rings
+        ctx.fillStyle = unlocked ? "#1d212e" : "#3a3d4c";
+        ctx.fillRect(-13, 8, 26, 6); ctx.strokeRect(-13, 8, 26, 6);
+        ctx.fillStyle = unlocked ? "#e5c158" : "#646878";
+        ctx.fillRect(-10, 4.5, 20, 3.8); ctx.strokeRect(-10, 4.5, 20, 3.8);
+        // Twin vertical copper discharge prongs
+        ctx.fillStyle = unlocked ? "#d8a244" : "#5e6272";
+        ctx.fillRect(-11, -11, 4, 16); ctx.strokeRect(-11, -11, 4, 16);
+        ctx.fillRect(7, -11, 4, 16); ctx.strokeRect(7, -11, 4, 16);
+        ctx.fillStyle = unlocked ? "#dce4f0" : "#6e7285";
+        ctx.fillRect(-12, -13, 6, 3); ctx.fillRect(6, -13, 6, 3);
+        // Central glowing capacitor core orb
+        ctx.fillStyle = unlocked ? "#102032" : "#252936";
+        ctx.beginPath(); ctx.arc(0, -2, 6.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const eGlow = 0.72 + Math.sin(nowSec * 9.5) * 0.28;
+        ctx.fillStyle = unlocked ? `rgba(110, 231, 255, ${eGlow.toFixed(2)})` : "#5e6270";
+        ctx.beginPath(); ctx.arc(0, -2, 4.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = unlocked ? "#ffffff" : "#787d90";
+        ctx.fillRect(-1.5, -3.5, 3, 3);
+        // Animated crisp lightning crackle arc between prongs
+        if (unlocked) {
+            const j = Math.sin(nowSec * 28) * 2.2;
+            ctx.strokeStyle = "#b8f4ff"; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-7, -11.5); ctx.lineTo(-2, -14 + j); ctx.lineTo(2, -9.5 - j); ctx.lineTo(7, -11.5);
+            ctx.stroke();
+        }
+        ctx.restore();
     } else if (st.skillId === "chrono") {
-        ctx.beginPath(); ctx.arc(0, 1, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = unlocked ? "#08090c" : "#8c92a4"; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, -5); ctx.moveTo(0, 1); ctx.lineTo(5, 3); ctx.stroke();
+        // Cronómetro 04:17 — Ornate antique brass Lunar pocket-watch with stem, gears & cyan hands
+        ctx.save();
+        ctx.scale(1.14, 1.14);
+        // Top hanging ring & fluted crown stem
+        ctx.strokeStyle = unlocked ? "#e5c158" : "#646878"; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, -14.5, 3.6, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = unlocked ? "#d8ab44" : "#646878";
+        ctx.fillRect(-3.2, -11.8, 6.4, 3.4); ctx.strokeRect(-3.2, -11.8, 6.4, 3.4);
+        // Side pusher nib
+        ctx.fillRect(9.2, -8.5, 3, 3.2);
+        // Outer tarnished-gold bevel case + porcelain inner bezel
+        ctx.fillStyle = unlocked ? "#d8ab44" : "#5e6272";
+        ctx.beginPath(); ctx.arc(0, 1.5, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#4b4e5e";
+        ctx.beginPath(); ctx.arc(0, 1.5, 10.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Deep obsidian watch dial
+        ctx.fillStyle = unlocked ? "#0e1522" : "#252936";
+        ctx.beginPath(); ctx.arc(0, 1.5, 8.8, 0, Math.PI * 2); ctx.fill();
+        // Cardinal cyan/gold ticks (12 / 3 / 6 / 9)
+        ctx.fillStyle = unlocked ? "#6ee7ff" : "#6e7285";
+        ctx.fillRect(-0.8, -6.4, 1.6, 2.2); ctx.fillRect(-0.8, 7.2, 1.6, 2.2);
+        ctx.fillRect(-7.8, 0.7, 2.2, 1.6); ctx.fillRect(5.6, 0.7, 2.2, 1.6);
+        // Hands pointing to iconic 04:17 (with subtle tremor tick!)
+        const tick = unlocked ? Math.sin(nowSec * 6.28) * 0.04 : 0;
+        ctx.strokeStyle = unlocked ? "#ffe596" : "#8c92a4"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 1.5); ctx.lineTo(Math.cos(0.55) * 4.8, 1.5 + Math.sin(0.55) * 4.8);
+        ctx.stroke();
+        ctx.strokeStyle = unlocked ? "#6ee7ff" : "#787e92"; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, 1.5); ctx.lineTo(Math.cos(0.18 + tick) * 7.2, 1.5 + Math.sin(0.18 + tick) * 7.2);
+        ctx.stroke();
+        ctx.fillStyle = unlocked ? "#ffffff" : "#8c92a4";
+        ctx.fillRect(-1.2, 0.3, 2.4, 2.4);
+        ctx.restore();
     } else {
         ctx.fillRect(-12, -5, 24, 10); ctx.strokeRect(-12, -5, 24, 10);
         ctx.fillStyle = "#9ce6f2"; ctx.fillRect(4, -2, 6, 4);

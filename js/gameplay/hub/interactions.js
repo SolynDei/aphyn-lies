@@ -13,15 +13,16 @@ import {
 } from "../../dialogue/story/restoration.js";
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getCorridorDialogue } from "../../dialogue/corridors.js";
-import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
+import { rebuildRefugioStations, refreshRefugioNotif, isTheaterPortalUnlocked } from "./refugio.js";
 import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
 import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicker, openShopPanel } from "./panels.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
-import { startTheaterZone, goToTheaterActWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
+import { startTheaterZone, goToTheaterActWithCurtain, goToTheaterPrincessWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
 import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines } from "../../dialogue/story/reality.js";
 import { startRealityZone, goToRealityIntermission, interactRealityStation } from "../reality-mode.js";
 import { startMinigameRoom } from "../minigame.js";
 import { interactBestiaryStation } from "../bestiary-room.js";
+import { interactAftermathStation } from "../boss-aftermath.js";
 
 export function interactStation(g, st) {
     if (st.id === "portal") {
@@ -29,7 +30,14 @@ export function interactStation(g, st) {
         return;
     }
     if (st.id === "theater_portal") {
-        g.ui.toast("Entrada directa al escenario (sin bendiciones de Zona 1)");
+        if (st.locked || !isTheaterPortalUnlocked(g.save)) {
+            g.audio?.playSfx?.("door_lock");
+            g.ui?.toast?.(g.save?.metIntro
+                ? "Puerta sellada · Derrota al jefe de la Zona 1 para abrirla."
+                : "Compuerta sellada · Sin energía.");
+            return;
+        }
+        g.ui.toast("Viaje rápido al Acto I (sin mejoras de la Zona 1)");
         startTheaterZone(g, { directEntry: true, actNum: 1 });
         return;
     }
@@ -82,11 +90,19 @@ export function interactStation(g, st) {
         interactRealityStation(g, st);
         return;
     }
+    if (st.id && st.id.startsWith("aftermath_")) {
+        interactAftermathStation(g, st);
+        return;
+    }
     if (st.id && st.id.startsWith("bestiary_")) {
         interactBestiaryStation(g, st);
         return;
     }
     if (st.id === "cam_stage_door") {
+        if (st.nextTarget === "princess" || (g.pasilloState?.intermission || 1) >= 3) {
+            goToTheaterPrincessWithCurtain(g);
+            return;
+        }
         const nextAct = (g.pasilloState?.intermission || 1) + 1;
         goToTheaterActWithCurtain(g, nextAct);
         return;

@@ -184,11 +184,18 @@ export function drawSantier67(ctx, e, nowSec) {
         ctx.restore();
     }
 
-    // Only keep tiny crisp HP bar directly on the canvas model (all text moved to non-CRT DOM HUD!)
-    const hpPct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+    // Only keep tiny crisp HP & Bleed bars directly on the canvas model (all text moved to non-CRT DOM HUD!)
+    const hpPct = e.immortal ? 1 : Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
     ctx.fillStyle = "rgba(8, 10, 16, 0.88)";
     ctx.fillRect(-29, -56, 58, 6);
-    ctx.fillStyle = "#e5c158";
+    ctx.fillStyle = e.immortal ? "#6ee7ff" : "#e5c158";
     ctx.fillRect(-28, -55, 56 * hpPct, 4);
+    if ((e.bleedBuild || 0) > 0 && (e.bleedMax || 0) > 0 && !isBroken) {
+        const bPct = Math.max(0, Math.min(1, e.bleedBuild / e.bleedMax));
+        ctx.fillStyle = "rgba(22, 6, 12, 0.90)";
+        ctx.fillRect(-29, -49, 58, 4.5);
+        ctx.fillStyle = bPct >= 0.8 ? "#ff6b81" : "#c81e3a";
+        ctx.fillRect(-28, -48, 56 * bPct, 2.5);
+    }
     ctx.restore();
 }

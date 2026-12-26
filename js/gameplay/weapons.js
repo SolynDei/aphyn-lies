@@ -31,15 +31,27 @@ export function summonZoneAlly(g, nearX, nearY) {
     g.audio.playSfx("seal");
 }
 
-// Mohgwyn-inspired Bloodflame Bleed: harder to proc on high-HP foes, faster with high weapon damage!
+// Mohgwyn-inspired Bloodflame Bleed:
+// - Normal foes: scales at 115% maxHP
+// - Minibosses & Campaign Bosses: capped threshold so Hemorragia actually triggers cleanly in boss fights!
+export function getBleedThreshold(e) {
+    const maxHp = Math.max(90, e?.maxHp || 90);
+    const k = e?.kind || "";
+    const isCampaignBoss = k === "chess_boss" || k === "theater_princess" || k === "deux_boss" || k === "aphyl" || k.startsWith("princess_");
+    if (isCampaignBoss) return Math.round(Math.max(180, Math.min(maxHp * 0.22, 460)));
+    const isMini = Boolean(e?.bossTitle || e?.isRealityElite || k.includes("miniboss") || k.endsWith("_boss"));
+    if (isMini) return Math.round(Math.max(120, Math.min(maxHp * 0.55, 400)));
+    return Math.round(Math.max(90, maxHp * 1.15));
+}
+
 export function applyBleedBuildup(g, e, bleedAmt, refDmg) {
-    if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.broken || e.dying) return false;
-    const threshold = Math.max(90, (e.maxHp || 90) * 1.15);
+    if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.broken || e.dying || e.dummyBroken) return false;
+    const threshold = getBleedThreshold(e);
     e.bleedMax = threshold;
     e.bleedBuild = (e.bleedBuild || 0) + Math.max(1, bleedAmt);
     if (e.bleedBuild >= threshold) {
         e.bleedBuild = 0;
-        const burstDmg = Math.max(24, Math.round(refDmg * 1.45));
+        const burstDmg = Math.max(24, Math.round(refDmg * 1.65));
         g.r2d?.spawnRing?.(e.x, e.y, "#c81e3a", Math.max(58, (e.radius || 20) * 2.4));
         g.r2d?.spawnParticles?.(e.x, e.y, "#ff3b5c", 14, 210);
         g.r2d?.spawnParticles?.(e.x, e.y, "#e5c158", 6, 150);

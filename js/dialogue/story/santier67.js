@@ -35,6 +35,12 @@ export function getSantierDialogue(save, callbacks = {}) {
     const talks = stats.santierTalks || 0;
     const defeats = stats.santierDefeats || 0;
     const hits = stats.santierHits || 0;
+    const hpModeLabel = callbacks.hpModeLabel || "MEDIANA VIDA (3,200 HP)";
+    const hpChoice = {
+        label: `Ajustar mi vida (${hpModeLabel})`,
+        next: [],
+        onSelect: () => callbacks.onOpenHpPicker?.()
+    };
 
     if (talks === 0) {
         return [
@@ -100,7 +106,8 @@ export function getSantierDialogue(save, callbacks = {}) {
                                 text: "¡Así se habla! Golpea fuerte, piloto. Que al menos hoy el resorte haga su trabajo."
                             }
                         ]
-                    }
+                    },
+                    hpChoice
                 ]
             }
         ];
@@ -118,7 +125,21 @@ export function getSantierDialogue(save, callbacks = {}) {
                 speaker: "SAN-TIER 67",
                 portrait: "santier67_mouse",
                 meta: "BESTIARIO // MODO RATÓN",
-                text: "Chiiik… oye, ¿tienes un pedacito de queso? No, olvídalo. Mejor prueba esa lanza rara contra mi pecho. Quiero ver hasta dónde llega tu daño."
+                text: "Chiiik… oye, ¿tienes un pedacito de queso? No, olvídalo. Mejor prueba esa lanza rara contra mi pecho. Quiero ver hasta dónde llega tu daño.",
+                choices: [
+                    hpChoice,
+                    {
+                        label: "Seguir practicando.",
+                        next: [
+                            {
+                                speaker: "SAN-TIER 67",
+                                portrait: "santier67",
+                                meta: "BESTIARIO // LISTO",
+                                text: "¡Eso! Apunta al tornillo del medio, que ahí es donde más suena."
+                            }
+                        ]
+                    }
+                ]
             }
         ];
     }
@@ -137,6 +158,7 @@ export function getSantierDialogue(save, callbacks = {}) {
                 meta: "BESTIARIO // RECORDATORIO",
                 text: "¿Necesitas revisar los datos de algún enemigo? Usa la Terminal Holográfica del centro. O quédate a pegarme otro rato. No tengo agenda.",
                 choices: [
+                    hpChoice,
                     {
                         label: "Activar modo ratón un segundo.",
                         next: [
@@ -176,7 +198,21 @@ export function getSantierDialogue(save, callbacks = {}) {
             speaker: "SAN-TIER 67",
             portrait: "santier67",
             meta: "BESTIARIO // CONSEJO",
-            text: "Recuerda: los enemigos que ves en negro aún no los encuentras. Los grises con estática te faltan por derrotar. ¡Y yo soy gratis para desquitarse!"
+            text: "Recuerda: los enemigos que ves en negro aún no los encuentras. Los grises con estática te faltan por derrotar. ¡Y yo soy gratis para desquitarse!",
+            choices: [
+                hpChoice,
+                {
+                    label: "Ahí voy a probar otra arma.",
+                    next: [
+                        {
+                            speaker: "SAN-TIER 67",
+                            portrait: "santier67",
+                            meta: "BESTIARIO // LISTO",
+                            text: "¡Dale con todo! Prometo quejarme con mucho estilo."
+                        }
+                    ]
+                }
+            ]
         }
     ];
 }

@@ -5,7 +5,7 @@
 //  - Beta Tester mode (loads local workspace files; exact denial message if absent)
 //  - Live understated Discord Rich Presence (PC .exe only)
 
-export const APP_VERSION = "3.9.2";
+export const APP_VERSION = "3.9.5";
 export const BETA_DENIED_MSG = "no se encontraron permisos para participar en la beta";
 const GITHUB_LATEST_URL = "https://api.github.com/repos/SolynDei/aphyn-lies/releases/latest";
 

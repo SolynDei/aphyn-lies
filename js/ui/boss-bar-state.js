@@ -73,6 +73,14 @@ export function computeBossBarModel(boss, allEnemies = [], prevState = null) {
         theme = "miniboss";
     }
 
+    const bleedPct = (boss.bleedBuild || 0) > 0 && (boss.bleedMax || 0) > 0
+        ? Math.min(100, Math.round((boss.bleedBuild / boss.bleedMax) * 100))
+        : 0;
+    if (!status && bleedPct > 0) {
+        status = `HEMORRAGIA ${bleedPct}%`;
+        statusTone = "bleed";
+    }
+
     return {
         visible: true,
         bossKey,
@@ -83,6 +91,7 @@ export function computeBossBarModel(boss, allEnemies = [], prevState = null) {
         ticks,
         status,
         statusTone,
+        bleedPct,
         theme,
         hitPulse: Boolean(boss.hitFlash > 0)
     };

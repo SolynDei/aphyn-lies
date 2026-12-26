@@ -155,6 +155,16 @@ export function bindInputs(g) {
                 e.preventDefault(); g.openPauseMenu(); return;
             }
         }
+        if (e.code === "KeyE" && !e.repeat && !e.ctrlKey && !e.metaKey) {
+            if (g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            if (g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO" || (g.mode === "COMBAT" && g.roomState?.cleared)) {
+                if (g.nearestStation) {
+                    e.preventDefault();
+                    g.handleLeftAction();
+                    return;
+                }
+            }
+        }
         if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey) {
             const on = g.audio.toggle();
             g.ui.toast(on ? "Audio activado" : "Audio silenciado");

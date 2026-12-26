@@ -317,13 +317,15 @@ test("Phase 1->2 Aphyn/Saphy Coronation empowers player, unlocks 360° Moon->Spa
     assert.equal(g.deux.deathStage, 4);
     assert.equal(g.deux.anchorPullAlpha, 1.0);
 
-    // Time 5: Saphy static pull -> Refugio w/ justDefeatedDeux flag!
+    // Time 5: Saphy static pull -> Open-roof Plaza 04:17 aftermath w/ justDefeatedDeux flag!
     updateDeuxTick(g, 0.1, 0.1, 37.3);
     assert.equal(g.save.deuxCleared, true);
     assert.equal(g.save.justDefeatedDeux, true);
     assert.equal(g.save.flores, 3);
-    assert.equal(g.mode, "REFUGIO");
-    assert.equal(g.deux, null);
+    assert.equal(g.arenaMode, "deux");
+    assert.equal(g.deux?.aftermath, true);
+    assert.equal(g.deux?.roofBroken, true);
+    assert.ok(g.stations?.some((s) => s.id === "aftermath_door_aphyl"));
 });
 
 test("Zona 3 narrative module enforces continuity rules, Black Boxes, and 3 Nodo C variants", () => {

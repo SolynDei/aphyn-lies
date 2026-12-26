@@ -285,6 +285,20 @@ export function drawPilotEnemy(ctx, e, nowSec) {
     }
 
     ctx.restore();
+    if (!e.isAlly && (e.bleedBuild || 0) > 0 && (e.bleedMax || 0) > 0 && e.hp > 0) {
+        const bw = Math.max(26, Math.min(46, (e.radius || 18) * 1.55));
+        const bPct = Math.max(0, Math.min(1, e.bleedBuild / e.bleedMax));
+        const by = e.y + (e.radius || 18) + 12;
+        ctx.save();
+        ctx.fillStyle = "rgba(22, 6, 12, 0.90)";
+        ctx.fillRect(e.x - bw / 2, by, bw, 4);
+        ctx.fillStyle = bPct >= 0.8 ? "#ff6b81" : "#c81e3a";
+        ctx.fillRect(e.x - bw / 2 + 0.5, by + 0.5, (bw - 1) * bPct, 3);
+        ctx.strokeStyle = "rgba(255, 110, 134, 0.72)";
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(e.x - bw / 2, by, bw, 4);
+        ctx.restore();
+    }
     return true;
 }
 

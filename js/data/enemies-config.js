@@ -1,10 +1,7 @@
 // Data-Driven Enemy & Floor Bestiary Registry (Hades II-style Content-as-Data)
-// Scaling a new floor (Floor 2 Chains / Floor 3 Glitch) is as simple as adding entries & floor pools here!
+// Scaling a new zone or enemy is as simple as adding entries & pools here!
 
 export const ENEMY_REGISTRY = {
-    drone:          { name: "DRON CÚBICO",          radius: 18, hpMult: 1.0  },
-    turret:         { name: "TORRETA DE FASE",       radius: 18, hpMult: 1.3  },
-    charger:        { name: "ARIETE VECTORIAL",      radius: 18, hpMult: 1.0  },
     miniboss:       { name: "CENTINELA DEL BÚNKER",  radius: 28, hpMult: 1.0  },
     chess_pawn:        { name: "PEÓN DE ASALTO",        radius: 17, hpMult: 0.92 },
     chess_bishop:      { name: "ALFIL DE FASE",         radius: 19, hpMult: 1.05 },
@@ -54,7 +51,7 @@ export function getEnemyPoolForRoom(floor, room) {
         if (room === 2) return ["pilot_assault", "pilot_bastion", "pilot_sniper", "pilot_mortar"];
         return ["pilot_assault", "pilot_bastion", "pilot_sniper", "pilot_mortar", "pilot_blade", "pilot_pod"];
     }
-    return ["drone", "turret", "charger"];
+    return ["chess_pawn", "chess_bishop"];
 }
 
 export const HP_PER_HEART = 20;

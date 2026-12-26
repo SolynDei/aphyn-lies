@@ -49,6 +49,7 @@ import { getEffectiveFireRateMult } from "./gameplay/weapons.js";
 import {
     enterRefugio, enterInvernadero, enterPasillo, interactStation, claimPasilloProp, updateRefugioZoneContext
 } from "./gameplay/hub-zones.js";
+import { isTheaterPortalUnlocked, isRealityPortalUnlocked } from "./gameplay/hub/refugio.js";
 import {
     startPlayablePrologue, enterPrologueDescent, pickupPrologueWeapon, updatePrologueTick
 } from "./gameplay/prologue-mode.js";
@@ -162,6 +163,7 @@ class AphynLiesGame {
         this.reality = null;
         this.deux = null;
         this.bestiary = null;
+        this.aftermath = null;
         this.realityHazards = [];
         this.emote = null;
         this.lastEmoteId = "happy";
@@ -457,7 +459,8 @@ class AphynLiesGame {
             return;
         }
         if (this.mode === "REFUGIO" || this.mode === "PASILLO" || this.mode === "INVERNADERO") {
-            if (this.nearestStation) interactStation(this, this.nearestStation);
+            const picked = this.nearestStation || this.pickHoveredStation?.(240);
+            if (picked) interactStation(this, picked);
             return;
         }
         if (this.mode === "COMBAT") {
@@ -466,9 +469,10 @@ class AphynLiesGame {
                 return;
             }
             if (this.roomState.cleared) {
-                if (this.nearestStation) {
+                const picked = this.nearestStation || this.pickHoveredStation?.(240);
+                if (picked) {
                     this.isFiringPrimary = false;
-                    interactStation(this, this.nearestStation);
+                    interactStation(this, picked);
                     return;
                 }
                 const nearDoor = this.findNearestDoor(105);
@@ -483,6 +487,19 @@ class AphynLiesGame {
                 }
             }
         }
+    }
+
+    pickHoveredStation(maxShipDist = 240) {
+        if (!this.mouseView?.active || !this.stations?.length) return null;
+        const mw = this.r2d?.viewportToWorld?.(this.mouseView.x, this.mouseView.y);
+        if (!mw) return null;
+        for (const st of this.stations) {
+            const clickR = (st.propKind === "theater_portal" || st.propKind === "reality_portal" || st.propKind === "aphyl_door" || st.propKind === "stage_door" || st.propKind === "stairs") ? 72 : 56;
+            if (Math.hypot(st.x - mw.x, st.y - mw.y) < clickR && Math.hypot(st.x - this.ship.x, st.y - this.ship.y) <= maxShipDist) {
+                return st;
+            }
+        }
+        return null;
     }
 
     handleRightAction() {
@@ -796,7 +813,8 @@ class AphynLiesGame {
             this.nearestStation = null;
             let bestD = Infinity;
             for (const st of this.stations) {
-                const maxReach = st.id === "saphyniel" ? 165 : 96;
+                const isWideDoor = st.id === "cam_stage_door" || st.id?.startsWith("aftermath_door_") || st.id === "aftermath_refugio" || st.id === "portal" || st.id === "theater_portal" || st.id === "reality_portal";
+                const maxReach = st.id === "saphyniel" ? 165 : (isWideDoor ? 132 : 96);
                 const d = Math.hypot(st.x - this.ship.x, st.y - this.ship.y);
                 if (d < maxReach && d < bestD) { bestD = d; this.nearestStation = st; }
             }
@@ -804,7 +822,12 @@ class AphynLiesGame {
                 this.syncHUD(false);
             }
             if (this.nearestStation) {
-                if (this.doorGraceTimer <= 0 && this.nearestStation.id === "pasillo_next" && bestD < 44) {
+                const nId = this.nearestStation.id;
+                const isAutoDoor = nId === "pasillo_next"
+                    || nId === "cam_stage_door"
+                    || nId === "aftermath_door_z3"
+                    || nId === "aftermath_refugio";
+                if (!this.isTransitioningRoom && this.doorGraceTimer <= 0 && isAutoDoor && bestD < 52) {
                     interactStation(this, this.nearestStation);
                     return;
                 }
@@ -986,9 +1009,12 @@ class AphynLiesGame {
             reality: this.reality,
             deux: this.deux,
             bestiary: this.bestiary,
+            aftermath: this.aftermath,
             realityHazards: this.realityHazards,
             emote: this.emote,
             theaterCleared: Boolean(this.save?.theaterCleared),
+            theaterPortalUnlocked: Boolean(this.save?.metIntro && isTheaterPortalUnlocked(this.save)),
+            realityPortalUnlocked: Boolean(this.save?.metIntro && isRealityPortalUnlocked(this.save)),
             pasilloState: this.pasilloState,
             recallSeq: this.recallSeq,
             reconstructSeq: this.reconstructSeq,

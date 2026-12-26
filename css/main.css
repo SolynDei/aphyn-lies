@@ -436,6 +436,7 @@ html, body {
 .boss-status-chip.tone-guard { color: #d8f8ff; background: rgba(74, 148, 178, 0.38); border-color: #9ce6f2; }
 .boss-status-chip.tone-gold { color: #0b0c10; background: #f2c94c; border-color: #fff2be; }
 .boss-status-chip.tone-invuln { color: #e8e2ff; background: rgba(128, 92, 198, 0.35); border-color: #c2aaff; }
+.boss-status-chip.tone-bleed { color: #ffd4dc; background: rgba(162, 22, 46, 0.72); border-color: #ff6b81; }
 .boss-bar-track {
     position: relative;
     height: 10px;

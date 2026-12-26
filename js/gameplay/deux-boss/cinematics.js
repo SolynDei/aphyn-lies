@@ -9,6 +9,7 @@
 import { persistSave } from "../../core/save.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
+import { enterDeuxAftermath } from "../boss-aftermath.js";
 import { DEUX_MP3_P1, DEUX_INTRO_BOOM_MP3, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
 import { setDeuxRadioLine } from "./attacks.js";
 import {
@@ -312,9 +313,9 @@ function awardAndReturnRefugio(g, d) {
     if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     pushPickupPulse("flower", "+3", "flower");
     g.runStageTransition?.(
-        { kicker: "ZONA 3 COMPLETADA", code: "REFUGIO", name: "ENLACE RESTAURADO", variant: "is-pasillo" },
-        () => g.enterRefugio(false, true)
-    );
+        { kicker: "ZONA 3 COMPLETADA", code: "04:17", name: "BAJO EL CIELO REAL", variant: "is-pasillo" },
+        () => enterDeuxAftermath(g, { playIntro: true })
+    ) ?? enterDeuxAftermath(g, { playIntro: true });
 }
 
 export function updateDeuxDefeat(g, d, rawDt) {

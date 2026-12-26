@@ -51,13 +51,13 @@ test("Reworked Lanza del Augurio spawns 1 giant trident, bleeds proportional to 
     assert.equal(WEAPONS_REGISTRY.lance.pellets, 1);
     assert.ok(WEAPONS_REGISTRY.lance.chargeTime >= 0.9);
     assert.ok(WEAPONS_REGISTRY.lance.radius >= 13);
-    assert.ok(WEAPONS_REGISTRY.lance.damage >= 70);
+    assert.ok(WEAPONS_REGISTRY.lance.damage >= 48 && WEAPONS_REGISTRY.lance.damage <= 60, `Expected rebalanced lance damage, got ${WEAPONS_REGISTRY.lance.damage}`);
 
     const g = makeTestGame("lance", { bonusProjectiles: 3 });
     throwChargedLance(g, 1.0);
     assert.equal(g.bullets.length, 1, "Always 1 single colossal trident");
     const lance = g.bullets[0];
-    assert.ok(lance.dmg >= 250, `Expected heavily buffed charged damage, got ${lance.dmg}`);
+    assert.ok(lance.dmg >= 150 && lance.dmg <= 210, `Expected rebalanced charged damage, got ${lance.dmg}`);
 
     // Already active lance prevents firing a second simultaneous lance
     updatePrimaryWeaponInput(g, 0.5);
@@ -67,8 +67,15 @@ test("Reworked Lanza del Augurio spawns 1 giant trident, bleeds proportional to 
     const fragile = { x: 40, y: 0, hp: 100, maxHp: 100, radius: 16 };
     const tank = { x: 100, y: 0, hp: 1000, maxHp: 1000, radius: 22 };
     assert.equal(applyBleedBuildup(g, tank, 150, 100), false);
+    assert.ok(tank.bleedBuild > 0 && tank.bleedMax > tank.bleedBuild, "Tank stores visible bleed bar progress");
     assert.equal(applyBleedBuildup(g, fragile, 150, 100), true);
     assert.ok(g._floats.some((f) => f.txt.includes("HEMORRAGIA")));
+
+    // Campaign bosses have a capped bleed threshold so Hemorragia is genuinely achievable on huge HP pools!
+    const boss = { kind: "deux_boss", x: 150, y: 0, hp: 26000, maxHp: 26000, radius: 28, bossTitle: "DEUX" };
+    assert.equal(applyBleedBuildup(g, boss, 300, 120), false);
+    assert.ok(boss.bleedMax <= 500, `Boss bleed threshold should be capped fairly, got ${boss.bleedMax}`);
+    assert.equal(applyBleedBuildup(g, boss, 220, 120), true);
 
     // Detonation hits BOTH the impact point and marked pierced enemies
     g.enemies = [

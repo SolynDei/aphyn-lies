@@ -3,12 +3,27 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v3.9.5",
+        date: "DIC 2026",
+        title: "Versión 3.9.5 — Galería del Refugio",
+        tagline: "Portales simétricos en el Refugio, epílogos explorables entre zonas, selector de vida para SAN-TIER 67 y mejoras visuales.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "MEJORA", text: "Refugio renovado con pared norte plana y 3 puertas simétricas y animadas; las puertas de viaje rápido se abren al vencer al jefe de la zona anterior." },
+            { tag: "NUEVO", text: "Epílogos entre zonas: tras vencer a cada jefe puedes caminar por la sala, hablar con Saphyniel y decidir cuándo avanzar." },
+            { tag: "NUEVO", text: "Nuevo camerino de descanso antes del cierre de la Zona 2; el epílogo de esa zona también sucede en el camerino." },
+            { tag: "NUEVO", text: "SAN-TIER 67 ahora tiene más vida y permite elegir entre Inmortal, Poca, Mediana y Mucha vida desde su diálogo." },
+            { tag: "MEJORA", text: "Nuevos diseños para los 6 pedestales de habilidades en la Armería, barra visible de Hemorragia y ajuste de la Lanza." },
+            { tag: "FIX", text: "Iluminación más limpia sin blanquear el escenario, puertas entre zonas arregladas (caminar, clic o tecla E) y limpieza de restos antiguos." }
+        ]
+    },
+    {
         version: "v3.9.2",
         date: "DIC 2026",
         title: "Versión 3.9.2 — Edición Nativa",
         tagline: "Lanzamiento de las versiones .exe (Windows) y .apk (Android) con auto-actualización, Discord Rich Presence y modo Betatester.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Edición nativa .exe para Windows con icono de Aphyn, auto-actualización desde GitHub Releases y Rich Presence en Discord." },
             { tag: "NUEVO", text: "Edición nativa .apk para Android en horizontal a pantalla completa con auto-actualización." },

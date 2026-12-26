@@ -100,16 +100,15 @@ export function drawRefugioFloor(ctx, state, nowSec) {
     ctx.fillStyle = "#080a0f";
     ctx.fillRect(-arenaW, -arenaH, arenaW * 2, arenaH * 2);
 
-    // 1. SALÓN CENTRAL + ESCALINATA NORTE
+    // 1. SALÓN CENTRAL — Flat Grand North Portal Wall (3 symmetric doorways: -188 / 0 / +188)
     ctx.fillStyle = "#232632";
-    ctx.fillRect(-390, -325, 780, 595);
-    ctx.fillRect(-150, -575, 300, 290);
+    ctx.fillRect(-390, -335, 780, 605);
     ctx.fillRect(-455, -95, 115, 190);
     ctx.fillRect(-135, 240, 270, 92);
     ctx.fillRect(340, -235, 115, 130);
     ctx.fillRect(340, 105, 115, 130);
 
-    for (let ty = -312; ty < 260; ty += 48) {
+    for (let ty = -324; ty < 260; ty += 48) {
         for (let tx = -384; tx < 384; tx += 48) {
             if (((tx + ty) / 48) & 1) {
                 ctx.fillStyle = "#272a37";
@@ -122,8 +121,8 @@ export function drawRefugioFloor(ctx, state, nowSec) {
     ctx.strokeStyle = "rgba(236, 230, 212, 0.07)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = -384; x <= 384; x += 48) { ctx.moveTo(x, -320); ctx.lineTo(x, 260); }
-    for (let y = -312; y <= 260; y += 48) { ctx.moveTo(-384, y); ctx.lineTo(384, y); }
+    for (let x = -384; x <= 384; x += 48) { ctx.moveTo(x, -325); ctx.lineTo(x, 260); }
+    for (let y = -324; y <= 260; y += 48) { ctx.moveTo(-384, y); ctx.lineTo(384, y); }
     ctx.stroke();
 
     ctx.fillStyle = "#323544";
@@ -134,45 +133,58 @@ export function drawRefugioFloor(ctx, state, nowSec) {
         ctx.strokeRect(dx, dy, dw, dh);
     }
 
-    ctx.fillStyle = "#292c3a";
-    ctx.fillRect(-96, -562, 192, 488);
-    ctx.fillStyle = "#3f262e";
-    ctx.fillRect(-58, -480, 116, 408);
-    ctx.strokeStyle = "rgba(229, 193, 88, 0.45)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-58, -480, 116, 408);
-    ctx.strokeStyle = "rgba(220, 214, 194, 0.32)";
-    ctx.beginPath();
-    ctx.moveTo(-94, -560); ctx.lineTo(-94, -76);
-    ctx.moveTo(94, -560);  ctx.lineTo(94, -76);
-    ctx.stroke();
-    for (let ly = -440; ly <= -110; ly += 44) {
-        const glow = powered ? (0.55 + Math.sin(nowSec * 3 - ly * 0.04) * 0.3) : 0.12;
-        ctx.fillStyle = `rgba(244, 232, 198, ${glow.toFixed(2)})`;
-        ctx.fillRect(-86, ly, 7, 3);
-        ctx.fillRect(79, ly, 7, 3);
+    // Flat reinforced North Portal Gallery bulkhead & gilded dado trim
+    ctx.fillStyle = "#1c1f2a";
+    ctx.fillRect(-310, -334, 620, 48);
+    ctx.fillStyle = "#d8b458";
+    ctx.fillRect(-306, -288, 612, 2.5);
+
+    // Three symmetric woven runner carpets leading straight down to the central rug!
+    const z2Open = powered && Boolean(state.theaterPortalUnlocked);
+    const z3Open = powered && Boolean(state.realityPortalUnlocked);
+    for (const [rx, fillCol, trimCol, isLit] of [
+        [-188, "#292c3c", "rgba(220, 214, 194, 0.42)", powered],
+        [0,    z2Open ? "#3f232c" : "#221b20", z2Open ? "rgba(229, 193, 88, 0.50)" : "rgba(154, 122, 66, 0.24)", z2Open],
+        [188,  z3Open ? "#162632" : "#161b22", z3Open ? "rgba(156, 230, 242, 0.42)" : "rgba(91, 125, 136, 0.24)", z3Open]
+    ]) {
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(rx - 44, -242, 88, 174);
+        ctx.strokeStyle = trimCol; ctx.lineWidth = 1.8;
+        ctx.strokeRect(rx - 44, -242, 88, 174);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)"; ctx.lineWidth = 1;
+        ctx.strokeRect(rx - 36, -238, 72, 166);
+        // Subtle animated floor light pips flanking each runner
+        for (let py = -216; py <= -96; py += 40) {
+            const glow = isLit ? (0.45 + Math.sin(nowSec * 3 - py * 0.04) * 0.25) : 0.10;
+            ctx.fillStyle = `rgba(244, 232, 198, ${glow.toFixed(2)})`;
+            ctx.fillRect(rx - 50, py, 4, 3);
+            ctx.fillRect(rx + 46, py, 4, 3);
+        }
     }
 
-    drawBookshelf(ctx, -262, -304, 102, 28);
-    drawPottedPlant(ctx, -282, -252, "#9ce6f2");
+    // Symmetric framing potted plants & brass floor lamps flanking the 3-door wall
+    drawPottedPlant(ctx, -296, -252, "#9ce6f2");
+    drawPottedPlant(ctx, 296, -252, "#e5c158");
     if (powered) {
-        const lg = ctx.createRadialGradient(-210, -280, 3, -210, -280, 48);
-        lg.addColorStop(0, "rgba(255, 224, 152, 0.28)");
-        lg.addColorStop(1, "rgba(255, 224, 152, 0)");
-        ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(-210, -280, 48, 0, Math.PI * 2); ctx.fill();
+        for (const lx of [-278, -94, 94, 278]) {
+            const lg = ctx.createRadialGradient(lx, -278, 3, lx, -278, 42);
+            lg.addColorStop(0, "rgba(255, 224, 152, 0.20)");
+            lg.addColorStop(1, "rgba(255, 224, 152, 0)");
+            ctx.fillStyle = lg;
+            ctx.beginPath(); ctx.arc(lx, -278, 42, 0, Math.PI * 2); ctx.fill();
+        }
     }
-    drawBookshelf(ctx, 160, -304, 102, 28);
-    drawPottedPlant(ctx, 284, -252, "#e5c158");
+
+    // Relocated Relicario diorama table on bottom-right (265, 165) mirroring Pact Altar (-265, 165)!
     ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
-    ctx.beginPath(); ctx.arc(247, -221, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(267, 169, 30, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#4a3528";
     ctx.strokeStyle = "#161210";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(245, -225, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(265, 165, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = "#c9a461";
     ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.arc(245, -225, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(265, 165, 22, 0, Math.PI * 2); ctx.stroke();
 
     ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
     ctx.fillRect(334, -56, 34, 116);

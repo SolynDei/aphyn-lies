@@ -299,8 +299,8 @@ export function updateEnemies(g, dt, nowSec) {
                 }
             }
         } else {
-            const spd = (e.kind === "charger" ? 132 : (e.kind === "miniboss" ? 72 : 84));
-            if (e.kind !== "turret") { e.x += nx * spd * edt; e.y += ny * spd * edt; }
+            const spd = e.kind === "miniboss" ? 72 : 84;
+            e.x += nx * spd * edt; e.y += ny * spd * edt;
             if (e.hasLOS) {
                 e.fireTimer -= edt;
                 if (e.fireTimer <= 0) {
@@ -309,12 +309,6 @@ export function updateEnemies(g, dt, nowSec) {
                         for (let k = -2; k <= 2; k++) {
                             const a = Math.atan2(ny, nx) + k * 0.24;
                             g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 240, Math.sin(a) * 240, true, k === 0 ? 2 : 1);
-                        }
-                    } else if (e.kind === "turret") {
-                        e.fireTimer = 1.8;
-                        for (let k = 0; k < 4; k++) {
-                            const a = (Math.PI / 2) * k + nowSec * 0.5;
-                            shoot(e.x, e.y, Math.cos(a) * 210, Math.sin(a) * 210, false, 1);
                         }
                     } else {
                         e.fireTimer = 2.05;

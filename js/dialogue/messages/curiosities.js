@@ -98,7 +98,7 @@ export const REFUGIO_CURIOSITIES = {
         id: "cur_diorama",
         propKind: "curiosity",
         curiosityKind: "diorama",
-        x: 245, y: -225,
+        x: 265, y: 165,
         color: "#e5c158",
         shortLabel: "MAQUETA DEL RELICARIO",
         label: "EXAMINAR MESA DE ROBLE",

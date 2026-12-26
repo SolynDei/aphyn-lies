@@ -181,7 +181,7 @@ test("SAN-TIER 67 takes damage, tracks DPS, resists Pod hack in mouse mode, brea
     assert.ok(dummy.mouseTimer > 0);
 
     // Destroying dummy breaks it without removing it, then respawns after 1.8s!
-    onDummyDamaged(g, dummy, 2000, false, 0, 1);
+    onDummyDamaged(g, dummy, 4000, false, 0, 1);
     assert.equal(dummy.dummyBroken, true);
     assert.equal(save.stats.santierDefeats, 1);
     for (let i = 0; i < 20; i++) updateBestiaryTick(g, 0.1);

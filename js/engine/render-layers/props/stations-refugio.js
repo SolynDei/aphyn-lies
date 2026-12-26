@@ -61,38 +61,77 @@ export function drawPlanterProp(ctx, st, bob) {
 }
 
 export function drawStairsProp(ctx, nowSec) {
-    ctx.fillStyle = "#07080c";
-    ctx.beginPath();
-    ctx.moveTo(-64, 48); ctx.lineTo(-64, -22);
-    ctx.quadraticCurveTo(0, -46, 64, -22);
-    ctx.lineTo(64, 48); ctx.closePath();
-    ctx.fill();
+    // Symmetric flat wall-mounted Bunker Portal (exact 108 x 84 footprint matching Theater & Reality!)
+    const pulse = 0.58 + Math.sin(nowSec * 3.1) * 0.28;
+    const wave = nowSec * 1.4;
 
-    const stepColors = ["#353847", "#2b2e3b", "#222430", "#191b24", "#11131a", "#0a0b10"];
-    for (let i = 0; i < stepColors.length; i++) {
-        const sy = 34 - i * 11;
-        const inset = i * 1.5;
-        ctx.fillStyle = stepColors[i];
-        ctx.fillRect(-56 + inset, sy, 112 - inset * 2, 10);
-        ctx.fillStyle = i < 4 ? "#4a2a33" : "#2b171d";
-        ctx.fillRect(-26 + inset * 0.5, sy, 52 - inset, 10);
-        ctx.fillStyle = "rgba(229, 193, 88, 0.35)";
-        ctx.fillRect(-56 + inset, sy + 8.5, 112 - inset * 2, 1.5);
+    // Ground contact shadow + subtle cold ivory doorway spill
+    ctx.fillStyle = "rgba(0, 0, 0, 0.50)";
+    ctx.fillRect(-56, 36, 112, 12);
+    ctx.fillStyle = `rgba(216, 208, 186, ${(0.09 + pulse * 0.06).toFixed(2)})`;
+    ctx.fillRect(-48, 36, 96, 24);
+
+    // Outer sculpted stone & brass wall-mounted frame (108 x 84: -54..54, -42..42)
+    ctx.fillStyle = "#1b1e29"; ctx.strokeStyle = "#d8b458"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-54, 42); ctx.lineTo(-54, -26);
+    ctx.lineTo(-44, -40); ctx.lineTo(44, -40); ctx.lineTo(54, -26);
+    ctx.lineTo(54, 42); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Inner recessed architectural stone border
+    ctx.fillStyle = "#262b38"; ctx.fillRect(-46, -32, 92, 72);
+    ctx.strokeStyle = "rgba(220, 214, 194, 0.35)"; ctx.lineWidth = 1.2;
+    ctx.strokeRect(-46, -32, 92, 72);
+
+    // Descending bunker portal stairwell with animated light wave cascading downward
+    ctx.fillStyle = "#08090e"; ctx.fillRect(-42, -28, 84, 68);
+    const stepBase = ["#11141c", "#181c26", "#202533", "#293040", "#333b4d", "#3d465a"];
+    for (let i = 0; i < stepBase.length; i++) {
+        const sy = -22 + i * 10;
+        const inset = (stepBase.length - 1 - i) * 1.4;
+        const ripple = Math.max(0, Math.sin(wave * 2.4 - i * 0.85));
+        ctx.fillStyle = stepBase[i];
+        ctx.fillRect(-40 + inset, sy, 80 - inset * 2, 9);
+        // Burgundy center carpet strip echoing the Refugio
+        ctx.fillStyle = i > 1 ? "#4c2630" : "#2b161c";
+        ctx.fillRect(-18 + inset * 0.4, sy, 36 - inset * 0.8, 9);
+        // Animated gilded step lip light strip
+        ctx.fillStyle = `rgba(229, 193, 88, ${(0.22 + ripple * 0.48).toFixed(2)})`;
+        ctx.fillRect(-40 + inset, sy + 7.4, 80 - inset * 2, 1.5);
     }
-    for (const sx of [-66, 56]) {
-        ctx.fillStyle = "#3a3d4d";
-        ctx.strokeStyle = "#101218";
-        ctx.lineWidth = 1.8;
-        ctx.fillRect(sx, -28, 10, 76);
-        ctx.strokeRect(sx, -28, 10, 76);
+
+    // Twin heavy side pilasters & brass handrails + warm sconces
+    for (const sx of [-52, 42]) {
+        ctx.fillStyle = "#2a2f3f"; ctx.strokeStyle = "#0e1017"; ctx.lineWidth = 1.6;
+        ctx.fillRect(sx, -26, 10, 68); ctx.strokeRect(sx, -26, 10, 68);
         ctx.fillStyle = "#d8b458";
-        ctx.beginPath(); ctx.arc(sx + 5, 44, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(sx + 5, -26, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillRect(sx + 1, -24, 8, 3);
+        ctx.fillRect(sx + 1, 36, 8, 3);
+        // Pulsing brass lantern sconce
+        ctx.fillStyle = `rgba(255, 232, 178, ${(0.65 + pulse * 0.35).toFixed(2)})`;
+        ctx.fillRect(sx + 2.5, -10, 5, 6);
     }
-    const pulse = 0.55 + Math.sin(nowSec * 3.5) * 0.35;
-    ctx.strokeStyle = `rgba(244, 236, 214, ${pulse.toFixed(2)})`;
+
+    // Keystone chess-pawn emblem plaque centered on top lintel (Zone 1 identity!)
+    ctx.fillStyle = "#161922"; ctx.strokeStyle = "#e5c158"; ctx.lineWidth = 1.6;
+    ctx.fillRect(-16, -44, 32, 14); ctx.strokeRect(-16, -44, 32, 14);
+    ctx.fillStyle = "#f4f2ea";
+    ctx.fillRect(-2, -41, 4, 4);
+    ctx.fillRect(-4, -36.5, 8, 2);
+    ctx.fillRect(-5, -34, 10, 2);
+
+    // Floating drifting dust motes & subtle animated chevron inviting descent
+    for (let m = 0; m < 4; m++) {
+        const mx = -24 + m * 16 + Math.sin(nowSec * 1.3 + m * 2) * 4;
+        const my = 32 - ((nowSec * 14 + m * 15) % 52);
+        ctx.fillStyle = "rgba(244, 236, 214, 0.42)";
+        ctx.fillRect(mx, my, 2, 2);
+    }
+    ctx.strokeStyle = `rgba(248, 242, 224, ${pulse.toFixed(2)})`;
     ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(-11, -13); ctx.lineTo(0, -23); ctx.lineTo(11, -13); ctx.stroke();
+    const chY = Math.sin(nowSec * 3.5) * 2.4;
+    ctx.beginPath(); ctx.moveTo(-9, 10 + chY); ctx.lineTo(0, 1 + chY); ctx.lineTo(9, 10 + chY); ctx.stroke();
 }
 
 export function drawFlowerChuteProp(ctx, st, nowSec) {

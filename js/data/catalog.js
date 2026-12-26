@@ -55,7 +55,7 @@ export const WEAPONS_REGISTRY = {
         chargeTime: 0.96,
         fireInterval: 0.28,
         bulletSpeed: 740,
-        damage: 74,
+        damage: 52,
         pellets: 1,
         spread: 0,
         jitter: 0.035,

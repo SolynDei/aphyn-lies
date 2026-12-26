@@ -6,7 +6,7 @@
 
 import { pRect, pEllipse, hash2 } from "./reality/helpers.js";
 
-function drawPixelEarth(ctx, cx, cy, r, scaleDown = 1) {
+export function drawPixelEarth(ctx, cx, cy, r, scaleDown = 1) {
     const rad = Math.round(r * scaleDown);
     // Atmospheric outer cyan halo
     pEllipse(ctx, cx, cy, rad + 6, rad + 6, "rgba(110, 231, 255, 0.16)", 3);

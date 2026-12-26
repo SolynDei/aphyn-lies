@@ -172,14 +172,29 @@ export function checkVisibleEnemiesSeen(g) {
     return newlySeen;
 }
 
+// SAN-TIER 67 selectable HP modes (defaults to Mediana Vida: 3,200 HP)
+export const SANTIER_HP_MODES = {
+    immortal: { id: "immortal", label: "INMORTAL",          shortTag: "∞ INMORTAL", hp: 99999, immortal: true,  desc: "Nunca se rompe · ideal para probar DPS, combos y Hemorragia sin interrupciones." },
+    low:      { id: "low",      label: "POCA VIDA",         shortTag: "800 HP",     hp: 800,   immortal: false, desc: "800 HP · equivalente a un enemigo común resistente." },
+    medium:   { id: "medium",   label: "MEDIANA VIDA",      shortTag: "3,200 HP",   hp: 3200,  immortal: false, desc: "3,200 HP · equivalente a un minijefe de Zona 1 o 2." },
+    boss:     { id: "boss",     label: "MUCHA VIDA (JEFE)", shortTag: "13,500 HP",  hp: 13500, immortal: false, desc: "13,500 HP · iguala la vida de un jefe principal de campaña." }
+};
+
+export function resolveSantierHpMode(modeId) {
+    return SANTIER_HP_MODES[modeId] || SANTIER_HP_MODES.medium;
+}
+
 // Create the resident training dummy SAN-TIER 67
-export function createSantierDummy() {
+export function createSantierDummy(modeId = "medium") {
+    const cfg = resolveSantierHpMode(modeId);
     return {
         kind: "santier67",
         displayName: "SAN-TIER 67",
         x: SANTIER_POS.x, y: SANTIER_POS.y,
         radius: 26,
-        hp: 1000, maxHp: 1000,
+        hp: cfg.hp, maxHp: cfg.hp,
+        hpMode: cfg.id,
+        immortal: Boolean(cfg.immortal),
         hitFlash: 0, squashX: 1, squashY: 1,
         springX: 0, springY: 0, velX: 0, velY: 0,
         kbX: 0, kbY: 0,
@@ -199,6 +214,63 @@ export function createSantierDummy() {
         dps: 0,
         peakHit: 0
     };
+}
+
+export function setSantierHpMode(g, modeId) {
+    const cfg = resolveSantierHpMode(modeId);
+    if (g?.save) {
+        g.save.santierHpMode = cfg.id;
+        persistSave(g.save);
+    }
+    if (g?.bestiary) {
+        g.bestiary.dummyHpMode = cfg.id;
+        const d = g.bestiary.dummy;
+        if (d) {
+            d.hpMode = cfg.id;
+            d.immortal = Boolean(cfg.immortal);
+            d.maxHp = cfg.hp;
+            d.hp = cfg.hp;
+            d.dummyBroken = false;
+            d.respawnTimer = 0;
+            d.bleedBuild = 0;
+            d.hackPct = 0;
+            d.hackAccum = 0;
+            d.quipText = cfg.immortal
+                ? "¡Ahora soy inmortal! ¡Dame sin miedo!"
+                : `¡Resistencia ajustada: ${cfg.shortTag}!`;
+            d.quipTimer = 2.4;
+            d.squashX = 0.72;
+            d.squashY = 1.32;
+        }
+    }
+    g?.audio?.playSfx?.("holo_select");
+    g?.r2d?.spawnRing?.(SANTIER_POS.x, SANTIER_POS.y, "#6ee7ff", 68);
+    g?.ui?.toast?.(`SAN-TIER 67 → ${cfg.label} (${cfg.shortTag})`);
+    return cfg;
+}
+
+export function openSantierHpPanel(g) {
+    const currentId = g?.bestiary?.dummy?.hpMode || g?.save?.santierHpMode || "medium";
+    const cards = Object.values(SANTIER_HP_MODES).map((cfg) => {
+        const isOn = cfg.id === currentId;
+        return {
+            cardClass: isOn ? "is-synergy" : "",
+            tagHtml: cfg.immortal ? "∞ RESISTENCIA" : "MODO DE VIDA",
+            title: `${cfg.label}${isOn ? " [ACTIVO]" : ""}`,
+            desc: cfg.desc,
+            costHtml: isOn ? `ACTIVO · ${cfg.shortTag}` : `APLICAR · ${cfg.shortTag}`,
+            onSelect: () => {
+                setSantierHpMode(g, cfg.id);
+                g.ui?.closePanel?.();
+            }
+        };
+    });
+    g?.ui?.openPanel?.({
+        kicker: "BESTIARIO // SAN-TIER 67",
+        title: "AJUSTAR VIDA DEL MANIQUÍ",
+        desc: "Elige cuánta resistencia tendrá SAN-TIER 67 para probar tus armas, combos, Hemorragia o hackeo.",
+        cards
+    });
 }
 
 export function onDummyDamaged(g, e, finalAmt, isCrit = false, dirX = 0, dirY = -1) {
@@ -241,6 +313,11 @@ export function onDummyDamaged(g, e, finalAmt, isCrit = false, dirX = 0, dirY = 
     g.r2d?.addShake?.(isCrit ? 4.4 : 1.5);
     g.hitStop = Math.max(g.hitStop || 0, isCrit ? 0.04 : 0.016);
     g.audio?.playSfx?.(isCrit ? "crit" : "dummy_hit");
+
+    if (e.immortal) {
+        e.hp = e.maxHp;
+        return;
+    }
 
     if (e.hp <= 0) {
         e.hp = 0;
@@ -300,11 +377,13 @@ export function enterBestiaryRoom(g) {
     g.clearRoomObjects?.();
     g.events?.emit?.("boss:presentationReset");
 
+    const savedHpMode = g.save?.santierHpMode || "medium";
     g.bestiary = {
         activeKind: null,
         duelEnemy: null,
         holoKind: "chess_pawn",
-        dummy: createSantierDummy(),
+        dummyHpMode: savedHpMode,
+        dummy: createSantierDummy(savedHpMode),
         progress: getBestiaryProgress(g.save)
     };
 
@@ -540,11 +619,14 @@ export function interactBestiaryStation(g, st) {
     }
     if (st.id === "bestiary_santier") {
         const d = g.bestiary.dummy;
+        const cfg = resolveSantierHpMode(d?.hpMode || g.save?.santierHpMode || "medium");
         if (g.save?.stats) {
             g.save.stats.santierTalks = (g.save.stats.santierTalks || 0) + 1;
             persistSave(g.save);
         }
         const lines = getSantierDialogue(g.save, {
+            hpModeLabel: `${cfg.label} · ${cfg.shortTag}`,
+            onOpenHpPicker: () => setTimeout(() => openSantierHpPanel(g), 60),
             onMouseToggle: () => {
                 if (d) { d.mouseTimer = 5.0; d.mood = "mouse"; }
                 g.audio?.playSfx?.("mouse_squeak");

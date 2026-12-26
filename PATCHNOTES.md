@@ -4,7 +4,17 @@
 
 ---
 
-## Versión 3.9.2 — Edición Nativa *(Actual)*
+## Versión 3.9.5 — Galería del Refugio *(Actual)*
+- **MEJORA** **Refugio renovado**: pared norte plana con las 3 puertas simétricas y animadas; las puertas de viaje rápido se abren al vencer al jefe de la zona anterior.
+- **NUEVO** **Epílogos entre zonas**: tras vencer a cada jefe puedes recorrer la sala en calma, hablar con Saphyniel y decidir cuándo cruzar a la siguiente zona.
+- **NUEVO** **Camerino de descanso** añadido antes del duelo final de la Zona 2, y el epílogo de esa zona ahora ocurre dentro del camerino.
+- **NUEVO** **SAN-TIER 67** con más vida por defecto y selector desde su diálogo (**Inmortal**, **Poca**, **Mediana** y **Mucha vida**).
+- **MEJORA** **Armería y combate**: nuevos diseños detallados para los 6 pedestales de habilidades, barra visible de **Hemorragia** en enemigos y ajuste de la Lanza.
+- **CORRECCIÓN** Iluminación más limpia (sin blanquear colores), puertas entre zonas interactuables al caminar, hacer clic o pulsar `E`, y limpieza de contenido antiguo en desuso.
+
+---
+
+## Versión 3.9.2 — Edición Nativa
 - **NUEVO** Edición nativa **`.exe` para Windows** con icono de Aphyn, auto-actualización desde GitHub Releases y **Rich Presence en Discord**.
 - **NUEVO** Edición nativa **`.apk` para Android** en horizontal a pantalla completa con auto-actualización.
 - **NUEVO** **Modo Betatester** en Ajustes para cargar archivos locales de prueba cuando estén autorizados.

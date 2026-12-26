@@ -21,6 +21,7 @@ import {
     finishDeuxPhase2Transition, updatePhase2Choreography
 } from "./deux-boss/phase2.js";
 import { startDeuxIntro, updateDeuxIntro, updateDeuxSpaceAscent, startDeuxDefeat, updateDeuxDefeat } from "./deux-boss/cinematics.js";
+import { clampDeuxAftermathShip } from "./boss-aftermath.js";
 
 export {
     DEUX_MP3_P1, DEUX_MP3_P2, DEUX_BEAT_MARKS,
@@ -42,6 +43,7 @@ export function startDeuxBoss(g, { startPhase = 1, skipIntro = false } = {}) {
     g.theater = null;
     g.reality = null;
     g.pasilloState = null;
+    g.aftermath = null;
     g.scrollCamera = false;
     g.arenaW = DEUX_W;
     g.arenaH = DEUX_H;
@@ -96,6 +98,10 @@ export function startDeuxBoss(g, { startPhase = 1, skipIntro = false } = {}) {
 export function updateDeuxTick(g, dt, rawDt, nowSec) {
     const d = g.deux;
     if (!d || g.arenaMode !== "deux") return;
+    if (d.aftermath) {
+        clampDeuxAftermathShip(g.ship);
+        return;
+    }
     const boss = g.enemies?.find((e) => e?.kind === "deux_boss");
 
     // 1. Smooth cinematic camera & background supersonic scroll illusion

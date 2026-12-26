@@ -343,8 +343,8 @@ export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArm
         }
     };
 
-    carveShape(-360, -315, 360, 260, 88, 0);
-    carveShape(-135, -568, 135, -280, 36, 0);
+    // Wide Central Hall with flat North Gallery Wall for 3 symmetric zone portals (no deep 1:1 chimney!)
+    carveShape(-360, -325, 360, 260, 68, 0);
     carveShape(-382, -165, 382, 110, 24, 0);
 
     carveShape(-1018, -315, -432, 255, 76, 0);

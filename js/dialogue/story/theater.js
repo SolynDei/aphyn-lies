@@ -26,6 +26,16 @@ export const THEATER_ACT_CARDS = {
         kicker: "INTERMEDIO II",
         code: "CAMERINO",
         name: "LA PÁGINA EN BLANCO"
+    },
+    camerino3: {
+        kicker: "INTERMEDIO III",
+        code: "CAMERINO",
+        name: "ANTES DEL ESTRENO"
+    },
+    camerino4: {
+        kicker: "EPÍLOGO",
+        code: "CAMERINO",
+        name: "TELÓN FINAL"
     }
 };
 
@@ -58,6 +68,9 @@ export const NARRATOR_LINES = {
     ],
     act2_clear: [
         "Ya... ya casi acaba. Pocos pasan del segundo acto. Gracias por no irte a la mitad."
+    ],
+    act3_clear: [
+        "Tercer acto listo... pasa un momento al camerino. Ya casi sale ella."
     ],
     act3_start: [
         "Acto tercero: el estreno vacío. Nadie se queda a mirar a una princesa sola... así que ella eligió el papel de la villana."
@@ -113,6 +126,12 @@ export function getCamerinoClueDialogue(intermissionNum = 1, save = {}) {
             { speaker: "OBSERVACIÓN", portrait: "none", text: "A un lado descansa una pequeña corona de flores secas. El altavoz de aplausos falsos ya no zumba." }
         ];
     }
+    if (intermissionNum >= 3) {
+        return [
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Sobre la mesa descansa el guion doblado en la última acotación: «Acto Final — Se abre el telón. Entra la Villana.»" },
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Una cinta roja nueva espera junto a la puerta, impecable y sin usar." }
+        ];
+    }
     return [
         { speaker: "OBSERVACIÓN", portrait: "none", text: "El libreto está abierto en la última hoja. Está completamente en blanco." },
         { speaker: "OBSERVACIÓN", portrait: "none", text: "Al margen, casi invisible, alguien escribió: «Al menos una vez»." }
@@ -145,6 +164,13 @@ export function getCamerinoSaphyDialogue(intermissionNum = 1, save = {}) {
         ];
     }
 
+    if (intermissionNum >= 3) {
+        return [
+            { speaker: "SAPHYNIEL", portrait: "neutral", text: "Se oyen pasos ligeros allá arriba, detrás de la tramoya. Creo que ya nos estaba esperando." },
+            { speaker: "SAPHYNIEL", portrait: "sad", text: "No te apresures. Revisa tus cosas con M3R si te hace falta algo… y cuando estés listo, cruza hacia el escenario." },
+            { speaker: "SAPHYNIEL", portrait: "happy", text: "Voy a quedarme aquí escuchando todo. Pase lo que pase, quédate hasta el final." }
+        ];
+    }
     // Intermedio II — Saphyniel accidentally finishes a line from the script from memory!
     return [
         { speaker: "SAPHYNIEL", portrait: "neutral", text: "El narrador dijo que nadie viene a ver a una princesa sola..." },
@@ -158,6 +184,12 @@ export function getCamerinoM3RLines(intermissionNum = 1) {
         return [
             { speaker: "UNIDAD-M3R", portrait: "none", text: "Adelante al camerino. Guardé algunas cosas útiles entre las cajas de utilería." },
             { speaker: "UNIDAD-M3R", portrait: "none", text: "El viejo apuntador lleva mucho tiempo arreglando esa cinta de aplausos para que ella no se sienta sola." }
+        ];
+    }
+    if (intermissionNum >= 3) {
+        return [
+            { speaker: "UNIDAD-M3R", portrait: "none", text: "Última parada antes del acto final. Si te falta curación o algún ajuste, ahora es el momento." },
+            { speaker: "UNIDAD-M3R", portrait: "none", text: "Cuando cruces esa puerta, el escenario será solo de ustedes dos." }
         ];
     }
     return [

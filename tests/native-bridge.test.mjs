@@ -8,12 +8,12 @@ import {
     buildDiscordPresenceState
 } from "../js/core/native-bridge.js";
 
-test("APP_VERSION matches v3.9.2 and compareVersions handles multi-segment semver", () => {
-    assert.equal(APP_VERSION, "3.9.2");
-    assert.equal(compareVersions("3.9.2", "3.9.1"), 1);
-    assert.equal(compareVersions("v3.10.0", "3.9.2"), 1);
-    assert.equal(compareVersions("3.9.2", "3.9.2"), 0);
-    assert.equal(compareVersions("3.7", "3.9.2"), -1);
+test("APP_VERSION matches v3.9.5 and compareVersions handles multi-segment semver", () => {
+    assert.equal(APP_VERSION, "3.9.5");
+    assert.equal(compareVersions("3.9.5", "3.9.2"), 1);
+    assert.equal(compareVersions("v3.10.0", "3.9.5"), 1);
+    assert.equal(compareVersions("3.9.5", "3.9.5"), 0);
+    assert.equal(compareVersions("3.7", "3.9.5"), -1);
     assert.equal(BETA_DENIED_MSG, "no se encontraron permisos para participar en la beta");
 });
 

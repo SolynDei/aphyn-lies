@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("APHYN_NATIVE", {
     isNative: true,
     platform: "windows",
-    version: process.env.APHYN_VERSION || "3.9.2",
+    version: process.env.APHYN_VERSION || "3.9.5",
     isBetaMode: () => ipcRenderer.sendSync("aphyn:getBetaSync"),
     setBetaMode: (enabled) => ipcRenderer.invoke("aphyn:setBeta", Boolean(enabled)),
     checkUpdate: () => ipcRenderer.invoke("aphyn:checkUpdate"),

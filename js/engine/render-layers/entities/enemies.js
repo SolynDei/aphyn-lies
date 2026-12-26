@@ -454,18 +454,6 @@ export function drawEnemy(ctx, e, nowSec) {
         ctx.rotate(nowSec * 0.6);
         drawLowPolyCube(ctx, 0, 0, 38, flash ? "#ffffff" : "#dad4bb", "#2b2d3b", "#ff3b4e");
         ctx.fillStyle = "#ff3b4e"; ctx.fillRect(-7, -7, 14, 14);
-    } else if (e.kind === "turret") {
-        drawLowPolyCube(ctx, 0, 0, 24, flash ? "#ffffff" : "#3a3d4d", "#181922", "#e5c158");
-        ctx.fillStyle = "#ff3b4e"; ctx.fillRect(-4, -4, 8, 8);
-    } else if (e.kind === "charger") {
-        const ang = Math.atan2(e.aimY, e.aimX) + Math.PI / 2;
-        ctx.rotate(ang);
-        ctx.fillStyle = flash ? "#ffffff" : "#ff3b4e";
-        ctx.strokeStyle = "#08090c";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(13, 12); ctx.lineTo(-13, 12); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#f4f3ec"; ctx.fillRect(-2.5, -3, 5, 7);
     } else {
         ctx.rotate(nowSec * 1.4);
         drawLowPolyCube(ctx, 0, 0, 20, flash ? "#ffffff" : "#2b2c38", "#11121a", "#dad4bb");
@@ -513,6 +501,22 @@ export function drawEnemy(ctx, e, nowSec) {
         ctx.fillRect(e.x - bw / 2, by, bw, 3.2);
         ctx.fillStyle = "#ff4d5f";
         ctx.fillRect(e.x - bw / 2 + 0.5, by + 0.5, (bw - 1) * hpPct, 2.2);
+        ctx.restore();
+    }
+
+    // Crimson Bleed / Hemorragia accumulation bar (shown whenever enemy has active bleed buildup!)
+    if (!e.isAlly && (e.bleedBuild || 0) > 0 && (e.bleedMax || 0) > 0 && e.hp > 0) {
+        const bw = Math.max(26, Math.min(46, e.radius * 1.55));
+        const bPct = Math.max(0, Math.min(1, e.bleedBuild / e.bleedMax));
+        const bleedy = by + ((e.hackPct || 0) > 0 ? 11 : 5);
+        ctx.save();
+        ctx.fillStyle = "rgba(22, 6, 12, 0.90)";
+        ctx.fillRect(e.x - bw / 2, bleedy, bw, 4);
+        ctx.fillStyle = bPct >= 0.8 ? "#ff6b81" : "#c81e3a";
+        ctx.fillRect(e.x - bw / 2 + 0.5, bleedy + 0.5, (bw - 1) * bPct, 3);
+        ctx.strokeStyle = "rgba(255, 110, 134, 0.72)";
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(e.x - bw / 2, bleedy, bw, 4);
         ctx.restore();
     }
 }

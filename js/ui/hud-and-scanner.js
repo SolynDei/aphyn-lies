@@ -150,7 +150,9 @@ export function syncHUD(g, animateTitle = false) {
         : (g.mode === "REFUGIO"
             ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
             : (g.arenaMode === "camerino"
-                ? `EL GRAN TEATRO · CAMERINO ${g.pasilloState?.intermission === 2 ? "II" : "I"}`
+                ? (g.pasilloState?.intermission === 4
+                    ? "EL GRAN TEATRO · CAMERINO (EPÍLOGO)"
+                    : `EL GRAN TEATRO · CAMERINO ${g.pasilloState?.intermission === 3 ? "III" : (g.pasilloState?.intermission === 2 ? "II" : "I")}`)
                 : (g.arenaMode === "bestiary"
                     ? (g.bestiary?.duelEnemy ? `BESTIARIO · DUELO 1 vs 1` : "BESTIARIO // MUSEO DE ENEMIGOS")
                     : (g.arenaMode === "reality_hub"
@@ -158,14 +160,20 @@ export function syncHUD(g, animateTitle = false) {
                         : (g.arenaMode === "reality" && g.reality
                             ? `LA REALIDAD · PARTE ${g.reality.part === 3 ? "III" : (g.reality.part === 2 ? "II" : "I")} · PILARES ${g.reality.pillars.filter((p) => p.state === "cleared").length}/${g.reality.pillars.length}`
                             : (g.arenaMode === "theater"
-                                ? (g.theater?.bossSpawned
-                                    ? "EL GRAN TEATRO · ACTO III · LA PRINCESA"
-                                    : `EL GRAN TEATRO · ACTO ${g.theater?.act === 3 ? "III" : (g.theater?.act === 2 ? "II" : "I")} · OLEADA ${(g.theater?.waveIndex || 0) + 1}/${Math.max(1, g.theater?.waveTotal || 1)}`)
-                                : (g.mode === "PASILLO"
-                                    ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
-                                    : (g.roomState.isBossRoom
-                                        ? `ZONA ${g.roomState.floor} · JEFE`
-                                        : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`))))))));
+                                ? (g.theater?.aftermath
+                                    ? "EL GRAN TEATRO · TELÓN ABIERTO"
+                                    : (g.theater?.bossSpawned
+                                        ? "EL GRAN TEATRO · ACTO III · LA PRINCESA"
+                                        : `EL GRAN TEATRO · ACTO ${g.theater?.act === 3 ? "III" : (g.theater?.act === 2 ? "II" : "I")} · OLEADA ${(g.theater?.waveIndex || 0) + 1}/${Math.max(1, g.theater?.waveTotal || 1)}`))
+                                : (g.arenaMode === "deux" && g.deux?.aftermath
+                                    ? "PLAZA 04:17 · CIELO ABIERTO"
+                                    : (g.aftermath?.kind === "chess"
+                                        ? "ZONA 1 · TABLERO EN CALMA"
+                                        : (g.mode === "PASILLO"
+                                            ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
+                                            : (g.roomState.isBossRoom
+                                                ? `ZONA ${g.roomState.floor} · JEFE`
+                                                : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`))))))))));
     triggerLocationWhisper(locEl, nextLoc, animateTitle);
 
     const goldVal = g.run ? g.run.gold : 0;
@@ -545,7 +553,13 @@ export function renderScannerOverlay(g) {
             const isMuseum = Boolean(scanned.museumDisplay);
             const ds = scanned.discoveryState || "defeated";
             const scanTitle = (isMuseum && ds === "unseen") ? "???" : (scanned.displayName || "ENTIDAD HOSTIL");
-            const hackSub = (scanned.hackPct || 0) > 0 ? `HACKEO ${Math.round(scanned.hackPct)}%` : undefined;
+            const bleedPct = (scanned.bleedBuild || 0) > 0 && (scanned.bleedMax || 0) > 0
+                ? Math.min(100, Math.round((scanned.bleedBuild / scanned.bleedMax) * 100))
+                : 0;
+            const subParts = [];
+            if ((scanned.hackPct || 0) > 0) subParts.push(`HACKEO ${Math.round(scanned.hackPct)}%`);
+            if (bleedPct > 0) subParts.push(`HEMORRAGIA ${bleedPct}%`);
+            const hackSub = subParts.length ? subParts.join(" · ") : undefined;
             const scanSub = isMuseum
                 ? (ds === "unseen"
                     ? "NO AVISTADO · BLOQUEADO"
@@ -663,7 +677,8 @@ export function renderScannerOverlay(g) {
         if (p.x >= -120 && p.x <= 1400 && p.y >= -80 && p.y <= 780) {
             const isMouse = d.mood === "mouse" || (d.mouseTimer || 0) > 0;
             const escTxt = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-            cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;transform:translate(-50%,-100%);font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:0.6px;color:#f4f2ea;text-shadow:0 2px 6px #05060a,0 0 2px #05060a;white-space:nowrap;">${isMouse ? "SAN-TIER 67 [BIGOTES]" : "SAN-TIER 67"}</div>`;
+            const hpTag = d.immortal ? "∞ INMORTAL" : `${Math.round(d.hp || 0)} / ${Math.round(d.maxHp || 0)} HP`;
+            cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;transform:translate(-50%,-100%);font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:0.6px;color:#f4f2ea;text-shadow:0 2px 6px #05060a,0 0 2px #05060a;white-space:nowrap;">${isMouse ? "SAN-TIER 67 [BIGOTES]" : "SAN-TIER 67"} · <span style="color:${d.immortal ? "#9ce6f2" : "#e5c158"};">${hpTag}</span></div>`;
             let topOffset = 18;
             if ((d.comboDmg || 0) > 0) {
                 cardsHtml += `<div style="position:absolute;left:${Math.round(p.x)}px;top:${Math.round(p.y - topOffset)}px;transform:translate(-50%,-100%);padding:3px 9px;background:rgba(10,14,22,0.92);border:1px solid rgba(110,231,255,0.62);font-family:var(--font-mono);font-size:11px;font-weight:800;color:#6ee7ff;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.5);">DPS ${Math.round(d.dps || 0)} · Σ${Math.round(d.comboDmg)} · ${d.hitCount || 0} HITS</div>`;

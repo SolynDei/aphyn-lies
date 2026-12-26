@@ -16,7 +16,8 @@ import { DUNGEON_W, DUNGEON_H, MAX_LEVELS_PER_ZONE, generateZoneDungeon, findRoo
 import { interactStation } from "./hub-zones.js";
 import { getRoomCardInfo } from "../ui/menus.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
-import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm, startPrincessDeathCinematic } from "./theater-mode.js";
+import { updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm, startPrincessDeathCinematic } from "./theater-mode.js";
+import { triggerChessBossAftermath } from "./boss-aftermath.js";
 import { updateRealityTick, onRealityRoomCleared, onRealityPillarEnemyKilled } from "./reality-mode.js";
 import { updateDeuxTick } from "./deux-boss.js";
 import { onRealityEnemyKilled } from "./reality-events.js";
@@ -76,6 +77,7 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
     g.reality = null;
     g.deux = null;
     g.bestiary = null;
+    g.aftermath = null;
     g.realityHazards = [];
     hideNarrator();
     g.activeFlares = [];
@@ -611,8 +613,8 @@ export function onRoomCleared(g) {
         setTimeout(() => {
             if (g.mode !== "COMBAT") return;
             if (curZone === 1) {
-                // Smooth red velvet curtain transition from Zona 1 Boss straight into Zona 2: El Gran Teatro!
-                startTheaterZone(g, { directEntry: false, actNum: 1 });
+                // Emotive aftermath: stay in cleared Chess Board w/ Saphyniel & open Theater door!
+                triggerChessBossAftermath(g);
             } else if (curZone < 3) {
                 const nextZone = curZone + 1;
                 g.runStageTransition(
@@ -1053,9 +1055,10 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
 
     if (g.roomState.cleared && g.stations.length) {
         g.nearestStation = null;
-        const maxReach = g.arenaMode === "reality" ? 128 : 92;
         let bestD = Infinity;
         for (const st of g.stations) {
+            const isDoor = st.id === "dng_stairs" || st.id?.startsWith("aftermath_door_") || st.id === "aftermath_refugio";
+            const maxReach = (g.arenaMode === "reality" || isDoor) ? 132 : (st.id === "aftermath_saphy" ? 135 : 96);
             const d = Math.hypot(st.x - g.ship.x, st.y - g.ship.y);
             if (d < maxReach && d < bestD) { bestD = d; g.nearestStation = st; }
         }
@@ -1065,7 +1068,12 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 interactStation(g, g.nearestStation);
                 return;
             }
-            if (g.doorGraceTimer <= 0 && id === "dng_stairs" && bestD < 44) {
+            const isAutoDoor = id === "dng_stairs"
+                || id === "aftermath_door_z2"
+                || id === "aftermath_door_z3"
+                || id === "aftermath_door_aphyl"
+                || id === "aftermath_refugio";
+            if (!g.isTransitioningRoom && g.doorGraceTimer <= 0 && isAutoDoor && bestD < 54) {
                 interactStation(g, g.nearestStation);
                 return;
             }
