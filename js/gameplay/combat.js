@@ -423,23 +423,28 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
         breakPrincessArm(g, e);
         return;
     }
-    e.hitFlash = isCrit ? 0.11 : 0.06;
-    e.squashX = isCrit ? 1.32 : 1.18; e.squashY = isCrit ? 0.72 : 0.84;
+    // Skip strobing white hit-flash & heavy shake on chained lightning ticks so rapid hits never dazzle!
+    if (!isChainHit) {
+        e.hitFlash = isCrit ? 0.058 : 0.042;
+        e.squashX = isCrit ? 1.26 : 1.15; e.squashY = isCrit ? 0.76 : 0.86;
+    }
 
     const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind === "deux_boss" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
     e.kbX = (e.kbX || 0) + dirX * kbMag; e.kbY = (e.kbY || 0) + dirY * kbMag;
 
-    g.r2d.spawnFloatText(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, isCrit ? `★-${finalAmt}` : `-${finalAmt}`, isCrit ? "#e5c158" : "#f4f3ec", isCrit);
-    g.r2d.spawnDirectionalBurst(e.x, e.y, dirX, dirY, isCrit ? "#e5c158" : "#f4f3ec", isCrit ? 14 : 6, isCrit ? 245 : 155);
-    g.r2d.addShake(isCrit ? 5.5 : 1.5);
+    g.r2d.spawnFloatText(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, isCrit ? `★-${finalAmt}` : `-${finalAmt}`, isChainHit ? "#9ce6f2" : (isCrit ? "#e5c158" : "#f4f3ec"), isCrit);
+    if (!isChainHit) {
+        g.r2d.spawnDirectionalBurst(e.x, e.y, dirX, dirY, isCrit ? "#e5c158" : "#f4f3ec", isCrit ? 11 : 5, isCrit ? 225 : 145);
+        g.r2d.addShake(isCrit ? 4.2 : 1.3);
+    }
 
     if (g.getEquippedSkill()) {
         const chargeBonus = isCrit ? 0.85 : 0.42;
         g.ship.offCd = Math.max(0, g.ship.offCd - chargeBonus);
     }
 
-    if (isCrit) { g.r2d.addChroma(3.5); g.audio.playSfx("crit"); }
-    else g.audio.playSfx("hit");
+    if (isCrit) { g.r2d.addChroma(1.6); g.audio.playSfx("crit"); }
+    else if (!isChainHit) g.audio.playSfx("hit");
 
     const chainRank = g.run?.voltChainRank || 0;
     if (chainRank > 0 && !isChainHit && !e.isAlly && !e.museumDisplay && !e.broken && !e.dying && !e.invuln && g.enemies?.length > 1) {
@@ -456,8 +461,8 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
             const picked = candidates.slice(0, maxArcs);
             g.audio?.playSfx?.("volt_arc");
             for (const { o, d } of picked) {
-                g.r2d?.spawnBeam?.(e.x, e.y, o.x, o.y, "#6ee7ff");
-                g.r2d?.spawnParticles?.(o.x, o.y, "#6ee7ff", 4, 110);
+                // Subtle cyan spark particles ONLY — no blinding 17px white Railgun beam flash!
+                g.r2d?.spawnParticles?.(o.x, o.y, "#6ee7ff", 3, 95);
                 const len = d || 1;
                 damageEnemy(g, o, arcDmg, false, (o.x - e.x) / len, (o.y - e.y) / len, { isChainHit: true });
             }
