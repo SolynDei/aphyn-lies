@@ -3814,6 +3814,70 @@ html, body {
     text-shadow: 0 2px 0 #26050c;
 }
 
+/* Zona 3 — Pixel-Art LED Monitor Shutter Transition */
+.led-transition {
+    position: absolute;
+    inset: 0;
+    z-index: 230;
+    overflow: hidden;
+    pointer-events: none;
+}
+.led-transition.hidden { display: none; }
+.led-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+}
+.led-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.led-transition.show-card .led-card {
+    opacity: 1;
+    transform: translateY(0);
+}
+.led-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3.2px;
+    color: #9ce6f2;
+    text-shadow: 0 2px 0 #040910, 0 0 14px rgba(110, 231, 255, 0.35);
+}
+.led-line {
+    width: 196px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #6ee7ff, #ffe28a, #6ee7ff, transparent);
+    box-shadow: 0 0 12px rgba(110, 231, 255, 0.45);
+}
+.led-code {
+    font-family: var(--font-mono);
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: 8px;
+    color: #eefbff;
+    text-shadow: 0 4px 0 #050a12, 0 0 24px rgba(110, 231, 255, 0.45);
+}
+.led-name {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: #d7e7ee;
+    text-shadow: 0 2px 0 #040910;
+}
+
 /* Live non-blocking Robot Narrator caption bar */
 .narrator-bar {
     position: absolute;

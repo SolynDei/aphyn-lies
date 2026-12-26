@@ -10,6 +10,7 @@ import { getExploreSpeedMult, buildPasilloShopStock } from "../data/catalog.js";
 import { getRealityMusicKey } from "../data/music-scores.js";
 import { resetIntermissionGuests, decideIntermissionGuests } from "./hub/intermission-guests.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
+import { runLedShutterTransition } from "../ui/reality-ui.js";
 import { buildCityObstacles } from "./reality-city-layout.js";
 import { getRealityEnemyBaseHp, updateRealityHazards } from "./reality-enemies.js";
 import { startDeuxBoss } from "./deux-boss.js";
@@ -804,11 +805,7 @@ function queueAmbientRealityEnemies(g) {
 export function startRealityZone(g, { directEntry = false, partNum = 1 } = {}) {
     ensureRealityRun(g, directEntry);
     const card = REALITY_PART_CARDS[partNum] || REALITY_PART_CARDS[1];
-    if (g.runStageTransition) {
-        g.runStageTransition(card, () => enterRealityPart(g, partNum, { directEntry }));
-    } else {
-        enterRealityPart(g, partNum, { directEntry });
-    }
+    runLedShutterTransition(g, card, () => enterRealityPart(g, partNum, { directEntry }));
 }
 
 export function enterRealityPart(g, partNum = 1, { directEntry = false } = {}) {
@@ -970,11 +967,7 @@ export function goToRealityIntermission(g, intermissionNum = 1) {
     const num = Math.max(1, Math.min(3, Math.round(intermissionNum || 1)));
     const key = num === 3 ? "int3" : (num === 2 ? "int2" : "int1");
     const card = REALITY_PART_CARDS[key];
-    if (g.runStageTransition) {
-        g.runStageTransition(card, () => enterRealityIntermission(g, num));
-    } else {
-        enterRealityIntermission(g, num);
-    }
+    runLedShutterTransition(g, card, () => enterRealityIntermission(g, num));
 }
 
 export function getNextRealityTarget(reality) {
@@ -1131,10 +1124,11 @@ export function interactRealityStation(g, st) {
     if (st.id === "reality_hub_door") {
         const curInt = g.pasilloState?.intermission || 1;
         if (curInt >= 3) {
-            g.runStageTransition?.(
+            runLedShutterTransition(
+                g,
                 { kicker: "ZONA 3 // EL ÚLTIMO ANTES DE TI", code: "DEUX", name: "DUELO EN LA PLAZA 04:17", variant: "" },
                 () => startDeuxBoss(g, { startPhase: 1 })
-            ) ?? startDeuxBoss(g, { startPhase: 1 });
+            );
             return true;
         }
         const nextPart = Math.min(3, curInt + 1);

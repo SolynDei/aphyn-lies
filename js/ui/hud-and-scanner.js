@@ -154,7 +154,7 @@ export function syncHUD(g, animateTitle = false) {
                 : (g.arenaMode === "bestiary"
                     ? (g.bestiary?.duelEnemy ? `BESTIARIO · DUELO 1 vs 1` : "BESTIARIO // MUSEO DE ENEMIGOS")
                     : (g.arenaMode === "reality_hub"
-                        ? `DETRÁS DE LAS PANTALLAS · NODO ${g.pasilloState?.intermission === 2 ? "B" : "A"}`
+                        ? `DETRÁS DE LAS PANTALLAS · NODO ${g.pasilloState?.intermission === 3 ? "C" : (g.pasilloState?.intermission === 2 ? "B" : "A")}`
                         : (g.arenaMode === "reality" && g.reality
                             ? `LA REALIDAD · PARTE ${g.reality.part === 3 ? "III" : (g.reality.part === 2 ? "II" : "I")} · PILARES ${g.reality.pillars.filter((p) => p.state === "cleared").length}/${g.reality.pillars.length}`
                             : (g.arenaMode === "theater"
