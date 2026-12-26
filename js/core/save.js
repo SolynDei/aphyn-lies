@@ -291,7 +291,9 @@ export function loadSave() {
         const rawLastSafe = isV2 ? toPlainObj(parsed.lastSafeZone) : {};
         const lastSafeZone = {
             type: typeof rawLastSafe.type === "string" && rawLastSafe.type ? rawLastSafe.type : "refugio",
-            door: typeof rawLastSafe.door === "string" ? rawLastSafe.door : null,
+            door: (rawLastSafe.door && typeof rawLastSafe.door === "object" && !Array.isArray(rawLastSafe.door))
+                ? { ...rawLastSafe.door }
+                : null,
             claimed: Boolean(rawLastSafe.claimed)
         };
 

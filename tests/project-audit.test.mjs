@@ -11,7 +11,7 @@ import {
     createBaseRunStats
 } from "../js/data/catalog.js";
 import { WEAPON_TREES, SKILL_TREES } from "../js/data/builds.js";
-import { DEFAULT_SAVE, loadSave } from "../js/core/save.js";
+import { DEFAULT_SAVE, loadSave, persistSave } from "../js/core/save.js";
 
 function installMemoryStorage() {
     const store = new Map();
@@ -150,5 +150,46 @@ test("loadSave handles corrupt or missing save structures gracefully without NaN
     for (const plot of sanitized.garden) {
         assert.ok(plot && typeof plot === "object");
         assert.ok(Number.isFinite(plot.stage));
+    }
+});
+
+test("loadSave and persistSave preserve lastSafeZone.door plain objects and activeRun while sanitizing invalid doors", () => {
+    const store = installMemoryStorage();
+
+    // 1. dungeon_level checkpoint round-trip
+    const dungeonCheckpoint = {
+        ...structuredClone(DEFAULT_SAVE),
+        skillProgV2: true,
+        activeRun: { zone: 2, level: 3, run: { hp: 70, maxHp: 80, gold: 45 } },
+        lastSafeZone: { type: "dungeon_level", door: { zone: 2, level: 3, isBoss: false }, claimed: true }
+    };
+    persistSave(dungeonCheckpoint);
+    const loadedDungeon = loadSave();
+    assert.equal(loadedDungeon.lastSafeZone.type, "dungeon_level");
+    assert.deepEqual(loadedDungeon.lastSafeZone.door, { zone: 2, level: 3, isBoss: false });
+    assert.equal(loadedDungeon.lastSafeZone.claimed, true);
+    assert.deepEqual(loadedDungeon.activeRun, dungeonCheckpoint.activeRun);
+
+    // 2. pasillo checkpoint round-trip
+    const pasilloCheckpoint = {
+        ...structuredClone(DEFAULT_SAVE),
+        skillProgV2: true,
+        activeRun: { zone: 1, level: 2, run: { hp: 50, maxHp: 60 } },
+        lastSafeZone: { type: "pasillo", door: { zone: 1, level: 2, reward: "heal" }, claimed: false }
+    };
+    persistSave(pasilloCheckpoint);
+    const loadedPasillo = loadSave();
+    assert.equal(loadedPasillo.lastSafeZone.type, "pasillo");
+    assert.deepEqual(loadedPasillo.lastSafeZone.door, { zone: 1, level: 2, reward: "heal" });
+    assert.deepEqual(loadedPasillo.activeRun, pasilloCheckpoint.activeRun);
+
+    // 3. Invalid non-object door values sanitize safely to null
+    for (const badDoor of ["bad", 123, ["x"]]) {
+        store.set("aphyn_lies_save_v1", JSON.stringify({
+            skillProgV2: true,
+            lastSafeZone: { type: "dungeon_level", door: badDoor, claimed: false }
+        }));
+        const loadedBad = loadSave();
+        assert.equal(loadedBad.lastSafeZone.door, null, `Expected bad door ${JSON.stringify(badDoor)} to sanitize to null`);
     }
 });
