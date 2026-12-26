@@ -299,16 +299,16 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
         const mbSpot = g.voxelMap.findClearSpotInRect(x0 + 24, y0 + 24, x1 - 24, y1 - 24, 42, g.ship.x, g.ship.y, 145);
         const mbHp = Math.round((13 + room * 3.6) * 1.5 * HP_PER_HEART * pactBossHpMult);
         let mbKind = "chess_miniboss";
-        let mbTitle = `TORRE REAL // NIVEL ${floor}-${room}`;
+        let mbTitle = `TORRE REAL // GUARDIA DE MÁRMOL · ${floor}-${room}`;
         if (floor === 1 && room % 3 === 2) {
             mbKind = "chess_knight_boss";
-            mbTitle = `CABALLO REAL // NIVEL ${floor}-${room}`;
+            mbTitle = `CABALLO REAL // SALTO REAL · ${floor}-${room}`;
         } else if (floor === 1 && room % 3 === 0) {
             mbKind = "chess_bishop_boss";
-            mbTitle = `ALFIL CORONADO // NIVEL ${floor}-${room}`;
+            mbTitle = `ALFIL CORONADO // DIAGONAL REAL · ${floor}-${room}`;
         } else if (floor > 1) {
             mbKind = "miniboss";
-            mbTitle = `CENTINELA ÉLITE // NIVEL ${floor}-${room}`;
+            mbTitle = `CENTINELA ÉLITE // SECTOR ${floor}-${room}`;
         }
         g.pendingSpawns.push({
             kind: mbKind, x: mbSpot.x, y: mbSpot.y, hp: mbHp,

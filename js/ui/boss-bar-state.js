@@ -58,6 +58,18 @@ export function computeBossBarModel(boss, allEnemies = [], prevState = null) {
     if (boss.kind === "deux_boss") theme = boss.phase === 2 ? "deux_dei" : "deux";
     else if (boss.kind === "theater_princess") theme = "princess";
     else if (boss.kind === "chess_boss") theme = boss.phase === 2 ? "queen" : "default";
+    else if (
+        boss.bossTitle
+        && (
+            boss.kind === "chess_miniboss"
+            || boss.kind === "chess_knight_boss"
+            || boss.kind === "chess_bishop_boss"
+            || boss.kind === "miniboss"
+            || boss.kind === "theater_guard"
+        )
+    ) {
+        theme = "miniboss";
+    }
 
     return {
         visible: true,

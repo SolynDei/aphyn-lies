@@ -377,6 +377,11 @@ html, body {
     border-color: #ff3b4e;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 59, 78, 0.26);
 }
+.boss-bar-wrap.theme-miniboss {
+    border-color: #e5a94c;
+    background: linear-gradient(180deg, rgba(16, 13, 18, 0.94), rgba(8, 7, 11, 0.92));
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.68), 0 0 18px rgba(229, 169, 76, 0.20);
+}
 .boss-bar-head {
     display: flex;
     justify-content: space-between;
@@ -393,6 +398,7 @@ html, body {
 .boss-bar-wrap.theme-deux_dei .boss-title-row { color: #ffe7a3; }
 .boss-bar-wrap.theme-princess .boss-title-row { color: #ffd4db; }
 .boss-bar-wrap.theme-queen .boss-title-row { color: #ffc8ce; }
+.boss-bar-wrap.theme-miniboss .boss-title-row { color: #ffe09e; }
 #boss-bar-name { white-space: nowrap; }
 .boss-bar-sub {
     font-size: 9px;
@@ -443,6 +449,7 @@ html, body {
 .boss-bar-wrap.theme-deux_dei .boss-bar-fill { background: linear-gradient(90deg, #a86b18, #ffe28a 58%, #ffffff); }
 .boss-bar-wrap.theme-princess .boss-bar-fill { background: linear-gradient(90deg, #8f1d38, #ff5d78 65%, #ffd2d9); }
 .boss-bar-wrap.theme-queen .boss-bar-fill { background: linear-gradient(90deg, #991325, #ff3b4e 62%, #e5c158); }
+.boss-bar-wrap.theme-miniboss .boss-bar-fill { background: linear-gradient(90deg, #b83b2b, #e5943c 58%, #ffe09e); }
 .boss-bar-ticks { position: absolute; inset: 0; pointer-events: none; }
 .boss-bar-tick {
     position: absolute;

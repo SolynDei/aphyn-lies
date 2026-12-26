@@ -108,7 +108,7 @@ export const THEATER_ACTS = {
             {
                 initial: ["theater_guard", "theater_cello", "theater_actor"],
                 reinforcements: ["theater_jester", "theater_actor"],
-                miniBoss: { kind: "theater_guard", title: "CAPITÁN DE HOJALATA", hpMult: 5.2 }
+                miniBoss: { kind: "theater_guard", title: "CAPITÁN DE HOJALATA // ACTO II · GUARDIA REAL", hpMult: 5.2 }
             }
         ]
     },
@@ -1221,15 +1221,32 @@ export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
         const isCaptain = Boolean(e.bossTitle);
         e.x += nx * (isCaptain ? 66 : 58) * edt;
         e.y += ny * (isCaptain ? 66 : 58) * edt;
-        e.fireTimer -= edt;
-        if (e.fireTimer <= 0) {
-            e.fireTimer = isCaptain ? 1.5 : 1.95;
-            const base = Math.atan2(ny, nx);
-            const fan = isCaptain ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.26, 0, 0.26];
-            for (const off of fan) {
-                shoot(e.x, e.y, Math.cos(base + off) * (isCaptain ? 265 : 245), Math.sin(base + off) * (isCaptain ? 265 : 245), off === 0, off === 0 ? 2 : 1);
+        if (e.heavyWindup > 0) {
+            if (!e.windupTelegraphed) {
+                e.windupTelegraphed = true;
+                g.r2d?.spawnRing?.(e.x, e.y, isCaptain ? "#ffe09e" : "#ff8a5c", isCaptain ? 68 : 48);
+                g.audio?.beep?.(isCaptain ? 240 : 280, 0.08, "triangle", 0.025);
             }
-            g.audio?.beep?.(isCaptain ? 185 : 220, 0.06, "sawtooth", 0.026);
+            e.heavyWindup -= edt;
+            if (e.heavyWindup <= 0) {
+                e.windupTelegraphed = false;
+                e.fireTimer = isCaptain ? 1.5 : 1.95;
+                const base = Math.atan2(ny, nx);
+                const fan = isCaptain ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.26, 0, 0.26];
+                for (const off of fan) {
+                    shoot(e.x, e.y, Math.cos(base + off) * (isCaptain ? 265 : 245), Math.sin(base + off) * (isCaptain ? 265 : 245), off === 0, off === 0 ? 2 : 1);
+                }
+                g.r2d?.spawnRing?.(e.x, e.y, isCaptain ? "#ff5d78" : "#e5c158", isCaptain ? 54 : 38);
+                g.audio?.beep?.(isCaptain ? 185 : 220, 0.06, "sawtooth", 0.026);
+            }
+        } else {
+            e.fireTimer -= edt;
+            if (e.fireTimer <= 0) {
+                e.heavyWindup = isCaptain ? 0.44 : 0.34;
+                e.windupTelegraphed = true;
+                g.r2d?.spawnRing?.(e.x, e.y, isCaptain ? "#ffe09e" : "#ff8a5c", isCaptain ? 68 : 48);
+                g.audio?.beep?.(isCaptain ? 240 : 280, 0.08, "triangle", 0.025);
+            }
         }
         return true;
     }
@@ -1330,26 +1347,42 @@ export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
     }
 
     if (e.kind === "theater_chandelier") {
-        // Fallen gilded candelabra: hovers slowly then drops glowing wax rings + 8-way radial burst!
+        // Fallen gilded candelabra: hovers slowly, telegraphs with golden ring, then drops wax rings + 8-way radial burst!
         e.x += (nx * 36 - ny * 46 * e.orbitDir) * edt;
         e.y += (ny * 36 + nx * 46 * e.orbitDir) * edt;
         e.jumpOffset = 14 + Math.sin(nowSec * 3.2) * 5;
-        e.fireTimer -= edt;
-        if (e.fireTimer <= 0) {
-            e.fireTimer = 2.3;
-            for (let k = 0; k < 8; k++) {
-                const a = (Math.PI * 2 * k) / 8 + nowSec * 0.35;
-                shoot(e.x, e.y, Math.cos(a) * 225, Math.sin(a) * 225, k % 2 === 0, k % 2 === 0 ? 2 : 1);
+        if (e.heavyWindup > 0) {
+            if (!e.windupTelegraphed) {
+                e.windupTelegraphed = true;
+                g.r2d?.spawnRing?.(e.x, e.y, "#ffe08a", 72);
+                g.audio?.beep?.(340, 0.07, "triangle", 0.024);
             }
-            if (g.theater) {
-                g.theater.hazardSpots.push({
-                    x: Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x)),
-                    y: Math.max(-THEATER_H + 85, Math.min(THEATER_H - 75, g.ship.y)),
-                    r: 52, age: 0, dur: 1.25, triggered: false
-                });
+            e.heavyWindup -= edt;
+            if (e.heavyWindup <= 0) {
+                e.windupTelegraphed = false;
+                e.fireTimer = 2.3;
+                for (let k = 0; k < 8; k++) {
+                    const a = (Math.PI * 2 * k) / 8 + nowSec * 0.35;
+                    shoot(e.x, e.y, Math.cos(a) * 225, Math.sin(a) * 225, k % 2 === 0, k % 2 === 0 ? 2 : 1);
+                }
+                if (g.theater) {
+                    g.theater.hazardSpots.push({
+                        x: Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x)),
+                        y: Math.max(-THEATER_H + 85, Math.min(THEATER_H - 75, g.ship.y)),
+                        r: 52, age: 0, dur: 1.25, triggered: false
+                    });
+                }
+                g.r2d?.spawnRing?.(e.x, e.y, "#ffe08a", 62);
+                g.audio?.beep?.(260, 0.08, "triangle", 0.03);
             }
-            g.r2d?.spawnRing?.(e.x, e.y, "#ffe08a", 62);
-            g.audio?.beep?.(260, 0.08, "triangle", 0.03);
+        } else {
+            e.fireTimer -= edt;
+            if (e.fireTimer <= 0) {
+                e.heavyWindup = 0.45;
+                e.windupTelegraphed = true;
+                g.r2d?.spawnRing?.(e.x, e.y, "#ffe08a", 72);
+                g.audio?.beep?.(340, 0.07, "triangle", 0.024);
+            }
         }
         return true;
     }

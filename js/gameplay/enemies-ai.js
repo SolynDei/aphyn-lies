@@ -188,9 +188,15 @@ export function updateEnemies(g, dt, nowSec) {
             const orbitA = nowSec * 1.4;
             e.x += (nx * 0.6 + Math.cos(orbitA) * 0.7) * 96 * edt;
             e.y += (ny * 0.6 + Math.sin(orbitA) * 0.7) * 96 * edt;
-            if (e.hasLOS) {
-                e.fireTimer -= edt;
-                if (e.fireTimer <= 0) {
+            if (e.heavyWindup > 0) {
+                if (!e.windupTelegraphed) {
+                    e.windupTelegraphed = true;
+                    g.r2d.spawnRing(e.x, e.y, "#e5c158", 58);
+                    g.audio.playSfx("enemy_chess_heavy");
+                }
+                e.heavyWindup -= edt;
+                if (e.heavyWindup <= 0) {
+                    e.windupTelegraphed = false;
                     e.actionTimer = (e.actionTimer || 0) + 1;
                     e.fireTimer = 1.25;
                     const rot = (Math.floor(e.actionTimer) % 2) * (Math.PI / 4);
@@ -201,15 +207,28 @@ export function updateEnemies(g, dt, nowSec) {
                         g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * (diag ? 265 : 215), Math.sin(a) * (diag ? 265 : 215), diag, diag ? 2 : 1);
                     }
                 }
+            } else if (e.hasLOS) {
+                e.fireTimer -= edt;
+                if (e.fireTimer <= 0) {
+                    e.heavyWindup = 0.42;
+                    e.windupTelegraphed = true;
+                    g.r2d.spawnRing(e.x, e.y, "#e5c158", 58);
+                    g.audio.playSfx("enemy_chess_heavy");
+                }
             }
         } else if (e.kind === "chess_miniboss") {
             if (e.heavyWindup > 0) {
+                if (!e.windupTelegraphed) {
+                    e.windupTelegraphed = true;
+                    g.r2d.spawnRing(e.x, e.y, "#ff3b4e", 68);
+                    g.audio.playSfx("enemy_chess_heavy");
+                }
                 e.heavyWindup -= edt;
                 if (e.heavyWindup <= 0) {
+                    e.windupTelegraphed = false;
                     e.fireTimer = 1.85;
                     g.r2d.addShake(5);
                     g.r2d.spawnRing(e.x, e.y, "#ff3b4e", 68);
-                    g.audio.playSfx("enemy_chess_heavy");
                     for (let k = 0; k < 8; k++) {
                         const a = (Math.PI * 2 * k) / 8;
                         const isHeavy = (k % 2 === 0);
@@ -222,8 +241,12 @@ export function updateEnemies(g, dt, nowSec) {
                     e.fireTimer -= edt;
                     if (e.fireTimer <= 0) {
                         e.actionTimer = (e.actionTimer || 0) + 1;
-                        if (Math.floor(e.actionTimer) % 2 === 0) e.heavyWindup = 0.58;
-                        else {
+                        if (Math.floor(e.actionTimer) % 2 === 0) {
+                            e.heavyWindup = 0.58;
+                            e.windupTelegraphed = true;
+                            g.r2d.spawnRing(e.x, e.y, "#ff3b4e", 68);
+                            g.audio.playSfx("enemy_chess_heavy");
+                        } else {
                             e.fireTimer = 1.4;
                             for (let k = -1; k <= 1; k++) {
                                 const a = Math.atan2(ny, nx) + k * 0.25;

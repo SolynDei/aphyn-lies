@@ -104,3 +104,34 @@ test("Zona 3 defines 3 distinct room themes + 3 intense combat variants with C/D
     audio.playBgm("reality_flowers_combat", { keepPhase: true });
     assert.equal(audio.stepIdx, 37);
 });
+
+test("combat_f1, miniboss, boss, and pasillo feature full 128-step A/B/C/D evolution", () => {
+    const evolvedKeys = ["combat_f1", "miniboss", "boss", "pasillo"];
+    for (const k of evolvedKeys) {
+        const sc = ADAPTIVE_SCORES[k];
+        assert.ok(sc, `Missing score ${k}`);
+        assert.equal(sc.altChords?.length, 8, `${k}.altChords must have 8 bars`);
+        assert.equal(sc.altBass?.length, 8, `${k}.altBass must have 8 bars`);
+        assert.equal(sc.stemB?.lead?.length, 64, `${k}.stemB.lead must have 64 steps`);
+        assert.equal(sc.altLead?.length, 64, `${k}.altLead must have 64 steps`);
+
+        for (const chord of sc.altChords) {
+            assert.ok(Array.isArray(chord) && chord.length >= 3, `${k}.altChords entry invalid`);
+            for (const n of chord) {
+                assert.ok(Number.isInteger(n) && n >= 20 && n <= 108, `${k}.altChords invalid MIDI ${n}`);
+            }
+        }
+        for (const b of sc.altBass) {
+            assert.ok(Number.isInteger(b) && b >= 20 && b <= 96, `${k}.altBass invalid MIDI ${b}`);
+        }
+        for (const [label, arr] of [["stemB.lead", sc.stemB.lead], ["altLead", sc.altLead]]) {
+            let activeNotes = 0;
+            for (const n of arr) {
+                if (n === 0 || n === null) continue;
+                assert.ok(Number.isInteger(n) && n >= 24 && n <= 108, `${k}.${label} invalid MIDI ${n}`);
+                activeNotes++;
+            }
+            assert.ok(activeNotes >= 8, `${k}.${label} should contain melodic notes`);
+        }
+    }
+});
