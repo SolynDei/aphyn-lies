@@ -17,7 +17,7 @@ import { interactStation } from "./hub-zones.js";
 import { getRoomCardInfo } from "../ui/menus.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm, startPrincessDeathCinematic } from "./theater-mode.js";
-import { updateRealityTick, onRealityRoomCleared } from "./reality-mode.js";
+import { updateRealityTick, onRealityRoomCleared, onRealityPillarEnemyKilled } from "./reality-mode.js";
 import { updateDeuxTick } from "./deux-boss.js";
 import { onRealityEnemyKilled } from "./reality-events.js";
 import { rollUniqueSerial } from "./reality-enemies.js";
@@ -993,7 +993,10 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 }
                 continue;
             }
-            if (g.arenaMode === "reality") onRealityEnemyKilled(g, e);
+            if (g.arenaMode === "reality") {
+                onRealityEnemyKilled(g, e);
+                onRealityPillarEnemyKilled(g, e);
+            }
             g.enemies.splice(i, 1);
         }
     }

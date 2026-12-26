@@ -3,12 +3,28 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v3.5",
+        date: "DIC 2026",
+        title: "Versión 3.5 — Ecos y Sinergias",
+        tagline: "Rarezas, sinergias, evoluciones de armas, logros, pactos, botánica ampliada y música extendida.",
+        banner: "assets/img/coshot.jpeg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Mejoras con rarezas, sinergias entre estilos, evoluciones exclusivas para cada arma y mejoras especiales para las habilidades activas." },
+            { tag: "NUEVO", text: "Códice integrado en el menú de Pausa y pestaña de Logros locales con avisos emergentes al desbloquear hazañas." },
+            { tag: "NUEVO", text: "Pactos de Descenso opcionales al completar una partida, minijuego de vuelo renovado y desbloqueo progresivo de armas por zona." },
+            { tag: "NUEVO", text: "Nuevas semillas (Luna, Aurora, Eclipse) con selector manual en el Invernadero y distintos tamaños de botín de flores." },
+            { tag: "MEJORA", text: "Zona 2 con penumbra real en los actos previos (combate final iluminado) y muchos más enemigos en cada acto." },
+            { tag: "MEJORA", text: "Zona 3 con transición mucho más oscura, pilares 24% más rápidos y +1% de carga por cada enemigo derrotado." },
+            { tag: "MEJORA", text: "Barras de jefe unificadas, música extendida y más variada en las 17 pistas, nuevos efectos de sonido y pulido general." }
+        ]
+    },
+    {
         version: "v3.0",
         date: "DIC 2026",
         title: "Versión 3.0 — De Vuelta a la Realidad",
         tagline: "Zona 3 abierta, nuevos enemigos y música, sistema de emotes y mejoras de calidad de vida.",
         banner: "assets/img/coshot.jpeg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Zona 3 con tres grandes escenarios abiertos, pilares de defensa, actividades opcionales y zonas de descanso propias." },
             { tag: "NUEVO", text: "Nuevos enemigos con diseños propios y número de serie único, además del jefe final de la zona." },

@@ -4030,29 +4030,29 @@ html, body {
     font-family: var(--font-mono);
     font-size: 11px;
     letter-spacing: 3.2px;
-    color: #9ce6f2;
-    text-shadow: 0 2px 0 #040910, 0 0 14px rgba(110, 231, 255, 0.35);
+    color: #b4b9c2;
+    text-shadow: 0 2px 0 #000000, 0 0 10px rgba(0, 0, 0, 0.85);
 }
 .led-line {
     width: 196px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #6ee7ff, #ffe28a, #6ee7ff, transparent);
-    box-shadow: 0 0 12px rgba(110, 231, 255, 0.45);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #4a515d, #dad4bb, #4a515d, transparent);
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.75);
 }
 .led-code {
     font-family: var(--font-mono);
     font-size: 52px;
     font-weight: 800;
     letter-spacing: 8px;
-    color: #eefbff;
-    text-shadow: 0 4px 0 #050a12, 0 0 24px rgba(110, 231, 255, 0.45);
+    color: #eceff2;
+    text-shadow: 0 4px 0 #000000, 0 0 22px rgba(0, 0, 0, 0.9);
 }
 .led-name {
     font-family: var(--font-mono);
     font-size: 13px;
     letter-spacing: 3px;
-    color: #d7e7ee;
-    text-shadow: 0 2px 0 #040910;
+    color: #b8bec8;
+    text-shadow: 0 2px 0 #000000;
 }
 
 /* Live non-blocking Robot Narrator caption bar */

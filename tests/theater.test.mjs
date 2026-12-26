@@ -70,8 +70,8 @@ test("THEATER_ACTS defines 3 rich Acts with initial enemies and mid-wave reinfor
     assert.ok(THEATER_ACTS[3].waves.length >= 2);
     for (const act of [THEATER_ACTS[1], THEATER_ACTS[2], THEATER_ACTS[3]]) {
         for (const wave of act.waves) {
-            assert.ok(wave.initial.length >= 3);
-            assert.ok(wave.reinforcements.length >= 2);
+            assert.ok(wave.initial.length >= 6);
+            assert.ok(wave.reinforcements.length >= 4);
             for (const kind of [...wave.initial, ...wave.reinforcements]) {
                 assert.ok(ENEMY_REGISTRY[kind], `Missing enemy kind: ${kind}`);
             }

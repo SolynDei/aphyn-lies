@@ -69,20 +69,20 @@ export const THEATER_ACTS = {
         choreoPool: ["waltz", "chorus_line"],
         waves: [
             {
-                initial: ["theater_puppet", "theater_bush", "theater_lantern"],
-                reinforcements: ["theater_puppet", "theater_sprite"]
+                initial: ["theater_puppet", "theater_puppet", "theater_bush", "theater_bush", "theater_lantern", "theater_sprite"],
+                reinforcements: ["theater_puppet", "theater_sprite", "theater_bush", "theater_lantern"]
             },
             {
-                initial: ["theater_sprite", "theater_sprite", "theater_bush", "theater_lantern"],
-                reinforcements: ["theater_puppet", "theater_puppet", "theater_bush"]
+                initial: ["theater_sprite", "theater_sprite", "theater_puppet", "theater_bush", "theater_bush", "theater_lantern", "theater_lantern"],
+                reinforcements: ["theater_puppet", "theater_puppet", "theater_bush", "theater_sprite"]
             },
             {
-                initial: ["theater_puppet", "theater_bush", "theater_bush", "theater_sprite"],
-                reinforcements: ["theater_lantern", "theater_sprite", "theater_puppet"]
+                initial: ["theater_puppet", "theater_puppet", "theater_bush", "theater_bush", "theater_sprite", "theater_sprite", "theater_lantern"],
+                reinforcements: ["theater_lantern", "theater_sprite", "theater_puppet", "theater_bush", "theater_lantern"]
             },
             {
-                initial: ["theater_puppet", "theater_sprite", "theater_bush", "theater_lantern"],
-                reinforcements: ["theater_sprite", "theater_bush", "theater_puppet", "theater_lantern"]
+                initial: ["theater_puppet", "theater_puppet", "theater_sprite", "theater_sprite", "theater_bush", "theater_bush", "theater_lantern", "theater_lantern"],
+                reinforcements: ["theater_sprite", "theater_bush", "theater_puppet", "theater_lantern", "theater_sprite"]
             }
         ]
     },
@@ -91,24 +91,24 @@ export const THEATER_ACTS = {
         choreoPool: ["mirror", "chorus_line", "waltz"],
         waves: [
             {
-                initial: ["theater_guard", "theater_actor", "theater_jester"],
-                reinforcements: ["theater_cello", "theater_jester"]
+                initial: ["theater_guard", "theater_guard", "theater_actor", "theater_actor", "theater_jester", "theater_cello"],
+                reinforcements: ["theater_cello", "theater_jester", "theater_actor", "theater_guard"]
             },
             {
-                initial: ["theater_actor", "theater_actor", "theater_cello", "theater_guard"],
-                reinforcements: ["theater_jester", "theater_jester", "theater_guard"]
+                initial: ["theater_actor", "theater_actor", "theater_cello", "theater_cello", "theater_guard", "theater_guard", "theater_jester"],
+                reinforcements: ["theater_jester", "theater_jester", "theater_guard", "theater_actor", "theater_cello"]
             },
             {
-                initial: ["theater_jester", "theater_guard", "theater_cello", "theater_actor"],
-                reinforcements: ["theater_actor", "theater_actor", "theater_cello"]
+                initial: ["theater_jester", "theater_jester", "theater_guard", "theater_guard", "theater_cello", "theater_actor", "theater_actor"],
+                reinforcements: ["theater_actor", "theater_actor", "theater_cello", "theater_jester", "theater_guard"]
             },
             {
-                initial: ["theater_guard", "theater_guard", "theater_jester", "theater_cello", "theater_actor"],
-                reinforcements: ["theater_actor", "theater_jester", "theater_guard"]
+                initial: ["theater_guard", "theater_guard", "theater_jester", "theater_jester", "theater_cello", "theater_cello", "theater_actor", "theater_actor"],
+                reinforcements: ["theater_actor", "theater_jester", "theater_guard", "theater_cello", "theater_actor"]
             },
             {
-                initial: ["theater_guard", "theater_cello", "theater_actor"],
-                reinforcements: ["theater_jester", "theater_actor"],
+                initial: ["theater_guard", "theater_cello", "theater_cello", "theater_actor", "theater_actor", "theater_jester"],
+                reinforcements: ["theater_jester", "theater_actor", "theater_guard", "theater_cello"],
                 miniBoss: { kind: "theater_guard", title: "CAPITÁN DE HOJALATA // ACTO II · GUARDIA REAL", hpMult: 5.2 }
             }
         ]
@@ -118,12 +118,12 @@ export const THEATER_ACTS = {
         choreoPool: ["waltz", "mirror"],
         waves: [
             {
-                initial: ["theater_swan", "theater_swan", "theater_chandelier"],
-                reinforcements: ["theater_swan", "theater_swan"]
+                initial: ["theater_swan", "theater_swan", "theater_swan", "theater_chandelier", "theater_chandelier", "theater_swan"],
+                reinforcements: ["theater_swan", "theater_swan", "theater_chandelier", "theater_swan"]
             },
             {
-                initial: ["theater_swan", "theater_chandelier", "theater_swan", "theater_chandelier"],
-                reinforcements: ["theater_swan", "theater_swan", "theater_chandelier"]
+                initial: ["theater_swan", "theater_swan", "theater_chandelier", "theater_chandelier", "theater_swan", "theater_chandelier", "theater_swan"],
+                reinforcements: ["theater_swan", "theater_swan", "theater_chandelier", "theater_chandelier", "theater_swan"]
             }
         ]
     }

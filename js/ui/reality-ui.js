@@ -32,34 +32,34 @@ function drawLedShutter(ctx, coverAmt, mode, sec) {
             const seed = (c * 31 + r * 17 + Math.floor(sec * 18)) & 15;
 
             ctx.fillStyle = isEdgeGlitch
-                ? (seed < 4 ? "#1d3847" : (seed < 8 ? "#101a26" : "#0b111b"))
-                : "#080b12";
+                ? (seed < 4 ? "#15171d" : (seed < 8 ? "#0b0c10" : "#050608"))
+                : "#020204";
             ctx.fillRect(x, y, tw, th);
 
-            // Inner LED bevel & phosphor scanline grid
-            ctx.fillStyle = isEdgeGlitch ? "#6ee7ff" : "#152130";
+            // Inner dead-obsidian bezel & faint matte hairline
+            ctx.fillStyle = isEdgeGlitch ? "#3d4652" : "#0a0b10";
             ctx.fillRect(x + inset, y + inset, tw - inset * 2, 1);
-            ctx.fillStyle = "#0e1520";
+            ctx.fillStyle = "#030305";
             ctx.fillRect(x + 1, y + 1, tw - 2, th - 2);
 
-            // Tiny corner mounting rivets + subtle CRT horizontal scanline
-            ctx.fillStyle = isEdgeGlitch ? "#9ce6f2" : "#1e2e40";
+            // Tiny corner mounting rivets (dark graphite, zero neon blue)
+            ctx.fillStyle = isEdgeGlitch ? "#56606d" : "#111319";
             ctx.fillRect(x + 2, y + 2, 1, 1);
             ctx.fillRect(x + tw - 3, y + 2, 1, 1);
             ctx.fillRect(x + 2, y + th - 3, 1, 1);
             ctx.fillRect(x + tw - 3, y + th - 3, 1, 1);
 
             if (isEdgeGlitch) {
-                ctx.fillStyle = seed % 2 === 0 ? "rgba(110, 231, 255, 0.55)" : "rgba(255, 226, 138, 0.35)";
+                ctx.fillStyle = seed % 2 === 0 ? "rgba(182, 192, 204, 0.24)" : "rgba(218, 212, 187, 0.16)";
                 ctx.fillRect(x + 2, y + Math.floor(th * 0.5), tw - 4, 2);
-            } else if (((c * 5 + r * 11) % 7) === 0 && Math.sin(sec * 8 + c) > 0.45) {
-                // Rare cold cyan standby LED on dead monitor tiles
-                ctx.fillStyle = "#2b7c92";
+            } else if (((c * 5 + r * 11) % 9) === 0 && Math.sin(sec * 7 + c) > 0.55) {
+                // Rare faint graphite-silver standby dot on blackened tiles
+                ctx.fillStyle = "#3a404a";
                 ctx.fillRect(x + tw - 4, y + th - 4, 2, 2);
             }
 
-            // Crisp dark cable seam between neighboring screen panels
-            ctx.fillStyle = "#030407";
+            // Pitch-black cable seam between neighboring monitor panels
+            ctx.fillStyle = "#000000";
             ctx.fillRect(x + tw - 1, y, 1, th);
             ctx.fillRect(x, y + th - 1, tw, 1);
         }

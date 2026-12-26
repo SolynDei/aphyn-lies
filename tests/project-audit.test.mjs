@@ -52,9 +52,9 @@ test("Every file in js/gameplay/, js/data/, and js/dialogue/ is 100% DOM-free", 
     assert.deepEqual(leaks, [], `DOM/window leak detected in: ${leaks.join(", ")}`);
 });
 
-test("Changelog remains locked at v3.0", () => {
-    assert.equal(PATCH_NOTES[0]?.version, "v3.0");
-    assert.equal(LATEST_PATCH?.version, "v3.0");
+test("Changelog latest version matches v3.5", () => {
+    assert.equal(PATCH_NOTES[0]?.version, "v3.5");
+    assert.equal(LATEST_PATCH?.version, "v3.5");
 });
 
 test("SKILLS_REGISTRY <-> SKILL_TREES and WEAPONS_REGISTRY <-> WEAPON_TREES have 1:1 2-branch coverage", () => {

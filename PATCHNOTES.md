@@ -4,7 +4,18 @@
 
 ---
 
-## Versión 3.0 — De Vuelta a la Realidad *(Actual)*
+## Versión 3.5 — Ecos y Sinergias *(Actual)*
+- **NUEVO** Mejoras con **rarezas**, **sinergias entre estilos**, **evoluciones exclusivas para cada arma** y mejoras especiales para las habilidades activas.
+- **NUEVO** **Códice** integrado en el menú de Pausa y nueva pestaña de **Logros** locales con avisos emergentes al desbloquear hazañas.
+- **NUEVO** **Pactos de Descenso** opcionales al completar una partida para ajustar el reto y las recompensas, además de un **minijuego de vuelo renovado** y desbloqueo progresivo de armas por zona.
+- **NUEVO** Variedades de semillas (**Luna, Aurora, Eclipse**) con selector manual en el Invernadero y distintos tamaños de botín de flores.
+- **MEJORA** **Zona 2**: penumbra real en los actos previos (dejando iluminado el combate final) y **muchos más enemigos** por acto y oleada.
+- **MEJORA** **Zona 3**: transición de monitores mucho más oscura, pilares que cargan un **24% más rápido** y suman **+1%** por cada enemigo derrotado.
+- **MEJORA** Barras de vida unificadas para jefes y minijefes, música más larga y variada en las 17 pistas, nuevos efectos de sonido, balance más justo de mejoras permanentes y pulido visual en PC y móvil.
+
+---
+
+## Versión 3.0 — De Vuelta a la Realidad
 - **NUEVO** Zona 3 con tres grandes escenarios abiertos, pilares de defensa, actividades opcionales y zonas de descanso propias.
 - **NUEVO** Nuevos enemigos con diseños propios y número de serie único, además del jefe final de la zona.
 - **NUEVO** Sistema de emotes (tecla `B` en PC o botón en móvil) con emociones, bailes y gestos.

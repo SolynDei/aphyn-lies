@@ -41,9 +41,10 @@ export const PILLAR_OUTER_R = 540;     // Ring 3: Outer slow kite zone (beyond =
 export const PILLAR_FAST_R = PILLAR_INNER_R; // Backwards alias
 export const PILLAR_SLOW_R = PILLAR_OUTER_R; // Backwards alias
 export const PILLAR_START_CHARGE = 10;
-export const PILLAR_INNER_RATE = 1.3;  // %/s (~69s holding inner ring)
-export const PILLAR_MID_RATE = 0.7;    // %/s (~128s holding mid ring)
-export const PILLAR_OUTER_RATE = 0.28; // %/s
+export const PILLAR_INNER_RATE = 1.61; // +24% faster (was 1.3 %/s)
+export const PILLAR_MID_RATE = 0.87;   // +24% faster (was 0.7 %/s)
+export const PILLAR_OUTER_RATE = 0.35; // +24% faster (was 0.28 %/s)
+export const PILLAR_KILL_CHARGE_BONUS = 1; // +1% charge per defeated enemy during active defense
 export const PILLAR_DRAIN_RATE = 2.8;  // %/s when beyond outer ring
 export const PILLAR_MAX_ENEMIES = 10;
 
@@ -1265,19 +1266,7 @@ export function updateRealityTick(g, dt, rawDt) {
         }
 
         if (pillar.charge >= 100) {
-            pillar.charge = 100;
-            pillar.state = "cleanup";
-            pillar.zoneStatus = "cleanup";
-            g.pendingSpawns = (g.pendingSpawns || []).filter((sp) => sp.pillarId !== pillar.id);
-            g.r2d?.spawnRing?.(pillar.x, pillar.y, "#ffe28a", 210);
-            g.audio?.playSfx?.("seal");
-            const remaining = (g.enemies || []).some((e) => e && !e.isAlly && !e.broken && !e.dying && e.hp > 0 && e.pillarId === pillar.id);
-            if (!remaining) {
-                onRealityRoomCleared(g);
-                return;
-            }
-            rebuildRealityStations(g);
-            g.ui?.toast?.(`¡${pillar.code} AL 100%! ELIMINA A LOS ENEMIGOS RESTANTES DEL PILAR`);
+            completePillarCharge(g, pillar);
             return;
         }
 
@@ -1306,4 +1295,38 @@ export function updateRealityTick(g, dt, rawDt) {
             st.shortLabel = `${pillar.code} · ${Math.round(pillar.charge)}%`;
         }
     }
+}
+
+function completePillarCharge(g, pillar) {
+    pillar.charge = 100;
+    pillar.state = "cleanup";
+    pillar.zoneStatus = "cleanup";
+    g.pendingSpawns = (g.pendingSpawns || []).filter((sp) => sp.pillarId !== pillar.id);
+    g.r2d?.spawnRing?.(pillar.x, pillar.y, "#ffe28a", 210);
+    g.audio?.playSfx?.("seal");
+    const remaining = (g.enemies || []).some((e) => e && !e.isAlly && !e.broken && !e.dying && e.hp > 0 && e.pillarId === pillar.id);
+    if (!remaining) {
+        onRealityRoomCleared(g);
+        return;
+    }
+    rebuildRealityStations(g);
+    g.ui?.toast?.(`¡${pillar.code} AL 100%! ELIMINA A LOS ENEMIGOS RESTANTES DEL PILAR`);
+}
+
+export function onRealityPillarEnemyKilled(g, enemy) {
+    const r = g?.reality;
+    if (!r || !r.activePillarId || !enemy || enemy.isAlly) return false;
+    const pillar = r.pillars?.find((p) => p.id === r.activePillarId);
+    if (!pillar || pillar.state !== "active") return false;
+    pillar.charge = Math.min(100, (pillar.charge || 0) + PILLAR_KILL_CHARGE_BONUS);
+    g.r2d?.spawnFloatText?.(enemy.x, enemy.y - 18, `+${PILLAR_KILL_CHARGE_BONUS}%`, "#ffe28a", false);
+    const st = g.stations?.find((s) => s.id === pillar.id);
+    if (st) {
+        st.charge = pillar.charge;
+        st.shortLabel = `${pillar.code} · ${Math.round(pillar.charge)}%`;
+    }
+    if (pillar.charge >= 100) {
+        completePillarCharge(g, pillar);
+    }
+    return true;
 }

@@ -7,13 +7,13 @@ import { ENEMY_REGISTRY } from "../js/data/enemies-config.js";
 import {
     PANEL_SZ, REALITY_W, REALITY_H, REALITY_HUB_W, REALITY_HUB_H, REALITY_WALL_TOP,
     FLOWER_POND, PILLAR_INNER_R, PILLAR_MID_R, PILLAR_OUTER_R,
-    PILLAR_INNER_RATE, PILLAR_MID_RATE, PILLAR_OUTER_RATE, PILLAR_DRAIN_RATE,
+    PILLAR_INNER_RATE, PILLAR_MID_RATE, PILLAR_OUTER_RATE, PILLAR_DRAIN_RATE, PILLAR_KILL_CHARGE_BONUS,
     REALITY_AMBIENT_CAPS,
     REALITY_PARTS, REALITY_BROKEN_PANELS,
     ensureRealityRun, enterRealityPart, getNextRealityTarget, buildRealityLamps,
     triggerDynamicPanelShift,
     activateRealityPillar, onRealityRoomCleared, unlockAllRealityPillars,
-    interactRealityStation, updateRealityTick, isPointInRealityCover, resolveRealitySolidCollisions
+    interactRealityStation, updateRealityTick, onRealityPillarEnemyKilled, isPointInRealityCover, resolveRealitySolidCollisions
 } from "../js/gameplay/reality-mode.js";
 
 function makeMockGame() {
@@ -199,6 +199,13 @@ test("Pillar Defense uses 3 concentric slow rings, shatters safe random panels, 
     const dOuter = p1.charge - c2;
     assert.equal(p1.zoneStatus, "outer");
     assert.ok(dInner > dMid && dMid > dOuter && dOuter > 0);
+
+    // Kill bonus adds +1% charge during active defense (+24% faster ring rates verified)
+    assert.equal(PILLAR_KILL_CHARGE_BONUS, 1);
+    assert.ok(PILLAR_INNER_RATE >= 1.6 && PILLAR_INNER_RATE <= 2.0);
+    const preKill = p1.charge;
+    assert.equal(onRealityPillarEnemyKilled(g, { x: p1.x, y: p1.y, isAlly: false }), true);
+    assert.equal(p1.charge, preKill + 1);
 
     // Stay in inner ring until 100% -> cleanup mode, NO pending pillar spawns (ambient still ok!)
     g.ship.x = p1.x + 80;
