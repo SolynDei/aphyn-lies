@@ -117,6 +117,7 @@ export function syncHUD(g, animateTitle = false) {
     const inActiveCombat = g.mode === "COMBAT" && !g.roomState.cleared;
     const isSilentPrologue = g.mode === "PROLOGUE";
     if (hudLayer) {
+        if (isSilentPrologue) hudLayer.classList.remove("hidden");
         hudLayer.classList.toggle("hud-combat-minimal", inActiveCombat);
         hudLayer.classList.toggle("hud-empty-prologue", isSilentPrologue);
     }

@@ -56,8 +56,7 @@ export function enterPrologueVault(g) {
     g.audio.stopUniqueBgm(0.2);
     g.audio.beep(420, 0.08, "sine", 0.03);
 
-    document.getElementById("hud-layer")?.classList.remove("hidden");
-    document.getElementById("boss-bar-wrap")?.classList.add("hidden");
+    g.events?.emit?.("boss:presentationReset");
     g.syncMobileButtons();
     g.syncHUD(true);
     g.syncCrtVisibility();

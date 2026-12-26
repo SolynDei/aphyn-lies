@@ -125,7 +125,7 @@ export function enterPasillo(g, door, alreadyClaimed = false) {
         });
     }
 
-    document.getElementById("boss-bar-wrap").classList.add("hidden");
+    g.events?.emit?.("boss:presentationReset");
     g.syncMobileButtons();
     g.syncHUD(true);
     g.syncCrtVisibility();

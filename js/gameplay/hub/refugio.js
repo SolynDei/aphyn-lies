@@ -62,7 +62,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
 
     rebuildRefugioStations(g, Boolean(g.save.metIntro));
 
-    document.getElementById("boss-bar-wrap").classList.add("hidden");
+    g.events?.emit?.("boss:presentationReset");
     g.syncMobileButtons();
     g.syncHUD(true);
     g.syncCrtVisibility();
