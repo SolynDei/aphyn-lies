@@ -91,6 +91,8 @@ export function makeDefaultStats() {
 export const DEFAULT_SAVE = {
     attempts: 0,
     clears: 0,
+    theaterCleared: false,
+    deuxCleared: false,
     metIntro: false,
     prologueDone: false,
     storyChapter: 0,           // Channel 1: Linear Main Story chapter progression

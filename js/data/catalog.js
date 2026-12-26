@@ -705,6 +705,7 @@ export function buildPasilloShopStock(shopMult = 1) {
             giftId,
             title: `Paquete Sellado (${g.name})`,
             cost: Math.round(46 * mult),
+            sold: false,
             robotPitch: "Psst... entrega discreta para tu compartimento oculto. Nadie aquí notará qué guardas.",
             saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? Hmm... qué sospechoso.",
             saphyPortrait: "confused",

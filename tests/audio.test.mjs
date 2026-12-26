@@ -105,8 +105,11 @@ test("Zona 3 defines 3 distinct room themes + 3 intense combat variants with C/D
     assert.equal(audio.stepIdx, 37);
 });
 
-test("combat_f1, miniboss, boss, and pasillo feature full 128-step A/B/C/D evolution", () => {
-    const evolvedKeys = ["combat_f1", "miniboss", "boss", "pasillo"];
+test("combat_f1, miniboss, boss, pasillo, refugio, invernadero, minigame, and victory feature full 128-step A/B/C/D evolution", () => {
+    const evolvedKeys = [
+        "combat_f1", "miniboss", "boss", "pasillo",
+        "refugio", "invernadero", "minigame", "victory"
+    ];
     for (const k of evolvedKeys) {
         const sc = ADAPTIVE_SCORES[k];
         assert.ok(sc, `Missing score ${k}`);
@@ -133,5 +136,20 @@ test("combat_f1, miniboss, boss, and pasillo feature full 128-step A/B/C/D evolu
             }
             assert.ok(activeNotes >= 8, `${k}.${label} should contain melodic notes`);
         }
+    }
+});
+
+test("GameAudio.playBgm activates stemB for victory while keeping hub/explore tracks calm initially", () => {
+    const audio = new GameAudio();
+    audio.enabled = false;
+
+    audio.playBgm("victory");
+    assert.ok(audio.stemTargets.a >= 0.9, `victory stemTargets.a expected >= 0.9, got ${audio.stemTargets.a}`);
+    assert.ok(audio.stemTargets.b > 0.4, `victory stemTargets.b expected > 0.4, got ${audio.stemTargets.b}`);
+    assert.equal(audio.stemTargets.b, 0.6);
+
+    for (const calmKey of ["refugio", "invernadero", "pasillo"]) {
+        audio.playBgm(calmKey);
+        assert.ok(audio.stemTargets.b <= 0.001, `${calmKey} stemTargets.b expected <= 0.001, got ${audio.stemTargets.b}`);
     }
 });

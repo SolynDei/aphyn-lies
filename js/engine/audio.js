@@ -380,6 +380,8 @@ export class GameAudio {
             this.setMusicStems({ a: this.menuIntense ? 0.72 : 1.0, b: this.menuIntense ? 1.0 : 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.3 });
         } else if (scoreKey.startsWith("combat") || scoreKey === "miniboss" || scoreKey === "minigame" || scoreKey === "boss") {
             this.setMusicStems({ a: 0.85, b: 1.0, c: 0.0001, tempoMult: 1.0, rampSec: 0.35 });
+        } else if (scoreKey === "victory") {
+            this.setMusicStems({ a: 1.0, b: 0.60, c: 0.0001, tempoMult: 1.0, rampSec: 0.45 });
         } else {
             this.setMusicStems({ a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.45 });
         }
