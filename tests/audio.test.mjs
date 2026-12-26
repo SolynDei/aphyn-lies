@@ -105,11 +105,12 @@ test("Zona 3 defines 3 distinct room themes + 3 intense combat variants with C/D
     assert.equal(audio.stepIdx, 37);
 });
 
-test("combat_f1, miniboss, boss, pasillo, refugio, invernadero, minigame, and victory feature full 128-step A/B/C/D evolution", () => {
-    const evolvedKeys = [
-        "combat_f1", "miniboss", "boss", "pasillo",
-        "refugio", "invernadero", "minigame", "victory"
-    ];
+test("all 17 ADAPTIVE_SCORES (including menu and combat_f3) feature full 128-step A/B/C/D evolution", () => {
+    const evolvedKeys = Object.keys(ADAPTIVE_SCORES);
+    assert.equal(evolvedKeys.length, 17, "ADAPTIVE_SCORES must contain all 17 tracks");
+    assert.ok(evolvedKeys.includes("menu"), "ADAPTIVE_SCORES must include menu");
+    assert.ok(evolvedKeys.includes("combat_f3"), "ADAPTIVE_SCORES must include combat_f3");
+
     for (const k of evolvedKeys) {
         const sc = ADAPTIVE_SCORES[k];
         assert.ok(sc, `Missing score ${k}`);

@@ -84,3 +84,57 @@ test("computeBossBarModel reports combat status pills and Theater Princess shiel
     assert.equal(princess.theme, "princess");
     assert.equal(princess.status, "ESCUDO ×1");
 });
+
+test("computeBossBarModel handles Theater Princess Phase 1/2 subtitles, ticks, vulnerableStun, and Zona 3 Reality Elite", () => {
+    const p1 = computeBossBarModel({
+        kind: "theater_princess",
+        phase: 1,
+        hp: 650,
+        maxHp: 1000,
+        vulnerableStun: 1.5,
+        bossTitle: "LA PRINCESA MUY MUY MUY MALVADA // ANFITRIONA DE LA SALA VACÍA"
+    });
+    assert.equal(p1.name, "LA PRINCESA MUY MUY MUY MALVADA");
+    assert.equal(p1.sub, "ANFITRIONA DE LA SALA VACÍA");
+    assert.equal(p1.theme, "princess");
+    assert.deepEqual(p1.ticks, [52]);
+    assert.equal(p1.status, "VULNERABLE");
+    assert.equal(p1.statusTone, "stun");
+
+    for (const suppressedFlag of ["dying", "introActive", "p2CinemaActive"]) {
+        const suppressed = computeBossBarModel({
+            kind: "theater_princess",
+            phase: 1,
+            hp: 650,
+            maxHp: 1000,
+            vulnerableStun: 1.5,
+            [suppressedFlag]: true,
+            bossTitle: "LA PRINCESA MUY MUY MUY MALVADA // ANFITRIONA DE LA SALA VACÍA"
+        });
+        assert.equal(suppressed.status, "", `expected vulnerableStun suppressed when ${suppressedFlag}: true`);
+        assert.equal(suppressed.statusTone, "");
+    }
+
+    const p2 = computeBossBarModel({
+        kind: "theater_princess",
+        phase: 2,
+        hp: 480,
+        maxHp: 1000,
+        bossTitle: "LA PRINCESA MUY MUY MUY MALVADA // MÁSCARA QUEBRADA"
+    });
+    assert.equal(p2.name, "LA PRINCESA MUY MUY MUY MALVADA");
+    assert.equal(p2.sub, "MÁSCARA QUEBRADA");
+    assert.equal(p2.theme, "princess");
+    assert.deepEqual(p2.ticks, []);
+
+    const elite = computeBossBarModel({
+        kind: "pilot_blade",
+        isRealityElite: true,
+        hp: 320,
+        maxHp: 320,
+        bossTitle: "CENTINELA EX-A // DUELO DE ÉLITE · #0142"
+    });
+    assert.equal(elite.name, "CENTINELA EX-A");
+    assert.equal(elite.sub, "DUELO DE ÉLITE · #0142");
+    assert.equal(elite.theme, "miniboss");
+});

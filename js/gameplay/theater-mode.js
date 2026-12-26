@@ -276,7 +276,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
     const core = {
         kind: "theater_princess",
         displayName: "LA PRINCESA MUY MUY MUY MALVADA",
-        bossTitle: "LA PRINCESA MUY MUY MUY MALVADA",
+        bossTitle: "LA PRINCESA MUY MUY MUY MALVADA // ANFITRIONA DE LA SALA VACÍA",
         x: 0, y: -440, // Descends during cinematic intro to PRINCESS_CORE_Y!
         homeX: 0, homeY: PRINCESS_CORE_Y,
         vx: 0, vy: 0,
@@ -390,6 +390,7 @@ export function breakPrincessArm(g, arm) {
 export function triggerPrincessPhase2(g, e) {
     if (!e || e.phase >= 2) return;
     e.phase = 2;
+    e.bossTitle = "LA PRINCESA MUY MUY MUY MALVADA // MÁSCARA QUEBRADA";
     e.maskCracked = true;
     e.attackTimer = 1.75;
     e.p2CinemaActive = true;

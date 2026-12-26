@@ -249,7 +249,7 @@ export function createRealityEvents(partNum, reality) {
         state: "idle", // idle | active | cleared
         model: `EX-${mSer.model}`,
         serial: mSer.serialCode,
-        bossName: `CENTINELA EX-${mSer.model} · #${mSer.serialCode}`,
+        bossName: `CENTINELA EX-${mSer.model} // DUELO DE ÉLITE · #${mSer.serialCode}`,
         arenaR: MONOLITH_ARENA_R
     };
 
@@ -510,7 +510,8 @@ export function interactRealityEventStation(g, st, rebuildFn) {
         g.r2d?.addShake?.(8);
         g.r2d?.spawnRing?.(m.x, m.y, "#e5c158", m.arenaR);
         g.audio?.playSfx?.("seal");
-        g.ui?.toast?.(`¡DUELO DE ÉLITE! ${m.bossName}`);
+        const displayName = String(m.bossName || "").split(" //")[0] || "CENTINELA ÉLITE";
+        g.ui?.toast?.(`¡DUELO DE ÉLITE! ${displayName}`);
         rebuildFn?.(g);
         return true;
     }

@@ -29,11 +29,12 @@ export function computeBossBarModel(boss, allEnemies = [], prevState = null) {
     if (boss.kind === "deux_boss" && (boss.phase || 1) === 1) ticks = [25, 50];
     else if (boss.kind === "deux_boss" && boss.phase === 2) ticks = [50];
     else if (boss.kind === "chess_boss" && (boss.phase || 1) === 1) ticks = [50];
+    else if (boss.kind === "theater_princess" && (boss.phase || 1) === 1) ticks = [52];
 
     // Live combat status pill
     let status = "";
     let statusTone = "";
-    if (boss.stunTimer > 0) {
+    if (boss.stunTimer > 0 || (boss.vulnerableStun > 0 && !boss.introActive && !boss.p2CinemaActive && !boss.dying)) {
         status = "VULNERABLE";
         statusTone = "stun";
     } else if (boss.parryActive) {
@@ -66,6 +67,7 @@ export function computeBossBarModel(boss, allEnemies = [], prevState = null) {
             || boss.kind === "chess_bishop_boss"
             || boss.kind === "miniboss"
             || boss.kind === "theater_guard"
+            || boss.isRealityElite
         )
     ) {
         theme = "miniboss";
