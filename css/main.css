@@ -342,22 +342,117 @@ html, body {
 }
 .hud-btn:hover { background: var(--bd); color: #08090c; }
 
-/* Boss HP Bar */
+/* Boss HP Bar (Unified Souls / Hades II Style w/ Delayed Ghost Drain & Phase Ticks) */
 .boss-bar-wrap {
     position: absolute;
     top: 52px;
     left: 50%;
     transform: translateX(-50%);
-    width: 520px;
-    background: var(--panel);
+    width: min(560px, calc(100% - 28px));
+    background: linear-gradient(180deg, rgba(10, 11, 17, 0.94), rgba(6, 7, 11, 0.92));
     border: 1.5px solid var(--bd);
-    padding: 7px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    padding: 7px 12px 9px;
     z-index: 26;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
-.boss-bar-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; font-weight: 700; margin-bottom: 5px; letter-spacing: 0.8px; }
-.boss-title-row { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); }
-.boss-bar-track { height: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--bd-soft); overflow: hidden; }
-.boss-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3847, #e5c158); transition: width 0.08s linear; }
+.boss-bar-wrap.is-hit {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 238, 198, 0.28);
+}
+.boss-bar-wrap.theme-deux {
+    border-color: #9ce6f2;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), 0 0 20px rgba(156, 230, 242, 0.18);
+}
+.boss-bar-wrap.theme-deux_dei {
+    border-color: #ffe28a;
+    background: linear-gradient(180deg, rgba(18, 14, 24, 0.95), rgba(8, 7, 14, 0.94));
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.72), 0 0 26px rgba(255, 226, 138, 0.26);
+}
+.boss-bar-wrap.theme-princess {
+    border-color: #ff6b81;
+    background: linear-gradient(180deg, rgba(22, 8, 14, 0.95), rgba(10, 5, 9, 0.94));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 107, 129, 0.22);
+}
+.boss-bar-wrap.theme-queen {
+    border-color: #ff3b4e;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 59, 78, 0.26);
+}
+.boss-bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    letter-spacing: 0.9px;
+}
+.boss-title-row { display: inline-flex; align-items: baseline; gap: 7px; color: var(--gold); min-width: 0; overflow: hidden; }
+.boss-bar-wrap.theme-deux .boss-title-row { color: #d8f8ff; }
+.boss-bar-wrap.theme-deux_dei .boss-title-row { color: #ffe7a3; }
+.boss-bar-wrap.theme-princess .boss-title-row { color: #ffd4db; }
+.boss-bar-wrap.theme-queen .boss-title-row { color: #ffc8ce; }
+#boss-bar-name { white-space: nowrap; }
+.boss-bar-sub {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: rgba(218, 212, 187, 0.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.boss-head-right { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.boss-status-chip {
+    padding: 1px 6px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+    text-transform: uppercase;
+}
+.boss-status-chip.tone-stun { color: #0b0c10; background: #ffe28a; border-color: #fff1bf; }
+.boss-status-chip.tone-guard { color: #d8f8ff; background: rgba(74, 148, 178, 0.38); border-color: #9ce6f2; }
+.boss-status-chip.tone-gold { color: #0b0c10; background: #f2c94c; border-color: #fff2be; }
+.boss-status-chip.tone-invuln { color: #e8e2ff; background: rgba(128, 92, 198, 0.35); border-color: #c2aaff; }
+.boss-bar-track {
+    position: relative;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(218, 212, 187, 0.38);
+    overflow: hidden;
+}
+.boss-bar-ghost {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(255, 245, 224, 0.72), rgba(255, 255, 255, 0.92));
+    pointer-events: none;
+}
+.boss-bar-fill {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff3847, #e5c158);
+    transition: width 0.05s linear;
+}
+.boss-bar-wrap.theme-deux .boss-bar-fill { background: linear-gradient(90deg, #2d87a8, #9ce6f2); }
+.boss-bar-wrap.theme-deux_dei .boss-bar-fill { background: linear-gradient(90deg, #a86b18, #ffe28a 58%, #ffffff); }
+.boss-bar-wrap.theme-princess .boss-bar-fill { background: linear-gradient(90deg, #8f1d38, #ff5d78 65%, #ffd2d9); }
+.boss-bar-wrap.theme-queen .boss-bar-fill { background: linear-gradient(90deg, #991325, #ff3b4e 62%, #e5c158); }
+.boss-bar-ticks { position: absolute; inset: 0; pointer-events: none; }
+.boss-bar-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    transform: translateX(-50%);
+    background: rgba(6, 7, 11, 0.85);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
 
 /* Bottom HUD: Boons (Peace) + Minimap Docked to Edge Corner */
 .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
@@ -2657,6 +2752,24 @@ html, body {
     border-bottom-color: #e5c158;
     box-shadow: 0 18px 52px rgba(0, 0, 0, 0.86), 0 0 44px rgba(255, 59, 78, 0.34);
 }
+.boss-smash-splash.is-deux .smash-band {
+    background: linear-gradient(90deg, rgba(5, 12, 18, 0.97) 0%, rgba(12, 32, 46, 0.94) 55%, rgba(6, 10, 16, 0.42) 100%);
+    border-top-color: #9ce6f2;
+    border-bottom-color: #54b2c7;
+    box-shadow: 0 18px 52px rgba(0, 0, 0, 0.86), 0 0 44px rgba(156, 230, 242, 0.32);
+}
+.boss-smash-splash.is-deux_dei .smash-band {
+    background: linear-gradient(90deg, rgba(14, 10, 20, 0.98) 0%, rgba(44, 30, 18, 0.94) 55%, rgba(8, 8, 16, 0.46) 100%);
+    border-top-color: #ffe28a;
+    border-bottom-color: #ffffff;
+    box-shadow: 0 18px 56px rgba(0, 0, 0, 0.88), 0 0 54px rgba(255, 226, 138, 0.42);
+}
+.boss-smash-splash.is-princess .smash-band {
+    background: linear-gradient(90deg, rgba(20, 6, 14, 0.97) 0%, rgba(56, 14, 28, 0.93) 55%, rgba(14, 6, 12, 0.42) 100%);
+    border-top-color: #ff6b81;
+    border-bottom-color: #f2c94c;
+    box-shadow: 0 18px 52px rgba(0, 0, 0, 0.86), 0 0 44px rgba(255, 107, 129, 0.34);
+}
 .boss-smash-splash.show .smash-band {
     transform: rotate(-4.5deg) translateX(0) scale(1);
     opacity: 1;
@@ -2679,6 +2792,18 @@ html, body {
     background: #ff3b4e;
     box-shadow: 0 0 16px rgba(255, 59, 78, 0.85);
 }
+.boss-smash-splash.is-deux .smash-band-accent {
+    background: #9ce6f2;
+    box-shadow: 0 0 16px rgba(156, 230, 242, 0.85);
+}
+.boss-smash-splash.is-deux_dei .smash-band-accent {
+    background: #ffe28a;
+    box-shadow: 0 0 20px rgba(255, 226, 138, 0.95);
+}
+.boss-smash-splash.is-princess .smash-band-accent {
+    background: #ff6b81;
+    box-shadow: 0 0 16px rgba(255, 107, 129, 0.85);
+}
 .smash-content {
     display: flex;
     flex-direction: column;
@@ -2694,6 +2819,9 @@ html, body {
 .boss-smash-splash.is-queen .smash-kicker {
     color: #ff6b7d;
 }
+.boss-smash-splash.is-deux .smash-kicker { color: #9ce6f2; }
+.boss-smash-splash.is-deux_dei .smash-kicker { color: #ffe7a3; }
+.boss-smash-splash.is-princess .smash-kicker { color: #ff8fa3; }
 .smash-name {
     font-family: var(--font-serif);
     font-size: 54px;
@@ -2706,6 +2834,18 @@ html, body {
 .boss-smash-splash.is-queen .smash-name {
     color: #fff2f4;
     text-shadow: 4px 5px 0 #090407, 0 0 32px rgba(255, 59, 78, 0.58);
+}
+.boss-smash-splash.is-deux .smash-name {
+    color: #eefbff;
+    text-shadow: 4px 5px 0 #04090e, 0 0 30px rgba(156, 230, 242, 0.52);
+}
+.boss-smash-splash.is-deux_dei .smash-name {
+    color: #fffbe8;
+    text-shadow: 4px 5px 0 #0b070f, 0 0 36px rgba(255, 226, 138, 0.68);
+}
+.boss-smash-splash.is-princess .smash-name {
+    color: #fff0f3;
+    text-shadow: 4px 5px 0 #0d0408, 0 0 32px rgba(255, 107, 129, 0.58);
 }
 .smash-sub {
     font-family: var(--font-mono);

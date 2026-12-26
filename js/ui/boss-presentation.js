@@ -1,5 +1,5 @@
 // UI Listener for Boss Presentation (Letterbox & Smash-style Diagonal Splash)
-// Decoupled from gameplay/chess-boss via EventBus ("boss:letterbox", "boss:smash", "boss:presentationReset").
+// Decoupled from gameplay modules via EventBus ("boss:letterbox", "boss:smash", "boss:presentation", "boss:presentationReset").
 
 let smashHideTimer = null;
 let smashClearTimer = null;
@@ -21,7 +21,7 @@ function clearSmashTimers() {
     }
 }
 
-function triggerSmashPresentation({ kicker, name, sub, isQueen = false, durationMs = 1550 } = {}) {
+function triggerSmashPresentation({ kicker, name, sub, isQueen = false, theme = "", durationMs = 1750 } = {}) {
     if (typeof document === "undefined") return;
     const wrap = document.getElementById("boss-smash-splash");
     if (!wrap) return;
@@ -34,7 +34,14 @@ function triggerSmashPresentation({ kicker, name, sub, isQueen = false, duration
     if (nEl) nEl.textContent = name || "";
     if (sEl) sEl.textContent = sub || "";
 
-    wrap.className = `boss-smash-splash${isQueen ? " is-queen" : ""}`;
+    const upName = String(name || "").toUpperCase();
+    const resolvedTheme = theme || (
+        isQueen ? "queen"
+            : (upName.includes("DEUX DEI") ? "deux_dei"
+                : (upName.includes("DEUX") ? "deux"
+                    : (upName.includes("PRINCESA") ? "princess" : "")))
+    );
+    wrap.className = `boss-smash-splash${isQueen ? " is-queen" : ""}${resolvedTheme ? ` is-${resolvedTheme}` : ""}`;
     void wrap.offsetWidth;
     wrap.classList.add("show");
 
@@ -62,6 +69,7 @@ export function initBossPresentation(events) {
     const unsubs = [
         events.on("boss:letterbox", ({ active } = {}) => setBossLetterbox(active)),
         events.on("boss:smash", (payload) => triggerSmashPresentation(payload)),
+        events.on("boss:presentation", (payload) => triggerSmashPresentation(payload)),
         events.on("boss:presentationReset", () => resetBossPresentation())
     ];
     return () => unsubs.forEach((off) => off?.());

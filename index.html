@@ -112,14 +112,23 @@
                 </div>
             </div>
 
-            <!-- BARRA DE JEFE / MINIJEFE -->
+            <!-- BARRA DE JEFE / MINIJEFE (UNIFICADA ESTILO SOULS / HADES II) -->
             <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
                 <div class="boss-bar-head">
-                    <span class="boss-title-row"><span data-ico="crown"></span><span id="boss-bar-name">TABLERO</span></span>
-                    <span id="boss-bar-phase">100%</span>
+                    <span class="boss-title-row">
+                        <span data-ico="crown"></span>
+                        <span id="boss-bar-name">TABLERO</span>
+                        <span id="boss-bar-sub" class="boss-bar-sub"></span>
+                    </span>
+                    <span class="boss-head-right">
+                        <span id="boss-bar-status" class="boss-status-chip hidden"></span>
+                        <span id="boss-bar-phase"></span>
+                    </span>
                 </div>
                 <div class="boss-bar-track">
+                    <div id="boss-bar-ghost" class="boss-bar-ghost"></div>
                     <div id="boss-bar-fill" class="boss-bar-fill"></div>
+                    <div id="boss-bar-ticks" class="boss-bar-ticks"></div>
                 </div>
             </div>
 

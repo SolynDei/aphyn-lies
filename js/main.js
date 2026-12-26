@@ -26,7 +26,7 @@ import {
     returnToMainMenu, startFromMenu, triggerDeath, updateDeathCinematic, triggerVictory
 } from "./ui/menus.js";
 import {
-    syncHUD, renderMinimap, renderScannerOverlay, updateCombatLockOn, renderCustomCursor
+    syncHUD, updateBossBarLive, renderMinimap, renderScannerOverlay, updateCombatLockOn, renderCustomCursor
 } from "./ui/hud-and-scanner.js";
 import {
     initPauseAndChangelog, openPauseMenu, closePauseMenu, isPauseMenuOpen,
@@ -933,6 +933,7 @@ class AphynLiesGame {
         }, nowSec);
         this.frameCounter = (this.frameCounter || 0) + 1;
         if (!this.isTouch || (this.frameCounter & 1) === 0) {
+            updateBossBarLive(this);
             renderScannerOverlay(this);
             renderMinimap(this, nowSec);
         }

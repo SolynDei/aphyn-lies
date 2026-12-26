@@ -6,6 +6,74 @@ import { HP_PER_HEART } from "../data/enemies-config.js";
 import { REALITY_WALL_TOP, FLOWER_POND } from "../gameplay/reality-mode.js";
 import { ICONS, iconHtml } from "./icons.js";
 import { decryptText } from "./reactbits.js";
+import { computeBossBarModel } from "./boss-bar-state.js";
+
+let prevBossBarState = null;
+let lastBossTicksKey = "";
+
+export function updateBossBarLive(g) {
+    if (typeof document === "undefined") return;
+    const bossWrap = document.getElementById("boss-bar-wrap");
+    if (!bossWrap) return;
+
+    const nameEl = document.getElementById("boss-bar-name");
+    const subEl = document.getElementById("boss-bar-sub");
+    const phaseEl = document.getElementById("boss-bar-phase");
+    const statusEl = document.getElementById("boss-bar-status");
+    const ghostEl = document.getElementById("boss-bar-ghost");
+    const fillEl = document.getElementById("boss-bar-fill");
+    const ticksEl = document.getElementById("boss-bar-ticks");
+
+    if (g.roomState?.isMinigame && g.minigame && !g.roomState.cleared) {
+        prevBossBarState = null;
+        lastBossTicksKey = "";
+        const pct = Math.min(100, Math.round((g.minigame.elapsed / g.minigame.duration) * 100));
+        bossWrap.className = "boss-bar-wrap";
+        if (nameEl) nameEl.textContent = "BRECHA DE VUELO";
+        if (subEl) subEl.textContent = "";
+        if (phaseEl) phaseEl.textContent = `${pct}%`;
+        if (statusEl) { statusEl.textContent = ""; statusEl.className = "boss-status-chip hidden"; }
+        if (ghostEl) ghostEl.style.width = `${pct}%`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (ticksEl) ticksEl.innerHTML = "";
+        return;
+    }
+
+    const boss = (g.enemies || []).find((e) => e && e.bossTitle && !e.hideBossBar && e.hp > 0);
+    const model = computeBossBarModel(boss, g.enemies, prevBossBarState);
+    if (!model.visible) {
+        prevBossBarState = null;
+        lastBossTicksKey = "";
+        bossWrap.className = "boss-bar-wrap hidden";
+        return;
+    }
+
+    prevBossBarState = { bossKey: model.bossKey, ghostPct: model.ghostPct };
+    const themeCls = model.theme && model.theme !== "default" ? ` theme-${model.theme}` : "";
+    bossWrap.className = `boss-bar-wrap${themeCls}${model.hitPulse ? " is-hit" : ""}`;
+    if (nameEl) nameEl.textContent = model.name;
+    if (subEl) subEl.textContent = model.sub;
+    if (phaseEl) phaseEl.textContent = "";
+    if (statusEl) {
+        if (model.status) {
+            statusEl.textContent = model.status;
+            statusEl.className = `boss-status-chip tone-${model.statusTone || "guard"}`;
+        } else {
+            statusEl.textContent = "";
+            statusEl.className = "boss-status-chip hidden";
+        }
+    }
+    if (ghostEl) ghostEl.style.width = `${model.ghostPct.toFixed(2)}%`;
+    if (fillEl) fillEl.style.width = `${model.hpPct.toFixed(2)}%`;
+
+    const ticksKey = `${model.bossKey}:${model.ticks.join(",")}`;
+    if (ticksEl && ticksKey !== lastBossTicksKey) {
+        lastBossTicksKey = ticksKey;
+        ticksEl.innerHTML = model.ticks
+            .map((t) => `<span class="boss-bar-tick" style="left:${t}%"></span>`)
+            .join("");
+    }
+}
 
 let locFadeTimer = null;
 let lastLocShown = "";
@@ -156,24 +224,7 @@ export function syncHUD(g, animateTitle = false) {
     const boonsRow = document.getElementById("hud-boons");
     boonsRow.innerHTML = g.run ? g.run.boons.map((b) => `<span class="boon-tag">${b}</span>`).join("") : "";
 
-    const boss = g.enemies.find((e) => e.bossTitle && !e.hideBossBar);
-    const bossWrap = document.getElementById("boss-bar-wrap");
-    if (g.roomState.isMinigame && g.minigame && !g.roomState.cleared) {
-        const pct = Math.min(100, Math.round((g.minigame.elapsed / g.minigame.duration) * 100));
-        bossWrap.classList.remove("hidden");
-        document.getElementById("boss-bar-name").textContent = `BRECHA DE VUELO`;
-        document.getElementById("boss-bar-phase").textContent = `${pct}%`;
-        document.getElementById("boss-bar-fill").style.width = `${pct}%`;
-    } else if (boss) {
-        bossWrap.classList.remove("hidden");
-        // Clean Boss Name ONLY — no phase numbers or percentage labels!
-        const cleanBossName = String(boss.bossTitle).split(" //")[0].trim();
-        document.getElementById("boss-bar-name").textContent = cleanBossName;
-        document.getElementById("boss-bar-phase").textContent = "";
-        document.getElementById("boss-bar-fill").style.width = `${Math.max(0, (boss.hp / Math.max(1, boss.maxHp)) * 100)}%`;
-    } else {
-        bossWrap.classList.add("hidden");
-    }
+    updateBossBarLive(g);
 
     const mmTag = document.getElementById("minimap-tag");
     if (mmTag) {
