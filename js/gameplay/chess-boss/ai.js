@@ -159,7 +159,7 @@ export function updateChessBoss(g, b, dt, nx, ny) {
             b.hideBossBar = false;
             b.hitFlash = 0.14;
             b.squashX = 1.38; b.squashY = 0.70;
-            b.bossTitle = "EL REY DEL TABLERO";
+            b.bossTitle = "EL REY DEL TABLERO // SOBERANO DE MÁRMOL";
             b.displayName = "EL REY DEL TABLERO";
 
             g.hitStop = 0.09;
@@ -219,7 +219,7 @@ export function updateChessBoss(g, b, dt, nx, ny) {
             b.squashX = 1.35; b.squashY = 0.7;
             g.r2d.addShake(10);
             g.r2d.spawnRing(b.x, b.y, "#ff3b4e", 130);
-            g.audio.playSfx("boom");
+            g.audio?.playSfx?.("boss_slam");
 
             b.aiState = "p2_crown";
             b.aiTimer = 0.72;
@@ -279,7 +279,7 @@ export function updateChessBoss(g, b, dt, nx, ny) {
             b.crownVisible = false;
             b.attacksSinceSummon = 1;
             b.summonThreshold = 3;
-            b.bossTitle = "LA REINA DEL TABLERO";
+            b.bossTitle = "LA REINA DEL TABLERO // CORONACIÓN FINAL";
             b.displayName = "LA REINA DEL TABLERO";
 
             g.hitStop = 0.09;
@@ -371,7 +371,8 @@ export function updateChessBoss(g, b, dt, nx, ny) {
             b.aiState = "king_fall";
             b.aiTimer = 0.42;
             b.stateDuration = 0.42;
-            g.audio.playSfx("crystal");
+            g.audio?.playSfx?.("guard_break");
+            g.audio?.playSfx?.("crystal");
             g.r2d.spawnRing(b.x, b.y, "#6ee7ff", 145);
             g.ui.toast("¡Piezas destruidas! Escudo real roto.");
         }
@@ -387,13 +388,13 @@ export function updateChessBoss(g, b, dt, nx, ny) {
             b.invuln = false;
             b.piece = "queen";
             b.squashX = 1.42; b.squashY = 0.64;
-            b.bossTitle = "LA REINA DEL TABLERO";
+            b.bossTitle = "LA REINA DEL TABLERO // CORONACIÓN FINAL";
             b.displayName = "LA REINA DEL TABLERO";
             g.r2d.addShake(11);
             g.r2d.addFlash(0.24, "156, 230, 242");
             g.r2d.spawnRing(b.x, b.y, "#6ee7ff", 150);
             g.r2d.spawnParticles(b.x, b.y, "#e5c158", 22, 230);
-            g.audio.playSfx("boom");
+            g.audio?.playSfx?.("boss_slam");
             b.aiState = "recover";
             b.aiTimer = 0.90;
             b.stateDuration = 0.90;
@@ -475,7 +476,7 @@ export function updateChessBoss(g, b, dt, nx, ny) {
                 g.r2d.addChroma(4.5);
                 g.r2d.spawnRing(b.x, b.y, "#ff3b4e", 118);
                 g.r2d.spawnParticles(b.x, b.y, "#e5c158", 20, 235);
-                g.audio.playSfx("boom");
+                g.audio?.playSfx?.("boss_slam");
                 g.voxelMap.damageRadius(b.x, b.y, 44, 3, 0);
                 if (Math.hypot(g.ship.x - b.x, g.ship.y - b.y) < 54) {
                     g.damagePlayer("Pisotón del Caballo Real", 2);

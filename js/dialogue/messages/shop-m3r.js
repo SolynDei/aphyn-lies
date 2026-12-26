@@ -50,39 +50,121 @@ export function getFirstShopMeetingLines(save = null) {
     ];
 }
 
-export function getShopIntroLines(goldNow, choices, save = null) {
+function getShopBuildZoneContext(save = null, run = null) {
+    const weaponId = save?.equippedWeapon || "pulse";
+    const skillId = save?.equippedSkill || null;
+    const zone = Math.max(1, Number(save?.highestFloor) || 1);
+    const synergiesCount = Array.isArray(run?.synergies) ? run.synergies.length : 0;
+    const aff = save?.affinity || 0;
+    const warm = aff >= 2;
+    const close = aff >= 4;
+
+    if (synergiesCount > 0) {
+        return {
+            m3rNote: "¡BEEP! Detecto una sinergia activa en su chasis. Tengo suministros perfectos para rematar esa configuración.",
+            saphyNote: close
+                ? "Con esa sinergia que armaste, cualquier módulo extra de esta cafetera te va a rendir el doble."
+                : (warm
+                    ? "Parece que ya estás combinando módulos en serio... revisa si alguno te redondea la sinergia."
+                    : "Unidad con sinergia activa detectada. Selecciona suministros compatibles con tu build."),
+            saphyPortrait: close ? "happy" : (warm ? "smug" : "neutral")
+        };
+    }
+    if (weaponId === "pod" || zone >= 3) {
+        return {
+            m3rNote: "¡Atención! Registro frecuencia de zona profunda y enlace táctico avanzado. Inventario listo para turno exigente.",
+            saphyNote: close
+                ? "Ya llegaste hasta lo más hondo antes, así que no escatimes en mejoras si llevas Fichas encima."
+                : (warm
+                    ? "Para las zonas profundas no basta con puntería. Compra algo útil antes de seguir bajando."
+                    : "Acceso a Zona 3 registrado. Prioriza eficiencia ofensiva y reservas de resistencia."),
+            saphyPortrait: close ? "worried" : (warm ? "serious" : "neutral")
+        };
+    }
+    if (weaponId === "katana" || zone >= 2) {
+        return {
+            m3rNote: "¡BEEP! Desbloqueo de sector intermedio confirmado; su arsenal luce afinado para un combate elegante.",
+            saphyNote: close
+                ? "Llevas buen ritmo desde que superaste la Zona 1. Mira bien qué te ofrece antes de cruzar el telón."
+                : (warm
+                    ? "Con lo que traes equipado de la Zona 2, al menos ya no pareces un dron recién ensamblado."
+                    : "Registro de Zona 2 activo. Evalúa estas 3 ofertas y reanuda la purga."),
+            saphyPortrait: close ? "happy" : (warm ? "smug" : "neutral")
+        };
+    }
+    if (weaponId === "lance" || weaponId === "shotgun") {
+        const wepLabel = weaponId === "lance" ? "Lanza de Armería" : "Escopeta de Fragmentos";
+        return {
+            m3rNote: `¡BEEP! Módulo ${wepLabel} identificado. Mis artículos combinan de maravilla con armamento de Armería.`,
+            saphyNote: close
+                ? `Veo que elegiste ${wepLabel} en el pedestal. Toma algo que complemente su cadencia.`
+                : (warm
+                    ? `Así que bajaste con ${wepLabel}... no olvides equilibrar tu alcance con estas ofertas.`
+                    : `Armamento especializado (${wepLabel}) verificado. Adquiere módulos de apoyo si el saldo lo permite.`),
+            saphyPortrait: warm ? "smug" : "neutral"
+        };
+    }
+    if (skillId) {
+        return {
+            m3rNote: "¡Módulo de Habilidad Lunar activo! Aquí hay calibraciones frescas para complementar su disparo secundario.",
+            saphyNote: close
+                ? "Tu Habilidad Lunar responde bien abajo; si ves algo para acelerar recargas, aprovéchalo."
+                : (warm
+                    ? "No dejes que esta cafetera ambulante te cobre de más... aunque sus módulos sí ayudan con tu habilidad."
+                    : "Módulo secundario operativo. Revisa los suministros rápido y continúa con la purga."),
+            saphyPortrait: warm ? "smug" : "neutral"
+        };
+    }
+    return {
+        m3rNote: null,
+        saphyNote: close
+            ? "No dejes que esta cafetera ambulante te cobre de más... aunque sus módulos sí ayudan abajo."
+            : (warm
+                ? "No dejes que esta cafetera ambulante te cobre de más... aunque sus módulos sí ayudan abajo."
+                : "Revisa los suministros rápido y continúa con la purga del sector."),
+        saphyPortrait: warm ? "smug" : "neutral"
+    };
+}
+
+export function getShopIntroLines(goldNow, choices, save = null, run = null) {
+    const ctx = getShopBuildZoneContext(save, run);
+    const robotLine = ctx.m3rNote
+        ? `${ctx.m3rNote} Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`
+        : `¡Bienvenido al puesto de turno! Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`;
+
     if (!save?.refugioQuest?.locatorGiven) {
         return [{
             speaker: "UNIDAD-M3R",
             portrait: "robot",
-            text: `¡Bienvenido al puesto de turno! Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`,
+            text: robotLine,
             choices
         }];
     }
-    const warm = (save?.affinity || 0) >= 2;
     return [
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
-            text: `¡Bienvenido al puesto de turno! Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`
+            text: robotLine
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: warm ? "smug" : "neutral",
-            text: warm
-                ? "No dejes que esta cafetera ambulante te cobre de más... aunque sus módulos sí ayudan abajo."
-                : "Revisa los suministros rápido y continúa con la purga del sector.",
+            portrait: ctx.saphyPortrait,
+            text: ctx.saphyNote,
             choices
         }
     ];
 }
 
-export function getShopReturnLines(goldNow, hasRemaining, choices) {
+export function getShopReturnLines(goldNow, hasRemaining, choices, save = null, run = null) {
+    const ctx = save || run ? getShopBuildZoneContext(save, run) : null;
+    const zoneTag = (save?.highestFloor || 1) >= 2 ? ` para el Piso ${save.highestFloor}` : "";
     return [{
         speaker: "UNIDAD-M3R",
         portrait: "robot",
         text: hasRemaining
-            ? `¿Algo más del inventario de turno? Saldo actual: ${goldNow}.`
+            ? (ctx?.m3rNote
+                ? `¿Algo más para su configuración${zoneTag}? Saldo actual: ${goldNow}.`
+                : `¿Algo más del inventario de turno? Saldo actual: ${goldNow}.`)
             : "Inventario agotado por este pasillo. ¡Cuídese mucho allá abajo, joven piloto!",
         choices
     }];

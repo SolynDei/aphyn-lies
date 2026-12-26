@@ -73,6 +73,40 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     portrait: "neutral",
                     text: "Las cuatro cámaras del Refugio permanecen encendidas por protocolo del Relicario. No requieren tu atención."
                 }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "serious",
+                    text: "Los pedestales de la Armería responden únicamente a Flores Lunares o méritos de sector. Elige el módulo armamentístico que mejor cubra tus carencias.",
+                    choices: [
+                        {
+                            label: "«Entendido. Adaptaré el armamento al sector.»",
+                            replyPortrait: "neutral",
+                            reply: "Correcto. Cada arma tiene un perfil balístico distinto."
+                        },
+                        {
+                            label: "«¿Quién diseñó esos pedestales en el ala este?»",
+                            onPick: () => { addInstability(save, 5); onInstability?.(5); },
+                            replyPortrait: "serious",
+                            reply: "Equipo estándar del Relicario para intercambio modular. No requiere análisis adicional."
+                        }
+                    ]
+                }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "neutral",
+                    text: "Las Habilidades Lunares consumen piezas de sector para ensamblarse. Una vez equipadas, permiten romper formaciones densas sin gastar munición principal.",
+                    choices: [
+                        {
+                            label: "«Buscaré las piezas faltantes en los cofres.»",
+                            replyPortrait: "neutral",
+                            reply: "Procede. Un módulo secundario operativo eleva tus probabilidades de retorno."
+                        }
+                    ]
+                }
             ]
         ];
         const pick = coldPool[banterCursor % coldPool.length];
@@ -135,6 +169,45 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         }
                     ]
                 }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "smug",
+                    text: "Si ya abriste la Armería, echa un vistazo a los pedestales de armas. No te quedes atado al Pulso Estándar solo por costumbre.",
+                    choices: [
+                        {
+                            label: "«El Pulso sigue siendo fiable.»",
+                            replyPortrait: "neutral",
+                            reply: "Fiable sí, emocionante no mucho. Prueba otra arma cuando reúnas Flores."
+                        },
+                        {
+                            label: "«¿Cuál te gusta más ver en acción?»",
+                            onPick: () => { addInstability(save, 5); onInstability?.(5); },
+                            replyPortrait: "flustered",
+                            reply: "E-eh, la Lanza se ve elegante desde las cámaras... digo, ¡todas cumplen con su ficha técnica!"
+                        }
+                    ]
+                }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "confused",
+                    text: "Esas Habilidades Lunares que ensamblamos con piezas del Búnker tienen un brillo bastante particular... ¿sientes el cambio cuando activas una?",
+                    choices: [
+                        {
+                            label: "«Sí, el chasis responde al instante.»",
+                            replyPortrait: "happy",
+                            reply: "Bien. No es poca cosa mantener módulos tan antiguos funcionando así de fino."
+                        },
+                        {
+                            label: "«Solo es otro sistema de combate.»",
+                            replyPortrait: "smug",
+                            reply: "Qué seco eres a veces. Y aun así te salva el pellejo en cada sala."
+                        }
+                    ]
+                }
             ]
         ];
         const pick = midPool[banterCursor % midPool.length];
@@ -174,6 +247,40 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         label: "«Prometo esquivar mejor.»",
                         replyPortrait: "smug",
                         reply: "Más te vale... que te estoy vigilando desde todas las esquinas."
+                    }
+                ]
+            }
+        ],
+        [
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "excited",
+                text: "Cuando pasas por los pedestales de la Armería y cambias de arma, el brillo de la sala hasta me anima el turno aquí arriba.",
+                choices: [
+                    {
+                        label: "«¿Tienes algún pedestal favorito?»",
+                        onPick: () => { addInstability(save, 5); onInstability?.(5); },
+                        replyPortrait: "happy",
+                        reply: "Cualquiera que te traiga de vuelta entero al Refugio. Aunque ver despejar balas en limpio siempre impresiona."
+                    },
+                    {
+                        label: "«Seguiré probando combinaciones nuevas.»",
+                        replyPortrait: "smug",
+                        reply: "Eso espero. ¡Sorpréndeme en el próximo descenso!"
+                    }
+                ]
+            }
+        ],
+        [
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "happy",
+                text: "Me encanta ver cómo las Habilidades Lunares responden cuando estás rodeado. Es como si tu nave y las piezas antiguas hablaran el mismo idioma.",
+                choices: [
+                    {
+                        label: "«Nos cubren la espalda cuando más importa.»",
+                        replyPortrait: "flustered",
+                        reply: "Exacto... y mientras pueda ajustar los sistemas desde aquí, nunca vas a bajar sin respaldo."
                     }
                 ]
             }

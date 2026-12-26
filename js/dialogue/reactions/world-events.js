@@ -127,5 +127,89 @@ export const WORLD_REACTION_EVENTS = [
                 ]
             }
         ]
+    },
+    {
+        id: "react_first_synergy_build",
+        channel: CHANNELS.REACTION,
+        once: true,
+        meta: "EVENTO // CALIBRACIÓN AVANZADA",
+        when: ({ save }) => (save.stats?.synergiesForged || 0) >= 1,
+        lines: ({ save, onInstability }) => {
+            const aff = save?.affinity || 0;
+            const warm = aff >= 2;
+            const close = aff >= 4;
+            return [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: close ? "excited" : (warm ? "smug" : "serious"),
+                    text: close
+                        ? "¡Vi ese pico de resonancia desde mi consola! Fundiste módulos incompatibles en una mejora superior... hasta a mí me costaría calcular algo así."
+                        : (warm
+                            ? "Mi escáner acaba de registrar una fusión de módulos poco ortodoxa en tu chasis. Nada mal para improvisar en mitad del Búnker."
+                            : "Telemetría registrada: tu unidad forjó una calibración avanzada combinando módulos de combate. El consumo energético se mantiene dentro del margen."),
+                    choices: [
+                        {
+                            label: "«La combinación respondió bien bajo fuego.»",
+                            replyPortrait: close ? "happy" : (warm ? "smug" : "neutral"),
+                            reply: close
+                                ? "Se nota en tus tiempos de sala. Cuando encuentres más piezas compatibles, no dudes en exprimirlas."
+                                : (warm
+                                    ? "Claro, sobre todo cuando no te lanzas de cabeza contra los proyectiles."
+                                    : "Anotado. Sigue priorizando configuraciones estables.")
+                        },
+                        {
+                            label: "«¿No figuraba esa sinergia en el manual del Relicario?»",
+                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            replyPortrait: warm ? "confused" : "serious",
+                            reply: warm
+                                ? "El manual oficial es bastante aburrido, la verdad. Digamos que... improvisar siempre estuvo permitido si sobrevives."
+                                : "Los manuales contemplan variantes básicas. Tu capacidad de adaptación excede el protocolo estándar."
+                        }
+                    ]
+                }
+            ];
+        }
+    },
+    {
+        id: "react_rare_flower_harvest",
+        channel: CHANNELS.REACTION,
+        once: true,
+        meta: "EVENTO // BOTÁNICA RARA",
+        when: ({ save }) => (save.stats?.rareHarvests || 0) >= 1,
+        lines: ({ save, onInstability }) => {
+            const aff = save?.affinity || 0;
+            const warm = aff >= 2;
+            const close = aff >= 4;
+            return [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: close ? "happy" : (warm ? "surprised" : "neutral"),
+                    text: close
+                        ? "Los sensores del Invernadero brillaron distinto hace un momento... ¡cosechaste una flor Aurora o Eclipse! Ese tono azul y dorado se ve precioso en la cúpula."
+                        : (warm
+                            ? "Vaya, esa maceta acaba de dar una variedad rara del Búnker. No sabía que aún quedaran brotes de espectro Aurora o Eclipse viables."
+                            : "Registro botánico del Invernadero: cosechada cepa de alto rendimiento (Aurora/Eclipse). Su densidad energética duplica la variante lunar común."),
+                    choices: [
+                        {
+                            label: "«Seguiré cultivando todas las cepas raras que encuentre.»",
+                            replyPortrait: close ? "excited" : (warm ? "happy" : "neutral"),
+                            reply: close
+                                ? "¡Por favor! Prometo no mirar demasiado... bueno, un poco sí, hacen que este lugar se sienta más vivo."
+                                : (warm
+                                    ? "Buena idea. Si las riegas bien, tendrás Flores de sobra para la Armería."
+                                    : "Eficiente. Su rendimiento acelera el mantenimiento del Refugio.")
+                        },
+                        {
+                            label: "«¿Cómo sobrevivieron semillas así bajo el Búnker?»",
+                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            replyPortrait: warm ? "sad" : "serious",
+                            reply: warm
+                                ? "Supongo que la vida lunar es más terca de lo que parece... incluso entre tanta piedra y silencio."
+                                : "Quedaron aisladas en cámaras subterráneas húmedas. No hay anomalía que reportar."
+                        }
+                    ]
+                }
+            ];
+        }
     }
 ];

@@ -47,7 +47,7 @@ export function createChessBoss(floor = 1, events = null) {
         hasLOS: true,
         visibleInLight: true,
         displayName: "EL REY DEL TABLERO",
-        bossTitle: "EL REY DEL TABLERO",
+        bossTitle: "EL REY DEL TABLERO // SOBERANO DE MÁRMOL",
 
         // State machine
         aiState: "intro_pause",

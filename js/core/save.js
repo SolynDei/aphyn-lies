@@ -72,6 +72,8 @@ export function makeDefaultStats() {
         secretsBroken: 0,
         loreFound: 0,
         sealLoreStage: 0,
+        synergiesForged: 0,
+        rareHarvests: 0,
         flowerSecretSeen: false,
         saphyCameraEgg: false,
         lampsCommented: false,
@@ -151,6 +153,8 @@ export function loadSave() {
         if (!raw) return structuredClone(DEFAULT_SAVE);
         const parsed = JSON.parse(raw);
         const mergedStats = { ...makeDefaultStats(), ...(parsed.stats || {}) };
+        mergedStats.synergiesForged = Math.max(0, Number(mergedStats.synergiesForged) || 0);
+        mergedStats.rareHarvests = Math.max(0, Number(mergedStats.rareHarvests) || 0);
         if (!Array.isArray(mergedStats.endingsSeen)) mergedStats.endingsSeen = [];
         if (!mergedStats.giftsGiven || typeof mergedStats.giftsGiven !== "object") mergedStats.giftsGiven = {};
         const isV2 = Boolean(parsed.skillProgV2);

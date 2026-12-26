@@ -38,7 +38,12 @@ export function interactGardenPlot(g, idx) {
     } else {
         const { spec, amount: yieldFlores } = getPlotHarvestYield(p);
         p.stage = 0; p.seedType = "luna"; p.watered = false; p.wasWatered = false;
-        g.save.flores += yieldFlores; persistSave(g.save); g.audio.playSfx("seal");
+        g.save.flores += yieldFlores;
+        if (spec?.id === "aurora" || spec?.id === "eclipse") {
+            if (!g.save.stats || typeof g.save.stats !== "object") g.save.stats = {};
+            g.save.stats.rareHarvests = (g.save.stats.rareHarvests || 0) + 1;
+        }
+        persistSave(g.save); g.audio.playSfx("seal");
         g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, spec.color, 68);
         g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, spec.color, 16, 175);
         pushPickupPulse("flower", `+${yieldFlores}`, "flower");
