@@ -74,7 +74,7 @@ export function registerDeuxClashClick(g) {
     if (cl.progress >= 0.78) {
         g.r2d?.addChroma?.(4);
     }
-    g.audio?.beep?.(480 + cl.progress * 540, 0.042, "triangle", 0.034);
+    g.audio?.playSfx?.("clash_click", { pitchBoost: 0.9 + cl.progress * 0.95 });
     if (cl.progress >= 1) {
         resolveDeuxClash(g, true);
     }
@@ -131,7 +131,7 @@ export function resolveDeuxClash(g, playerWon) {
         g.r2d?.addShake?.(wasFinal ? 22 : 18);
         g.r2d?.addChroma?.(10);
         g.r2d?.spawnRing?.(boss?.x ?? 248, boss?.y ?? 0, "#6ee7ff", wasFinal ? 260 : 195);
-        g.audio?.playSfx?.("greatsword_detonate");
+        g.audio?.playSfx?.("clash_win");
 
         if (wasFinal && boss) {
             d.finalClashDone = true;

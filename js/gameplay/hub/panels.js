@@ -118,11 +118,12 @@ export function openBoonPicker(g, onDone = null) {
             onSelect: () => {
                 applyBoonChoice(g.run, g.save, b);
                 if (b.kind === "synergy" || b.kind === "hammer") {
-                    g.audio.beep(b.kind === "synergy" ? 587 : 523, 0.14, "triangle", 0.055);
-                    setTimeout(() => g.audio.beep(b.kind === "synergy" ? 880 : 784, 0.18, "triangle", 0.05), 75);
+                    g.audio.playSfx?.(b.kind === "synergy" ? "rarity_synergy" : "rarity_epic");
                     g.r2d?.addFlash?.(0.16, b.kind === "synergy" ? "255, 226, 138" : "255, 179, 107");
-                } else if (b.rarity?.id === "epic" || b.rarity?.id === "rare") {
-                    g.audio.beep(b.rarity.id === "epic" ? 698 : 587, 0.12, "triangle", 0.05);
+                } else if (b.rarity?.id === "epic") {
+                    g.audio.playSfx?.("rarity_epic");
+                } else if (b.rarity?.id === "rare") {
+                    g.audio.beep(587, 0.12, "triangle", 0.05);
                 }
                 persistSave(g.save); g.syncHUD(); g.ui.closePanel();
                 onDone?.();

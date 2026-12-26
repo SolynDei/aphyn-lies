@@ -89,6 +89,13 @@ test("Zona 3 defines 3 distinct room themes + 3 intense combat variants with C/D
     assert.ok(ADAPTIVE_SCORES.reality_moon_combat.bpm > ADAPTIVE_SCORES.reality_moon.bpm + 35);
     assert.ok(ADAPTIVE_SCORES.reality_city_combat.bpm > ADAPTIVE_SCORES.reality_city.bpm + 35);
 
+    // Zona 2 Theater now evolves with full A/B/C/D gothic waltz-opera sections!
+    const z2 = ADAPTIVE_SCORES.combat_f2;
+    assert.equal(z2.altChords?.length, 8);
+    assert.equal(z2.altBass?.length, 8);
+    assert.equal(z2.altLead?.length, 64);
+    assert.equal(z2.stemB?.lead?.length, 64);
+
     // Phase-preserving switches keep stepIdx intact (no stutter when entering/leaving combat!)
     const audio = new GameAudio();
     audio.enabled = false;

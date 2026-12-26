@@ -365,7 +365,7 @@ export function breakPrincessArm(g, arm) {
     g.r2d?.addFlash?.(0.28, side < 0 ? "239, 230, 216" : "196, 214, 226");
     g.r2d?.spawnRing?.(arm.x, arm.y, side < 0 ? "#c9a658" : "#9eb8cb", 110);
     g.r2d?.spawnParticles?.(arm.x, arm.y, side < 0 ? "#efe6d8" : "#c4d6e2", 20, 210);
-    g.audio?.playSfx?.("boss_phase");
+    g.audio?.playSfx?.("guard_break");
 
     const remaining = getAlivePrincessArms(g);
     const core = g.enemies?.find((e) => e?.kind === "theater_princess");
@@ -649,7 +649,7 @@ export function spawnTheaterPrincess(g) {
 
     // All timed beats (camera zoom, Princess whisper, boss:smash, letterbox off) run deterministically inside updateTheaterPrincess!
     g.events?.emit("boss:letterbox", { active: true });
-    g.audio?.playSfx?.("boss_phase");
+    g.audio?.playSfx?.("guard_break");
     g.r2d?.addShake?.(5);
     g.syncHUD?.(false);
 }
@@ -884,7 +884,7 @@ export function startPrincessDeathCinematic(g, core) {
     g.r2d?.addFlash?.(0.32, "239, 230, 216");
     g.r2d?.spawnRing?.(core.x, core.y - 36, "#c9a658", 165);
     g.events?.emit("boss:letterbox", { active: true });
-    g.audio?.playSfx?.("boss_phase");
+    g.audio?.playSfx?.("guard_break");
     g.audio?.setMusicStems?.({ a: 0.42, b: 0.0001, c: 0.0001, tempoMult: 0.80, rampSec: 0.9 });
     hideNarrator();
 }
@@ -1409,7 +1409,7 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
             g.r2d?.addShake?.(10);
             g.r2d?.spawnRing?.(sx, sy, "#f0d898", 132);
             g.r2d?.spawnParticles?.(sx, sy, "#e03c58", 16, 185);
-            g.audio?.playSfx?.("trap_snap");
+            g.audio?.playSfx?.("boss_slam");
             // Smash destructible obstacles caught underneath!
             for (const obs of (g.theater?.obstacles || [])) {
                 if (!obs.broken && Math.hypot(obs.x - sx, obs.y - sy) <= 88 + obs.r) {
@@ -1724,7 +1724,7 @@ export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
             g.r2d?.spawnRing?.(e.x, e.y - 44, "#c4d6e2", 145);
             g.r2d?.spawnParticles?.(e.x + 12, e.y - 44, "#efe6d8", 22, 195);
             g.r2d?.spawnParticles?.(e.x + 12, e.y - 44, "#9eb8cb", 12, 140);
-            g.audio?.playSfx?.("boss_phase");
+            g.audio?.playSfx?.("guard_break");
         }
         if (!e.p2LineSaid && t >= 0.72) {
             e.p2LineSaid = true;

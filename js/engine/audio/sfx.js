@@ -216,8 +216,49 @@ export function playActionSfx(audio, name, opts = {}) {
             break;
         }
         case "parry": {
-            playToneAt(ctx, sfx, 1046.5, 0.09, "sine", 0.058, now, 1568);
-            playCelestaAt(ctx, 2093, 0.24, 0.042, sfx, now + 0.01, 0);
+            playToneAt(ctx, sfx, 1046.5, 0.09, "sine", 0.068, now, 1568);
+            playNoiseAt(ctx, sfx, 0.045, 0.055, 4200, now, "bandpass", 2.4);
+            playCelestaAt(ctx, 2093, 0.26, 0.048, sfx, now + 0.01, 0);
+            break;
+        }
+        case "guard_break": {
+            audio.duckBrief(0.55, 0.26);
+            playNoiseAt(ctx, sfx, 0.24, 0.17, 2200, now, "bandpass", 1.1, 420);
+            playToneAt(ctx, sfx, 320, 0.28, "sawtooth", 0.11, now, 62);
+            playToneAt(ctx, sfx, 640, 0.16, "square", 0.06, now + 0.02, 180);
+            break;
+        }
+        case "clash_click": {
+            const p = Math.max(0.85, Math.min(2.0, Number(opts.pitchBoost) || 1));
+            playToneAt(ctx, sfx, 520 * p, 0.045, "triangle", 0.062, now, 880 * p);
+            playNoiseAt(ctx, sfx, 0.022, 0.036, 3000 * p, now, "bandpass", 2.6);
+            break;
+        }
+        case "clash_win": {
+            audio.duckBrief(0.62, 0.38);
+            playToneAt(ctx, sfx, 110, 0.42, "sawtooth", 0.11, now, 42);
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.48, 0.068, sfx, now + idx * 0.045, (idx - 1.5) * 0.2);
+            });
+            break;
+        }
+        case "boss_slam": {
+            audio.duckBrief(0.68, 0.28);
+            playToneAt(ctx, sfx, 98, 0.34, "sawtooth", 0.14, now, 28);
+            playNoiseAt(ctx, sfx, 0.22, 0.15, 520, now, "lowpass", 0.9, 110);
+            break;
+        }
+        case "rarity_epic": {
+            [587.33, 739.99, 880, 1174.66].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.36, 0.058, sfx, now + idx * 0.052, (idx - 1.5) * 0.18);
+            });
+            break;
+        }
+        case "rarity_synergy": {
+            [523.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.56, 0.066, sfx, now + idx * 0.04, (idx - 1.5) * 0.24);
+            });
+            playToneAt(ctx, sfx, 261.63, 0.48, "triangle", 0.052, now);
             break;
         }
         case "boom": {
