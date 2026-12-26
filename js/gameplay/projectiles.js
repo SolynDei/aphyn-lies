@@ -104,7 +104,8 @@ export function updateBullets(g, dt) {
                 if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius + 3) {
                     hitSet.add(e);
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    damageEnemy(g, e, b.dmg, b.fullCharged || b.phase === "return", b.vx / bl, b.vy / bl);
+                    const finalLanceDmg = Math.round(b.dmg * (b.phase === "return" ? (b.returnDmgMult || 1) : 1));
+                    damageEnemy(g, e, finalLanceDmg, b.fullCharged || b.phase === "return", b.vx / bl, b.vy / bl);
                     if (b.phase === "out") b.fastReturn = true;
                 }
             }
@@ -198,12 +199,25 @@ export function updateBullets(g, dt) {
             }
         }
         if (!dead && g.voxelMap.isSolidWorld(b.x, b.y)) {
-            const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
-            const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
-            checkSecretWallBreach(g);
-            g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
-            g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", chipped > 0 ? 6 : 3, 110);
-            dead = true;
+            if (b.friendly && (b.bouncesLeft || 0) > 0) {
+                const hitX = g.voxelMap.isSolidWorld(b.x, b.y - b.vy * bdt);
+                const hitY = g.voxelMap.isSolidWorld(b.x - b.vx * bdt, b.y);
+                if (hitX) b.vx = -b.vx;
+                if (hitY || !hitX) b.vy = -b.vy;
+                b.x += b.vx * bdt * 1.4;
+                b.y += b.vy * bdt * 1.4;
+                b.bouncesLeft -= 1;
+                b.dmg = Math.round(b.dmg * 1.22);
+                g.r2d.spawnParticles(b.x, b.y, "#9ce6f2", 5, 130);
+                g.audio.beep(780, 0.04, "triangle", 0.03);
+            } else {
+                const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
+                const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
+                checkSecretWallBreach(g);
+                g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
+                g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", chipped > 0 ? 6 : 3, 110);
+                dead = true;
+            }
         }
         if (!dead && b.friendly) {
             for (const e of g.enemies) {

@@ -1,7 +1,8 @@
 // Refugio & Pasillo Choice Panels (Saphyniel Hub, Gifts, Upgrades Matrix, Boons & UNIDAD-M3R Shop)
 
 import { persistSave, addInstability } from "../../core/save.js";
-import { GIFT_CATALOG, BOONS_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
+import { GIFT_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
+import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
 import { getRefugioHubGreeting, resolveRefugioDialogue, getRefugioNotification } from "../../dialogue/refugio.js";
@@ -103,18 +104,29 @@ export function openFlowersPanel(g) {
 }
 
 export function openBoonPicker(g, onDone = null) {
-    const picks = [...BOONS_CATALOG].sort(() => Math.random() - 0.5).slice(0, 3);
+    const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3);
     g.ui.openPanel({
-        kicker: `${iconHtml("boon")} MEJORA SIMPLE`,
+        kicker: `${iconHtml("boon")} CALIBRACIÓN DE BUILD`,
         title: "ELIGE UNA MEJORA",
-        desc: "Selecciona una mejora directa para potenciar tu nave durante esta incursión.",
+        desc: "Combina familias para desbloquear Sinergias o evoluciona el comportamiento de tu arma.",
         allowClose: false,
         cards: picks.map((b) => ({
-            tagHtml: `${iconHtml("boon")} ${b.tag}`, title: b.title, desc: b.desc,
+            cardClass: b.cardClass || "",
+            tagHtml: `${iconHtml("boon")} ${b.tag}`,
+            title: b.title,
+            desc: b.desc,
             onSelect: () => {
-                b.apply(g.run, g.save); g.run.boons.push(b.title);
+                applyBoonChoice(g.run, g.save, b);
+                if (b.kind === "synergy" || b.kind === "hammer") {
+                    g.audio.beep(b.kind === "synergy" ? 587 : 523, 0.14, "triangle", 0.055);
+                    setTimeout(() => g.audio.beep(b.kind === "synergy" ? 880 : 784, 0.18, "triangle", 0.05), 75);
+                    g.r2d?.addFlash?.(0.16, b.kind === "synergy" ? "255, 226, 138" : "255, 179, 107");
+                } else if (b.rarity?.id === "epic" || b.rarity?.id === "rare") {
+                    g.audio.beep(b.rarity.id === "epic" ? 698 : 587, 0.12, "triangle", 0.05);
+                }
                 persistSave(g.save); g.syncHUD(); g.ui.closePanel();
-                onDone?.(); g.ui.toast(`Mejora aplicada: ${b.title}`);
+                onDone?.();
+                g.ui.toast(`${b.rarity?.label || "MEJORA"}: ${b.title}`);
             }
         }))
     });

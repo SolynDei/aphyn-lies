@@ -1,0 +1,279 @@
+// Pure DOM-free Boon Rarities, Thematic Families, Synergies & Exclusive Weapon Upgrade Branches
+// Inspired by Hades 1/2 (Daedalus Hammer + Gods + Duos) & 20 Minutes Till Dawn (completed trees exit the pool).
+
+export const RARITIES = {
+    common:  { id: "common",  label: "COMÚN",    color: "#dad4bb", mult: 1.0,  weight: 54 },
+    rare:    { id: "rare",    label: "RARO",     color: "#6ee7ff", mult: 1.38, weight: 30 },
+    epic:    { id: "epic",    label: "ÉPICO",    color: "#c084fc", mult: 1.78, weight: 16 },
+    synergy: { id: "synergy", label: "SINERGIA", color: "#ffe28a", mult: 1.0,  weight: 0  },
+    hammer:  { id: "hammer",  label: "RAMA ARMA", color: "#ffb36b", mult: 1.0, weight: 0  }
+};
+
+export const WEAPON_TREES = {
+    pulse: [
+        {
+            id: "pulse_calib", weaponId: "pulse", branch: "A",
+            title: "Ráfaga Calibrada",
+            tag: "RAMA A · PULSO",
+            desc: "Dispara +2 proyectiles en abanico cerrado, reduce casi toda la dispersión y da +18% chance de crítico.",
+            apply(run) { run.weaponMod = "pulse_calib"; }
+        },
+        {
+            id: "pulse_ricochet", weaponId: "pulse", branch: "B",
+            title: "Pulso de Rebote",
+            tag: "RAMA B · PULSO",
+            desc: "Tus disparos rebotan hasta 2 veces en muros y ganan +22% de daño en cada rebote.",
+            apply(run) { run.weaponMod = "pulse_ricochet"; }
+        }
+    ],
+    shotgun: [
+        {
+            id: "shotgun_slug", weaponId: "shotgun", branch: "A",
+            title: "Cañón Concentrado",
+            tag: "RAMA A · ESCOPETA",
+            desc: "Une los fragmentos en 1 proyectil colosal (+180% daño, más velocidad y +2 perforación).",
+            apply(run) { run.weaponMod = "shotgun_slug"; }
+        },
+        {
+            id: "shotgun_double", weaponId: "shotgun", branch: "B",
+            title: "Descarga Dual",
+            tag: "RAMA B · ESCOPETA",
+            desc: "Además del abanico frontal, dispara una descarga defensiva corta hacia atrás al mismo tiempo.",
+            apply(run) { run.weaponMod = "shotgun_double"; }
+        }
+    ],
+    lance: [
+        {
+            id: "lance_volt", weaponId: "lance", branch: "A",
+            title: "Estocada Relámpago",
+            tag: "RAMA A · LANZA",
+            desc: "Carga un 32% más rápido y la lanza eléctrica hace +24% más daño al perforar enemigos.",
+            apply(run) { run.weaponMod = "lance_volt"; }
+        },
+        {
+            id: "lance_orbit", weaponId: "lance", branch: "B",
+            title: "Lanza Guardiana",
+            tag: "RAMA B · LANZA",
+            desc: "Mayor tamaño y velocidad de búmeran, y +35% de daño adicional al regresar hacia ti.",
+            apply(run) { run.weaponMod = "lance_orbit"; }
+        }
+    ],
+    katana: [
+        {
+            id: "katana_counter", weaponId: "katana", branch: "A",
+            title: "Contragolpe",
+            tag: "RAMA A · CONTRATO",
+            desc: "Cada bala enemiga que rompes carga tu filo: el siguiente tajo pega +45% de daño crítico.",
+            apply(run) { run.weaponMod = "katana_counter"; }
+        },
+        {
+            id: "katana_crescent", weaponId: "katana", branch: "B",
+            title: "Media Luna",
+            tag: "RAMA B · CONTRATO",
+            desc: "Cada tajo lanza automáticamente una onda cortante larga que cruza la habitación y atraviesa enemigos.",
+            apply(run) { run.weaponMod = "katana_crescent"; }
+        }
+    ],
+    pod: [
+        {
+            id: "pod_overclock", weaponId: "pod", branch: "A",
+            title: "Sobrecarga Rápida",
+            tag: "RAMA A · POD 9J",
+            desc: "Hackea un 80% más rápido y aumenta el daño de tus proyectiles de Pod un +18%.",
+            apply(run) { run.weaponMod = "pod_overclock"; run.damageMult += 0.08; }
+        },
+        {
+            id: "pod_swarm", weaponId: "pod", branch: "B",
+            title: "Enjambre 9J",
+            tag: "RAMA B · POD 9J",
+            desc: "Tu Pod dispara +1 cometa perseguidor simultáneo extra con +20% de daño.",
+            apply(run) { run.weaponMod = "pod_swarm"; }
+        }
+    ]
+};
+
+export const FAMILY_BOONS = [
+    {
+        id: "volt_rate", family: "volt", familyLabel: "VOLTAJE",
+        title: "Sobrevoltaje",
+        basePct: 16,
+        descFmt: (v) => `Disparas un ${v}% más rápido y tus proyectiles vibran con chispas cian.`,
+        apply(run, v) { run.fireRateMult *= Math.max(0.42, 1 - v / 100); }
+    },
+    {
+        id: "volt_dmg", family: "volt", familyLabel: "VOLTAJE",
+        title: "Bobina de Arco",
+        basePct: 18,
+        descFmt: (v) => `Aumenta +${v}% tu daño total con impactos eléctricos más visibles.`,
+        apply(run, v) { run.damageMult += v / 100; }
+    },
+    {
+        id: "cryo_cd", family: "cryo", familyLabel: "CRIO LUNAR",
+        title: "Condensador Frío",
+        basePct: 16,
+        descFmt: (v) => `Reduce -${v}% el tiempo de recarga de cualquier habilidad equipada.`,
+        apply(run, v) {
+            const f = Math.max(0.42, 1 - v / 100);
+            run.offCdMult *= f; run.defCdMult *= f;
+        }
+    },
+    {
+        id: "cryo_spd", family: "cryo", familyLabel: "CRIO LUNAR",
+        title: "Deslizamiento Lunar",
+        basePct: 14,
+        descFmt: (v) => `Aumenta +${v}% tu velocidad de vuelo y +${Math.round(v * 0.8)}% velocidad de proyectiles.`,
+        apply(run, v) {
+            run.moveSpeed = Math.round(run.moveSpeed * (1 + v / 100));
+            run.projSpeedMult = (run.projSpeedMult || 1) + (v * 0.8) / 100;
+        }
+    },
+    {
+        id: "rupt_hp", family: "ruptura", familyLabel: "RUPTURA",
+        title: "Refuerzo de Casco",
+        basePct: 20,
+        descFmt: (v) => `Añade +${v} Vida Máxima y repara +${v} al instante.`,
+        apply(run, v) { run.maxHp += v; run.hp = Math.min(run.maxHp, run.hp + v); }
+    },
+    {
+        id: "rupt_skill", family: "ruptura", familyLabel: "RUPTURA",
+        title: "Núcleo Pesado",
+        basePct: 24,
+        descFmt: (v) => `Aumenta +${v}% el poder de habilidad y otorga +${Math.round(v * 0.7)} Oro.`,
+        apply(run, v) {
+            run.railDmgMult = (run.railDmgMult || 1) + v / 100;
+            run.shieldDurBonus = (run.shieldDurBonus || 0) + 0.25;
+            run.gold = (run.gold || 0) + Math.round(v * 0.7);
+        }
+    }
+];
+
+export const SYNERGY_BOONS = [
+    {
+        id: "syn_storm", req: ["volt", "cryo"],
+        title: "Tormenta Lunar",
+        tag: "SINERGIA · VOLTAJE + CRIO",
+        desc: "+28% de daño global y -18% cooldown de habilidad con trazas cian amplificadas.",
+        apply(run) {
+            run.damageMult += 0.28;
+            run.offCdMult *= 0.82; run.defCdMult *= 0.82;
+        }
+    },
+    {
+        id: "syn_breaker", req: ["volt", "ruptura"],
+        title: "Impacto Fractura",
+        tag: "SINERGIA · VOLTAJE + RUPTURA",
+        desc: "+32% de daño global y +15% de cadencia con golpes más pesados.",
+        apply(run) {
+            run.damageMult += 0.32;
+            run.fireRateMult *= 0.85;
+        }
+    },
+    {
+        id: "syn_glacier", req: ["cryo", "ruptura"],
+        title: "Coraza Cero",
+        tag: "SINERGIA · CRIO + RUPTURA",
+        desc: "+40 de Vida Máxima (y reparación total) +22% de daño de arma.",
+        apply(run) {
+            run.maxHp += 40;
+            run.hp = Math.min(run.maxHp, run.hp + 40);
+            run.damageMult += 0.22;
+        }
+    }
+];
+
+function rollStandardRarity(rng = Math.random) {
+    const total = RARITIES.common.weight + RARITIES.rare.weight + RARITIES.epic.weight;
+    const r = rng() * total;
+    if (r < RARITIES.common.weight) return RARITIES.common;
+    if (r < RARITIES.common.weight + RARITIES.rare.weight) return RARITIES.rare;
+    return RARITIES.epic;
+}
+
+export function rollBoonChoices(run, equippedWeapon = "pulse", count = 3, rng = Math.random) {
+    const ownedFamilies = new Set(run?.boonFamilies || []);
+    const ownedSynergies = new Set(run?.synergies || []);
+    const picks = [];
+    const usedIds = new Set();
+
+    // 1. Check eligible Synergy (Dúo) boons first when player owns both paired families!
+    const eligibleSyns = SYNERGY_BOONS.filter((s) =>
+        !ownedSynergies.has(s.id) && s.req.every((f) => ownedFamilies.has(f))
+    );
+    if (eligibleSyns.length > 0 && picks.length < count && rng() < 0.65) {
+        const syn = eligibleSyns[Math.floor(rng() * eligibleSyns.length)];
+        usedIds.add(syn.id);
+        picks.push({
+            id: syn.id,
+            kind: "synergy",
+            rarity: RARITIES.synergy,
+            tag: syn.tag,
+            title: syn.title,
+            desc: syn.desc,
+            cardClass: "is-rarity-synergy",
+            _raw: syn
+        });
+    }
+
+    // 2. Offer an exclusive Weapon Upgrade Branch (Martillo) ONLY if the player hasn't evolved this weapon yet!
+    const wepTree = WEAPON_TREES[equippedWeapon] || [];
+    if (!run?.weaponMod && wepTree.length > 0 && picks.length < count && rng() < 0.58) {
+        const branch = wepTree[Math.floor(rng() * wepTree.length)];
+        usedIds.add(branch.id);
+        picks.push({
+            id: branch.id,
+            kind: "hammer",
+            rarity: RARITIES.hammer,
+            tag: `${branch.tag} · EVOLUCIÓN`,
+            title: branch.title,
+            desc: branch.desc,
+            cardClass: "is-hammer",
+            _raw: branch
+        });
+    }
+
+    // 3. Fill remaining slots with Family boons scaled by rolled rarity (Common / Rare / Epic)
+    const shuffled = [...FAMILY_BOONS].sort(() => rng() - 0.5);
+    for (const fb of shuffled) {
+        if (picks.length >= count) break;
+        if (usedIds.has(fb.id)) continue;
+        usedIds.add(fb.id);
+        const rarity = rollStandardRarity(rng);
+        const val = fb.id === "rupt_hp"
+            ? Math.round(fb.basePct * (rarity.id === "epic" ? 2 : (rarity.id === "rare" ? 1.5 : 1)))
+            : Math.round(fb.basePct * rarity.mult);
+        picks.push({
+            id: `${fb.id}_${rarity.id}`,
+            kind: "family",
+            family: fb.family,
+            rarity,
+            tag: `${fb.familyLabel} // ${rarity.label}`,
+            title: fb.title,
+            desc: fb.descFmt(val),
+            cardClass: `is-rarity-${rarity.id}`,
+            _raw: fb,
+            _val: val
+        });
+    }
+
+    return picks;
+}
+
+export function applyBoonChoice(run, save, choice) {
+    if (!run || !choice) return;
+    if (!Array.isArray(run.boons)) run.boons = [];
+    if (!Array.isArray(run.boonFamilies)) run.boonFamilies = [];
+    if (!Array.isArray(run.synergies)) run.synergies = [];
+
+    if (choice.kind === "hammer" && choice._raw) {
+        choice._raw.apply(run, save);
+        run.boons.push(`★ ${choice.title}`);
+    } else if (choice.kind === "synergy" && choice._raw) {
+        choice._raw.apply(run, save);
+        run.synergies.push(choice.id);
+        run.boons.push(`✦ ${choice.title}`);
+    } else if (choice.kind === "family" && choice._raw) {
+        choice._raw.apply(run, choice._val);
+        if (!run.boonFamilies.includes(choice.family)) run.boonFamilies.push(choice.family);
+        run.boons.push(`${choice.title}${choice.rarity?.id !== "common" ? ` (${choice.rarity.label})` : ""}`);
+    }
+}

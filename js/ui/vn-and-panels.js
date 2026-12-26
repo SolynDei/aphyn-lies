@@ -420,7 +420,7 @@ export class UIController {
         (cards || []).forEach((c) => {
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "option-card rb-spotlight";
+            btn.className = `option-card rb-spotlight${c.cardClass ? ` ${c.cardClass}` : ""}`;
             btn.disabled = Boolean(c.disabled);
             btn.innerHTML = `
                 <div class="option-card-tag">${c.tagHtml || c.tag || ""}</div>

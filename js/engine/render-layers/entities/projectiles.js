@@ -8,8 +8,8 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(ang);
-            ctx.fillStyle = turbo ? "rgba(110, 231, 255, 0.34)" : (b.fullCharged ? "rgba(229, 193, 88, 0.30)" : "rgba(220, 214, 194, 0.22)");
-            ctx.beginPath(); ctx.ellipse(-4, 0, 28, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = turbo ? "rgba(110, 231, 255, 0.34)" : (b.isVoltLance ? "rgba(126, 232, 250, 0.42)" : (b.fullCharged ? "rgba(229, 193, 88, 0.30)" : "rgba(220, 214, 194, 0.22)"));
+            ctx.beginPath(); ctx.ellipse(-4, 0, b.radius > 7 ? 34 : 28, b.radius > 7 ? 10 : 7.5, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = "#181a24";
             ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.4;
             ctx.fillRect(-24, -2, 26, 4); ctx.strokeRect(-24, -2, 26, 4);
@@ -34,17 +34,19 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(ang);
+            const isCrit = Boolean(b.isCritShot);
+            const isRic = Boolean(b.bouncesLeft > 0);
             const wake = ctx.createLinearGradient(-18, 0, 8, 0);
             wake.addColorStop(0, "rgba(156, 230, 242, 0)");
-            wake.addColorStop(1, "rgba(156, 230, 242, 0.55)");
+            wake.addColorStop(1, isCrit ? "rgba(255, 226, 138, 0.72)" : (isRic ? "rgba(192, 132, 252, 0.66)" : "rgba(156, 230, 242, 0.55)"));
             ctx.fillStyle = wake;
             ctx.fillRect(-18, -2.6, 24, 5.2);
-            ctx.fillStyle = "#f7f5ee";
+            ctx.fillStyle = isCrit ? "#fff5d6" : "#f7f5ee";
             ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(10, 0); ctx.lineTo(1, -3.8); ctx.lineTo(-9, -1.6); ctx.lineTo(-6, 0); ctx.lineTo(-9, 1.6); ctx.lineTo(1, 3.8);
             ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "#9ce6f2";
+            ctx.fillStyle = isCrit ? "#ffe28a" : (isRic ? "#c084fc" : "#9ce6f2");
             ctx.fillRect(-2, -1.2, 8, 2.4);
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(3, -0.8, 4, 1.6);
@@ -55,6 +57,17 @@ export function drawBullets(ctx, bullets, nowSec) {
             const ang = Math.atan2(b.vy, b.vx);
             ctx.save();
             ctx.translate(b.x, b.y);
+            if (b.isSlug) {
+                ctx.fillStyle = "rgba(255, 198, 92, 0.42)";
+                ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.save(); ctx.rotate(ang);
+                ctx.fillStyle = "#ff9b42"; ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.8;
+                ctx.fillRect(-12, -6.5, 22, 13); ctx.strokeRect(-12, -6.5, 22, 13);
+                ctx.fillStyle = "#fff8dc"; ctx.fillRect(-4, -3.5, 11, 7);
+                ctx.restore();
+                ctx.restore();
+                continue;
+            }
             ctx.save();
             ctx.rotate(ang);
             ctx.fillStyle = "rgba(255, 146, 56, 0.34)";

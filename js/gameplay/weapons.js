@@ -63,9 +63,12 @@ export function throwChargedLance(g, charge = 1) {
     const a = baseAng + (Math.random() - 0.5) * 2 * jitterAmp;
     const dx = Math.cos(a), dy = Math.sin(a);
 
-    const spd = wep.bulletSpeed * (0.68 + 0.55 * c) * (g.run?.projSpeedMult || 1);
-    const maxRange = (250 + 360 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45);
-    const dmg = Math.round(wep.damage * (0.68 + 0.72 * c) * (g.run?.damageMult || 1));
+    const wMod = g.run?.weaponMod || null;
+    const isVoltLance = wMod === "lance_volt";
+    const isOrbitLance = wMod === "lance_orbit";
+    const spd = wep.bulletSpeed * (0.68 + 0.55 * c) * (g.run?.projSpeedMult || 1) * (isOrbitLance ? 1.22 : 1);
+    const maxRange = (250 + 360 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45) * (isOrbitLance ? 1.15 : 1);
+    const dmg = Math.round(wep.damage * (0.68 + 0.72 * c) * (g.run?.damageMult || 1) * (isVoltLance ? 1.24 : 1));
 
     g.ship.scaleX = 1.24;
     g.ship.scaleY = 0.78;
@@ -89,7 +92,9 @@ export function throwChargedLance(g, charge = 1) {
         homingRate: g.run?.homingRate || 0,
         trailT: 0,
         dmg,
-        radius: wep.radius || 6.5,
+        returnDmgMult: isOrbitLance ? 1.35 : 1,
+        isVoltLance,
+        radius: (wep.radius || 6.5) * (isOrbitLance ? 1.38 : 1),
         wallCarveR: wep.wallCarveR || 16,
         pierceLeft: 99,
         hitIdsOut: new Set(),
@@ -125,9 +130,12 @@ export function fireKatanaSlash(g) {
         g.ship.dashVy = (g.ship.dashVy || 0) + ny * lunge;
     }
 
-    const critChance = accRank * 0.09;
+    const wMod = g.run?.weaponMod || null;
+    const counterBonus = (wMod === "katana_counter" && (g.run?.katanaCounterCharge || 0) > 0);
+    if (counterBonus) g.run.katanaCounterCharge = 0;
+    const critChance = accRank * 0.09 + (counterBonus ? 1.0 : 0);
     const isCrit = Math.random() < critChance;
-    const dmg = Math.round(wep.damage * (g.run?.damageMult || 1) * (isCrit ? 1.5 : 1));
+    const dmg = Math.round(wep.damage * (g.run?.damageMult || 1) * (isCrit ? (counterBonus ? 1.45 : 1.5) : 1));
 
     g.ship.scaleX = 1.24;
     g.ship.scaleY = 0.8;
@@ -153,6 +161,10 @@ export function fireKatanaSlash(g) {
         }
     }
     if (parried > 0) {
+        if (wMod === "katana_counter" && g.run) {
+            g.run.katanaCounterCharge = 1;
+            g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, "CONTRAGOLPE LISTO", "#6ee7ff", true);
+        }
         g.audio.playSfx("parry");
         g.hitStop = Math.max(g.hitStop, 0.018);
     }
@@ -192,9 +204,9 @@ export function fireKatanaSlash(g) {
         g.handleBrokenLamps(g.voxelMap.checkBrokenLamps(wx, wy, 22));
     }
 
-    // 4. Pierce passive translation: forward crescent slash wave!
-    if (pierceLv > 0) {
-        const wSpd = 560 * spdMult;
+    // 4. Pierce passive translation OR Media Luna branch: forward crescent slash wave!
+    if (pierceLv > 0 || wMod === "katana_crescent") {
+        const wSpd = 560 * spdMult * (wMod === "katana_crescent" ? 1.18 : 1);
         g.bullets.push({
             friendly: true,
             isSlashWave: true,
@@ -205,12 +217,12 @@ export function fireKatanaSlash(g) {
             vy: ny * wSpd,
             speed: wSpd,
             homingRate: 0,
-            dmg: Math.round(dmg * 0.65),
-            radius: 12 + amt * 3,
+            dmg: Math.round(dmg * (wMod === "katana_crescent" ? 0.78 : 0.65)),
+            radius: 12 + amt * 3 + (wMod === "katana_crescent" ? 5 : 0),
             wallCarveR: 16,
-            pierceLeft: pierceLv,
+            pierceLeft: Math.max(pierceLv, wMod === "katana_crescent" ? 3 : 0),
             hitIds: new Set(),
-            life: 0.55
+            life: wMod === "katana_crescent" ? 0.85 : 0.55
         });
     }
     g.events.emit("onPrimaryFired", { weapon: wep });
@@ -223,12 +235,14 @@ export function firePodVolley(g) {
     const podY = g.pod ? g.pod.y : (g.ship.y - 18);
     const baseAng = g.ship.angle - Math.PI / 2;
 
-    const pellets = 1 + (g.run?.bonusProjectiles || 0);
+    const wMod = g.run?.weaponMod || null;
+    const pellets = 1 + (g.run?.bonusProjectiles || 0) + (wMod === "pod_swarm" ? 1 : 0);
     const spread = pellets > 1 ? 0.34 : 0;
     const spd = (wep.bulletSpeed || 470) * (g.run?.projSpeedMult || 1);
     const totalPierce = g.run?.bonusPierce || 0;
-    const hackPerHit = (wep.hackPerHit || 26) * (1 + (g.run?.accuracyRank || 0) * 0.14);
+    const hackPerHit = (wep.hackPerHit || 26) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1);
     const podHoming = 4.6 + (g.run?.homingRank || 0) * 1.15;
+    const podDmgMult = wMod === "pod_swarm" ? 1.2 : (wMod === "pod_overclock" ? 1.18 : 1.0);
 
     if (g.pod) g.pod.recoil = 0.14;
     g.r2d.spawnParticles(podX, podY, "#ff3b4e", 3, 85);
@@ -253,7 +267,7 @@ export function firePodVolley(g) {
             hackAmt: hackPerHit,
             trail: [{ x: sx, y: sy }],
             trailT: 0,
-            dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1)),
+            dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1) * podDmgMult),
             radius: wep.radius || 2.8,
             wallCarveR: wep.wallCarveR || 13,
             pierceLeft: totalPierce,
@@ -275,54 +289,75 @@ export function firePrimaryWeapon(g) {
     const nx = Math.cos(baseAng), ny = Math.sin(baseAng);
     const perpX = -ny, perpY = nx;
 
+    const wMod = g.run?.weaponMod || null;
+    const isPulseCalib = wep.id === "pulse" && wMod === "pulse_calib";
+    const isPulseRicochet = wep.id === "pulse" && wMod === "pulse_ricochet";
+    const isShotgunSlug = wep.id === "shotgun" && wMod === "shotgun_slug";
+    const isShotgunDual = wep.id === "shotgun" && wMod === "shotgun_double";
+
     const bonusProj = g.run?.bonusProjectiles || 0;
-    const pellets = (wep.pellets || 1) + bonusProj;
-    const accFactor = g.run?.accuracyFactor ?? 1.0;
+    const pellets = isShotgunSlug ? 1 : ((wep.pellets || 1) + bonusProj + (isPulseCalib ? 2 : 0));
+    const accFactor = (g.run?.accuracyFactor ?? 1.0) * (isPulseCalib ? 0.25 : 1);
     const spreadTighten = g.run?.spreadTighten ?? 1.0;
-    const baseSpread = (wep.spread || 0) > 0
-        ? wep.spread * spreadTighten
-        : (bonusProj > 0 ? 0.075 * bonusProj * Math.max(0.45, accFactor) : 0);
+    const baseSpread = isShotgunSlug
+        ? 0
+        : (isPulseCalib
+            ? 0.08
+            : ((wep.spread || 0) > 0
+                ? wep.spread * spreadTighten
+                : (bonusProj > 0 ? 0.075 * bonusProj * Math.max(0.45, accFactor) : 0)));
     const jitterAmp = (wep.jitter ?? 0.16) * accFactor;
 
-    const spd = wep.bulletSpeed * (g.run?.projSpeedMult || 1);
-    const totalPierce = (wep.pierce || 0) + (g.run?.bonusPierce || 0);
+    const spd = wep.bulletSpeed * (g.run?.projSpeedMult || 1) * (isShotgunSlug ? 1.28 : 1);
+    const totalPierce = (wep.pierce || 0) + (g.run?.bonusPierce || 0) + (isShotgunSlug ? 2 : 0);
     const homingRate = g.run?.homingRate || 0;
     const dupScale = (wep.pellets || 1) === 1 && bonusProj > 0 ? (1 - bonusProj * 0.12) : 1;
+    const slugScale = isShotgunSlug ? 2.8 * (1 + bonusProj * 0.25) : 1;
 
-    g.ship.scaleX = pellets > 1 ? 1.22 : 1.13;
-    g.ship.scaleY = pellets > 1 ? 0.8 : 0.88;
-    g.r2d.addCameraPunch(-nx, -ny, pellets > 1 ? 2.2 : 1.15);
+    g.ship.scaleX = (pellets > 1 || isShotgunSlug) ? 1.22 : 1.13;
+    g.ship.scaleY = (pellets > 1 || isShotgunSlug) ? 0.8 : 0.88;
+    g.r2d.addCameraPunch(-nx, -ny, (pellets > 1 || isShotgunSlug) ? 2.4 : 1.15);
 
     // Muzzle flash tailored to weapon identity!
     g.r2d.spawnParticles(g.ship.x + nx * 22, g.ship.y + ny * 22, wep.id === "shotgun" ? "#ff9b42" : "#9ce6f2", wep.id === "shotgun" ? 7 : 3, wep.id === "shotgun" ? 170 : 95);
 
-    for (let i = 0; i < pellets; i++) {
-        const fanOffset = pellets > 1 ? (-baseSpread / 2 + (baseSpread * i) / (pellets - 1)) : 0;
-        const randJitter = (Math.random() - 0.5) * 2 * jitterAmp;
-        const a = baseAng + fanOffset + randJitter;
-        const dx = Math.cos(a), dy = Math.sin(a);
-        const lat = ((wep.pellets || 1) === 1 && pellets > 1) ? ((i - (pellets - 1) * 0.5) * 6.5) : 0;
+    const emitVolley = (dirAng, count, dmgMult = 1) => {
+        const vxBase = Math.cos(dirAng), vyBase = Math.sin(dirAng);
+        const pxBase = -vyBase, pyBase = vxBase;
+        for (let i = 0; i < count; i++) {
+            const fanOffset = count > 1 ? (-baseSpread / 2 + (baseSpread * i) / (count - 1)) : 0;
+            const randJitter = (Math.random() - 0.5) * 2 * jitterAmp;
+            const a = dirAng + fanOffset + randJitter;
+            const dx = Math.cos(a), dy = Math.sin(a);
+            const lat = ((wep.pellets || 1) === 1 && count > 1) ? ((i - (count - 1) * 0.5) * 6.5) : 0;
+            const isCrit = isPulseCalib && Math.random() < 0.18;
 
-        g.bullets.push({
-            friendly: true,
-            weaponId: wep.id,
-            x: g.ship.x + nx * 20 + perpX * lat,
-            y: g.ship.y + ny * 20 + perpY * lat,
-            vx: dx * spd,
-            vy: dy * spd,
-            speed: spd,
-            spin: (Math.random() - 0.5) * 14,
-            rot: a,
-            homingRate,
-            trailT: 0,
-            dmg: wep.damage * g.run.damageMult * dupScale,
-            radius: wep.radius,
-            wallCarveR: wep.wallCarveR || 15,
-            pierceLeft: totalPierce,
-            hitIds: totalPierce > 0 ? new Set() : null,
-            life: (wep.life || 1.65) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
-        });
-    }
+            g.bullets.push({
+                friendly: true,
+                weaponId: wep.id,
+                isSlug: isShotgunSlug,
+                bouncesLeft: isPulseRicochet ? 2 : 0,
+                isCritShot: isCrit,
+                x: g.ship.x + vxBase * 20 + pxBase * lat,
+                y: g.ship.y + vyBase * 20 + pyBase * lat,
+                vx: dx * spd,
+                vy: dy * spd,
+                speed: spd,
+                spin: (Math.random() - 0.5) * 14,
+                rot: a,
+                homingRate,
+                trailT: 0,
+                dmg: wep.damage * g.run.damageMult * dupScale * slugScale * dmgMult * (isCrit ? 1.5 : 1),
+                radius: isShotgunSlug ? 9.5 : (wep.radius + (isPulseRicochet ? 0.8 : 0)),
+                wallCarveR: wep.wallCarveR || 15,
+                pierceLeft: totalPierce,
+                hitIds: totalPierce > 0 ? new Set() : null,
+                life: (wep.life || 1.65) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35) * (isPulseRicochet ? 1.35 : 1)
+            });
+        }
+    };
+    emitVolley(baseAng, pellets, 1);
+    if (isShotgunDual) emitVolley(baseAng + Math.PI, Math.max(3, Math.floor(pellets * 0.7)), 0.78);
     g.audio.playSfx(wep.id === "shotgun" ? "shot_shotgun" : "shot_pulse");
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
@@ -338,7 +373,8 @@ export function updatePrimaryWeaponInput(g, dt) {
         const holdingFire = Boolean(g.isFiringPrimary || g.aimStick?.active);
         if (holdingFire && activeLances < maxLances && g.ship.fireTimer <= 0) {
             g.ship.lanceCharging = true;
-            const chargeDur = Math.max(0.16, (activeWep.chargeTime || 0.62) * (g.run?.fireRateMult || 1));
+            const voltChargeMult = g.run?.weaponMod === "lance_volt" ? 0.68 : 1;
+            const chargeDur = Math.max(0.14, (activeWep.chargeTime || 0.62) * (g.run?.fireRateMult || 1) * voltChargeMult);
             g.ship.lanceCharge = Math.min(1, (g.ship.lanceCharge || 0) + dt / chargeDur);
             if (g.ship.lanceCharge >= 1) {
                 throwChargedLance(g, 1);
