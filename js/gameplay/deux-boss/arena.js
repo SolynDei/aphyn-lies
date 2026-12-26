@@ -113,7 +113,7 @@ export function checkDeuxParryOnHit(g, boss, srcX, srcY, isCrit = false) {
     }
     g?.r2d?.spawnParticles?.(boss.x + fx * 26, boss.y + fy * 26, "#ffe596", 8, 175);
     g?.r2d?.spawnFloatText?.(boss.x, boss.y - 40, "PARRY", "#6ee7ff", false);
-    g?.audio?.playSfx?.("parry");
+    g?.audio?.playSfx?.("deux_parry_boom");
     return { parried: true, guardBroken: false };
 }
 

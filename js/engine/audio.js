@@ -580,6 +580,20 @@ export class GameAudio {
         playActionSfx(this, name, opts);
     }
 
+    // Plays an external one-shot impact clip (e.g. boom.mp3) over BGM without interrupting music!
+    playOneShot(src, volMult = 1.0) {
+        if (!this.enabled || !src || typeof Audio === "undefined") return null;
+        try {
+            const clip = new Audio(src);
+            clip.volume = Math.max(0, Math.min(1, this.volume * volMult));
+            clip.preload = "auto";
+            clip.play().catch(() => {});
+            return clip;
+        } catch {
+            return null;
+        }
+    }
+
     beep(freq = 620, dur = 0.045, wave = "triangle", vol = 0.035) {
         this.unlock();
         this.tone(freq, dur, wave, vol);

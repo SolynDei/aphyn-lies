@@ -4,14 +4,40 @@
 
 ---
 
-## Versión 3.5 — Ecos y Sinergias *(Actual)*
-- **NUEVO** Mejoras con **rarezas**, **sinergias entre estilos**, **evoluciones exclusivas para cada arma** y mejoras especiales para las habilidades activas.
-- **NUEVO** **Códice** integrado en el menú de Pausa y nueva pestaña de **Logros** locales con avisos emergentes al desbloquear hazañas.
-- **NUEVO** **Pactos de Descenso** opcionales al completar una partida para ajustar el reto y las recompensas, además de un **minijuego de vuelo renovado** y desbloqueo progresivo de armas por zona.
-- **NUEVO** Variedades de semillas (**Luna, Aurora, Eclipse**) con selector manual en el Invernadero y distintos tamaños de botín de flores.
-- **MEJORA** **Zona 2**: penumbra real en los actos previos (dejando iluminado el combate final) y **muchos más enemigos** por acto y oleada.
+## Versión 3.6 — Ecos y Sinergias *(Actual)*
+- **MEJORA** Efectos de sonido de enemigos más presentes y golpes más pesados en el duelo final de la Zona 3.
+- **MEJORA** Nuevo fondo panorámico en el registro de versiones y ajustes en la presentación de la Zona 3.
+- **CORRECCIÓN** Mayor consistencia en la protección durante las escenas cinemáticas de la Zona 2.
+
+---
+
+## Versión 3.5
 - **MEJORA** **Zona 3**: transición de monitores mucho más oscura, pilares que cargan un **24% más rápido** y suman **+1%** por cada enemigo derrotado.
-- **MEJORA** Barras de vida unificadas para jefes y minijefes, música más larga y variada en las 17 pistas, nuevos efectos de sonido, balance más justo de mejoras permanentes y pulido visual en PC y móvil.
+- **MEJORA** **Zona 2**: aumento considerable de enemigos en cada acto y oleada.
+
+---
+
+## Versión 3.4
+- **NUEVO** Sistema de **14 logros locales** con aviso emergente y pestaña **LOGROS** dentro del Códice.
+- **MEJORA** Música extendida y variada en las 17 pistas del juego (incluyendo Refugio, Invernadero, Minijuego y Victoria).
+
+---
+
+## Versión 3.3
+- **NUEVO** Nuevas variedades de semillas (**Luna, Aurora, Eclipse**) con selector manual en el Invernadero.
+- **NUEVO** Distintos tamaños de botín de flores y mayor probabilidad de encontrar semillas en los Pasillos.
+
+---
+
+## Versión 3.2
+- **NUEVO** **Altar de Pactos de Descenso** opcional tras completar la partida para ajustar dificultad y recompensas.
+- **MEJORA** **Minijuego de brecha de vuelo** renovado con puertas destructibles, orbes y progresión por zonas.
+
+---
+
+## Versión 3.1
+- **NUEVO** Mejoras con **rarezas**, **sinergias entre estilos**, **evoluciones exclusivas para cada arma** y mejoras especiales para habilidades activas.
+- **NUEVO** **Códice** integrado en el menú de Pausa y desbloqueo progresivo de armas por zona.
 
 ---
 
@@ -22,6 +48,24 @@
 - **NUEVO** Música orquestal propia para los distintos tramos de la Zona 3 y nuevos efectos de sonido para enemigos.
 - **MEJORA** Nueva mejora permanente de velocidad fuera de combate y precios más justos (solo sube la mejora que compras).
 - **MEJORA** Intermedios más compactos y detallados, retratos nuevos en los diálogos y guardado local más estable en `play.bat`.
+
+---
+
+## Versión 2.8
+- **MEJORA** Música evolutiva en Zona 2 y nuevos efectos de sonido para choques de poder y rupturas de guardia.
+- **MEJORA** Balance moderado en las mejoras permanentes de combate para que cada partida se sienta más variada.
+
+---
+
+## Versión 2.6
+- **MEJORA** Penumbra atmosférica en los actos previos de la Zona 2 (manteniendo iluminado el combate final), devolviendo protagonismo a la linterna y el radar.
+- **MEJORA** Ajustes de estabilidad y limpieza interna en el Refugio y el Prólogo.
+
+---
+
+## Versión 2.3
+- **MEJORA** Barras de vida unificadas para jefes y minijefes con estela de daño, marcas de fase y estados en pantalla.
+- **MEJORA** Presentaciones de jefe más claras y uniformes entre zonas.
 
 ---
 

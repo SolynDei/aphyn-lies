@@ -114,10 +114,16 @@ test("3-piece Princess enforces Skeletron shield reduction, Simone intro, Phase 
     assert.equal(getPrincessDamageMult(g), 0.45, "2 intact arms reduce core damage to 45%");
     assert.equal(core.phase, 1);
     assert.equal(core.introActive, true);
+    assert.equal(core.invuln, true, "Core must be invulnerable during intro cinematic");
+    assert.equal(armL.invuln, true, "Left arm must be invulnerable during intro cinematic");
+    assert.equal(armR.invuln, true, "Right arm must be invulnerable during intro cinematic");
 
     // Mid-intro Simone portrait zoom focuses camera close onto her face
     updateTheaterPrincess(g, core, 2.2, 0, 1, () => {}, 2.2);
     assert.equal(core.introActive, true);
+    assert.equal(core.invuln, true, "Core must be invulnerable during intro cinematic");
+    assert.equal(armL.invuln, true, "Left arm must be invulnerable during intro cinematic");
+    assert.equal(armR.invuln, true, "Right arm must be invulnerable during intro cinematic");
     assert.ok(g.bossCam && g.bossCam.zoom > 1.45, "Expected tight portrait zoom during Simone intro");
 
     // Finish intro cinematic cleanly (pulls wide, emits boss:smash, clears bossCam)
@@ -125,6 +131,9 @@ test("3-piece Princess enforces Skeletron shield reduction, Simone intro, Phase 
     assert.equal(smashes.length, 1, "Expected boss:smash banner during intro pull-back");
     updateTheaterPrincess(g, core, 1.0, 0, 1, () => {}, 5.2);
     assert.equal(core.introActive, false);
+    assert.equal(core.invuln, false, "Core becomes vulnerable after intro cinematic");
+    assert.equal(armL.invuln, false, "Left arm becomes vulnerable after intro cinematic");
+    assert.equal(armR.invuln, false, "Right arm becomes vulnerable after intro cinematic");
     assert.equal(g.bossCam, null);
 
     // Breaking left arm drops shield to 75% and leaves arm broken on stage floor

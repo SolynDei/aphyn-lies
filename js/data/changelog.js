@@ -3,20 +3,71 @@
 
 export const PATCH_NOTES = [
     {
-        version: "v3.5",
+        version: "v3.6",
         date: "DIC 2026",
-        title: "Versión 3.5 — Ecos y Sinergias",
-        tagline: "Rarezas, sinergias, evoluciones de armas, logros, pactos, botánica ampliada y música extendida.",
-        banner: "assets/img/coshot.jpeg",
+        title: "Versión 3.6 — Ecos y Sinergias",
+        tagline: "Audio de combate más potente, nuevo fondo de registro de cambios y ajustes finos en Zona 2 y 3.",
+        banner: "assets/img/patchnotes_banner.jpg",
         isLatest: true,
         changes: [
-            { tag: "NUEVO", text: "Mejoras con rarezas, sinergias entre estilos, evoluciones exclusivas para cada arma y mejoras especiales para las habilidades activas." },
-            { tag: "NUEVO", text: "Códice integrado en el menú de Pausa y pestaña de Logros locales con avisos emergentes al desbloquear hazañas." },
-            { tag: "NUEVO", text: "Pactos de Descenso opcionales al completar una partida, minijuego de vuelo renovado y desbloqueo progresivo de armas por zona." },
-            { tag: "NUEVO", text: "Nuevas semillas (Luna, Aurora, Eclipse) con selector manual en el Invernadero y distintos tamaños de botín de flores." },
-            { tag: "MEJORA", text: "Zona 2 con penumbra real en los actos previos (combate final iluminado) y muchos más enemigos en cada acto." },
-            { tag: "MEJORA", text: "Zona 3 con transición mucho más oscura, pilares 24% más rápidos y +1% de carga por cada enemigo derrotado." },
-            { tag: "MEJORA", text: "Barras de jefe unificadas, música extendida y más variada en las 17 pistas, nuevos efectos de sonido y pulido general." }
+            { tag: "MEJORA", text: "Efectos de sonido de enemigos más presentes y golpes más pesados en el duelo final de la Zona 3." },
+            { tag: "MEJORA", text: "Nuevo fondo panorámico en el registro de versiones y ajustes en la presentación de la Zona 3." },
+            { tag: "FIX", text: "Mayor consistencia en la protección durante las escenas cinemáticas de la Zona 2." }
+        ]
+    },
+    {
+        version: "v3.5",
+        date: "DIC 2026",
+        title: "Versión 3.5",
+        tagline: "Ritmo más ágil en Zona 3 y combates más intensos en Zona 2.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Zona 3 con transición de monitores mucho más oscura, pilares 24% más rápidos y +1% de carga por cada enemigo derrotado." },
+            { tag: "MEJORA", text: "Zona 2 con muchos más enemigos en cada acto y oleada." }
+        ]
+    },
+    {
+        version: "v3.4",
+        date: "DIC 2026",
+        title: "Versión 3.4",
+        tagline: "Logros locales y evolución musical completa.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Sistema de 14 logros locales con aviso emergente y pestaña LOGROS dentro del Códice." },
+            { tag: "MEJORA", text: "Música extendida y más variada en las 17 pistas del juego." }
+        ]
+    },
+    {
+        version: "v3.3",
+        date: "DIC 2026",
+        title: "Versión 3.3",
+        tagline: "Botánica ampliada en el Invernadero y los Pasillos.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Nuevas semillas (Luna, Aurora, Eclipse) con selector manual en el Invernadero." },
+            { tag: "NUEVO", text: "Distintos tamaños de botín de flores y semillas extra en los Pasillos." }
+        ]
+    },
+    {
+        version: "v3.2",
+        date: "DIC 2026",
+        title: "Versión 3.2",
+        tagline: "Retos opcionales post-victoria y minijuego renovado.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Altar de Pactos de Descenso opcional tras completar la partida." },
+            { tag: "MEJORA", text: "Minijuego de brecha de vuelo renovado con puertas destructibles, orbes y progresión por zonas." }
+        ]
+    },
+    {
+        version: "v3.1",
+        date: "DIC 2026",
+        title: "Versión 3.1",
+        tagline: "Rarezas, sinergias, evoluciones de armas y Códice en Pausa.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Mejoras con rarezas, sinergias entre estilos, evoluciones exclusivas por arma y mejoras especiales para habilidades activas." },
+            { tag: "NUEVO", text: "Códice integrado en el menú de Pausa y desbloqueo progresivo de armas por zona." }
         ]
     },
     {
@@ -24,7 +75,7 @@ export const PATCH_NOTES = [
         date: "DIC 2026",
         title: "Versión 3.0 — De Vuelta a la Realidad",
         tagline: "Zona 3 abierta, nuevos enemigos y música, sistema de emotes y mejoras de calidad de vida.",
-        banner: "assets/img/coshot.jpeg",
+        banner: "assets/img/patchnotes_banner.jpg",
         changes: [
             { tag: "NUEVO", text: "Zona 3 con tres grandes escenarios abiertos, pilares de defensa, actividades opcionales y zonas de descanso propias." },
             { tag: "NUEVO", text: "Nuevos enemigos con diseños propios y número de serie único, además del jefe final de la zona." },
@@ -32,6 +83,39 @@ export const PATCH_NOTES = [
             { tag: "NUEVO", text: "Música orquestal propia para la Zona 3 y nuevos efectos de sonido para enemigos." },
             { tag: "MEJORA", text: "Nueva mejora de velocidad fuera de combate y precios más justos en el árbol de mejoras permanentes." },
             { tag: "MEJORA", text: "Intermedios más detallados, retratos actualizados en los diálogos y guardado local más estable." }
+        ]
+    },
+    {
+        version: "v2.8",
+        date: "DIC 2026",
+        title: "Versión 2.8",
+        tagline: "Evolución musical de Zona 2 y balance de mejoras.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Música evolutiva en Zona 2 y nuevos efectos de sonido para choques de poder y rupturas de guardia." },
+            { tag: "MEJORA", text: "Balance moderado en mejoras permanentes de combate." }
+        ]
+    },
+    {
+        version: "v2.6",
+        date: "DIC 2026",
+        title: "Versión 2.6",
+        tagline: "Atmósfera nocturna en Zona 2 y limpieza técnica.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Penumbra real en los actos previos de la Zona 2 (manteniendo iluminado el combate final)." },
+            { tag: "FIX", text: "Ajustes de estabilidad y limpieza interna en el Refugio y el Prólogo." }
+        ]
+    },
+    {
+        version: "v2.3",
+        date: "DIC 2026",
+        title: "Versión 2.3",
+        tagline: "Barras de jefe unificadas y presentaciones más claras.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Barras de vida unificadas para jefes y minijefes con estela de daño, marcas de fase y estados." },
+            { tag: "MEJORA", text: "Presentaciones de jefe más claras y uniformes entre zonas." }
         ]
     },
     {

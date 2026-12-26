@@ -8,6 +8,7 @@ import { createBaseRunStats } from "../../data/catalog.js";
 // Temporary MP3s using Aphyn's Phase 1 & Phase 2 tracks — swap to deux_fase1/2.mp3 when ready!
 export const DEUX_MP3_P1 = "assets/audio/bgm/boss-music-fase1.mp3";
 export const DEUX_MP3_P2 = "assets/audio/bgm/boss-music-fase2.mp3";
+export const DEUX_INTRO_BOOM_MP3 = "assets/audio/boom.mp3";
 export const DEUX_BEAT_MARKS = [12, 24, 36, 48, 60];
 
 export const DEUX_W = 680;
@@ -105,7 +106,7 @@ export function createDeuxBossEntity(phase = 1) {
         hp: maxHp,
         maxHp,
         phase,
-        bossTitle: isP2 ? "DEUX DEI // ELEGIDO DEL NÚCLEO" : "DEUX // MODELO MK-00 · SIN NÚMERO VISIBLE",
+        bossTitle: isP2 ? "DEUX DEI // ELEGIDO DEL NÚCLEO" : "DEUX // EL ÚLTIMO ANTES DE TI",
         serialCode: "MK-00",
         model: isP2 ? "DEI-00" : "MK-00",
         faceAng: isP2 ? Math.PI : -Math.PI / 2,

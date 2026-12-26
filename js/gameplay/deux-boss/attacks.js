@@ -44,7 +44,7 @@ export function spawnDeuxLance(g, d, boss, targetX, targetY) {
         hitPlayerOut: false,
         hitPlayerBack: false
     });
-    g.audio?.playSfx?.("enemy_blade_dash");
+    g.audio?.playSfx?.("deux_dash_boom");
 }
 
 export function spawnDeuxMassLanceRing(g, d, boss, count = 6) {
@@ -67,7 +67,7 @@ export function spawnDeuxMassLanceRing(g, d, boss, count = 6) {
         });
     }
     g.r2d?.spawnRing?.(boss.x, boss.y, "#ffe596", 150);
-    g.audio?.playSfx?.("enemy_blade_dash");
+    g.audio?.playSfx?.("deux_dash_boom");
 }
 
 export function spawnDeuxKatanaDash(g, d, boss, targetX, targetY, isEcho = false) {
@@ -106,7 +106,7 @@ export function spawnDeuxPodPair(g, d, boss) {
         });
     }
     g.r2d?.spawnRing?.(boss.x, boss.y, "#6ee7ff", 95);
-    g.audio?.playSfx?.("enemy_pod_fan");
+    g.audio?.playSfx?.("deux_pod_boom");
     return true;
 }
 
@@ -313,7 +313,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
                 boss.faceAng = kl.ang;
                 spawnDeuxAfterimage(d, boss, "#6ee7ff");
             }
-            g.audio?.playSfx?.("enemy_blade_cut");
+            g.audio?.playSfx?.("deux_slash_boom");
             g.r2d?.addShake?.(7);
             if (!kl.hitSlash && g.ship && !g.ship.dead && distToSegment(g.ship.x, g.ship.y, kl.x1, kl.y1, kl.x2, kl.y2) <= 24) {
                 kl.hitSlash = true;
@@ -350,7 +350,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
             for (const sp of [-0.14, 0.14]) {
                 shootDeux(g, pod.x, pod.y, Math.cos(aim + sp) * 380, Math.sin(aim + sp) * 380, false, DEUX_DMG.podShot, d.hit50);
             }
-            g.audio?.playSfx?.("enemy_pod_fan");
+            g.audio?.playSfx?.("deux_pod_boom");
         }
     }
 
@@ -363,7 +363,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
             g.r2d?.spawnRing?.(mt.x, mt.y, "#ff9b42", mt.r + 18);
             g.r2d?.spawnParticles?.(mt.x, mt.y, "#ffe596", 12, 180);
             g.r2d?.addShake?.(6);
-            g.audio?.playSfx?.("enemy_mortar_boom");
+            g.audio?.playSfx?.("deux_mortar_boom");
             if (g.ship && !g.ship.dead && Math.hypot(g.ship.x - mt.x, g.ship.y - mt.y) <= mt.r) {
                 g.damagePlayer?.("Mortero Orbital", DEUX_DMG.mortar);
             }
@@ -377,7 +377,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
         lz.t += dt;
         if (!lz.hitDone && lz.t >= lz.warn) {
             lz.hitDone = true;
-            g.audio?.playSfx?.("enemy_sniper_fire");
+            g.audio?.playSfx?.("deux_laser_boom");
             g.r2d?.addShake?.(9);
             breakCoversAlongLaser(g, d.covers, lz.kind, lz.pos, 26);
             if (g.ship && !g.ship.dead) {
@@ -434,7 +434,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
             g.r2d?.spawnRing?.(ps.x, ps.y, "#b892ff", ps.r + 22);
             g.r2d?.spawnParticles?.(ps.x, ps.y, "#6ee7ff", 10, 190);
             g.r2d?.addShake?.(6);
-            g.audio?.playSfx?.("enemy_sniper_fire");
+            g.audio?.playSfx?.("deux_laser_boom");
             if (g.ship && !g.ship.dead && Math.hypot(g.ship.x - ps.x, g.ship.y - ps.y) <= ps.r) {
                 g.damagePlayer?.("Eco Temporal 04:17", DEUX_DMG.phantomStrike);
             }
@@ -467,7 +467,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
         mc.t += dt;
         if (!mc.dashed && mc.t >= mc.warn) {
             mc.dashed = true;
-            g.audio?.playSfx?.("enemy_blade_cut");
+            g.audio?.playSfx?.("deux_slash_boom");
             if (!mc.hitDone && g.ship && !g.ship.dead && distToSegment(g.ship.x, g.ship.y, mc.x, mc.y, mc.tx, mc.ty) <= 24) {
                 mc.hitDone = true;
                 g.damagePlayer?.("Espejismo de Deux Dei", DEUX_DMG.mirageSlash);
@@ -485,7 +485,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
             g.r2d?.spawnRing?.(db.tx, db.ty, "#ff9b42", db.r + 24);
             g.r2d?.spawnParticles?.(db.tx, db.ty, "#9ce6f2", 14, 210);
             g.r2d?.addShake?.(8);
-            g.audio?.playSfx?.("enemy_mortar_boom");
+            g.audio?.playSfx?.("deux_mortar_boom");
             if (g.ship && !g.ship.dead && Math.hypot(g.ship.x - db.tx, g.ship.y - db.ty) <= db.r) {
                 g.damagePlayer?.("Escombro Orbital", DEUX_DMG.debris);
             }

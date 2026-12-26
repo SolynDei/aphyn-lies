@@ -9,7 +9,7 @@
 import { persistSave } from "../../core/save.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
-import { DEUX_MP3_P1, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
+import { DEUX_MP3_P1, DEUX_INTRO_BOOM_MP3, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
 import { setDeuxRadioLine } from "./attacks.js";
 import {
     DEUX_P1_TITLE_CARD, DEUX_RADIO_LINES,
@@ -53,6 +53,7 @@ export function finishDeuxIntro(g, d, boss) {
     g.r2d?.addShake?.(8);
     g.audio?.playSpecialTrack?.(DEUX_MP3_P1, 0.56);
     g.events?.emit?.("boss:presentation", DEUX_P1_TITLE_CARD);
+    g.audio?.playOneShot?.(DEUX_INTRO_BOOM_MP3, 1.0);
 }
 
 export function updateDeuxIntro(g, d, boss, rawDt) {

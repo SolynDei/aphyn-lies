@@ -285,7 +285,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
         aimX: 0, aimY: 1,
         visibleInLight: true, hasLOS: true,
-        phase: 1, maskCracked: false,
+        phase: 1, maskCracked: false, invuln: true,
         introT: 0, introActive: true,
         introLineSaid: false, introBannerShown: false,
         p2CinemaT: 0, p2CinemaActive: false,
@@ -305,7 +305,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         hp: armHp, maxHp: armHp,
         hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
         aimX: 0, aimY: 1,
-        visibleInLight: true, hasLOS: true,
+        visibleInLight: true, hasLOS: true, invuln: true,
         broken: false, pose: "idle",
         state: "idle", stateT: 0, actionCd: 0.9, actionIdx: 0,
         slamTelegraph: null, doubleSlamLeft: 0,
@@ -322,7 +322,7 @@ export function createPrincessParts(g, coreHpOverride = null) {
         hp: armHp, maxHp: armHp,
         hitFlash: 0, squashX: 1, squashY: 1, kbX: 0, kbY: 0,
         aimX: 0, aimY: 1,
-        visibleInLight: true, hasLOS: true,
+        visibleInLight: true, hasLOS: true, invuln: true,
         broken: false, pose: "idle",
         state: "idle", stateT: 0, actionCd: 1.5, actionIdx: 0,
         laserState: null, laserAngle: Math.PI / 2, laserSweepDir: 1,
@@ -394,6 +394,7 @@ export function triggerPrincessPhase2(g, e) {
     e.maskCracked = true;
     e.attackTimer = 1.75;
     e.p2CinemaActive = true;
+    e.invuln = true;
     e.p2CinemaT = 0;
     e.p2CrackFired = false;
     e.p2LineSaid = false;
@@ -401,7 +402,7 @@ export function triggerPrincessPhase2(g, e) {
     for (const arm of (g.enemies || [])) {
         if (!arm || (arm.kind !== "princess_arm_left" && arm.kind !== "princess_arm_right")) continue;
         arm.broken = false;
-        arm.invuln = false;
+        arm.invuln = true;
         arm.hp = arm.maxHp;
         arm.state = "idle";
         arm.pose = "idle";
@@ -1716,6 +1717,12 @@ export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
         }
         if (t >= PRINCESS_INTRO_DUR) {
             e.introActive = false;
+            e.invuln = false;
+            for (const part of (g.enemies || [])) {
+                if (part && (part.kind === "princess_arm_left" || part.kind === "princess_arm_right") && !part.broken) {
+                    part.invuln = false;
+                }
+            }
             e.y = e.homeY ?? PRINCESS_CORE_Y;
             g.bossCam = null;
             if (g.ship) g.ship.iFrames = Math.max(g.ship.iFrames || 0, 0.8);
@@ -1759,6 +1766,12 @@ export function updateTheaterPrincess(g, e, edt, nx, ny, shoot, nowSec) {
         }
         if (t >= PRINCESS_P2_CINEMA_DUR) {
             e.p2CinemaActive = false;
+            e.invuln = false;
+            for (const part of (g.enemies || [])) {
+                if (part && (part.kind === "princess_arm_left" || part.kind === "princess_arm_right") && !part.broken) {
+                    part.invuln = false;
+                }
+            }
             g.bossCam = null;
             if (g.ship) g.ship.iFrames = Math.max(g.ship.iFrames || 0, 0.75);
             g.events?.emit("boss:letterbox", { active: false });

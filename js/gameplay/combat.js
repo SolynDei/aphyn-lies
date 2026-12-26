@@ -388,7 +388,14 @@ export function spawnFloorBoss(g, floor) {
 
 export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, opts = {}) {
     if (!e) return;
-    if (e.invuln) {
+    let princessCinemaLocked = false;
+    if (e.kind === "theater_princess") {
+        princessCinemaLocked = Boolean(e.introActive || e.p2CinemaActive || e.dying);
+    } else if (e.kind === "princess_arm_left" || e.kind === "princess_arm_right") {
+        const core = (g.enemies || []).find((o) => o && o.kind === "theater_princess");
+        princessCinemaLocked = Boolean(core && (core.introActive || core.p2CinemaActive || core.dying));
+    }
+    if (e.invuln || princessCinemaLocked) {
         g.r2d.spawnParticles(e.x, e.y - (e.jumpOffset || 0), "#e5c158", 5, 130);
         if ((e.invulnToastCd || 0) <= 0) {
             e.invulnToastCd = 0.35;

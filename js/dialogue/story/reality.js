@@ -233,9 +233,9 @@ export function getRealityNodeAGiftBanter() {
 
 // === 3. BOSSFIGHT DEUX -> DEUX DEI (2v2 OF CONSORTS) ===
 export const DEUX_P1_TITLE_CARD = {
-    kicker: "ZONA 3 // EL ÚLTIMO ANTES DE TI",
+    kicker: "ZONA 3 // PLAZA 04:17",
     name: "DEUX",
-    sub: "MODELO MK-00 · SIN NÚMERO VISIBLE"
+    sub: "EL ÚLTIMO ANTES DE TI"
 };
 
 export const DEUX_RADIO_LINES = {

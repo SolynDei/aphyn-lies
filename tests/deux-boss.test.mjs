@@ -329,7 +329,7 @@ test("Phase 1->2 Aphyn/Saphy Coronation empowers player, unlocks 360° Moon->Spa
 test("Zona 3 narrative module enforces continuity rules, Black Boxes, and 3 Nodo C variants", () => {
     // 1. No #0416 or 416 intentos anywhere in Deux title, Nodo C console, or Intro; no '04:17.' in Act A
     assert.equal(DEUX_P1_TITLE_CARD.sub.includes("0416"), false);
-    assert.equal(DEUX_P1_TITLE_CARD.sub, "MODELO MK-00 · SIN NÚMERO VISIBLE");
+    assert.equal(DEUX_P1_TITLE_CARD.sub, "EL ÚLTIMO ANTES DE TI");
     const c3 = getRealityConsoleLines(3)[0].text;
     assert.equal(c3.includes("MK-00"), true);
     assert.equal(c3.includes("0416"), false);
