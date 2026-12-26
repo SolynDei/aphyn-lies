@@ -1,6 +1,7 @@
 // CHANNEL 3 — UNIDAD-M3R (Lost & Found + Cafeteria Robot) & Saphyniel Shop Scripts
 
 import { addInstability } from "../../core/save.js";
+import { computePactProfile } from "../../data/pacts.js";
 
 export function getFirstShopMeetingLines(save = null) {
     if (!save?.refugioQuest?.locatorGiven) {
@@ -128,9 +129,17 @@ function getShopBuildZoneContext(save = null, run = null) {
 
 export function getShopIntroLines(goldNow, choices, save = null, run = null) {
     const ctx = getShopBuildZoneContext(save, run);
+    const pactTaxActive = Boolean(save && computePactProfile(save).shopMult > 1);
+    const taxPrefix = pactTaxActive ? "¡BEEP! Tarifa de Turno del Pacto activa (+35% en precios). " : "";
     const robotLine = ctx.m3rNote
-        ? `${ctx.m3rNote} Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`
-        : `¡Bienvenido al puesto de turno! Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`;
+        ? `${taxPrefix}${ctx.m3rNote} Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`
+        : (pactTaxActive
+            ? `${taxPrefix}Las órdenes del turno son estrictas, pero las 3 ofertas siguen frescas. Saldo actual: ${goldNow} de Oro / Fichas.`
+            : `¡Bienvenido al puesto de turno! Tengo 3 ofertas exactas disponibles. Saldo actual: ${goldNow} de Oro / Fichas.`);
+
+    const saphyText = pactTaxActive
+        ? "Con esa Tarifa de Turno del Pacto activa, los precios subieron un 35%. Revisa bien tus Fichas antes de gastar."
+        : ctx.saphyNote;
 
     if (!save?.refugioQuest?.locatorGiven) {
         return [{
@@ -148,8 +157,8 @@ export function getShopIntroLines(goldNow, choices, save = null, run = null) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: ctx.saphyPortrait,
-            text: ctx.saphyNote,
+            portrait: pactTaxActive ? "smug" : ctx.saphyPortrait,
+            text: saphyText,
             choices
         }
     ];
@@ -157,14 +166,16 @@ export function getShopIntroLines(goldNow, choices, save = null, run = null) {
 
 export function getShopReturnLines(goldNow, hasRemaining, choices, save = null, run = null) {
     const ctx = save || run ? getShopBuildZoneContext(save, run) : null;
+    const pactTaxActive = Boolean(save && computePactProfile(save).shopMult > 1);
     const zoneTag = (save?.highestFloor || 1) >= 2 ? ` para el Piso ${save.highestFloor}` : "";
+    const taxNote = pactTaxActive ? " Recuerde que la Tarifa de Turno del Pacto (+35%) sigue aplicada." : "";
     return [{
         speaker: "UNIDAD-M3R",
         portrait: "robot",
         text: hasRemaining
             ? (ctx?.m3rNote
-                ? `¿Algo más para su configuración${zoneTag}? Saldo actual: ${goldNow}.`
-                : `¿Algo más del inventario de turno? Saldo actual: ${goldNow}.`)
+                ? `¿Algo más para su configuración${zoneTag}?${taxNote} Saldo actual: ${goldNow}.`
+                : `¿Algo más del inventario de turno?${taxNote} Saldo actual: ${goldNow}.`)
             : "Inventario agotado por este pasillo. ¡Cuídese mucho allá abajo, joven piloto!",
         choices
     }];

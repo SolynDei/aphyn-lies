@@ -2,6 +2,7 @@
 
 import { PATCH_NOTES, LATEST_PATCH } from "../data/changelog.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
+import { WEAPON_TREES, SKILL_TREES } from "../data/builds.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { iconHtml } from "./icons.js";
@@ -265,10 +266,16 @@ export function openPauseMenu(g) {
         }
     }
 
-    // Loadout cards (Weapon + Skill)
+    // Loadout cards (Weapon + Skill + active Evolution / Lunar Mod badges)
     const wep = WEAPONS_REGISTRY[g.save?.equippedWeapon] || WEAPONS_REGISTRY.pulse;
     const skId = g.getEquippedSkill();
     const sk = skId ? SKILLS_REGISTRY[skId] : null;
+    const wepMod = g.run?.weaponMod
+        ? Object.values(WEAPON_TREES).flat().find((m) => m.id === g.run.weaponMod) || null
+        : null;
+    const skMod = g.run?.skillMod
+        ? Object.values(SKILL_TREES).flat().find((m) => m.id === g.run.skillMod) || null
+        : null;
     const loadoutEl = document.getElementById("pause-loadout");
     if (loadoutEl) {
         loadoutEl.innerHTML = `
@@ -276,16 +283,18 @@ export function openPauseMenu(g) {
                 <small>ARMA PRINCIPAL</small>
                 <strong>${iconHtml("railgun")}<span>${wep.name.toUpperCase()}</span></strong>
                 <span>${wep.tag}</span>
+                ${wepMod ? `<div class="pause-load-badge is-hammer">★ ${wepMod.title}</div>` : ""}
             </div>
             <div class="pause-load-card">
                 <small>HABILIDAD EQUIPADA</small>
                 <strong>${iconHtml(sk ? sk.icon : "lock")}<span>${sk ? sk.name.toUpperCase() : "SIN HABILIDAD"}</span></strong>
                 <span>${sk ? `${sk.tag} · ${sk.cooldown}s` : "Desbloquéala en el Búnker"}</span>
+                ${skMod ? `<div class="pause-load-badge is-lunar">☾ ${skMod.title}</div>` : ""}
             </div>
         `;
     }
 
-    // Live Chassis Stats + Kills + Dungeon Room Progress
+    // Live Chassis Stats + Kills + Dungeon Room Progress + Pact Heat
     const up = g.save?.upgrades || {};
     const maxHp = g.run ? g.run.maxHp : (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
     const curHp = g.run ? Math.max(0, Math.round(g.run.hp)) : maxHp;
@@ -298,6 +307,8 @@ export function openPauseMenu(g) {
     const stabPct = Math.min(99, 55 + (up.accuracy || 0) * 9);
     const nvOn = (up.light || 0) >= 4 && (up.radar || 0) >= 4 && (up.nightVision || 0) >= 1;
     const radarRange = [0, 310, 460, 640, 860][Math.min(4, up.radar || 0)];
+    const pactHeat = g.run?.pactHeat || 0;
+    const pactBonusPct = Math.round(((g.run?.pactRewardMult || 1) - 1) * 100);
 
     const statsEl = document.getElementById("pause-stats");
     if (statsEl) {
@@ -313,6 +324,7 @@ export function openPauseMenu(g) {
             ${sRow("PRECISIÓN", `${stabPct}%`)}
             ${sRow("ÓPTICA", nvOn ? "OMNIVISIÓN" : `NV.${up.light || 0}`, nvOn ? "cyan" : "")}
             ${sRow("RADAR", radarRange > 0 ? `${radarRange}m` : "OFF", radarRange > 0 ? "cyan" : "")}
+            ${sRow("PACTOS", pactHeat > 0 ? `CALOR ×${pactHeat} (+${pactBonusPct}%)` : "INACTIVO", pactHeat > 0 ? "pact" : "")}
         `;
     }
 
@@ -327,12 +339,26 @@ export function openPauseMenu(g) {
         `;
     }
 
-    // Active Run Boons
+    // Active Run Boons + Synergy Count
     const boonsEl = document.getElementById("pause-boons");
+    const boonsLbl = document.getElementById("pause-boons-lbl");
+    const list = g.run?.boons || [];
+    const synCount = g.run?.synergies?.length ?? list.filter((b) => String(b).startsWith("✦")).length;
+    if (boonsLbl) {
+        boonsLbl.textContent = synCount > 0
+            ? `MEJORAS ACTIVAS EN ESTA INCURSIÓN · SINERGIAS ${synCount}`
+            : "MEJORAS ACTIVAS EN ESTA INCURSIÓN";
+    }
     if (boonsEl) {
-        const list = g.run?.boons || [];
+        const boonPillCls = (b) => {
+            const s = String(b || "");
+            if (s.startsWith("✦")) return " is-syn";
+            if (s.startsWith("★")) return " is-hammer";
+            if (s.startsWith("☾")) return " is-lunar";
+            return "";
+        };
         boonsEl.innerHTML = list.length
-            ? list.map((b) => `<span class="pause-boon-pill">${b}</span>`).join("")
+            ? list.map((b) => `<span class="pause-boon-pill${boonPillCls(b)}">${b}</span>`).join("")
             : `<span style="font-family:var(--font-ui);font-size:12.5px;color:var(--dim);">Aún no hay mejoras temporales en esta incursión.</span>`;
     }
 

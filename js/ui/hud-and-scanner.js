@@ -212,6 +212,13 @@ export function syncHUD(g, animateTitle = false) {
     const lowV = document.getElementById("low-hp-vignette");
     if (lowV) lowV.className = `low-hp-vignette ${warnClass}`;
 
+    // Pact Heat chip: hidden unless g.run.pactHeat > 0
+    const pactHeat = g.run?.pactHeat || 0;
+    const pactChip = document.getElementById("hud-pact-chip");
+    const pactVal = document.getElementById("hud-pact-val");
+    if (pactChip) pactChip.classList.toggle("hidden", !(pactHeat > 0));
+    if (pactVal && pactHeat > 0) pactVal.textContent = `PACTO ×${pactHeat}`;
+
     // Equipped 1-slot skill badge: HIDDEN entirely when no skill is unlocked yet!
     const sk = g.getEquippedSkill();
     const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
@@ -222,8 +229,19 @@ export function syncHUD(g, animateTitle = false) {
     if (skIco && skCfg) skIco.innerHTML = ICONS[skCfg.icon] || "";
     if (skName && skCfg) skName.textContent = skCfg.shortName;
 
+    const boonTagClass = (b) => {
+        const s = String(b || "");
+        if (s.startsWith("✦")) return " is-syn";
+        if (s.startsWith("★")) return " is-hammer";
+        if (s.startsWith("☾")) return " is-lunar";
+        return "";
+    };
     const boonsRow = document.getElementById("hud-boons");
-    boonsRow.innerHTML = g.run ? g.run.boons.map((b) => `<span class="boon-tag">${b}</span>`).join("") : "";
+    if (boonsRow) {
+        boonsRow.innerHTML = g.run
+            ? g.run.boons.map((b) => `<span class="boon-tag${boonTagClass(b)}">${b}</span>`).join("")
+            : "";
+    }
 
     updateBossBarLive(g);
 

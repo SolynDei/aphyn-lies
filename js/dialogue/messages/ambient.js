@@ -107,6 +107,34 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         }
                     ]
                 }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "serious",
+                    text: "Si activas Pactos de Descenso en el altar del Salón Central, la presión hostil aumentará junto con el rendimiento de Oro y Flores.",
+                    choices: [
+                        {
+                            label: "«Ajustaré el calor según la incursión.»",
+                            replyPortrait: "neutral",
+                            reply: "Decisión prudente. No actives más carga de la que tu chasis pueda soportar."
+                        }
+                    ]
+                }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "neutral",
+                    text: "Entre sectores profundos pueden abrirse Brechas de Vuelo. Si destruyes los pilares bloqueados y recoges sus orbes de datos, obtendrás recursos extra.",
+                    choices: [
+                        {
+                            label: "«Mantendré los propulsores listos.»",
+                            replyPortrait: "neutral",
+                            reply: "Asegura una trayectoria limpia y evita impactos innecesarios."
+                        }
+                    ]
+                }
             ]
         ];
         const pick = coldPool[banterCursor % coldPool.length];
@@ -208,6 +236,39 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         }
                     ]
                 }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "smug",
+                    text: "El Altar de Pactos de Descenso está ahí si te parece que el Búnker se volvió demasiado fácil. Pero luego no te quejes si M3R te cobra Tarifa de Turno.",
+                    choices: [
+                        {
+                            label: "«Un poco de calor extra viene bien.»",
+                            replyPortrait: "smug",
+                            reply: "Presumido. Al menos ese multiplicador de recompensas te llenará los bolsillos."
+                        },
+                        {
+                            label: "«Prefiero bajar sin pactos por ahora.»",
+                            replyPortrait: "neutral",
+                            reply: "Sensato. Ya tendrás tiempo de ponerte a prueba."
+                        }
+                    ]
+                }
+            ],
+            [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: "surprised",
+                    text: "Esas Brechas de Vuelo entre los pisos profundos parecen circuitos de emergencia... pero con bastante más chatarra flotando en medio.",
+                    choices: [
+                        {
+                            label: "«Los orbes de datos valen la maniobra.»",
+                            replyPortrait: "happy",
+                            reply: "Totalmente. Y si pasas sin un rasguño, el bono de salida sabe aún mejor."
+                        }
+                    ]
+                }
             ]
         ];
         const pick = midPool[banterCursor % midPool.length];
@@ -281,6 +342,34 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         label: "«Nos cubren la espalda cuando más importa.»",
                         replyPortrait: "flustered",
                         reply: "Exacto... y mientras pueda ajustar los sistemas desde aquí, nunca vas a bajar sin respaldo."
+                    }
+                ]
+            }
+        ],
+        [
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "worried",
+                text: "Si vas a activar Pactos de Descenso antes de bajar, prométeme que revisarás bien tus mejoras primero. Quiero que vuelvas con Flores, no con el chasis humeando.",
+                choices: [
+                    {
+                        label: "«Trato hecho. Volveré entero.»",
+                        replyPortrait: "happy",
+                        reply: "Más te vale... estaré pendiente del monitor en todo momento."
+                    }
+                ]
+            }
+        ],
+        [
+            {
+                speaker: "SAPHYNIEL",
+                portrait: "excited",
+                text: "Cuando cruzas una Brecha de Vuelo entre sectores, tu trazado parece una estrella fugaz en mi radar. ¡Me encanta ver cómo despejas esos pilares!",
+                choices: [
+                    {
+                        label: "«Con tu guía del enlace es más fácil.»",
+                        replyPortrait: "flustered",
+                        reply: "¡P-para nada, tú haces todo el trabajo! Pero... gracias por decirlo."
                     }
                 ]
             }

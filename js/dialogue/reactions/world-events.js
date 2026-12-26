@@ -2,6 +2,7 @@
 
 import { CHANNELS } from "../narrative-engine.js";
 import { addInstability } from "../../core/save.js";
+import { isPactsUnlocked } from "../../data/pacts.js";
 
 export const WORLD_REACTION_EVENTS = [
     {
@@ -206,6 +207,93 @@ export const WORLD_REACTION_EVENTS = [
                             reply: warm
                                 ? "Supongo que la vida lunar es más terca de lo que parece... incluso entre tanta piedra y silencio."
                                 : "Quedaron aisladas en cámaras subterráneas húmedas. No hay anomalía que reportar."
+                        }
+                    ]
+                }
+            ];
+        }
+    },
+    {
+        id: "react_descent_pact_active",
+        channel: CHANNELS.REACTION,
+        once: true,
+        meta: "EVENTO // PACTOS DE DESCENSO",
+        when: ({ save }) => isPactsUnlocked(save) && (save.activePacts?.length || 0) >= 1,
+        lines: ({ save, onInstability }) => {
+            const aff = save?.affinity || 0;
+            const warm = aff >= 2;
+            const close = aff >= 4;
+            const count = save?.activePacts?.length || 1;
+            return [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: close ? "worried" : (warm ? "surprised" : "serious"),
+                    text: close
+                        ? `Acabo de ver las lecturas del Altar de Pactos... activaste ${count} ${count === 1 ? "pacto" : "pactos"} de descenso. Ya es bastante duro abajo sin ponerte más peso encima, ¿sabes?`
+                        : (warm
+                            ? `¿Así que ya tocaste el Altar de Pactos? Activar ${count} ${count === 1 ? "modificador" : "modificadores"} de calor sube las recompensas, sí... pero no me hagas recoger tus restos.`
+                            : `Alerta de protocolo: el Altar de Pactos registra ${count} ${count === 1 ? "pacto activo" : "pactos activos"}. La resistencia hostil y el retorno de recursos escalarán en proporción.`),
+                    choices: [
+                        {
+                            label: "«Vale la pena el riesgo por más Oro y Flores.»",
+                            replyPortrait: close ? "smug" : (warm ? "smug" : "neutral"),
+                            reply: close
+                                ? "Qué terco eres... está bien, si vuelves entero con ese botín, prometo no regañarte tanto."
+                                : (warm
+                                    ? "Ambición pura. Al menos asegúrate de calibrar bien tus módulos antes de bajar."
+                                    : "Anotado. El margen de error se reduce; mantén la disciplina táctica.")
+                        },
+                        {
+                            label: "«¿Quién instaló ese obelisco en el Salón Central?»",
+                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            replyPortrait: close ? "serious" : (warm ? "confused" : "serious"),
+                            reply: close
+                                ? "Es un regulador antiguo del Relicario para turnos de alto riesgo. Mejor no buscarle más lecturas de las que tiene."
+                                : (warm
+                                    ? "Estaba en reserva desde la primera activación de la base. Solo responde cuando un piloto demuestra que puede volver."
+                                    : "Módulo de escalado del Relicario. Se desbloquea únicamente tras completar un ciclo de purga.")
+                        }
+                    ]
+                }
+            ];
+        }
+    },
+    {
+        id: "react_breach_mastery",
+        channel: CHANNELS.REACTION,
+        once: true,
+        meta: "EVENTO // BRECHA DE VUELO",
+        when: ({ save }) => (save.stats?.minigamesCleared || 0) >= 1,
+        lines: ({ save, onInstability }) => {
+            const aff = save?.affinity || 0;
+            const warm = aff >= 2;
+            const close = aff >= 4;
+            return [
+                {
+                    speaker: "SAPHYNIEL",
+                    portrait: close ? "excited" : (warm ? "smug" : "neutral"),
+                    text: close
+                        ? "¡Estuve aguantando la respiración mientras cruzabas esa Brecha de Vuelo! Esquivaste los pilares y recogiste los orbes como si llevaras alas de verdad."
+                        : (warm
+                            ? "Nada mal en esa Brecha de Vuelo entre sectores. Muchos drones de prueba se habrían estrellado contra el primer pilar."
+                            : "Telemetría de tránsito confirmada: superaste una Brecha de Vuelo entre sectores y aseguraste orbes de datos adicionales."),
+                    choices: [
+                        {
+                            label: "«Romper los pilares abrió paso limpio.»",
+                            replyPortrait: close ? "happy" : (warm ? "happy" : "neutral"),
+                            reply: close
+                                ? "Sí, vi las chispas desde el monitor. Si vuelves a encontrar una brecha sin recibir golpes, el premio será aún mejor."
+                                : (warm
+                                    ? "Buena lectura del túnel. Aprovecha esos atajos para juntar Oro y Flores sin gastar de más."
+                                    : "Procedimiento válido. Destruir compuertas obstruidas reduce el riesgo de colisión.")
+                        },
+                        {
+                            label: "«¿Qué eran exactamente esos corredores entre zonas?»",
+                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            replyPortrait: warm ? "serious" : "neutral",
+                            reply: warm
+                                ? "Conductos de enlace entre cámaras profundas. Cuando la señal tiembla, tu nave queda atrapada un instante en el tránsito."
+                                : "Rutas de transición entre sectores del Búnker. No presentan anomalías críticas si mantienes el rumbo."
                         }
                     ]
                 }
