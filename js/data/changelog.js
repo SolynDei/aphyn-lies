@@ -3,12 +3,25 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v3.7",
+        date: "DIC 2026",
+        title: "Versión 3.7",
+        tagline: "Rework de la Lanza del Augurio, iluminación real con resplandor y ajustes del Pod 9J.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Rework completo de la Lanza del Augurio: 1 tridente más grande de carga libre que detona sobre cada enemigo afectado y acumula Hemorragia." },
+            { tag: "MEJORA", text: "Iluminación real con resplandor en linterna, lámparas, cofres, bengalas y reflectores del Teatro." },
+            { tag: "MEJORA", text: "Pod 9J rediseñado a juego con tu nave: dispara en secuencia más rápida al subir proyectiles y su hackeo escala con la vida del enemigo." },
+            { tag: "FIX", text: "Eliminado el parpadeo blanco excesivo de los rayos en cadena y corregido el impacto contra los pods de apoyo en Zona 3." }
+        ]
+    },
+    {
         version: "v3.6",
         date: "DIC 2026",
         title: "Versión 3.6 — Ecos y Sinergias",
         tagline: "Audio de combate más potente, nuevo fondo de registro de cambios y ajustes finos en Zona 2 y 3.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "MEJORA", text: "Efectos de sonido de enemigos más presentes y golpes más pesados en el duelo final de la Zona 3." },
             { tag: "MEJORA", text: "Nuevo fondo panorámico en el registro de versiones y ajustes en la presentación de la Zona 3." },

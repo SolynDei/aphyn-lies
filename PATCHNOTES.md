@@ -4,7 +4,15 @@
 
 ---
 
-## Versión 3.6 — Ecos y Sinergias *(Actual)*
+## Versión 3.7 *(Actual)*
+- **NUEVO** Rework completo de la **Lanza del Augurio**: 1 tridente más grande de carga libre que atraviesa enemigos, detona sobre cada objetivo alcanzado y acumula **Hemorragia** según el daño hecho y la vida del enemigo.
+- **MEJORA** Iluminación real con resplandor direccional en linterna, lámparas, cofres, bengalas y reflectores del Teatro.
+- **MEJORA** **Pod 9J** rediseñado a juego con tu nave: dispara dardos seguidos (más proyectiles aumentan su cadencia) y el hackeo ahora escala con la vida base de cada enemigo.
+- **CORRECCIÓN** Eliminado el destello blanco excesivo de los ataques en cadena y mejorado el impacto contra los pods de apoyo en el duelo final de Zona 3.
+
+---
+
+## Versión 3.6 — Ecos y Sinergias
 - **MEJORA** Efectos de sonido de enemigos más presentes y golpes más pesados en el duelo final de la Zona 3.
 - **MEJORA** Nuevo fondo panorámico en el registro de versiones y ajustes en la presentación de la Zona 3.
 - **CORRECCIÓN** Mayor consistencia en la protección durante las escenas cinemáticas de la Zona 2.
