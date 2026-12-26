@@ -9,4 +9,5 @@ export { drawPrincessComposite } from "./entities/princess-boss.js";
 export { drawRealityHazards } from "./entities/reality-entities.js";
 export { drawDeuxBoss, drawDeuxOverlay } from "./entities/deux-entities.js";
 export { drawEmoteFx } from "./entities/emotes-fx.js";
+export { drawSantier67 } from "./entities/santier67.js";
 export { drawBullets } from "./entities/projectiles.js";

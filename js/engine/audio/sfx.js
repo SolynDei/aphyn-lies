@@ -611,6 +611,35 @@ export function playActionSfx(audio, name, opts = {}) {
             playToneAt(ctx, sfx, 261.63, 0.36, "triangle", 0.046, now);
             break;
         }
+        case "mouse_squeak": {
+            const p = randRange(0.95, 1.12);
+            playToneAt(ctx, sfx, 1380 * p, 0.055, "sine", 0.075, now, 1980 * p);
+            playToneAt(ctx, sfx, 1720 * p, 0.065, "triangle", 0.052, now + 0.06, 2240 * p);
+            break;
+        }
+        case "dummy_hit": {
+            const p = randRange(0.92, 1.10);
+            playToneAt(ctx, sfx, 290 * p, 0.09, "triangle", 0.085, now, 180 * p);
+            playNoiseAt(ctx, sfx, 0.05, 0.08, 2200 * p, now, "bandpass", 2.4);
+            break;
+        }
+        case "dummy_break": {
+            playNoiseAt(ctx, sfx, 0.22, 0.14, 1800, now, "lowpass", 0.8, 320);
+            playToneAt(ctx, sfx, 220, 0.16, "sawtooth", 0.06, now, 420);
+            playToneAt(ctx, sfx, 440, 0.14, "triangle", 0.055, now + 0.09, 260);
+            playToneAt(ctx, sfx, 340, 0.18, "sine", 0.045, now + 0.18, 520);
+            break;
+        }
+        case "holo_open": {
+            playCelestaAt(ctx, 659.25, 0.22, 0.055, sfx, now, 0);
+            playCelestaAt(ctx, 987.77, 0.28, 0.048, sfx, now + 0.045, 0.1);
+            playToneAt(ctx, sfx, 520, 0.16, "sine", 0.032, now, 880);
+            break;
+        }
+        case "holo_select": {
+            playToneAt(ctx, sfx, 860, 0.045, "sine", 0.036, now, 1180);
+            break;
+        }
         default:
             playToneAt(ctx, sfx, 620, 0.045, "triangle", 0.032, now);
     }
@@ -648,7 +677,15 @@ export function playFormantVoiceBlip(audio, char, speaker = "SAPHYNIEL", portrai
 
     let baseHz = 365, dur = 0.052, vol = 0.058, glideRatio = 1.05, wave = "sawtooth", useFormant = true;
 
-    if (sp.includes("UNIDAD") || sp.includes("M3R") || sp.includes("ROBOT")) {
+    if (sp.includes("SAN-TIER")) {
+        const isMouseLine = String(portrait || "").toLowerCase().includes("mouse");
+        baseHz = isMouseLine ? 510 : 285;
+        wave = isMouseLine ? "triangle" : "square";
+        dur = isMouseLine ? 0.042 : 0.048;
+        vol = isMouseLine ? 0.042 : 0.034;
+        useFormant = true;
+        glideRatio = isMouseLine ? 1.24 : ((low.charCodeAt(0) % 2 === 0) ? 1.14 : 0.88);
+    } else if (sp.includes("UNIDAD") || sp.includes("M3R") || sp.includes("ROBOT")) {
         baseHz = 260; wave = "square"; dur = 0.044; vol = 0.032; useFormant = true;
         semi = Math.round(semi * 1.4);
         glideRatio = (low.charCodeAt(0) % 2 === 0) ? 1.12 : 0.90;

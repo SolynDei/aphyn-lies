@@ -115,6 +115,7 @@ export class UIController {
             || !this.panelModal.classList.contains("hidden")
             || !document.getElementById("upgrades-modal")?.classList.contains("hidden")
             || !document.getElementById("codex-modal")?.classList.contains("hidden")
+            || !document.getElementById("bestiary-modal")?.classList.contains("hidden")
             || this.isLogOpen();
     }
 

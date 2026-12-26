@@ -272,16 +272,48 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         ctx.restore();
         return;
     }
+    if (kind === "bestiary_terminal") {
+        const pulse = 0.58 + Math.sin(nowSec * 3.8) * 0.28;
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(-26, 8, 52, 16);
+        ctx.fillStyle = "#181d2a"; ctx.strokeStyle = "#6ee7ff"; ctx.lineWidth = 2;
+        ctx.fillRect(-24, -14, 48, 28); ctx.strokeRect(-24, -14, 48, 28);
+        ctx.fillStyle = "#0a1320";
+        ctx.fillRect(-18, -10, 36, 16);
+        ctx.fillStyle = `rgba(110, 231, 255, ${(0.72 * pulse).toFixed(2)})`;
+        ctx.fillRect(-14, -6, 20, 2.5);
+        ctx.fillRect(-14, -1, 28, 2.5);
+        ctx.fillStyle = "#e5c158";
+        ctx.fillRect(-16, 10, 32, 3);
+        ctx.restore();
+        return;
+    }
+    if (kind === "bestiary_santier_tag") {
+        // Subtle floor interaction placard right beneath SAN-TIER 67
+        ctx.fillStyle = "rgba(18, 20, 28, 0.85)"; ctx.strokeStyle = "#e5c158"; ctx.lineWidth = 1.4;
+        ctx.fillRect(-28, -8, 56, 16); ctx.strokeRect(-28, -8, 56, 16);
+        ctx.font = "bold 9px monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#e5c158";
+        ctx.fillText("[E] HABLAR", 0, 3.5);
+        ctx.restore();
+        return;
+    }
     if (kind === "bestiary_plinth") {
         const dState = st.discoveryState || "defeated";
         const isUnseen = dState === "unseen";
         const isSeen = dState === "seen";
         const col = st.active ? "#ff5c72" : (isUnseen ? "#565e75" : (isSeen ? "#9aa6bc" : (st.color || "#9ce6f2")));
+        // Subtle overhead gallery cone light on discovered plinths
+        if (!isUnseen) {
+            const spot = ctx.createRadialGradient(0, -6, 4, 0, -6, 42);
+            spot.addColorStop(0, st.active ? "rgba(255,92,114,0.28)" : (isSeen ? "rgba(180,194,218,0.16)" : "rgba(255,232,180,0.20)"));
+            spot.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = spot;
+            ctx.beginPath(); ctx.arc(0, -6, 42, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.fillStyle = isUnseen ? "#202534" : (isSeen ? "#1b1f2a" : "#161a24");
         ctx.strokeStyle = col;
-        ctx.lineWidth = st.active ? 2.8 : 2;
+        ctx.lineWidth = st.active ? 2.8 : (st.isBossPlinth ? 2.4 : 2);
         ctx.fillRect(-30, -24, 60, 48); ctx.strokeRect(-30, -24, 60, 48);
-        // Lighter inner mat for unseen silhouettes so pitch-black outline reads clearly!
         ctx.fillStyle = st.active
             ? "rgba(255,92,114,0.18)"
             : (isUnseen ? "#343b4f" : (isSeen ? "#282e3d" : "rgba(255,255,255,0.06)"));
@@ -298,7 +330,7 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
             ctx.fillText("?", 0, 21);
         } else {
             ctx.fillStyle = col;
-            ctx.fillRect(-6, 18, 12, 3);
+            ctx.fillRect(-8, 18, 16, 3);
         }
         ctx.restore();
         return;

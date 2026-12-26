@@ -77,6 +77,9 @@ export function makeDefaultStats() {
         sealLoreStage: 0,
         synergiesForged: 0,
         rareHarvests: 0,
+        santierHits: 0,
+        santierDefeats: 0,
+        santierTalks: 0,
         flowerSecretSeen: false,
         saphyCameraEgg: false,
         lampsCommented: false,
@@ -123,6 +126,7 @@ export const DEFAULT_SAVE = {
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
     enemiesSeen: {},           // Bestiary 3-state discovery: seen enemies (kind -> true)
     enemiesDefeated: {},       // Bestiary 3-state discovery: defeated enemies unlocked for 1v1 duels (kind -> true)
+    enemiesDefeatedCount: {},  // Bestiary defeat counters per enemy kind (kind -> integer)
     achievements: {},          // Local feats / trophies (featId -> unlock timestamp)
     activePacts: [],           // Post-victory Descent Pact IDs
     activeRun: null,           // Persisted mid-run state for seamless Continue
@@ -318,10 +322,23 @@ export function loadSave() {
         for (const [k, v] of Object.entries(rawSeen)) {
             if (k && v) enemiesSeen[k] = true;
         }
+        const rawDefeatedCount = toPlainObj(parsed.enemiesDefeatedCount);
+        const enemiesDefeatedCount = {};
+        for (const [k, v] of Object.entries(rawDefeatedCount)) {
+            const cnt = toNonNegInt(v, 0);
+            if (k && cnt > 0) enemiesDefeatedCount[k] = cnt;
+        }
         const rawDefeated = toPlainObj(parsed.enemiesDefeated);
         const enemiesDefeated = {};
         for (const [k, v] of Object.entries(rawDefeated)) {
             if (k && v) {
+                enemiesDefeated[k] = true;
+                enemiesSeen[k] = true;
+                if (!enemiesDefeatedCount[k]) enemiesDefeatedCount[k] = 1;
+            }
+        }
+        for (const [k, cnt] of Object.entries(enemiesDefeatedCount)) {
+            if (cnt > 0) {
                 enemiesDefeated[k] = true;
                 enemiesSeen[k] = true;
             }
@@ -370,6 +387,7 @@ export function loadSave() {
             seenDialogues: { ...toPlainObj(parsed.seenDialogues) },
             enemiesSeen,
             enemiesDefeated,
+            enemiesDefeatedCount,
             achievements,
             activePacts: sanitizeActivePacts(parsed.activePacts),
             settings,

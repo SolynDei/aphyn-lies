@@ -248,7 +248,9 @@ export const PORTRAITS = {
     deux: "assets/img/portraits/deux.svg",
     deux_cracked: "assets/img/portraits/deux_cracked.svg",
     deux_dei: "assets/img/portraits/deux_dei.svg",
-    aphyn: "assets/img/portraits/aphyn.png"
+    aphyn: "assets/img/portraits/aphyn.png",
+    santier67: "assets/img/portraits/santier67.svg",
+    santier67_mouse: "assets/img/portraits/santier67_mouse.svg"
 };
 
 export const GIFT_CATALOG = {

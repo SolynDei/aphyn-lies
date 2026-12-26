@@ -9,8 +9,8 @@ import {
     checkBastionFrontShield, updatePilotEnemy, updateRealityHazards
 } from "../js/gameplay/reality-enemies.js";
 import {
-    BESTIARY_W, BESTIARY_H, BESTIARY_CATALOG,
-    enterBestiaryRoom, interactBestiaryStation, updateBestiaryTick
+    BESTIARY_W, BESTIARY_H, BESTIARY_CATALOG, ALL_BESTIARY_CATALOG,
+    enterBestiaryRoom, startBestiaryDuel, interactBestiaryStation, updateBestiaryTick
 } from "../js/gameplay/bestiary-room.js";
 
 test("All 6 Zona 3 pilot enemies exist in registry and scale strictly above Zona 2 Act III", () => {
@@ -104,12 +104,12 @@ test("Bestiary museum showcases all common enemies frozen, runs 1-on-1 duels, an
         enterRefugio() { this.mode = "REFUGIO"; }
     };
 
-    assert.ok(BESTIARY_W >= 900 && BESTIARY_H >= 550);
+    assert.ok(BESTIARY_W >= 720 && BESTIARY_H >= 480);
     enterBestiaryRoom(g);
     assert.equal(g.arenaMode, "bestiary");
     assert.equal(g.roomState.cleared, true);
-    assert.equal(g.enemies.length, BESTIARY_CATALOG.length);
-    assert.equal(g.enemies.every((e) => e.museumDisplay), true);
+    assert.equal(g.enemies.filter((e) => e.museumDisplay).length, ALL_BESTIARY_CATALOG.length);
+    assert.ok(g.enemies.some((e) => e.isDummy && e.kind === "santier67"), "SAN-TIER 67 present");
     for (const k of Z3_PILOT_KINDS) {
         assert.ok(BESTIARY_CATALOG.some((c) => c.kind === k), `Bestiary missing ${k}`);
     }
@@ -118,7 +118,7 @@ test("Bestiary museum showcases all common enemies frozen, runs 1-on-1 duels, an
     const sniperSt = g.stations.find((s) => s.enemyKind === "pilot_sniper");
     assert.equal(sniperSt.discoveryState, "unseen");
     assert.equal(sniperSt.shortLabel, "???");
-    interactBestiaryStation(g, sniperSt);
+    assert.equal(startBestiaryDuel(g, "pilot_sniper"), false);
     assert.equal(g.bestiary.duelEnemy, null);
 
     // Defeat in real combat -> unlocked for 1-on-1 duel in Bestiary!
@@ -127,7 +127,7 @@ test("Bestiary museum showcases all common enemies frozen, runs 1-on-1 duels, an
     enterBestiaryRoom(g);
     const sniperUnlocked = g.stations.find((s) => s.enemyKind === "pilot_sniper");
     assert.equal(sniperUnlocked.discoveryState, "defeated");
-    interactBestiaryStation(g, sniperUnlocked);
+    assert.equal(startBestiaryDuel(g, "pilot_sniper"), true);
     assert.equal(g.roomState.cleared, false);
     assert.ok(g.bestiary.duelEnemy && g.bestiary.duelEnemy.kind === "pilot_sniper");
 

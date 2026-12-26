@@ -4,6 +4,7 @@ import { drawLowPolyCube } from "./shared.js";
 import { drawTheaterEnemy } from "./theater-entities.js";
 import { drawPilotEnemy } from "./reality-entities.js";
 import { drawDeuxBoss } from "./deux-entities.js";
+import { drawSantier67 } from "./santier67.js";
 
 function drawChessBossPieceShape(ctx, piece, fillCol, strokeCol, goldCol, isP2, nowSec) {
     ctx.fillStyle = fillCol;
@@ -164,6 +165,10 @@ export function drawChessBossBoardTelegraphs(ctx, enemies, nowSec) {
 export function drawEnemy(ctx, e, nowSec) {
     if (e.kind === "theater_princess" || e.kind === "princess_arm_left" || e.kind === "princess_arm_right") {
         // Rendered together as one layered 3-piece composition via drawPrincessComposite!
+        return;
+    }
+    if (e.kind === "santier67") {
+        drawSantier67(ctx, e, nowSec);
         return;
     }
     if (e.kind?.startsWith("pilot_")) {

@@ -427,6 +427,45 @@ export class Renderer2D {
             drawPrincessComposite(ctx, enemies, nowSec);
         }
 
+        // Central live hologram projection floating inside the Bestiary room!
+        if (arenaMode === "bestiary" && state.bestiary?.holoKind && !state.bestiary?.duelEnemy) {
+            const hKind = state.bestiary.holoKind;
+            const hState = state.bestiary?.holoState || "defeated";
+            const hBob = Math.sin(nowSec * 2.8) * 4;
+            ctx.save();
+            // Upward cyan light beam from emitter pad (0, 20)
+            const beam = ctx.createLinearGradient(0, 26, 0, -90);
+            beam.addColorStop(0, hState === "unseen" ? "rgba(90,104,132,0.28)" : "rgba(110,231,255,0.24)");
+            beam.addColorStop(1, "rgba(110,231,255,0)");
+            ctx.fillStyle = beam;
+            ctx.beginPath();
+            ctx.moveTo(-42, 22); ctx.lineTo(42, 22);
+            ctx.lineTo(66, -86); ctx.lineTo(-66, -86);
+            ctx.closePath(); ctx.fill();
+
+            ctx.translate(0, -18 + hBob);
+            ctx.scale(hKind === "theater_princess" ? 0.65 : 1.48, hKind === "theater_princess" ? 0.65 : 1.48);
+            ctx.globalAlpha = hState === "unseen" ? 0.78 : 0.86;
+            if (hState === "unseen") ctx.filter = "brightness(0)";
+            else if (hState === "seen") ctx.filter = "grayscale(1) brightness(0.85)";
+            const hMock = {
+                kind: hKind, x: 0, y: 0, radius: 20, hp: 100, maxHp: 100,
+                hitFlash: 0, squashX: 1, squashY: 1, faceAng: nowSec * 0.7,
+                aimX: Math.cos(nowSec * 0.7), aimY: Math.sin(nowSec * 0.7),
+                visibleInLight: true, hasLOS: true, museumDisplay: true
+            };
+            if (hKind === "theater_princess") {
+                drawPrincessComposite(ctx, [
+                    { ...hMock, phase: 1, introActive: false },
+                    { kind: "princess_arm_left", x: -58, y: 18, shoulderX: -48, shoulderY: -22, broken: false, hitFlash: 0, radius: 20 },
+                    { kind: "princess_arm_right", x: 58, y: 18, shoulderX: 48, shoulderY: -22, broken: false, hitFlash: 0, radius: 20 }
+                ], nowSec);
+            } else {
+                drawEnemy(ctx, hMock, nowSec);
+            }
+            ctx.restore();
+        }
+
         // 9S Tumbling Pixel Shards
         for (const s of this.pixelShards) {
             const t = Math.max(0, s.life / s.maxLife);

@@ -53,13 +53,26 @@ export function applyBleedBuildup(g, e, bleedAmt, refDmg) {
 
 // Pod 9J Hack: Enemy resistance scales at 150% of base max HP (higher HP = harder to hack!)
 export function applyEnemyHack(g, e, hackAmt) {
-    if (!e || e.isAlly || e.hp <= 0 || e.invuln) return;
+    if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.dummyBroken) return;
     const isBoss = Boolean(e.bossTitle);
     const resistance = Math.max(40, (e.maxHp || 40) * 1.5);
     e.hackAccum = (e.hackAccum || 0) + Math.max(1, hackAmt);
     e.hackPct = Math.min(100, (e.hackAccum / resistance) * 100);
 
     if (e.hackPct >= 100) {
+        if (e.isDummy) {
+            e.hackAccum = 0;
+            e.hackPct = 0;
+            e.mouseTimer = 3.2;
+            e.mood = "mouse";
+            e.quipText = "¡CHIIIK! ¡NO ME HACKEES!";
+            e.quipTimer = 2.6;
+            g.r2d?.spawnRing?.(e.x, e.y, "#f596b8", 74);
+            g.r2d?.spawnParticles?.(e.x, e.y, "#6ee7ff", 14, 180);
+            g.r2d?.spawnFloatText?.(e.x, e.y - e.radius - 16, "¡CHIIIK! HACK", "#f596b8", true);
+            g.audio?.playSfx?.("mouse_squeak");
+            return;
+        }
         if (isBoss) {
             e.hackAccum = 0;
             e.hackPct = 0;

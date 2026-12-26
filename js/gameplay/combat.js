@@ -21,7 +21,7 @@ import { updateRealityTick, onRealityRoomCleared, onRealityPillarEnemyKilled } f
 import { updateDeuxTick } from "./deux-boss.js";
 import { onRealityEnemyKilled } from "./reality-events.js";
 import { rollUniqueSerial } from "./reality-enemies.js";
-import { updateBestiaryTick, markEnemySeen, markEnemyDefeated } from "./bestiary-room.js";
+import { updateBestiaryTick, markEnemySeen, markEnemyDefeated, checkVisibleEnemiesSeen, onDummyDamaged } from "./bestiary-room.js";
 import { pickNarratorLine } from "../dialogue/story/theater.js";
 import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
@@ -363,9 +363,6 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
         bossTitle: isAlly ? null : bossTitle
     };
     g.enemies.push(ent);
-    if (!isAlly && g.arenaMode !== "bestiary" && g.save && markEnemySeen(g.save, kind)) {
-        persistSave(g.save);
-    }
     return ent;
 }
 
@@ -419,6 +416,14 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
     // Skeletron-style core shield: Princess takes reduced damage while detached arms remain alive!
     if (e.kind === "theater_princess") {
         baseAmt = baseAmt * getPrincessDamageMult(g);
+    }
+    if (e.isDummy) {
+        const finalDummyAmt = g.debug?.flags?.oneHitKill ? Math.max(e.maxHp, amount) : Math.max(1, Math.round(amount));
+        onDummyDamaged(g, e, finalDummyAmt, isCrit, dirX, dirY);
+        return;
+    }
+    if (g.arenaMode !== "bestiary" && !e.isAlly && !e.museumDisplay && g.save && markEnemySeen(g.save, e.kind)) {
+        persistSave(g.save);
     }
     const finalAmt = g.debug?.flags?.oneHitKill ? Math.max(99999, baseAmt) : Math.max(1, Math.round(baseAmt));
     e.hp -= finalAmt;
@@ -967,6 +972,7 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     for (let i = g.enemies.length - 1; i >= 0; i--) {
         const e = g.enemies[i];
         if (!e) continue;
+        if (e.isDummy) continue;
         if (e.hp <= 0) {
             if (e.kind === "aphyl" && e.secretTruth && !e.secretFinaleTriggered) {
                 e.secretFinaleTriggered = true;
@@ -1038,6 +1044,8 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     if (g.arenaMode !== "bestiary" && g.arenaMode !== "deux" && !g.roomState.isMinigame && !g.roomState.cleared && !waitingTheaterWave && !waitingTheaterRespawn && canClearRoom && !pillarHostilesLeft && !pillarPendingLeft) {
         onRoomCleared(g);
     }
+
+    if (g.arenaMode !== "bestiary") checkVisibleEnemiesSeen(g);
 
     const alc = g.voxelMap?.secretAlcove;
     if (alc && alc.opened && !alc.claimed && Math.hypot(alc.x - g.ship.x, alc.y - g.ship.y) < 46) claimSecretCache(g);

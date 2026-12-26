@@ -509,6 +509,31 @@
             </div>
         </div>
 
+        <!-- ARCHIVO HOLOGRÁFICO DEL BESTIARIO -->
+        <div id="bestiary-modal" class="panel-modal codex-modal hidden" aria-hidden="true">
+            <div class="codex-window bst-window">
+                <header class="codex-header">
+                    <div class="codex-title-group">
+                        <div class="codex-kicker"><span data-ico="enemy"></span><span id="bst-progress">VISTOS 0/27 · DERROTADOS 0/27</span></div>
+                        <h2>ARCHIVO HOLOGRÁFICO // BESTIARIO</h2>
+                    </div>
+                    <div class="codex-head-right">
+                        <nav class="codex-tabs" id="bst-tabs" aria-label="Alas del bestiario">
+                            <button type="button" class="codex-tab-btn is-active" data-tab="z1">ZONA 1</button>
+                            <button type="button" class="codex-tab-btn" data-tab="z2">ZONA 2</button>
+                            <button type="button" class="codex-tab-btn" data-tab="z3">ZONA 3</button>
+                            <button type="button" class="codex-tab-btn" data-tab="bosses">CLASIFICADOS</button>
+                        </nav>
+                        <button type="button" class="hud-btn" id="bst-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                    </div>
+                </header>
+                <div class="bst-body">
+                    <aside class="bst-list" id="bst-list"></aside>
+                    <section class="bst-detail" id="bst-detail"></section>
+                </div>
+            </div>
+        </div>
+
         <!-- MODAL DE AJUSTES (SIEMPRE POR ENCIMA DE MENÚ PRINCIPAL Y PAUSA) -->
         <div id="settings-modal" class="panel-modal settings-modal hidden" aria-hidden="true">
             <div class="panel-box settings-box rb-spotlight">

@@ -14,7 +14,6 @@ import {
 import { runCurtainTransition, sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 import { startMinigameRoom } from "./minigame.js";
-import { markEnemySeen } from "./bestiary-room.js";
 
 // Expanded theatrical stage (+~75% area) for the upcoming 3-piece Princess boss & obstacles!
 export const THEATER_W = 672;
@@ -235,9 +234,6 @@ export function spawnTheaterEnemy(g, kind, x, y, hpBase = 48) {
         phase: 0
     };
     g.enemies.push(e);
-    if (g.arenaMode !== "bestiary" && g.save && markEnemySeen(g.save, kind)) {
-        persistSave(g.save);
-    }
     return e;
 }
 

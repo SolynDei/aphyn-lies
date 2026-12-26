@@ -513,7 +513,7 @@ export function renderScannerOverlay(g) {
     // NEVER show scanner name/HP on Zone Bosses (they have their own dedicated HUD boss bar)!
     if (g.mode === "COMBAT" && g.enemies.length) {
         const isZoneBoss = (e) => e.kind === "chess_boss" || e.kind === "aphyl" || Boolean(g.roomState?.isBossRoom && e.bossTitle);
-        const isValid = (e) => e && !e.isAlly && !e.broken && e.visibleInLight && e.hp > 0 && !isZoneBoss(e) && g.enemies.includes(e);
+        const isValid = (e) => e && !e.isAlly && !e.isDummy && !e.broken && e.visibleInLight && e.hp > 0 && !isZoneBoss(e) && g.enemies.includes(e);
         let scanned = null;
         if (g.mouseView.active) {
             const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);

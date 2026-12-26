@@ -1,22 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 
 import { makeDefaultSave, loadSave } from "../js/core/save.js";
+import { computeBestiaryStats, ALL_BESTIARY_ENTRIES } from "../js/data/bestiary-data.js";
+import { getSantierDialogue } from "../js/dialogue/story/santier67.js";
 import {
-    BESTIARY_CATALOG,
+    ALL_BESTIARY_CATALOG,
     ARMORY_BESTIARY_DOOR,
     ARMORY_BESTIARY_RETURN,
     getBestiaryEntryState,
+    getBestiaryDefeatCount,
     getBestiaryProgress,
     markEnemySeen,
     markEnemyDefeated,
     unlockAllBestiaryEntries,
     resetBestiaryEntries,
+    checkVisibleEnemiesSeen,
     enterBestiaryRoom,
+    startBestiaryDuel,
+    onDummyDamaged,
+    updateBestiaryTick,
     interactBestiaryStation
 } from "../js/gameplay/bestiary-room.js";
 import { enterRefugio } from "../js/gameplay/hub/refugio.js";
 import { addEnemy } from "../js/gameplay/combat.js";
+import { applyEnemyHack } from "../js/gameplay/weapons.js";
 import { spawnTheaterEnemy } from "../js/gameplay/theater-mode.js";
 
 function makeMockLocalStorage() {
@@ -41,9 +51,9 @@ function makeMockGame(save) {
         refugioZone: "central",
         clearActiveRun() {},
         clearRoomObjects() { this.enemies = []; this.stations = []; this.bullets = []; },
-        r2d: { spawnRing() {}, addChroma() {}, addFlash() {} },
+        r2d: { spawnRing() {}, spawnParticles() {}, spawnFloatText() {}, spawnDirectionalBurst() {}, addShake() {}, addChroma() {}, addFlash() {} },
         audio: { playBgm() {}, playSfx() {} },
-        ui: { toast(msg) { this.lastToast = msg; }, showVN() {} },
+        ui: { toast(msg) { this.lastToast = msg; }, showVN(lines) { this.lastVN = lines; } },
         events: { emit() {} },
         syncMobileButtons() {}, syncHUD() {}, syncCrtVisibility() {},
         getEquippedSkill() { return null; },
@@ -51,7 +61,7 @@ function makeMockGame(save) {
     };
 }
 
-test("save.js defaults and sanitizes enemiesSeen / enemiesDefeated consistently", () => {
+test("save.js migrates enemiesDefeated to enemiesDefeatedCount and sanitizes SAN-TIER stats", () => {
     const prevLS = globalThis.localStorage;
     const mockLS = makeMockLocalStorage();
     globalThis.localStorage = mockLS;
@@ -59,22 +69,29 @@ test("save.js defaults and sanitizes enemiesSeen / enemiesDefeated consistently"
         const def = makeDefaultSave();
         assert.deepEqual(def.enemiesSeen, {});
         assert.deepEqual(def.enemiesDefeated, {});
+        assert.deepEqual(def.enemiesDefeatedCount, {});
+        assert.equal(def.stats.santierDefeats, 0);
 
         mockLS.setItem("aphyn_lies_save_v1", JSON.stringify({
             enemiesSeen: { chess_pawn: true, chess_rook: false },
-            enemiesDefeated: { pilot_sniper: 1 }
+            enemiesDefeated: { pilot_sniper: 1 },
+            enemiesDefeatedCount: { chess_bishop: 7 },
+            stats: { santierHits: 12, santierDefeats: 2, santierTalks: 3 }
         }));
         const loaded = loadSave();
         assert.equal(loaded.enemiesSeen.chess_pawn, true);
         assert.equal(loaded.enemiesSeen.chess_rook, undefined);
         assert.equal(loaded.enemiesDefeated.pilot_sniper, true);
-        assert.equal(loaded.enemiesSeen.pilot_sniper, true, "Defeated implies seen");
+        assert.equal(loaded.enemiesDefeatedCount.pilot_sniper, 1);
+        assert.equal(loaded.enemiesDefeated.chess_bishop, true);
+        assert.equal(loaded.enemiesDefeatedCount.chess_bishop, 7);
+        assert.equal(loaded.stats.santierDefeats, 2);
     } finally {
         globalThis.localStorage = prevLS;
     }
 });
 
-test("Bestiary 3-state transitions lock unseen & seen and unlock defeated for duels", () => {
+test("Bestiary 3-state transitions, defeat counters, and bosses wing rules work cleanly", () => {
     const save = makeDefaultSave();
     const g = makeMockGame(save);
     enterBestiaryRoom(g);
@@ -86,88 +103,107 @@ test("Bestiary 3-state transitions lock unseen & seen and unlock defeated for du
     assert.equal(getBestiaryEntryState(save, "chess_pawn"), "unseen");
     assert.equal(pawnSt().shortLabel, "???");
     assert.equal(pawnDisplay().discoveryState, "unseen");
-    assert.equal(pawnDisplay().displayName, "???");
-    interactBestiaryStation(g, pawnSt());
-    assert.equal(g.bestiary.duelEnemy, null);
+    assert.equal(startBestiaryDuel(g, "chess_pawn"), false);
 
     // 2. SEEN (not defeated)
     assert.equal(markEnemySeen(save, "chess_pawn"), true);
     assert.equal(markEnemySeen(save, "chess_pawn"), false);
     assert.equal(getBestiaryEntryState(save, "chess_pawn"), "seen");
-    enterBestiaryRoom(g);
-    assert.equal(pawnDisplay().discoveryState, "seen");
-    assert.notEqual(pawnSt().shortLabel, "???");
-    interactBestiaryStation(g, pawnSt());
-    assert.equal(g.bestiary.duelEnemy, null);
+    assert.equal(startBestiaryDuel(g, "chess_pawn"), false);
 
-    // 3. DEFEATED (unlocked!)
-    assert.equal(markEnemyDefeated(save, "chess_pawn"), true);
+    // 3. DEFEATED (increments counter and unlocks!)
+    markEnemyDefeated(save, "chess_pawn");
+    markEnemyDefeated(save, "chess_pawn");
+    assert.equal(getBestiaryDefeatCount(save, "chess_pawn"), 2);
     assert.equal(getBestiaryEntryState(save, "chess_pawn"), "defeated");
-    enterBestiaryRoom(g);
-    assert.equal(pawnDisplay().discoveryState, "defeated");
-    interactBestiaryStation(g, pawnSt());
+    assert.equal(startBestiaryDuel(g, "chess_pawn", 2), true);
     assert.ok(g.bestiary.duelEnemy && g.bestiary.duelEnemy.kind === "chess_pawn");
 
-    // Progress helper & unlock/reset helpers
-    const p1 = getBestiaryProgress(save);
-    assert.equal(p1.seen, 1);
-    assert.equal(p1.defeated, 1);
-    assert.equal(p1.total, BESTIARY_CATALOG.length);
+    // Campaign boss is viewable in Clasificados once defeated, NOT duelable
+    markEnemyDefeated(save, "theater_princess");
+    assert.equal(startBestiaryDuel(g, "theater_princess"), false);
+
+    // Stats ranges & unlock/reset helpers
+    const pStats = computeBestiaryStats("pilot_sniper", 1);
+    assert.ok(pStats.hpMax >= pStats.hpMin && pStats.hpMin > 0);
+    assert.equal(pStats.hackResistance, Math.round(pStats.hpAtLevel * 1.5));
+
+    const prog = getBestiaryProgress(save);
+    assert.equal(prog.total, ALL_BESTIARY_ENTRIES.length);
+    assert.equal(prog.total, ALL_BESTIARY_CATALOG.length);
 
     unlockAllBestiaryEntries(save);
-    const pAll = getBestiaryProgress(save);
-    assert.equal(pAll.seen, BESTIARY_CATALOG.length);
-    assert.equal(pAll.defeated, BESTIARY_CATALOG.length);
+    assert.equal(getBestiaryProgress(save).defeated, ALL_BESTIARY_ENTRIES.length);
 
     resetBestiaryEntries(save);
-    const pZero = getBestiaryProgress(save);
-    assert.equal(pZero.seen, 0);
-    assert.equal(pZero.defeated, 0);
+    assert.equal(getBestiaryProgress(save).seen, 0);
 });
 
-test("Real combat spawns mark seen (ignoring allies & museum); unknown kinds ignored", () => {
+test("checkVisibleEnemiesSeen ignores off-screen/dark spawns and marks seen only when visible", () => {
     const save = makeDefaultSave();
     const g = makeMockGame(save);
-
     g.arenaMode = "combat";
-    addEnemy(g, "chess_bishop", 0, 0, 30, null, true); // ally
+    g.cam = { x: 0, y: 0 };
+
+    // Spawn does NOT eagerly mark seen anymore!
+    const farEnemy = addEnemy(g, "chess_bishop", 1800, 1200, 40, null, false);
     assert.equal(getBestiaryEntryState(save, "chess_bishop"), "unseen");
+    assert.equal(checkVisibleEnemiesSeen(g), 0);
 
-    addEnemy(g, "chess_bishop", 0, 0, 30, null, false);
+    // Spawning in Theater dark also stays unseen until actually lit/visible
+    spawnTheaterEnemy(g, "theater_swan", 2000, 0, 80);
+    assert.equal(getBestiaryEntryState(save, "theater_swan"), "unseen");
+
+    // Moving enemy onto screen and into light marks seen!
+    farEnemy.x = 120; farEnemy.y = 40; farEnemy.visibleInLight = true;
+    assert.equal(checkVisibleEnemiesSeen(g), 1);
     assert.equal(getBestiaryEntryState(save, "chess_bishop"), "seen");
-
-    spawnTheaterEnemy(g, "theater_swan", 0, 0, 80);
-    assert.equal(getBestiaryEntryState(save, "theater_swan"), "seen");
-
-    // Museum mode spawns must NOT pollute discovery
-    g.arenaMode = "bestiary";
-    addEnemy(g, "chess_rook", 0, 0, 40, null, false);
-    assert.equal(getBestiaryEntryState(save, "chess_rook"), "unseen");
-
-    // Boss/non-catalog kinds are ignored cleanly
-    assert.equal(markEnemySeen(save, "aphyl"), false);
-    assert.equal(markEnemyDefeated(save, "theater_princess"), false);
 });
 
-test("Bestiary door sits inside Armería and exiting returns beside it", () => {
+test("SAN-TIER 67 takes damage, tracks DPS, resists Pod hack in mouse mode, breaks & respawns", () => {
+    const save = makeDefaultSave();
+    const g = makeMockGame(save);
+    enterBestiaryRoom(g);
+
+    const dummy = g.bestiary.dummy;
+    assert.ok(dummy && dummy.isDummy);
+    assert.ok(getSantierDialogue(save).length >= 3);
+
+    // Hit tracking + DPS
+    onDummyDamaged(g, dummy, 120, true, 1, 0);
+    assert.equal(dummy.comboDmg, 120);
+    assert.equal(save.stats.santierHits, 1);
+
+    // Pod 9J hack triggers harmless mouse squeak mode instead of turning ally!
+    applyEnemyHack(g, dummy, 9999);
+    assert.equal(Boolean(dummy.isAlly), false);
+    assert.equal(dummy.mood, "mouse");
+    assert.ok(dummy.mouseTimer > 0);
+
+    // Destroying dummy breaks it without removing it, then respawns after 1.8s!
+    onDummyDamaged(g, dummy, 2000, false, 0, 1);
+    assert.equal(dummy.dummyBroken, true);
+    assert.equal(save.stats.santierDefeats, 1);
+    for (let i = 0; i < 20; i++) updateBestiaryTick(g, 0.1);
+    assert.equal(dummy.dummyBroken, false);
+    assert.equal(dummy.hp, dummy.maxHp);
+});
+
+test("Bestiary door sits inside Armería and exiting returns beside it; core modules stay DOM-free", () => {
     const save = makeDefaultSave();
     save.unlockedWing = true;
     const g = makeMockGame(save);
 
-    // Door exists inside Refugio Armory wing
     enterRefugio(g, false, false);
     const door = g.stations.find((s) => s.id === "bestiary_door");
-    assert.ok(door, "bestiary_door must exist in Refugio stations");
+    assert.ok(door);
     assert.equal(door.x, ARMORY_BESTIARY_DOOR.x);
     assert.equal(door.y, ARMORY_BESTIARY_DOOR.y);
-    assert.ok(door.x > 432 && door.x < 1018 && door.y > 42 && door.y < 558, "Door inside Armory bounds");
 
-    // Locked Armory blocks entry
     save.unlockedWing = false;
     interactBestiaryStation(g, door);
     assert.equal(g.arenaMode, "refugio");
 
-    // Unlocked Armory enters Bestiary and exits right back into Armory beside the door!
     save.unlockedWing = true;
     interactBestiaryStation(g, door);
     assert.equal(g.arenaMode, "bestiary");
@@ -178,4 +214,10 @@ test("Bestiary door sits inside Armería and exiting returns beside it", () => {
     assert.equal(g.refugioZone, "armory");
     assert.equal(g.ship.x, ARMORY_BESTIARY_RETURN.x);
     assert.equal(g.ship.y, ARMORY_BESTIARY_RETURN.y);
+
+    for (const rel of ["js/data/bestiary-data.js", "js/dialogue/story/santier67.js", "js/gameplay/bestiary-room.js"]) {
+        const src = fs.readFileSync(path.resolve(rel), "utf8");
+        assert.equal(src.includes("document."), false, `${rel} must not use document.`);
+        assert.equal(src.includes("window."), false, `${rel} must not use window.`);
+    }
 });

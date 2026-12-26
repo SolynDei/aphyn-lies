@@ -16,7 +16,7 @@ export function updateEnemies(g, dt, nowSec) {
         const haste = (!e.isAlly && g.arenaMode !== "bestiary") ? Math.min(1.35, g.run?.pactEnemyHaste || 1) : 1;
         const edt = (chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt) * haste;
         if (e.hitFlash > 0) e.hitFlash -= dt;
-        if (e.broken || e.museumDisplay) continue;
+        if (e.broken || e.museumDisplay || e.isDummy) continue;
         if (e.dying) {
             if (e.kind === "theater_princess") {
                 updateTheaterEnemy(g, e, dt, 0, 1, () => {}, nowSec);
