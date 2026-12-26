@@ -11,6 +11,7 @@ import {
     createBaseRunStats
 } from "../js/data/catalog.js";
 import { WEAPON_TREES, SKILL_TREES } from "../js/data/builds.js";
+import { DESCENT_PACTS, computePactProfile } from "../js/data/pacts.js";
 import { DEFAULT_SAVE, loadSave, persistSave } from "../js/core/save.js";
 
 function installMemoryStorage() {
@@ -192,4 +193,30 @@ test("loadSave and persistSave preserve lastSafeZone.door plain objects and acti
         const loadedBad = loadSave();
         assert.equal(loadedBad.lastSafeZone.door, null, `Expected bad door ${JSON.stringify(badDoor)} to sanitize to null`);
     }
+});
+
+test("DESCENT_PACTS integrity, computePactProfile finite positive multipliers, and loadSave activePacts sanitization", () => {
+    const seenIds = new Set();
+    for (const pact of DESCENT_PACTS) {
+        assert.ok(typeof pact.id === "string" && pact.id.length > 0);
+        assert.equal(seenIds.has(pact.id), false, `Duplicate pact id: ${pact.id}`);
+        seenIds.add(pact.id);
+        assert.ok(Number.isFinite(pact.heat) && pact.heat > 0, `Pact ${pact.id} must have heat > 0`);
+    }
+
+    const prof = computePactProfile({ clears: 1, activePacts: DESCENT_PACTS.map((p) => p.id) });
+    for (const key of ["rewardMult", "hpMult", "bossHpMult", "enemyHaste", "lightHaloMult", "shopMult"]) {
+        assert.ok(Number.isFinite(prof[key]) && prof[key] > 0, `computePactProfile.${key} must be finite > 0, got ${prof[key]}`);
+    }
+    assert.ok(Number.isFinite(prof.heat) && prof.heat > 0);
+    assert.ok(Number.isFinite(prof.darkBonus) && prof.darkBonus >= 0);
+    assert.ok(Number.isFinite(prof.extraFoe) && prof.extraFoe >= 0);
+
+    const store = installMemoryStorage();
+    store.set("aphyn_lies_save_v1", JSON.stringify({
+        skillProgV2: true,
+        activePacts: [123, "bad_pact", "pact_armor", "pact_armor"]
+    }));
+    const sanitized = loadSave();
+    assert.deepEqual(sanitized.activePacts, ["pact_armor"]);
 });

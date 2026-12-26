@@ -262,11 +262,10 @@ export function loadSave() {
             }
             : { luna: fallbackSeeds, aurora: 0, eclipse: 0 };
         const totalBagSeeds = seedBag.luna + seedBag.aurora + seedBag.eclipse;
+        const parsedSeeds = toFiniteNum(parsed.seeds, -1);
         const seeds = parsed.seeds === undefined
             ? (rawSeedBag ? totalBagSeeds : base.seeds)
-            : (Number.isFinite(Number(parsed.seeds)) && Number(parsed.seeds) >= 0
-                ? Math.floor(Number(parsed.seeds))
-                : totalBagSeeds);
+            : (parsedSeeds >= 0 ? Math.floor(parsedSeeds) : totalBagSeeds);
 
         const rawSettings = toPlainObj(parsed.settings);
         const validTouchModes = new Set(["auto", "on", "off"]);
@@ -304,11 +303,18 @@ export function loadSave() {
             ? parsed.activeRun
             : null;
 
+        const rawLastDeath = (parsed.lastDeath && typeof parsed.lastDeath === "object" && !Array.isArray(parsed.lastDeath))
+            ? { ...parsed.lastDeath }
+            : null;
+
         return {
             ...base,
             ...parsed,
             attempts: toNonNegInt(parsed.attempts, 0),
             clears: toNonNegInt(parsed.clears, 0),
+            theaterCleared: Boolean(parsed.theaterCleared),
+            deuxCleared: Boolean(parsed.deuxCleared),
+            lastDeath: rawLastDeath,
             metIntro: Boolean(parsed.metIntro),
             prologueDone: Boolean(parsed.prologueDone),
             storyChapter: toNonNegInt(parsed.storyChapter, 0),
