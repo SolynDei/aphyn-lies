@@ -4331,6 +4331,7 @@ html, body {
 }
 .codex-tabs {
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 .codex-tab-btn {

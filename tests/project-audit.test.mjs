@@ -8,10 +8,12 @@ import {
     WEAPONS_REGISTRY,
     SKILLS_REGISTRY,
     PERMANENT_UPGRADES,
-    createBaseRunStats
+    createBaseRunStats,
+    buildPasilloShopStock
 } from "../js/data/catalog.js";
 import { WEAPON_TREES, SKILL_TREES } from "../js/data/builds.js";
 import { DESCENT_PACTS, computePactProfile } from "../js/data/pacts.js";
+import { ACHIEVEMENTS_REGISTRY } from "../js/data/achievements.js";
 import { DEFAULT_SAVE, loadSave, persistSave } from "../js/core/save.js";
 
 function installMemoryStorage() {
@@ -219,4 +221,76 @@ test("DESCENT_PACTS integrity, computePactProfile finite positive multipliers, a
     }));
     const sanitized = loadSave();
     assert.deepEqual(sanitized.activePacts, ["pact_armor"]);
+});
+
+test("ACHIEVEMENTS_REGISTRY has unique non-empty IDs and js/data/achievements.js is DOM-free", () => {
+    assert.ok(ACHIEVEMENTS_REGISTRY.length >= 14);
+    const seenIds = new Set();
+    for (const feat of ACHIEVEMENTS_REGISTRY) {
+        assert.ok(typeof feat.id === "string" && feat.id.trim().length > 0, `Invalid feat id: ${feat.id}`);
+        assert.equal(seenIds.has(feat.id), false, `Duplicate achievement id: ${feat.id}`);
+        seenIds.add(feat.id);
+    }
+
+    const src = fs.readFileSync(path.resolve("js/data/achievements.js"), "utf8");
+    assert.equal(/\b(document|window)\./.test(src), false, "js/data/achievements.js must remain DOM-free");
+});
+
+test("DEFAULT_SAVE defines Batch 3 fields and loadSave sanitizes achievements, theaterCleared, and deuxCleared", () => {
+    assert.equal(DEFAULT_SAVE.theaterCleared, false);
+    assert.equal(DEFAULT_SAVE.deuxCleared, false);
+    assert.deepEqual(DEFAULT_SAVE.achievements, {});
+
+    const store = installMemoryStorage();
+    store.set("aphyn_lies_save_v1", JSON.stringify({
+        skillProgV2: true,
+        theaterCleared: 1,
+        deuxCleared: "yes",
+        achievements: {
+            feat_first_descent: true,
+            feat_clear: 1735000000000,
+            feat_unknown: 1735000000000,
+            feat_zone2: false,
+            feat_zone3: 0,
+            feat_deux: -10,
+            feat_synergy: "invalid",
+            feat_evolution: null,
+            feat_arsenal: ["bad"]
+        }
+    }));
+
+    const sanitized = loadSave();
+    assert.strictEqual(sanitized.theaterCleared, true);
+    assert.strictEqual(sanitized.deuxCleared, true);
+    assert.deepEqual(sanitized.achievements, {
+        feat_first_descent: true,
+        feat_clear: 1735000000000
+    });
+
+    store.set("aphyn_lies_save_v1", JSON.stringify({
+        skillProgV2: true,
+        theaterCleared: 0,
+        deuxCleared: null,
+        achievements: "corrupt"
+    }));
+    const sanitizedFalse = loadSave();
+    assert.strictEqual(sanitizedFalse.theaterCleared, false);
+    assert.strictEqual(sanitizedFalse.deuxCleared, false);
+    assert.deepEqual(sanitizedFalse.achievements, {});
+});
+
+test("buildPasilloShopStock returns 3 items all having sold === false for shopMult 1 and 1.25", () => {
+    for (const mult of [1, 1.25]) {
+        const stock = buildPasilloShopStock(mult);
+        assert.equal(stock.length, 3, `Expected 3 shop items for shopMult=${mult}`);
+        for (const item of stock) {
+            assert.strictEqual(item.sold, false, `Expected sold === false on ${item.id}`);
+            assert.ok(typeof item.id === "string" && item.id.length > 0);
+            assert.ok(Number.isFinite(item.cost) && item.cost > 0);
+            assert.equal(typeof item.apply, "function");
+        }
+        const giftItem = stock[2];
+        assert.equal(giftItem.isGift, true);
+        assert.equal(giftItem.cost, Math.round(46 * mult));
+    }
 });

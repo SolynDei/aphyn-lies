@@ -133,7 +133,15 @@ body.is-mobile .boss-bar-sub {
     font-size: 9px;
 }
 
-/* Mobile polish & responsive wrapping for Codex, Pause, Panel & Build Banner */
+/* Mobile polish & responsive wrapping for Codex, Pause, Panel, Build Banner & Achievement Toast */
+body.is-mobile .achievement-toast {
+    top: 112px;
+    right: 14px;
+    width: min(300px, calc(100% - 28px));
+    box-shadow: 4px 4px 0 rgba(4, 5, 8, 0.92);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
 body.is-mobile .build-banner {
     top: 76px;
     min-width: min(320px, calc(100% - 40px));
@@ -213,6 +221,10 @@ body.is-mobile .codex-head-right {
     flex-wrap: wrap;
     gap: 8px;
 }
+body.is-mobile .codex-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+}
 body.is-mobile .codex-tab-btn {
     padding: 8px 15px;
     font-size: 12px;
@@ -237,6 +249,14 @@ body.is-mobile .codex-fam-boons,
 body.is-mobile .codex-syn-desc,
 body.is-mobile .codex-branch-item p {
     font-size: 13.5px;
+    line-height: 1.4;
+}
+body.is-mobile .codex-ach-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+body.is-mobile .codex-ach-desc {
+    font-size: 13px;
     line-height: 1.4;
 }
 
