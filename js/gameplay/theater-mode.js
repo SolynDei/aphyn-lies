@@ -4,7 +4,7 @@
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getTheaterEnemyBaseHp } from "../data/enemies-config.js";
-import { SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
+import { SKILLS_REGISTRY, buildPasilloShopStock, createBaseRunStats } from "../data/catalog.js";
 import {
     THEATER_ACT_CARDS, pickNarratorLine,
     getCamerinoSaphyDialogue, getCamerinoM3RLines, getCamerinoClueDialogue,
@@ -267,8 +267,9 @@ function styledShoot(g, shoot, sx, sy, vx, vy, big, dmgUnits, style) {
 
 export function createPrincessParts(g, coreHpOverride = null) {
     const mult = g.save?.theaterCleared ? 1.15 : 1;
-    const coreHp = coreHpOverride ?? Math.round(2350 * mult);
-    const armHp = Math.round(820 * mult);
+    const pactBossMult = g?.run?.pactBossHpMult || 1;
+    const coreHp = coreHpOverride ?? Math.round(2350 * mult * pactBossMult);
+    const armHp = Math.round(820 * mult * pactBossMult);
 
     const core = {
         kind: "theater_princess",
@@ -423,7 +424,7 @@ export function triggerPrincessPhase2(g, e) {
     g.audio?.setMusicStems?.({ a: 0.72, b: 1.0, c: 1.0, tempoMult: 1.06, rampSec: 0.65 });
     if (g.theater) {
         g.theater.hazardSpots = [];
-        const swanHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY.theater_swan?.hpMult || 1.25));
+        const swanHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY.theater_swan?.hpMult || 1.25) * (g.run?.pactHpMult || 1));
         for (const sx of [-260, 260]) {
             g.pendingSpawns?.push({
                 x: sx, y: -60, kind: "theater_swan", hp: swanHp,
@@ -558,19 +559,21 @@ export function enterTheaterAct(g, actNum = 1, { directEntry = false } = {}) {
 }
 
 function queueTheaterBatch(g, kinds, baseHp, delayOffset = 0, miniBoss = null) {
+    const hpMult = g.run?.pactHpMult || 1;
+    const bossHpMult = g.run?.pactBossHpMult || 1;
     kinds.forEach((kind, i) => {
         const spread = kinds.length > 1 ? ((i / (kinds.length - 1)) - 0.5) * 680 : 0;
         const sx = Math.max(-THEATER_W + 76, Math.min(THEATER_W - 76, spread + (Math.random() - 0.5) * 56));
         const sy = -110 - (i % 3) * 44 + (Math.random() - 0.5) * 24;
         g.pendingSpawns.push({
-            x: sx, y: sy, kind, hp: Math.round(baseHp * (ENEMY_REGISTRY[kind]?.hpMult || 1)),
+            x: sx, y: sy, kind, hp: Math.round(baseHp * (ENEMY_REGISTRY[kind]?.hpMult || 1) * hpMult),
             timer: delayOffset + 0.58 + i * 0.16, maxTimer: 0.95
         });
     });
     if (miniBoss) {
         g.pendingSpawns.push({
             x: 0, y: -135, kind: miniBoss.kind,
-            hp: Math.round(baseHp * (miniBoss.hpMult || 4.2)),
+            hp: Math.round(baseHp * (miniBoss.hpMult || 4.2) * bossHpMult),
             bossTitle: miniBoss.title,
             timer: delayOffset + 1.05, maxTimer: 1.15
         });
@@ -656,7 +659,7 @@ export function enterCamerino(g, intermissionNum = 1) {
         intermission: num,
         rewardClaimed: false,
         saphyTalked: false,
-        shopStock: null,
+        shopStock: buildPasilloShopStock(g.run?.pactShopMult || 1),
         shopGreeted: false,
         shopBrokeCommented: false
     };
@@ -790,7 +793,7 @@ export function onTheaterRoomCleared(g) {
     // Act complete -> drop small flower bonus + pull red curtains into Camerino!
     g.roomState.cleared = true;
     th.hazardSpots = [];
-    const bonusFlores = th.act === 1 ? 2 : 3;
+    const bonusFlores = Math.round((th.act === 1 ? 2 : 3) * (g.run?.pactRewardMult || 1));
     if (g.save) {
         g.save.flores = (g.save.flores || 0) + bonusFlores;
         if (!g.save.skillParts) g.save.skillParts = {};
@@ -864,15 +867,16 @@ export function onPrincessDefeated(g) {
 
     // Guaranteed Zona 2 rewards: +6 Flores + EMP part
     const firstClear = !(g.save?.theaterCleared);
+    const bonusFlores = Math.round(6 * (g.run?.pactRewardMult || 1));
     if (g.save) {
-        g.save.flores = (g.save.flores || 0) + 6;
+        g.save.flores = (g.save.flores || 0) + bonusFlores;
         g.save.seeds = (g.save.seeds || 0) + 1;
         g.save.theaterCleared = true;
         if (!g.save.skillParts) g.save.skillParts = {};
         g.save.skillParts.emp = Math.min(3, (g.save.skillParts.emp || 0) + 2);
         persistSave(g.save);
     }
-    pushPickupPulse("flower", "+6", "flower");
+    pushPickupPulse("flower", `+${bonusFlores}`, "flower");
     pushPickupPulse("seed", "+1", "seed");
 
     setTimeout(() => {
@@ -1466,7 +1470,7 @@ function updatePrincessLeftArm(g, arm, edt, nx, ny, shoot, nowSec) {
             if (minions < 3) {
                 arm.pose = "summon";
                 const spawnKind = p2 ? "theater_swan" : "theater_puppet";
-                const mHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY[spawnKind]?.hpMult || 1));
+                const mHp = Math.round(getTheaterEnemyBaseHp(3, 0) * (ENEMY_REGISTRY[spawnKind]?.hpMult || 1) * (g.run?.pactHpMult || 1));
                 g.pendingSpawns?.push({ x: arm.x + 20, y: Math.min(THEATER_H - 110, arm.y + 45), kind: spawnKind, hp: mHp, timer: 0.55, maxTimer: 0.65 });
                 g.audio?.beep?.(340, 0.06, "triangle", 0.025);
             }

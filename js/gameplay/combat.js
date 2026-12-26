@@ -264,11 +264,15 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
     const isMinibossRoom = rm ? (rm.type === "miniboss") : false;
     const isMonolithRoom = rm ? (rm.type === "monolith") : false;
 
+    const pactHpMult = g.run?.pactHpMult || 1;
+    const pactBossHpMult = g.run?.pactBossHpMult || 1;
+    const pactExtraFoe = (!isMinibossRoom && !isMonolithRoom) ? (g.run?.pactExtraFoe || 0) : 0;
+
     const count = isMonolithRoom
         ? (5 + waveNum + Math.floor(room * 0.6))
         : (isMinibossRoom
             ? (2 + Math.min(3, room))
-            : (3 + waveNum + Math.floor(room * 0.65)));
+            : (3 + waveNum + Math.floor(room * 0.65) + pactExtraFoe));
     const roomScale = getRoomHpScale(floor, room);
     const kinds = getEnemyPoolForRoom(floor, room + (rm ? rm.shapeVariant : 0));
 
@@ -282,7 +286,7 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
         const kind = kinds[(i + room + waveNum + (rm?.id || 0)) % kinds.length];
         const cfg = ENEMY_REGISTRY[kind] || { hpMult: 1 };
         const spot = g.voxelMap.findClearSpotInRect(x0, y0, x1, y1, 36, g.ship.x, g.ship.y, 175);
-        const baseHp = Math.round(2.5 * 1.45 * HP_PER_HEART * roomScale * cfg.hpMult);
+        const baseHp = Math.round(2.5 * 1.45 * HP_PER_HEART * roomScale * cfg.hpMult * pactHpMult);
         g.pendingSpawns.push({
             kind, x: spot.x, y: spot.y,
             hp: baseHp, bossTitle: null,
@@ -293,7 +297,7 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
     if (isMinibossRoom && waveNum === 1) {
         g.audio.playSfx("alarm");
         const mbSpot = g.voxelMap.findClearSpotInRect(x0 + 24, y0 + 24, x1 - 24, y1 - 24, 42, g.ship.x, g.ship.y, 145);
-        const mbHp = Math.round((13 + room * 3.6) * 1.5 * HP_PER_HEART);
+        const mbHp = Math.round((13 + room * 3.6) * 1.5 * HP_PER_HEART * pactBossHpMult);
         let mbKind = "chess_miniboss";
         let mbTitle = `TORRE REAL // NIVEL ${floor}-${room}`;
         if (floor === 1 && room % 3 === 2) {
@@ -321,7 +325,7 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
         for (let k = 0; k < eliteCount; k++) {
             const eKind = elitePool[(room + waveNum + k) % elitePool.length];
             const eSpot = g.voxelMap.findClearSpotInRect(x0 + 36, y0 + 36, x1 - 36, y1 - 36, 42, g.ship.x, g.ship.y, 165);
-            const eHp = Math.round((9.5 + room * 2.5) * 1.35 * HP_PER_HEART);
+            const eHp = Math.round((9.5 + room * 2.5) * 1.35 * HP_PER_HEART * pactBossHpMult);
             const eTitle = k === 0 ? `GUARDIÁN DEL MONOLITO // OLEADA ${waveNum}` : null;
             g.pendingSpawns.push({
                 kind: eKind, x: eSpot.x, y: eSpot.y, hp: eHp,
@@ -361,11 +365,19 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
 }
 
 export function spawnFloorBoss(g, floor) {
+    const bossMult = g.run?.pactBossHpMult || 1;
     if (floor === 1 || floor === 2) {
-        g.enemies.push(createChessBoss(floor, g.events));
+        const boss = createChessBoss(floor, g.events);
+        if (bossMult !== 1) {
+            boss.hp = Math.round(boss.hp * bossMult);
+            boss.maxHp = Math.round(boss.maxHp * bossMult);
+            boss.phase2MaxHp = Math.round(boss.phase2MaxHp * bossMult);
+        }
+        g.enemies.push(boss);
     } else {
         const truth = hasUnlockedSecretTruth(g.save);
-        addEnemy(g, "aphyl", 0, -g.arenaH + 95, (truth ? 248 : 188) * HP_PER_HEART, "APHYL");
+        const aphylHp = Math.round((truth ? 248 : 188) * HP_PER_HEART * bossMult);
+        addEnemy(g, "aphyl", 0, -g.arenaH + 95, aphylHp, "APHYL");
         const boss = g.enemies[g.enemies.length - 1];
         if (boss) { boss.secretTruth = truth; boss.secretPhase = 0; }
         g.ui.toast("Encuentro final: APHYL");
@@ -657,27 +669,32 @@ export function openRewardChest(g) {
     g.r2d.spawnRing(g.chest.x, g.chest.y, "#e5c158", 92);
     g.r2d.spawnParticles(g.chest.x, g.chest.y, "#ffe596", 20, 210);
 
+    const rewardMult = g.run?.pactRewardMult || 1;
     const goldCount = g.chest.isSpecial ? 4 : 2;
-    const goldPerOrb = Math.round(6 * (g.run?.goldGainMult || 1));
+    const goldPerOrb = Math.round(6 * (g.run?.goldGainMult || 1) * rewardMult);
     for (let k = 0; k < goldCount; k++) {
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gold", "#e5c158", () => {
             g.run.gold += goldPerOrb; g.audio.playSfx("pickup_gold"); pushPickupPulse("gold", `+${goldPerOrb}`, "gold"); g.syncHUD(false);
         });
     }
     const zone = Math.max(1, Math.min(3, g.roomState?.floor || 1));
-    if (g.chest.isSpecial || Math.random() < 0.34) {
+    const flowerChance = Math.min(0.95, 0.34 * rewardMult);
+    if (g.chest.isSpecial || Math.random() < flowerChance) {
         const bundle = rollFlowerContainer(zone, Boolean(g.chest.isSpecial));
+        const bonusAmt = rewardMult > 1 ? Math.max(bundle.amount, Math.round(bundle.amount * rewardMult)) : bundle.amount;
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", bundle.color, () => {
-            g.save.flores += bundle.amount; persistSave(g.save); g.audio.playSfx("pickup_flower");
-            pushPickupPulse("flower", bundle.amount > 1 ? `${bundle.label} +${bundle.amount}` : "+1", "flower");
+            g.save.flores += bonusAmt; persistSave(g.save);
+            g.audio.playSfx(bonusAmt > 1 ? "flower_rare" : "pickup_flower");
+            pushPickupPulse("flower", bonusAmt > 1 ? `${bundle.label} +${bonusAmt}` : "+1", "flower");
             g.syncHUD(false);
         });
     }
     if (g.chest.isSpecial ? Math.random() < 0.62 : Math.random() < 0.28) {
         const seedSpec = rollSeedVariety(zone, Boolean(g.chest.isSpecial));
+        const isRareSeed = seedSpec.id === "aurora" || seedSpec.id === "eclipse";
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "seed", seedSpec.color, () => {
             addSeedToSave(g.save, seedSpec.id, 1); persistSave(g.save);
-            g.audio.playSfx("pickup");
+            g.audio.playSfx(isRareSeed ? "flower_rare" : "pickup");
             pushPickupPulse("seed", seedSpec.id === "luna" ? "+1" : `${seedSpec.name}`, "seed");
         });
     }

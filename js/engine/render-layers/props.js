@@ -3,7 +3,7 @@
 import { drawLowPolyCube } from "./entities.js";
 import { drawRewardChest } from "./props/fixtures.js";
 import {
-    drawArmoryPedestalProp, drawWildForageProp, drawMonolithAltarProp
+    drawArmoryPedestalProp, drawWildForageProp, drawMonolithAltarProp, drawPactAltarProp
 } from "./props/stations-armory.js";
 import {
     drawPlanterProp, drawStairsProp, drawFlowerChuteProp,
@@ -214,6 +214,7 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     if (kind === "saphy") { drawSaphyStationProp(ctx, st, nowSec, bob, sprites); ctx.restore(); return; }
     if (kind === "wild_bloom" || kind === "wild_seed") { drawWildForageProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "monolith_altar") { drawMonolithAltarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "pact_altar") { drawPactAltarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "reality_pillar") { drawRealityPillarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "reality_exit") { drawRealityExitProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "reality_portal") { drawRealityPortalArch(ctx, st, nowSec, bob); ctx.restore(); return; }

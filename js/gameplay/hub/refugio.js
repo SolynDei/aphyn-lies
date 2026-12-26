@@ -3,6 +3,7 @@
 import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
+import { isPactsUnlocked, computePactProfile } from "../../data/pacts.js";
 import { getSaphyPowerWakeupDialogue } from "../../dialogue/story/restoration.js";
 import {
     resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
@@ -171,6 +172,17 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             id: "reality_portal", propKind: "reality_portal", icon: "portal", x: 215, y: -190,
             color: "#9ce6f2", shortLabel: "LA REALIDAD (ZONA 3)",
             label: "PRUEBA · 3 SALAS ABIERTAS"
+        });
+    }
+    if (isPactsUnlocked(g.save) || g.debug?.unlocked) {
+        const pactProf = computePactProfile(g.save);
+        const bonusPct = Math.round((pactProf.rewardMult - 1) * 100);
+        list.push({
+            id: "pact_altar", propKind: "pact_altar", icon: "crown", x: -265, y: 165,
+            heat: pactProf.heat,
+            color: pactProf.heat > 0 ? "#ff5c72" : "#e5c158",
+            shortLabel: pactProf.heat > 0 ? `ALTAR DE PACTOS [CALOR ${pactProf.heat}]` : "ALTAR DE PACTOS",
+            label: pactProf.heat > 0 ? `ACTIVO · +${bonusPct}% ORO/FLORES` : "MODIFICADORES DE DESCENSO"
         });
     }
 

@@ -13,7 +13,8 @@ export function updateEnemies(g, dt, nowSec) {
     const activeFlare = g.activeFlares?.length ? g.activeFlares[g.activeFlares.length - 1] : null;
 
     for (const e of g.enemies) {
-        const edt = chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt;
+        const haste = (!e.isAlly && g.arenaMode !== "bestiary") ? Math.min(1.35, g.run?.pactEnemyHaste || 1) : 1;
+        const edt = (chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt) * haste;
         if (e.hitFlash > 0) e.hitFlash -= dt;
         if (e.broken || e.museumDisplay) continue;
         if (e.dying) {
@@ -264,7 +265,7 @@ export function updateEnemies(g, dt, nowSec) {
             const ph = e.secretPhase || 0;
             e.x = Math.sin(nowSec * (0.9 + ph * 0.22)) * 235;
             e.y = -105 + Math.cos(nowSec * (0.7 + ph * 0.2)) * 68;
-            e.fireTimer -= dt;
+            e.fireTimer -= edt;
             if (e.fireTimer <= 0) {
                 e.fireTimer = Math.max(0.68, 1.15 - ph * 0.14);
                 const count = 10 + ph * 2;
@@ -276,9 +277,9 @@ export function updateEnemies(g, dt, nowSec) {
             }
         } else {
             const spd = (e.kind === "charger" ? 132 : (e.kind === "miniboss" ? 72 : 84));
-            if (e.kind !== "turret") { e.x += nx * spd * dt; e.y += ny * spd * dt; }
+            if (e.kind !== "turret") { e.x += nx * spd * edt; e.y += ny * spd * edt; }
             if (e.hasLOS) {
-                e.fireTimer -= dt;
+                e.fireTimer -= edt;
                 if (e.fireTimer <= 0) {
                     if (e.kind === "miniboss") {
                         e.fireTimer = 1.45;

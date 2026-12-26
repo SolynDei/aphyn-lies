@@ -709,7 +709,7 @@ function queuePillarWave(g, pillar) {
         g.pendingSpawns.push({
             x: pos.x, y: pos.y, kind,
             pillarId: pillar.id,
-            hp: Math.round(baseHp * (cfg.hpMult || 1)),
+            hp: Math.round(baseHp * (cfg.hpMult || 1) * (g.run?.pactHpMult || 1)),
             timer: 0.45 + idx * 0.14,
             maxTimer: 0.85
         });
@@ -747,7 +747,7 @@ function queueAmbientRealityEnemies(g) {
         g.pendingSpawns.push({
             x: pos.x, y: pos.y, kind,
             isAmbient: true,
-            hp: Math.round(baseHp * (cfg.hpMult || 1)),
+            hp: Math.round(baseHp * (cfg.hpMult || 1) * (g.run?.pactHpMult || 1)),
             timer: 0.6 + i * 0.25,
             maxTimer: 1.0
         });
@@ -869,7 +869,7 @@ export function enterRealityIntermission(g, intermissionNum = 1) {
         hasM3R,
         hasSaphy,
         saphyHasReward,
-        shopStock: buildPasilloShopStock(),
+        shopStock: buildPasilloShopStock(g.run?.pactShopMult || 1),
         shopGreeted: false,
         shopBrokeCommented: false
     };
@@ -1018,13 +1018,16 @@ export function onRealityRoomCleared(g) {
         pillar.charge = 100;
         pillar.zoneStatus = "idle";
         pillar.drainWarn = false;
+        const rewardMult = g.run?.pactRewardMult || 1;
         if (pillar.reward?.kind === "gold" && g.run) {
-            g.run.gold += pillar.reward.amount;
-            pushPickupPulse("gold", `+${pillar.reward.amount}`, "gold");
+            const amt = Math.round(pillar.reward.amount * rewardMult);
+            g.run.gold += amt;
+            pushPickupPulse("gold", `+${amt}`, "gold");
         } else if (pillar.reward?.kind === "flower" && g.save) {
-            g.save.flores = (g.save.flores || 0) + pillar.reward.amount;
+            const amt = Math.round(pillar.reward.amount * rewardMult);
+            g.save.flores = (g.save.flores || 0) + amt;
             persistSave(g.save);
-            pushPickupPulse("flower", `+${pillar.reward.amount}`, "flower");
+            pushPickupPulse("flower", `+${amt}`, "flower");
         }
         g.r2d?.spawnRing?.(pillar.x, pillar.y, "#98dbab", 150);
         g.r2d?.spawnParticles?.(pillar.x, pillar.y, "#98dbab", 20, 180);

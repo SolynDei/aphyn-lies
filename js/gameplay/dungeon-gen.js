@@ -656,7 +656,7 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         nextIsBoss: lv >= MAX_LEVELS_PER_ZONE,
         rewardType: "shop",
         boonClaimed: false,
-        shopStock: buildPasilloShopStock(),
+        shopStock: buildPasilloShopStock(g.run?.pactShopMult || 1),
         shopGreeted: false,
         shopBrokeCommented: false
     };

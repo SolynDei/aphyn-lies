@@ -337,6 +337,7 @@ export class DebugController {
                     <button class="dbg-btn" data-act="complete_restoration">COMPLETAR RESTAURACIÓN</button>
                     <button class="dbg-btn" data-act="bloom_garden">MADURAR INVERNADERO</button>
                     <button class="dbg-btn" data-act="unlock_truth">DESBLOQUEAR RUTA SECRETA</button>
+                    <button class="dbg-btn" data-act="unlock_pacts">DESBLOQUEAR ALTAR DE PACTOS</button>
                 </div>
             </div>
 
@@ -679,6 +680,12 @@ export class DebugController {
                 g.save.stats.flowerSecretSeen = true;
                 persistSave(g.save); g.syncHUD(false);
                 g.ui.toast("Ruta Secreta desbloqueada (entra al Jefe Piso 3)");
+                break;
+            case "unlock_pacts":
+                g.save.clears = Math.max(1, g.save.clears || 0);
+                persistSave(g.save);
+                if (g.mode === "REFUGIO") g.enterRefugio(false, false);
+                g.ui.toast("Altar de Pactos desbloqueado en Salón Central");
                 break;
 
             // VN Scenes & Endings

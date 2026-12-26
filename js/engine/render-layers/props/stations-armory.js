@@ -267,3 +267,62 @@ export function drawMonolithAltarProp(ctx, st, nowSec, bob) {
     ctx.globalAlpha = 1;
     ctx.restore();
 }
+
+export function drawPactAltarProp(ctx, st, nowSec, bob) {
+    const heat = st.heat || 0;
+    const hot = heat > 0;
+    const crimson = hot ? "#ff4d64" : "#c8465a";
+    const gold = hot ? "#ffe28a" : "#e5c158";
+    const pulse = 0.55 + Math.sin(nowSec * (hot ? 5.2 : 2.8)) * 0.32;
+
+    const aura = ctx.createRadialGradient(0, -10, 6, 0, -10, 52);
+    aura.addColorStop(0, hot ? "rgba(255, 77, 100, 0.38)" : "rgba(229, 193, 88, 0.20)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(0, -10, 52, 0, Math.PI * 2); ctx.fill();
+
+    // Octagonal crimson-gold plinth base
+    ctx.fillStyle = "#16141d";
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-18, 10); ctx.lineTo(18, 10); ctx.lineTo(24, 18); ctx.lineTo(-24, 18);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Floating orbiting heat shards (up to 5)
+    const shardCount = Math.min(5, Math.max(2, heat || 2));
+    for (let k = 0; k < shardCount; k++) {
+        const ang = nowSec * (hot ? 2.4 : 1.0) + (k * Math.PI * 2) / shardCount;
+        const ox = Math.cos(ang) * 26;
+        const oy = Math.sin(ang) * 11 - 12 + bob * 0.5;
+        ctx.fillStyle = hot ? crimson : "#3c3442";
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(ox - 3, oy - 4, 6, 8);
+        ctx.strokeRect(ox - 3, oy - 4, 6, 8);
+    }
+
+    // Central Crimson-Gold Pact Obelisk
+    ctx.save();
+    ctx.translate(0, bob * 0.75);
+    ctx.fillStyle = "#1d1620";
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -40); ctx.lineTo(13, -18); ctx.lineTo(10, 12);
+    ctx.lineTo(-10, 12); ctx.lineTo(-13, -18);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = crimson;
+    ctx.beginPath();
+    ctx.moveTo(0, -28); ctx.lineTo(6, -12); ctx.lineTo(0, 4); ctx.lineTo(-6, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = gold;
+    ctx.fillRect(-1.5, -18, 3, 12);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+}

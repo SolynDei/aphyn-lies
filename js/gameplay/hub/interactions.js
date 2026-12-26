@@ -14,7 +14,7 @@ import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getCorridorDialogue } from "../../dialogue/corridors.js";
 import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
 import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
-import { openSaphynielPanel, openFlowersPanel, openBoonPicker, openShopPanel } from "./panels.js";
+import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicker, openShopPanel } from "./panels.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { startTheaterZone, goToTheaterActWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
 import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines } from "../../dialogue/story/reality.js";
@@ -29,6 +29,10 @@ export function interactStation(g, st) {
     if (st.id === "theater_portal") {
         g.ui.toast("Entrada directa al escenario (sin bendiciones de Zona 1)");
         startTheaterZone(g, { directEntry: true, actNum: 1 });
+        return;
+    }
+    if (st.id === "pact_altar") {
+        openPactAltarPanel(g);
         return;
     }
     if (st.id === "reality_hub_shop") {
@@ -476,7 +480,7 @@ function interactWeaponPedestal(g, weaponId, st) {
             g.save.equippedWeapon = weaponId;
             g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + wep.flowerCost;
             persistSave(g.save);
-            g.audio.playSfx("seal");
+            g.audio.playSfx("weapon_unlock");
             g.r2d.spawnRing(st.x, st.y, "#e5c158", 74);
             g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 18, 175);
             rebuildRefugioStations(g);

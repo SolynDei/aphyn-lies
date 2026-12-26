@@ -1,5 +1,7 @@
 // Persistent Save State, Run Checkpoints & Hades-style Consumed Dialogue Dictionary
 
+import { sanitizeActivePacts } from "../data/pacts.js";
+
 const SAVE_KEY = "aphyn_lies_save_v1";
 const PROLOGUE_FLAG_KEY = "aphyn_lies_prologue_cleared_v1";
 
@@ -116,6 +118,7 @@ export const DEFAULT_SAVE = {
     garden: makeEmptyGarden(),
     stats: makeDefaultStats(),
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
+    activePacts: [],           // Post-victory Descent Pact IDs
     activeRun: null,           // Persisted mid-run state for seamless Continue
     lastSafeZone: { type: "refugio", door: null, claimed: false },
     settings: {
@@ -329,6 +332,7 @@ export function loadSave() {
             refugioRoomsSeen,
             refugioQuest,
             seenDialogues: { ...toPlainObj(parsed.seenDialogues) },
+            activePacts: sanitizeActivePacts(parsed.activePacts),
             settings,
             upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),
             upgradeSpentTotal: toNonNegInt(upgradeSpentTotal, 0),

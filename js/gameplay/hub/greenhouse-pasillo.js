@@ -43,7 +43,8 @@ export function interactGardenPlot(g, idx) {
             if (!g.save.stats || typeof g.save.stats !== "object") g.save.stats = {};
             g.save.stats.rareHarvests = (g.save.stats.rareHarvests || 0) + 1;
         }
-        persistSave(g.save); g.audio.playSfx("seal");
+        const isRare = spec?.id === "aurora" || spec?.id === "eclipse";
+        persistSave(g.save); g.audio.playSfx(isRare ? "flower_rare" : "seal");
         g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, spec.color, 68);
         g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, spec.color, 16, 175);
         pushPickupPulse("flower", `+${yieldFlores}`, "flower");
@@ -69,7 +70,7 @@ export function enterPasillo(g, door, alreadyClaimed = false) {
         floor: door.nextFloor, nextFloor: door.nextFloor, nextRoom: door.nextRoom,
         nextIsBoss: Boolean(door.isBoss), rewardType: rw,
         boonClaimed: Boolean(alreadyClaimed),
-        shopStock: buildPasilloShopStock(),
+        shopStock: buildPasilloShopStock(g.run?.pactShopMult || 1),
         shopGreeted: false, shopBrokeCommented: false
     };
     g.saveRunCheckpoint("pasillo", { ...door, reward: rw }, alreadyClaimed);

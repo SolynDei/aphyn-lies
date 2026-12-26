@@ -528,6 +528,34 @@ export function playActionSfx(audio, name, opts = {}) {
             playToneAt(ctx, sfx, 587.33, 0.34, "triangle", 0.044, now + 0.19, 1174.66);
             break;
         }
+        case "pact_toggle": {
+            const active = opts.active !== false;
+            playToneAt(ctx, sfx, active ? 196 : 262, 0.16, "sawtooth", 0.052, now, active ? 330 : 145);
+            playCelestaAt(ctx, active ? 659.25 : 440, 0.32, 0.056, sfx, now + 0.03, active ? 0.15 : -0.15);
+            if (active) playCelestaAt(ctx, 987.77, 0.36, 0.046, sfx, now + 0.08, 0.2);
+            break;
+        }
+        case "flower_rare": {
+            [587.33, 783.99, 987.77, 1318.5, 1567.98].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.46, 0.058, sfx, now + i * 0.048, (i - 2) * 0.18);
+            });
+            break;
+        }
+        case "minigame_orb": {
+            const step = audio.bumpPickupCombo();
+            const hz = 880 * Math.pow(2, Math.min(8, step) / 12);
+            playCelestaAt(ctx, hz, 0.20, 0.056, sfx, now, -0.1);
+            playToneAt(ctx, sfx, hz * 1.5, 0.08, "sine", 0.026, now + 0.03, hz * 2);
+            break;
+        }
+        case "minigame_clear": {
+            audio.duckBrief(0.68, 0.35);
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.45, 0.062, sfx, now + i * 0.055, (i - 2) * 0.2);
+            });
+            playToneAt(ctx, sfx, 261.63, 0.36, "triangle", 0.046, now);
+            break;
+        }
         default:
             playToneAt(ctx, sfx, 620, 0.045, "triangle", 0.032, now);
     }

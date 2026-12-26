@@ -1,6 +1,8 @@
 // Data-Driven Roguelike Registries (Hades II-style Content-as-Data)
 // Adding new weapons, skills, boons, gifts, upgrades or shop items requires ONLY adding a data entry here!
 
+import { computePactProfile } from "./pacts.js";
+
 export const WEAPONS_REGISTRY = {
     pulse: {
         id: "pulse",
@@ -356,6 +358,9 @@ export function createBaseRunStats(save, opts = {}) {
     const radarRank = forceNightVision ? 0 : Math.max(0, Math.min(4, Math.floor(num(up.radar))));
     const hasNightVision = Boolean(forceNightVision) || (lightRank >= 4 && radarRank >= 4 && num(up.nightVision) >= 1);
     const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
+    const pact = computePactProfile(safeSave);
+    const baseHalo = lightHaloScale[lightRank] ?? 140;
+    const baseDark = lightDarkScale[lightRank] ?? 0.90;
 
     const out = {
         hp: maxHp,
@@ -366,6 +371,14 @@ export function createBaseRunStats(save, opts = {}) {
         gold: startGold !== undefined ? num(startGold) : goldLvl * 15,
         goldGainMult: 1 + goldLvl * 0.12,
         minigameDoneThisRun: false,
+        pactHeat: pact.heat,
+        pactIds: [...pact.activeIds],
+        pactRewardMult: pact.rewardMult,
+        pactShopMult: pact.shopMult,
+        pactHpMult: pact.hpMult,
+        pactBossHpMult: pact.bossHpMult,
+        pactEnemyHaste: pact.enemyHaste,
+        pactExtraFoe: pact.extraFoe,
         damageMult: (1 + dmgLvl * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
         fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, fireRateLvl),
         moveSpeed: Math.round(baseMoveSpeed * (1 + moveSpdLvl * 0.085)),
@@ -386,9 +399,9 @@ export function createBaseRunStats(save, opts = {}) {
         armorRank: armorLvl,
         armorReduction: armorLvl * COMBAT_PERM_TUNING.armorPerLvl,
         lightRank,
-        lightHaloR: forceNightVision ? 420 : (lightHaloScale[lightRank] ?? 140),
+        lightHaloR: forceNightVision ? 420 : Math.round(baseHalo * pact.lightHaloMult),
         lightOuterHalf: forceNightVision ? 1.0 : (lightConeScale[lightRank] ?? 0.47),
-        lightDarkAlpha: forceNightVision ? 0 : (lightDarkScale[lightRank] ?? 0.90),
+        lightDarkAlpha: forceNightVision ? 0 : Math.min(0.96, baseDark + pact.darkBonus),
         lightBoostAlpha: forceNightVision ? 0 : (0.16 + lightRank * 0.02),
         nightVision: hasNightVision,
         radarRank,
@@ -419,7 +432,8 @@ export function createBaseRunStats(save, opts = {}) {
             "hp", "gold", "kills", "elapsedSec", "shieldDurBonus",
             "accuracyRank", "bonusProjectiles", "bonusPierce",
             "homingRate", "homingRank", "bonusIFrames", "armorRank", "armorReduction",
-            "critChance", "voltChainRank", "shieldReflectBuff"
+            "critChance", "voltChainRank", "shieldReflectBuff",
+            "pactHeat", "pactRewardMult", "pactShopMult", "pactHpMult", "pactBossHpMult", "pactEnemyHaste", "pactExtraFoe"
         ];
         for (const k of anyNumKeys) {
             if (Number.isFinite(p[k])) out[k] = p[k];
@@ -429,7 +443,7 @@ export function createBaseRunStats(save, opts = {}) {
         for (const k of ["tookDamage", "minigameDoneThisRun", "_saphyDeuxBuffApplied"]) {
             if (typeof p[k] === "boolean") out[k] = p[k];
         }
-        for (const k of ["boons", "boonFamilies", "synergies"]) {
+        for (const k of ["boons", "boonFamilies", "synergies", "pactIds"]) {
             if (Array.isArray(p[k])) out[k] = [...p[k]];
         }
         if (typeof p.weaponMod === "string") out.weaponMod = p.weaponMod;
@@ -677,19 +691,20 @@ export const SHOP_TACTICAL_POOL = [
     }
 ];
 
-export function buildPasilloShopStock() {
+export function buildPasilloShopStock(shopMult = 1) {
+    const mult = (Number.isFinite(Number(shopMult)) && Number(shopMult) > 0) ? Number(shopMult) : 1;
     const shuffled = [...SHOP_TACTICAL_POOL].sort(() => Math.random() - 0.5).slice(0, 2);
     const giftId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
     const g = GIFT_CATALOG[giftId];
     return [
-        { ...shuffled[0], sold: false },
-        { ...shuffled[1], sold: false },
+        { ...shuffled[0], cost: Math.round(shuffled[0].cost * mult), sold: false },
+        { ...shuffled[1], cost: Math.round(shuffled[1].cost * mult), sold: false },
         {
             id: `shop_gift_${giftId}`,
             isGift: true,
             giftId,
             title: `Paquete Sellado (${g.name})`,
-            cost: 46,
+            cost: Math.round(46 * mult),
             robotPitch: "Psst... entrega discreta para tu compartimento oculto. Nadie aquí notará qué guardas.",
             saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? Hmm... qué sospechoso.",
             saphyPortrait: "confused",

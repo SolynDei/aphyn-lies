@@ -2,6 +2,7 @@
 
 import { persistSave, addInstability } from "../../core/save.js";
 import { GIFT_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
+import { DESCENT_PACTS, computePactProfile, sanitizeActivePacts } from "../../data/pacts.js";
 import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
@@ -103,6 +104,60 @@ export function openFlowersPanel(g) {
     });
 }
 
+export function openPactAltarPanel(g) {
+    if (!g?.save) return;
+    if (!Array.isArray(g.save.activePacts)) g.save.activePacts = [];
+    const activeSet = new Set(sanitizeActivePacts(g.save.activePacts));
+    const prof = computePactProfile(g.save);
+    const bonusPct = Math.round((prof.rewardMult - 1) * 100);
+
+    const cards = DESCENT_PACTS.map((p) => {
+        const isOn = activeSet.has(p.id);
+        return {
+            cardClass: isOn ? "is-synergy" : "",
+            tagHtml: `${iconHtml("crown")} ${p.tag}`,
+            title: `${p.name}${isOn ? " [ACTIVO]" : ""}`,
+            desc: p.desc,
+            costHtml: isOn ? "ACTIVO · CLIC PARA QUITAR" : `ACTIVAR (+${p.heat} CALOR)`,
+            onSelect: () => {
+                const cur = new Set(sanitizeActivePacts(g.save.activePacts));
+                const turningOn = !cur.has(p.id);
+                if (turningOn) cur.add(p.id);
+                else cur.delete(p.id);
+                g.save.activePacts = [...cur];
+                persistSave(g.save);
+                g.audio?.playSfx?.("pact_toggle", { active: turningOn });
+                rebuildRefugioStations(g);
+                g.syncHUD?.(false);
+                openPactAltarPanel(g);
+            }
+        };
+    });
+
+    cards.push({
+        tagHtml: `${iconHtml("restart")} REINICIAR`,
+        title: "Restablecer Pactos (Calor 0)",
+        desc: "Desactiva todos los Pactos de Descenso y restaura la dificultad estándar.",
+        costHtml: prof.heat > 0 ? `DESACTIVAR (${prof.activeIds.length})` : "SIN PACTOS ACTIVOS",
+        disabled: prof.heat <= 0,
+        onSelect: () => {
+            g.save.activePacts = [];
+            persistSave(g.save);
+            g.audio?.playSfx?.("pact_toggle", { active: false });
+            rebuildRefugioStations(g);
+            g.syncHUD?.(false);
+            openPactAltarPanel(g);
+        }
+    });
+
+    g.ui.openPanel({
+        kicker: `${iconHtml("crown")} ALTAR DE PACTOS · CALOR ${prof.heat}`,
+        title: `PACTOS DE DESCENSO (+${bonusPct}% RECOMPENSAS)`,
+        desc: `Calor activo: ${prof.heat} · Multiplicador de Oro y Flores en incursiones: ×${prof.rewardMult.toFixed(2)}.`,
+        cards
+    });
+}
+
 export function openBoonPicker(g, onDone = null) {
     const equippedSkill = g.getEquippedSkill?.() || g.save?.equippedSkill || null;
     const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3, Math.random, equippedSkill);
@@ -153,7 +208,7 @@ export function openBoonPicker(g, onDone = null) {
 
 export function openShopPanel(g, skipIntro = false) {
     const ps = g.pasilloState;
-    if (!ps.shopStock) ps.shopStock = buildPasilloShopStock();
+    if (!ps.shopStock) ps.shopStock = buildPasilloShopStock(g.run?.pactShopMult || 1);
     const stock = ps.shopStock;
     const goldNow = g.run?.gold || 0;
     const hasRemaining = stock.some((it) => !it.sold);
