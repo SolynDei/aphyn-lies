@@ -6,7 +6,7 @@
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART } from "../data/enemies-config.js";
-import { getExploreSpeedMult, buildPasilloShopStock } from "../data/catalog.js";
+import { getExploreSpeedMult, buildPasilloShopStock, createBaseRunStats } from "../data/catalog.js";
 import { getRealityMusicKey } from "../data/music-scores.js";
 import { resetIntermissionGuests, decideIntermissionGuests } from "./hub/intermission-guests.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
@@ -608,59 +608,19 @@ export function shatterRandomPanelsOnPillarActivate(g, pillar) {
 
 export function ensureRealityRun(g, directEntry = false) {
     const up = g.save?.upgrades || {};
-    const lightRank = Math.max(0, Math.min(4, up.light || 0));
-    const radarRank = Math.max(0, Math.min(4, up.radar || 0));
-    const hasNightVision = lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1;
-    const lightHaloArr = [148, 184, 226, 274, 330];
-    const lightConeArr = [0.48, 0.57, 0.67, 0.79, 0.93];
-    const lightDarkArr = [0.85, 0.81, 0.77, 0.73, 0.68];
-    const radarRangeArr = [0, 340, 490, 660, 880];
-    const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
+    g.run = createBaseRunStats(g.save, {
+        minHearts: 2,
+        baseMoveSpeed: 455,
+        startGold: directEntry ? 0 : (g.run?.gold || 0),
+        lightHaloScale: [148, 184, 226, 274, 330],
+        lightConeScale: [0.48, 0.57, 0.67, 0.79, 0.93],
+        lightDarkScale: [0.85, 0.81, 0.77, 0.73, 0.68],
+        radarRangeScale: [0, 340, 490, 660, 880],
+        hpPerHeart: HP_PER_HEART,
+        preserve: !directEntry ? g.run : null
+    });
+    if (directEntry) g.run.kills = 0;
 
-    if (!g.run || directEntry) {
-        const baseMaxHp = (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-        const skillCdFactor = Math.pow(0.91, up.skillCd || 0);
-        const homingLevels = [0, 0.48, 0.92, 1.42, 1.98];
-        g.run = {
-            hp: Math.max(HP_PER_HEART * 2, baseMaxHp),
-            maxHp: Math.max(HP_PER_HEART * 2, baseMaxHp),
-            gold: directEntry ? 0 : (g.run?.gold || 0),
-            goldGainMult: 1 + (up.startGold || 0) * 0.12,
-            kills: directEntry ? 0 : (g.run?.kills || 0),
-            elapsedSec: 0,
-            tookDamage: false,
-            minigameDoneThisRun: false,
-            damageMult: 1 + (up.damage || 0) * 0.12,
-            fireRateMult: Math.pow(0.91, up.fireRate || 0),
-            moveSpeed: Math.round(455 * (1 + (up.moveSpeed || 0) * 0.085)),
-            offCdMult: skillCdFactor,
-            defCdMult: skillCdFactor,
-            railDmgMult: 1,
-            shieldDurBonus: 0,
-            accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-            accuracyRank: up.accuracy || 0,
-            spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-            projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
-            bonusPierce: up.pierce || 0,
-            bonusProjectiles: up.amount || 0,
-            homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
-            homingRank: up.homing || 0,
-            allyDamageMult: 1 + (up.homing || 0) * 0.18,
-            bonusIFrames: (up.armor || 0) * 0.25,
-            armorRank: up.armor || 0,
-            armorReduction: (up.armor || 0) * 3,
-            lightRank,
-            lightHaloR: lightHaloArr[lightRank],
-            lightOuterHalf: lightConeArr[lightRank],
-            lightDarkAlpha: lightDarkArr[lightRank],
-            lightBoostAlpha: 0.16 + lightRank * 0.02,
-            nightVision: hasNightVision,
-            radarRank,
-            radarRange: radarRangeArr[radarRank],
-            radarInterval: radarIntArr[radarRank],
-            boons: g.run?.boons || []
-        };
-    }
     if (!Number.isFinite(g.run.moveSpeed) || g.run.moveSpeed <= 0) g.run.moveSpeed = 455;
     if (!Number.isFinite(g.run.offCdMult) || g.run.offCdMult <= 0) g.run.offCdMult = 1;
     if (!Number.isFinite(g.run.defCdMult) || g.run.defCdMult <= 0) g.run.defCdMult = 1;
@@ -671,13 +631,6 @@ export function ensureRealityRun(g, directEntry = false) {
     g.run.baseExploreSpeed = Math.round(455 * (1 + (up.moveSpeed || 0) * 0.085) * exploreMult);
     g.run.baseCombatSpeed = Math.round(355 * (1 + (up.moveSpeed || 0) * 0.085));
     g.run.moveSpeed = g.run.baseExploreSpeed;
-    // Respect player's real darkness & light/nightVision upgrades in Zona 3!
-    g.run.lightRank = lightRank;
-    g.run.lightHaloR = lightHaloArr[lightRank];
-    g.run.lightOuterHalf = lightConeArr[lightRank];
-    g.run.lightDarkAlpha = lightDarkArr[lightRank];
-    g.run.lightBoostAlpha = 0.16 + lightRank * 0.02;
-    g.run.nightVision = hasNightVision;
 }
 
 export function rebuildRealityStations(g) {

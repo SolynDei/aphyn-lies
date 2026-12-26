@@ -3,6 +3,7 @@
 
 import { VoxelMap } from "../engine/voxel-map.js";
 import { ENEMY_REGISTRY, HP_PER_HEART } from "../data/enemies-config.js";
+import { createBaseRunStats } from "../data/catalog.js";
 import { rollUniqueSerial, updateRealityHazards } from "./reality-enemies.js";
 
 // Wide spacious museum room (1920 x 1200 px!)
@@ -38,31 +39,17 @@ export const BESTIARY_CATALOG = [
     { kind: "pilot_pod", zone: 3, x: 450, y: -175, role: "Soporte · Escudo/Cura" }
 ];
 
-function ensureBestiaryRun(g) {
-    const up = g.save?.upgrades || {};
-    if (!g.run) {
-        const maxHp = Math.max(120, (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART * 2);
-        const cd = Math.pow(0.91, up.skillCd || 0);
-        g.run = {
-            hp: maxHp, maxHp, gold: 0, goldGainMult: 1, kills: 0, elapsedSec: 0,
-            tookDamage: false, minigameDoneThisRun: false,
-            damageMult: 1 + (up.damage || 0) * 0.12,
-            fireRateMult: Math.pow(0.91, up.fireRate || 0),
-            moveSpeed: 370, offCdMult: cd, defCdMult: cd,
-            railDmgMult: 1, shieldDurBonus: 0,
-            accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-            accuracyRank: up.accuracy || 0,
-            spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-            projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
-            bonusPierce: up.pierce || 0,
-            bonusProjectiles: up.amount || 0,
-            homingRate: 0, homingRank: up.homing || 0, allyDamageMult: 1,
-            bonusIFrames: (up.armor || 0) * 0.25, armorRank: up.armor || 0,
-            armorReduction: (up.armor || 0) * 3,
-            lightRank: 4, lightHaloR: 400, lightOuterHalf: 1.0, lightDarkAlpha: 0, lightBoostAlpha: 0,
-            nightVision: true, radarRank: 0, radarRange: 0, radarInterval: 2, boons: []
-        };
-    }
+export function ensureBestiaryRun(g) {
+    g.run = createBaseRunStats(g.save, {
+        minHearts: 2,
+        baseMoveSpeed: 370,
+        forceNightVision: true,
+        hpScale: 2,
+        minMaxHp: 120,
+        startGold: 0,
+        hpPerHeart: HP_PER_HEART,
+        preserve: g.run || null
+    });
     g.run.hp = g.run.maxHp;
 }
 

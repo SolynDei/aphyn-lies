@@ -280,6 +280,138 @@ export const COMBAT_PERM_TUNING = {
     allyDmgPerLvl: 0.12          // Was +18%/nv -> now +12%/nv
 };
 
+// Shared pure & null-safe run stats factory (100% DOM-free) used across ALL game modes and save resumes.
+export function createBaseRunStats(save, opts = {}) {
+    const safeSave = save && typeof save === "object" ? save : {};
+    const up = (safeSave.upgrades && typeof safeSave.upgrades === "object") ? safeSave.upgrades : {};
+    const {
+        hasBribe = false,
+        baseMoveSpeed = 315,
+        minHearts = 1,
+        hpPerHeart = 20,
+        hpScale = 1,
+        minMaxHp = 0,
+        forceNightVision = false,
+        lightHaloScale = [140, 178, 222, 270, 326],
+        lightConeScale = [0.47, 0.56, 0.66, 0.78, 0.92],
+        lightDarkScale = [0.90, 0.87, 0.84, 0.80, 0.75],
+        radarRangeScale = [0, 310, 460, 640, 860],
+        startGold = undefined,
+        preserve = null
+    } = opts || {};
+
+    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const dmgLvl = Math.max(0, num(up.damage));
+    const fireRateLvl = Math.max(0, num(up.fireRate));
+    const skillCdLvl = Math.max(0, num(up.skillCd));
+    const moveSpdLvl = Math.max(0, num(up.moveSpeed));
+    const maxHpLvl = Math.max(0, num(up.maxHp));
+    const accLvl = Math.max(0, num(up.accuracy));
+    const amtLvl = Math.max(0, num(up.amount));
+    const projSpdLvl = Math.max(0, num(up.projSpeed));
+    const pierceLvl = Math.max(0, num(up.pierce));
+    const homingLvl = Math.max(0, Math.min(4, Math.floor(num(up.homing))));
+    const armorLvl = Math.max(0, num(up.armor));
+    const goldLvl = Math.max(0, num(up.startGold));
+
+    const maxHp = Math.max(
+        minMaxHp,
+        Math.max(minHearts, 1 + maxHpLvl + (safeSave.unlockedWing ? 1 : 0)) * hpPerHeart * hpScale
+    );
+    const skillCdFactor = Math.pow(COMBAT_PERM_TUNING.skillCdFactor, skillCdLvl);
+
+    const lightRank = forceNightVision ? 4 : Math.max(0, Math.min(4, Math.floor(num(up.light))));
+    const radarRank = forceNightVision ? 0 : Math.max(0, Math.min(4, Math.floor(num(up.radar))));
+    const hasNightVision = Boolean(forceNightVision) || (lightRank >= 4 && radarRank >= 4 && num(up.nightVision) >= 1);
+    const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
+
+    const out = {
+        hp: maxHp,
+        maxHp,
+        tookDamage: false,
+        kills: 0,
+        elapsedSec: 0,
+        gold: startGold !== undefined ? num(startGold) : goldLvl * 15,
+        goldGainMult: 1 + goldLvl * 0.12,
+        minigameDoneThisRun: false,
+        damageMult: (1 + dmgLvl * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
+        fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, fireRateLvl),
+        moveSpeed: Math.round(baseMoveSpeed * (1 + moveSpdLvl * 0.085)),
+        offCdMult: skillCdFactor,
+        defCdMult: skillCdFactor,
+        railDmgMult: 1,
+        shieldDurBonus: 0,
+        accuracyFactor: Math.max(0.06, 1 - accLvl * 0.185),
+        accuracyRank: accLvl,
+        spreadTighten: Math.max(0.58, 1 - accLvl * 0.08),
+        bonusProjectiles: amtLvl,
+        projSpeedMult: 1 + projSpdLvl * COMBAT_PERM_TUNING.projSpeedPerLvl,
+        bonusPierce: pierceLvl,
+        homingRate: COMBAT_PERM_TUNING.homingLevels[homingLvl] || 0,
+        homingRank: homingLvl,
+        allyDamageMult: 1 + homingLvl * COMBAT_PERM_TUNING.allyDmgPerLvl,
+        bonusIFrames: armorLvl * COMBAT_PERM_TUNING.armorIFrames,
+        armorRank: armorLvl,
+        armorReduction: armorLvl * COMBAT_PERM_TUNING.armorPerLvl,
+        lightRank,
+        lightHaloR: forceNightVision ? 420 : (lightHaloScale[lightRank] ?? 140),
+        lightOuterHalf: forceNightVision ? 1.0 : (lightConeScale[lightRank] ?? 0.47),
+        lightDarkAlpha: forceNightVision ? 0 : (lightDarkScale[lightRank] ?? 0.90),
+        lightBoostAlpha: forceNightVision ? 0 : (0.16 + lightRank * 0.02),
+        nightVision: hasNightVision,
+        radarRank,
+        radarRange: forceNightVision ? 0 : (radarRangeScale[radarRank] ?? 0),
+        radarInterval: forceNightVision ? 2 : (radarIntArr[radarRank] ?? 2),
+        boons: hasBribe ? ["Soborno +25%"] : [],
+        boonFamilies: [],
+        synergies: [],
+        weaponMod: null,
+        skillMod: null,
+        critChance: 0,
+        voltChainRank: 0,
+        shieldReflectBuff: 0,
+        empMendUsedRoom: null
+    };
+
+    if (preserve && typeof preserve === "object") {
+        const p = preserve;
+        const posNumKeys = [
+            "maxHp", "damageMult", "fireRateMult", "moveSpeed",
+            "offCdMult", "defCdMult", "railDmgMult", "goldGainMult",
+            "accuracyFactor", "spreadTighten", "projSpeedMult", "allyDamageMult"
+        ];
+        for (const k of posNumKeys) {
+            if (Number.isFinite(p[k]) && p[k] > 0) out[k] = p[k];
+        }
+        const anyNumKeys = [
+            "hp", "gold", "kills", "elapsedSec", "shieldDurBonus",
+            "accuracyRank", "bonusProjectiles", "bonusPierce",
+            "homingRate", "homingRank", "bonusIFrames", "armorRank", "armorReduction",
+            "critChance", "voltChainRank", "shieldReflectBuff"
+        ];
+        for (const k of anyNumKeys) {
+            if (Number.isFinite(p[k])) out[k] = p[k];
+        }
+        if (!Number.isFinite(p.hp)) out.hp = out.maxHp;
+
+        for (const k of ["tookDamage", "minigameDoneThisRun", "_saphyDeuxBuffApplied"]) {
+            if (typeof p[k] === "boolean") out[k] = p[k];
+        }
+        for (const k of ["boons", "boonFamilies", "synergies"]) {
+            if (Array.isArray(p[k])) out[k] = [...p[k]];
+        }
+        if (typeof p.weaponMod === "string") out.weaponMod = p.weaponMod;
+        if (typeof p.skillMod === "string") out.skillMod = p.skillMod;
+        if (p.empMendUsedRoom !== undefined) out.empMendUsedRoom = p.empMendUsedRoom;
+        if (p.intermissionGuests && typeof p.intermissionGuests === "object") out.intermissionGuests = p.intermissionGuests;
+        if (p.blackBoxesRead && typeof p.blackBoxesRead === "object") out.blackBoxesRead = p.blackBoxesRead;
+        if (Number.isFinite(p.baseExploreSpeed) && p.baseExploreSpeed > 0) out.baseExploreSpeed = p.baseExploreSpeed;
+        if (Number.isFinite(p.baseCombatSpeed) && p.baseCombatSpeed > 0) out.baseCombatSpeed = p.baseCombatSpeed;
+    }
+
+    return out;
+}
+
 // Vampire Survivors-inspired Universal Passive Upgrades (work across ALL weapons & refund 100% into Fichas!)
 export const PERMANENT_UPGRADES = [
     {

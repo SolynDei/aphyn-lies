@@ -3,7 +3,7 @@
 // Toggle Menu once unlocked: Key [T]
 
 import { persistSave, addInstability } from "./save.js";
-import { GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
+import { GIFT_IDS, SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
 import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
@@ -171,38 +171,11 @@ export class DebugController {
     ensureRunExists() {
         const g = this.g;
         if (!g.run) {
-            const up = g.save.upgrades || {};
-            const maxHp = Math.max(60, (1 + (up.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * 20);
-            const lightRank = Math.max(0, Math.min(4, up.light || 0));
-            const radarRank = Math.max(0, Math.min(4, up.radar || 0));
-            g.run = {
-                hp: maxHp, maxHp, tookDamage: false,
-                gold: 100, goldGainMult: 1, minigameDoneThisRun: false,
-                damageMult: 1, fireRateMult: 1, moveSpeed: 320,
-                offCdMult: 1, defCdMult: 1, railDmgMult: 1, shieldDurBonus: 0,
-                accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-                accuracyRank: up.accuracy || 0,
-                spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-                bonusProjectiles: up.amount || 0,
-                projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
-                bonusPierce: up.pierce || 0,
-                homingRate: [0, 0.48, 0.92, 1.42, 1.98][Math.min(4, up.homing || 0)] || 0,
-                homingRank: up.homing || 0,
-                allyDamageMult: 1 + (up.homing || 0) * 0.18,
-                bonusIFrames: (up.armor || 0) * 0.25,
-                armorRank: up.armor || 0,
-                armorReduction: (up.armor || 0) * 3,
-                lightRank,
-                lightHaloR: [140, 178, 222, 270, 326][lightRank],
-                lightOuterHalf: [0.47, 0.56, 0.66, 0.78, 0.92][lightRank],
-                lightDarkAlpha: [0.90, 0.87, 0.84, 0.80, 0.75][lightRank],
-                lightBoostAlpha: 0.16 + lightRank * 0.02,
-                nightVision: lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1,
-                radarRank,
-                radarRange: [0, 310, 460, 640, 860][radarRank],
-                radarInterval: [0, 2.2, 1.75, 1.35, 1.0][radarRank],
-                boons: []
-            };
+            g.run = createBaseRunStats(g.save, {
+                minHearts: 3,
+                baseMoveSpeed: 320,
+                startGold: 100
+            });
         }
     }
 

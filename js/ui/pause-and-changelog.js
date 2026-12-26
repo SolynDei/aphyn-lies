@@ -1,7 +1,7 @@
 // APHYN LIES — Tactical Pause Menu (Stats, Kills, Large Map, Cyan Recall Teleport) & Patch Notes Modal
 
 import { PATCH_NOTES, LATEST_PATCH } from "../data/changelog.js";
-import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "../data/catalog.js";
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { iconHtml } from "./icons.js";
@@ -291,9 +291,9 @@ export function openPauseMenu(g) {
     const runKills = g.run?.kills || 0;
     const totalKills = g.save?.stats?.totalKills || 0;
     const clearedRooms = g.dungeon ? `${g.dungeon.clearedCombatCount}/${g.dungeon.totalCombatCount}` : "—";
-    const dmgPct = g.run ? Math.round((g.run.damageMult - 1) * 100) : (up.damage || 0) * 12;
-    const ratePct = g.run ? Math.round((1 / Math.max(0.2, g.run.fireRateMult) - 1) * 100) : (up.fireRate || 0) * 9;
-    const armorRed = g.run ? (g.run.armorReduction || 0) : (up.armor || 0) * 3;
+    const dmgPct = g.run ? Math.round((g.run.damageMult - 1) * 100) : (up.damage || 0) * COMBAT_PERM_TUNING.damageLabelPct;
+    const ratePct = g.run ? Math.round((1 / Math.max(0.2, g.run.fireRateMult) - 1) * 100) : (up.fireRate || 0) * COMBAT_PERM_TUNING.fireRateLabelPct;
+    const armorRed = g.run ? (g.run.armorReduction || 0) : (up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl;
     const stabPct = Math.min(99, 55 + (up.accuracy || 0) * 9);
     const nvOn = (up.light || 0) >= 4 && (up.radar || 0) >= 4 && (up.nightVision || 0) >= 1;
     const radarRange = [0, 310, 460, 640, 860][Math.min(4, up.radar || 0)];

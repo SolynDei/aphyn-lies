@@ -3,6 +3,7 @@
 // 100% DOM-free.
 
 import { HP_PER_HEART } from "../../data/enemies-config.js";
+import { createBaseRunStats } from "../../data/catalog.js";
 
 // Temporary MP3s using Aphyn's Phase 1 & Phase 2 tracks — swap to deux_fase1/2.mp3 when ready!
 export const DEUX_MP3_P1 = "assets/audio/bgm/boss-music-fase1.mp3";
@@ -233,32 +234,14 @@ export function applySaphyResonanceBuff(g) {
 }
 
 export function ensureDeuxRun(g, isPhase2 = false) {
-    const up = g.save?.upgrades || {};
-    if (!g.run) {
-        const baseMaxHp = (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-        const cd = Math.pow(0.91, up.skillCd || 0);
-        g.run = {
-            hp: Math.max(HP_PER_HEART * 6, baseMaxHp),
-            maxHp: Math.max(HP_PER_HEART * 6, baseMaxHp),
-            gold: 0, goldGainMult: 1 + (up.startGold || 0) * 0.12,
-            kills: 0, elapsedSec: 0, tookDamage: false,
-            damageMult: 1 + (up.damage || 0) * 0.12,
-            fireRateMult: Math.pow(0.91, up.fireRate || 0),
-            moveSpeed: Math.round(355 * (1 + (up.moveSpeed || 0) * 0.085)),
-            offCdMult: cd, defCdMult: cd, railDmgMult: 1, shieldDurBonus: 0,
-            accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-            spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-            projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
-            bonusPierce: up.pierce || 0,
-            bonusProjectiles: up.amount || 0,
-            homingRate: [0, 0.48, 0.92, 1.42, 1.98][Math.min(4, up.homing || 0)] || 0,
-            armorRank: up.armor || 0,
-            armorReduction: (up.armor || 0) * 3,
-            bonusIFrames: (up.armor || 0) * 0.25,
-            lightRank: 4, lightHaloR: 420, lightOuterHalf: 1.0, lightDarkAlpha: 0, lightBoostAlpha: 0, nightVision: true,
-            boons: []
-        };
-    }
+    g.run = createBaseRunStats(g.save, {
+        minHearts: 6,
+        baseMoveSpeed: 355,
+        forceNightVision: true,
+        startGold: 0,
+        hpPerHeart: HP_PER_HEART,
+        preserve: g.run || null
+    });
     g.run.nightVision = true;
     g.run.moveSpeed = Math.max(355, g.run.moveSpeed || 355);
     if (isPhase2) applySaphyResonanceBuff(g);

@@ -1,6 +1,7 @@
 // Menus, Splash Intro, Easter Eggs, Modals, Scene Transitions & Victory/Death Screens
 
 import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
+import { createBaseRunStats } from "../data/catalog.js";
 import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
 import { pickEmergencyRecallLine } from "../dialogue/reactions/deaths.js";
 import { decryptText } from "./reactbits.js";
@@ -518,12 +519,12 @@ export function startFromMenu(g, forceRefugio = false) {
                 g.startPrologue();
             } else if (canResumeDungeon) {
                 const d = g.save.lastSafeZone.door;
-                g.run = structuredClone(g.save.activeRun.run);
+                g.run = createBaseRunStats(g.save, { preserve: structuredClone(g.save.activeRun.run) });
                 g.ship.offCd = g.save.activeRun.offCd || 0;
                 g.ship.defCd = g.save.activeRun.defCd || 0;
                 g.loadRoom(d.zone || 1, d.level || 1, Boolean(d.isBoss));
             } else if (canResumePasillo) {
-                g.run = structuredClone(g.save.activeRun.run);
+                g.run = createBaseRunStats(g.save, { preserve: structuredClone(g.save.activeRun.run) });
                 g.ship.offCd = g.save.activeRun.offCd || 0;
                 g.ship.defCd = g.save.activeRun.defCd || 0;
                 g.enterPasillo(g.save.lastSafeZone.door, Boolean(g.save.lastSafeZone.claimed));

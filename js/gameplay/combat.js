@@ -3,7 +3,7 @@
 
 import { VoxelMap, CELL_WALL } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
-import { SKILL_COOLDOWNS, SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS, COMBAT_PERM_TUNING } from "../data/catalog.js";
+import { SKILL_COOLDOWNS, SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS, createBaseRunStats } from "../data/catalog.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../data/flowers.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale, getZoneDamageMult } from "../data/enemies-config.js";
 import { hasUnlockedSecretTruth, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
@@ -52,58 +52,7 @@ export function startRun(g) {
     }
     persistSave(g.save);
 
-    const up = g.save.upgrades || {};
-    const maxHp = (1 + (up.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-    const skillCdFactor = Math.pow(COMBAT_PERM_TUNING.skillCdFactor, up.skillCd || 0);
-    const homingLevels = COMBAT_PERM_TUNING.homingLevels;
-    const lightRank = Math.max(0, Math.min(4, up.light || 0));
-    const lightHaloArr = [140, 178, 222, 270, 326];
-    const lightConeArr = [0.47, 0.56, 0.66, 0.78, 0.92];
-    const lightDarkArr = [0.90, 0.87, 0.84, 0.80, 0.75];
-    const radarRank = Math.max(0, Math.min(4, up.radar || 0));
-    const hasNightVision = lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1;
-    const radarRangeArr = [0, 310, 460, 640, 860];
-    const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
-
-    g.run = {
-        hp: maxHp,
-        maxHp,
-        tookDamage: false,
-        kills: 0,
-        elapsedSec: 0,
-        gold: (up.startGold || 0) * 15,
-        goldGainMult: 1 + (up.startGold || 0) * 0.12,
-        minigameDoneThisRun: false,
-        damageMult: (1 + (up.damage || 0) * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
-        fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, up.fireRate || 0),
-        moveSpeed: Math.round(315 * (1 + (up.moveSpeed || 0) * 0.085)),
-        offCdMult: skillCdFactor,
-        defCdMult: skillCdFactor,
-        railDmgMult: 1,
-        shieldDurBonus: 0,
-        accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-        accuracyRank: up.accuracy || 0,
-        spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-        bonusProjectiles: up.amount || 0,
-        projSpeedMult: 1 + (up.projSpeed || 0) * COMBAT_PERM_TUNING.projSpeedPerLvl,
-        bonusPierce: up.pierce || 0,
-        homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
-        homingRank: up.homing || 0,
-        allyDamageMult: 1 + (up.homing || 0) * COMBAT_PERM_TUNING.allyDmgPerLvl,
-        bonusIFrames: (up.armor || 0) * COMBAT_PERM_TUNING.armorIFrames,
-        armorRank: up.armor || 0,
-        armorReduction: (up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl,
-        lightRank,
-        lightHaloR: lightHaloArr[lightRank],
-        lightOuterHalf: lightConeArr[lightRank],
-        lightDarkAlpha: lightDarkArr[lightRank],
-        lightBoostAlpha: 0.16 + lightRank * 0.02,
-        nightVision: hasNightVision,
-        radarRank,
-        radarRange: radarRangeArr[radarRank],
-        radarInterval: radarIntArr[radarRank],
-        boons: hasBribe ? ["Soborno +25%"] : []
-    };
+    g.run = createBaseRunStats(g.save, { hasBribe, hpPerHeart: HP_PER_HEART });
     g.ship.offCd = 0; g.ship.defCd = 0;
     g.ship.gsCharging = false; g.ship.gsCharge = 0;
     g.wasSkillCooling = false;

@@ -4,7 +4,7 @@
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getTheaterEnemyBaseHp } from "../data/enemies-config.js";
-import { SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
+import { SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
 import {
     THEATER_ACT_CARDS, pickNarratorLine,
     getCamerinoSaphyDialogue, getCamerinoM3RLines, getCamerinoClueDialogue,
@@ -434,68 +434,32 @@ export function triggerPrincessPhase2(g, e) {
 }
 
 export function ensureTheaterRun(g, directEntry = false) {
-    const up = g.save?.upgrades || {};
-    if (!g.run || directEntry) {
-        const baseMaxHp = (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-        const skillCdFactor = Math.pow(COMBAT_PERM_TUNING.skillCdFactor, up.skillCd || 0);
-        const homingLevels = COMBAT_PERM_TUNING.homingLevels;
-        const lightRank = Math.max(0, Math.min(4, up.light || 0));
-        const lightHaloArr = [140, 178, 222, 270, 326];
-        const lightConeArr = [0.47, 0.56, 0.66, 0.78, 0.92];
-        const lightDarkArr = [0.84, 0.80, 0.75, 0.70, 0.64];
-        const radarRank = Math.max(0, Math.min(4, up.radar || 0));
-        const hasNightVision = lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1;
-        const radarRangeArr = [0, 310, 460, 640, 860];
-        const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
-        const hasBribe = Boolean(!directEntry && g.save?.bribeActive);
-        if (hasBribe) g.save.bribeActive = false;
+    const hasBribe = Boolean(!directEntry && !g.run && g.save?.bribeActive);
+    if (hasBribe && g.save) g.save.bribeActive = false;
 
-        g.run = {
-            hp: baseMaxHp,
-            maxHp: baseMaxHp,
-            gold: directEntry ? 0 : (g.run?.gold || 0),
-            goldGainMult: 1 + (up.startGold || 0) * 0.12,
-            kills: directEntry ? 0 : (g.run?.kills || 0),
-            elapsedSec: 0,
-            tookDamage: false,
-            minigameDoneThisRun: false,
-            damageMult: (1 + (up.damage || 0) * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
-            fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, up.fireRate || 0),
-            moveSpeed: Math.round(315 * (1 + (up.moveSpeed || 0) * 0.085)),
-            offCdMult: skillCdFactor,
-            defCdMult: skillCdFactor,
-            railDmgMult: 1,
-            shieldDurBonus: 0,
-            accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
-            accuracyRank: up.accuracy || 0,
-            spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-            projSpeedMult: 1 + (up.projSpeed || 0) * COMBAT_PERM_TUNING.projSpeedPerLvl,
-            bonusPierce: up.pierce || 0,
-            bonusProjectiles: up.amount || 0,
-            homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
-            homingRank: up.homing || 0,
-            allyDamageMult: 1 + (up.homing || 0) * COMBAT_PERM_TUNING.allyDmgPerLvl,
-            bonusIFrames: (up.armor || 0) * COMBAT_PERM_TUNING.armorIFrames,
-            armorRank: up.armor || 0,
-            armorReduction: (up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl,
-            lightRank,
-            lightHaloR: lightHaloArr[lightRank],
-            lightOuterHalf: lightConeArr[lightRank],
-            lightDarkAlpha: lightDarkArr[lightRank],
-            lightBoostAlpha: 0.16 + lightRank * 0.02,
-            nightVision: hasNightVision,
-            radarRank,
-            radarRange: radarRangeArr[radarRank],
-            radarInterval: radarIntArr[radarRank],
-            boons: directEntry ? ["ENTRADA DIRECTA (SIN ENSAYO)"] : (g.run?.boons || [])
-        };
-        if (directEntry && g.save) {
+    const hadRun = Boolean(g.run);
+    g.run = createBaseRunStats(g.save, {
+        hasBribe,
+        lightDarkScale: [0.84, 0.80, 0.75, 0.70, 0.64],
+        startGold: directEntry ? 0 : undefined,
+        hpPerHeart: HP_PER_HEART,
+        preserve: !directEntry ? g.run : null
+    });
+
+    if (directEntry) {
+        g.run.gold = 0;
+        g.run.kills = 0;
+        g.run.boons = ["ENTRADA DIRECTA (SIN ENSAYO)"];
+        if (g.save) {
             g.save.attempts = (g.save.attempts || 0) + 1;
             g.run.maxHp = Math.max(HP_PER_HEART, g.run.maxHp);
             g.run.hp = Math.max(HP_PER_HEART, Math.round(g.run.maxHp * 0.85));
             persistSave(g.save);
         }
+    } else if (!hadRun && g.run) {
+        g.run.gold = g.run.gold || 0;
     }
+
     // Guarantee safe finite movement/cooldown defaults even when resuming older saves
     if (!Number.isFinite(g.run.moveSpeed) || g.run.moveSpeed <= 0) g.run.moveSpeed = 315;
     if (!Number.isFinite(g.run.offCdMult) || g.run.offCdMult <= 0) g.run.offCdMult = 1;
