@@ -24,7 +24,7 @@ import { updateBestiaryTick } from "./bestiary-room.js";
 import { pickNarratorLine } from "../dialogue/story/theater.js";
 import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
-import { fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill, updateGreatswordSkill } from "./skills.js";
+import { fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill, updateGreatswordSkill, triggerChronoShatter } from "./skills.js";
 import { updateBullets } from "./projectiles.js";
 
 // Re-export modular weapon & skill entrypoints for clean backwards compatibility
@@ -372,7 +372,8 @@ export function spawnFloorBoss(g, floor) {
     }
 }
 
-export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
+export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, opts = {}) {
+    if (!e) return;
     if (e.invuln) {
         g.r2d.spawnParticles(e.x, e.y - (e.jumpOffset || 0), "#e5c158", 5, 130);
         if ((e.invulnToastCd || 0) <= 0) {
@@ -383,7 +384,8 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
         return;
     }
 
-    if (!e || e.hp <= 0 || e.broken || e.dying) return;
+    if (e.hp <= 0 || e.broken || e.dying) return;
+    const isChainHit = Boolean(opts?.isChainHit);
     const ev = g.events.emit("onHitDealt", { enemy: e, amount, isCrit });
     let baseAmt = ev.amount ?? amount;
     // Protagonist Spotlight Bonus (+15%) inside El Gran Teatro!
@@ -417,6 +419,29 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
 
     if (isCrit) { g.r2d.addChroma(3.5); g.audio.playSfx("crit"); }
     else g.audio.playSfx("hit");
+
+    const chainRank = g.run?.voltChainRank || 0;
+    if (chainRank > 0 && !isChainHit && !e.isAlly && !e.museumDisplay && !e.broken && !e.dying && !e.invuln && g.enemies?.length > 1) {
+        const maxArcs = Math.min(2, chainRank);
+        const candidates = [];
+        for (const o of g.enemies) {
+            if (!o || o === e || o.isAlly || o.museumDisplay || o.broken || o.dying || o.invuln || o.hp <= 0 || (o.jumpOffset || 0) > 22) continue;
+            const d = Math.hypot(o.x - e.x, o.y - e.y);
+            if (d <= 155) candidates.push({ o, d });
+        }
+        if (candidates.length > 0) {
+            candidates.sort((a, b) => a.d - b.d);
+            const arcDmg = Math.max(1, Math.round(finalAmt * 0.25));
+            const picked = candidates.slice(0, maxArcs);
+            g.audio?.playSfx?.("volt_arc");
+            for (const { o, d } of picked) {
+                g.r2d?.spawnBeam?.(e.x, e.y, o.x, o.y, "#6ee7ff");
+                g.r2d?.spawnParticles?.(o.x, o.y, "#6ee7ff", 4, 110);
+                const len = d || 1;
+                damageEnemy(g, o, arcDmg, false, (o.x - e.x) / len, (o.y - e.y) / len, { isChainHit: true });
+            }
+        }
+    }
 
     if (e.kind === "chess_boss" && e.phase === 1 && e.hp <= 0) {
         triggerChessBossPhase2(g, e);
@@ -720,12 +745,37 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
         }
     }
 
-    if ((g.chronoTimer || 0) > 0) g.chronoTimer = Math.max(0, g.chronoTimer - rawDt);
+    if (g.run && (g.run.shieldReflectBuff || 0) > 0) {
+        g.run.shieldReflectBuff = Math.max(0, g.run.shieldReflectBuff - rawDt);
+    }
+    const prevChrono = g.chronoTimer || 0;
+    if (prevChrono > 0) {
+        g.chronoTimer = Math.max(0, prevChrono - rawDt);
+        if (g.chronoTimer === 0 && g.run?.skillMod === "chrono_shatter") {
+            triggerChronoShatter(g);
+        }
+    }
     if (g.activeFlares?.length) {
         for (let i = g.activeFlares.length - 1; i >= 0; i--) {
             const fl = g.activeFlares[i];
             fl.life -= dt; fl.pulseT += dt;
-            if (fl.pulseT >= 0.85) { fl.pulseT = 0; g.r2d.spawnRing(fl.x, fl.y, "#ffe29a", 110); }
+            if (fl.pulseT >= 0.85) {
+                fl.pulseT = 0;
+                const flR = fl.radius || 245;
+                g.r2d.spawnRing(fl.x, fl.y, "#ffe29a", fl.isSolar ? 150 : 110);
+                if (fl.isSolar || g.run?.skillMod === "flare_solar") {
+                    const pulseDmg = Math.round(1.35 * HP_PER_HEART * (g.run?.damageMult || 1) * (g.run?.railDmgMult || 1));
+                    for (const e of g.enemies) {
+                        if (!e || e.isAlly || e.museumDisplay || e.broken || e.dying || e.invuln || e.hp <= 0 || (e.jumpOffset || 0) > 24) continue;
+                        const dx = e.x - fl.x, dy = e.y - fl.y;
+                        const d = Math.hypot(dx, dy);
+                        if (d <= flR + (e.radius || 16)) {
+                            const len = d || 1;
+                            damageEnemy(g, e, pulseDmg, false, dx / len, dy / len);
+                        }
+                    }
+                }
+            }
             if (fl.life <= 0) g.activeFlares.splice(i, 1);
         }
     }

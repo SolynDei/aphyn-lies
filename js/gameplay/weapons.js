@@ -2,9 +2,17 @@
 // Handles Pulso Estándar, Escopeta de Fragmentos, Lanza Boomerang, Contrato Virtuoso (Katana) & Pod 9J (Hack + Allies).
 
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
+import { getBuildVisualTheme } from "../data/builds.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale } from "../data/enemies-config.js";
 import { explodeBarrel } from "./interactables.js";
 import { addEnemy, damageEnemy } from "./combat.js";
+
+export function getEffectiveFireRateMult(g) {
+    let mult = g?.run?.fireRateMult || 1;
+    if ((g?.run?.shieldReflectBuff || 0) > 0) mult *= 0.78;
+    if ((g?.chronoTimer || 0) > 0 && g?.run?.skillMod === "chrono_warp") mult *= 0.78;
+    return mult;
+}
 
 export function summonZoneAlly(g, nearX, nearY) {
     const floor = g.roomState?.floor || 1;
@@ -66,9 +74,11 @@ export function throwChargedLance(g, charge = 1) {
     const wMod = g.run?.weaponMod || null;
     const isVoltLance = wMod === "lance_volt";
     const isOrbitLance = wMod === "lance_orbit";
+    const isCrit = Math.random() < (g.run?.critChance || 0);
+    const theme = getBuildVisualTheme(g.run);
     const spd = wep.bulletSpeed * (0.68 + 0.55 * c) * (g.run?.projSpeedMult || 1) * (isOrbitLance ? 1.22 : 1);
     const maxRange = (250 + 360 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45) * (isOrbitLance ? 1.15 : 1);
-    const dmg = Math.round(wep.damage * (0.68 + 0.72 * c) * (g.run?.damageMult || 1) * (isVoltLance ? 1.24 : 1));
+    const dmg = Math.round(wep.damage * (0.68 + 0.72 * c) * (g.run?.damageMult || 1) * (isVoltLance ? 1.24 : 1) * (isCrit ? 1.5 : 1));
 
     g.ship.scaleX = 1.24;
     g.ship.scaleY = 0.78;
@@ -82,6 +92,9 @@ export function throwChargedLance(g, charge = 1) {
         phase: "out",
         fastReturn: false,
         fullCharged: c >= 0.95,
+        isCritShot: isCrit,
+        familyTint: theme.family ? theme.tint : null,
+        familyGlow: theme.family ? theme.glow : null,
         x: g.ship.x + dx * 22,
         y: g.ship.y + dy * 22,
         vx: dx * spd,
@@ -133,9 +146,10 @@ export function fireKatanaSlash(g) {
     const wMod = g.run?.weaponMod || null;
     const counterBonus = (wMod === "katana_counter" && (g.run?.katanaCounterCharge || 0) > 0);
     if (counterBonus) g.run.katanaCounterCharge = 0;
-    const critChance = accRank * 0.09 + (counterBonus ? 1.0 : 0);
+    const critChance = (g.run?.critChance || 0) + accRank * 0.09 + (counterBonus ? 1.0 : 0);
     const isCrit = Math.random() < critChance;
     const dmg = Math.round(wep.damage * (g.run?.damageMult || 1) * (isCrit ? (counterBonus ? 1.45 : 1.5) : 1));
+    const theme = getBuildVisualTheme(g.run);
 
     g.ship.scaleX = 1.24;
     g.ship.scaleY = 0.8;
@@ -211,6 +225,9 @@ export function fireKatanaSlash(g) {
             friendly: true,
             isSlashWave: true,
             weaponId: "katana",
+            isCritShot: isCrit,
+            familyTint: theme.family ? theme.tint : null,
+            familyGlow: theme.family ? theme.glow : null,
             x: g.ship.x + nx * 28,
             y: g.ship.y + ny * 28,
             vx: nx * wSpd,
@@ -243,6 +260,7 @@ export function firePodVolley(g) {
     const hackPerHit = (wep.hackPerHit || 26) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1);
     const podHoming = 4.6 + (g.run?.homingRank || 0) * 1.15;
     const podDmgMult = wMod === "pod_swarm" ? 1.2 : (wMod === "pod_overclock" ? 1.18 : 1.0);
+    const theme = getBuildVisualTheme(g.run);
 
     if (g.pod) g.pod.recoil = 0.14;
     g.r2d.spawnParticles(podX, podY, "#ff3b4e", 3, 85);
@@ -252,10 +270,14 @@ export function firePodVolley(g) {
         const a = baseAng + off;
         const sx = podX + Math.cos(a) * 11;
         const sy = podY + Math.sin(a) * 11;
+        const isCrit = Math.random() < (g.run?.critChance || 0);
         g.bullets.push({
             friendly: true,
             isPodShot: true,
             weaponId: "pod",
+            isCritShot: isCrit,
+            familyTint: theme.family ? theme.tint : null,
+            familyGlow: theme.family ? theme.glow : null,
             x: sx,
             y: sy,
             vx: Math.cos(a) * spd,
@@ -267,7 +289,7 @@ export function firePodVolley(g) {
             hackAmt: hackPerHit,
             trail: [{ x: sx, y: sy }],
             trailT: 0,
-            dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1) * podDmgMult),
+            dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1) * podDmgMult * (isCrit ? 1.5 : 1)),
             radius: wep.radius || 2.8,
             wallCarveR: wep.wallCarveR || 13,
             pierceLeft: totalPierce,
@@ -321,6 +343,9 @@ export function firePrimaryWeapon(g) {
     // Muzzle flash tailored to weapon identity!
     g.r2d.spawnParticles(g.ship.x + nx * 22, g.ship.y + ny * 22, wep.id === "shotgun" ? "#ff9b42" : "#9ce6f2", wep.id === "shotgun" ? 7 : 3, wep.id === "shotgun" ? 170 : 95);
 
+    const theme = getBuildVisualTheme(g.run);
+    const critChance = (g.run?.critChance || 0) + (isPulseCalib ? 0.18 : 0);
+
     const emitVolley = (dirAng, count, dmgMult = 1) => {
         const vxBase = Math.cos(dirAng), vyBase = Math.sin(dirAng);
         const pxBase = -vyBase, pyBase = vxBase;
@@ -330,7 +355,7 @@ export function firePrimaryWeapon(g) {
             const a = dirAng + fanOffset + randJitter;
             const dx = Math.cos(a), dy = Math.sin(a);
             const lat = ((wep.pellets || 1) === 1 && count > 1) ? ((i - (count - 1) * 0.5) * 6.5) : 0;
-            const isCrit = isPulseCalib && Math.random() < 0.18;
+            const isCrit = Math.random() < critChance;
 
             g.bullets.push({
                 friendly: true,
@@ -338,6 +363,8 @@ export function firePrimaryWeapon(g) {
                 isSlug: isShotgunSlug,
                 bouncesLeft: isPulseRicochet ? 2 : 0,
                 isCritShot: isCrit,
+                familyTint: theme.family ? theme.tint : null,
+                familyGlow: theme.family ? theme.glow : null,
                 x: g.ship.x + vxBase * 20 + pxBase * lat,
                 y: g.ship.y + vyBase * 20 + pyBase * lat,
                 vx: dx * spd,
@@ -365,6 +392,7 @@ export function firePrimaryWeapon(g) {
 export function updatePrimaryWeaponInput(g, dt) {
     g.ship.fireTimer = Math.max(0, g.ship.fireTimer - dt);
     const activeWep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
+    const effFireRate = getEffectiveFireRateMult(g);
     if (activeWep.isLance) {
         const activeLances = g.bullets.filter((b) => b && b.friendly && b.isLance).length;
         const maxLances = 1 + (g.run?.bonusProjectiles || 0);
@@ -374,11 +402,11 @@ export function updatePrimaryWeaponInput(g, dt) {
         if (holdingFire && activeLances < maxLances && g.ship.fireTimer <= 0) {
             g.ship.lanceCharging = true;
             const voltChargeMult = g.run?.weaponMod === "lance_volt" ? 0.68 : 1;
-            const chargeDur = Math.max(0.14, (activeWep.chargeTime || 0.62) * (g.run?.fireRateMult || 1) * voltChargeMult);
+            const chargeDur = Math.max(0.14, (activeWep.chargeTime || 0.62) * effFireRate * voltChargeMult);
             g.ship.lanceCharge = Math.min(1, (g.ship.lanceCharge || 0) + dt / chargeDur);
             if (g.ship.lanceCharge >= 1) {
                 throwChargedLance(g, 1);
-                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * (g.run?.fireRateMult || 1);
+                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * effFireRate;
                 g.ship.lanceCharge = 0;
                 g.ship.lanceCharging = false;
                 g.ship.lanceFullNotified = false;
@@ -386,7 +414,7 @@ export function updatePrimaryWeaponInput(g, dt) {
         } else if (!holdingFire && g.ship.lanceCharging) {
             if (activeLances < maxLances) {
                 throwChargedLance(g, Math.max(0.15, g.ship.lanceCharge || 0.15));
-                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * (g.run?.fireRateMult || 1);
+                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * effFireRate;
             }
             g.ship.lanceCharging = false;
             g.ship.lanceCharge = 0;
@@ -402,7 +430,7 @@ export function updatePrimaryWeaponInput(g, dt) {
         g.ship.lanceFullNotified = false;
         if (g.isFiringPrimary && g.ship.fireTimer <= 0) {
             firePrimaryWeapon(g);
-            g.ship.fireTimer = (activeWep.fireInterval || 0.34) * g.run.fireRateMult;
+            g.ship.fireTimer = (activeWep.fireInterval || 0.34) * effFireRate;
         }
     }
 }

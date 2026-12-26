@@ -261,6 +261,19 @@ export function playActionSfx(audio, name, opts = {}) {
             playToneAt(ctx, sfx, 261.63, 0.48, "triangle", 0.052, now);
             break;
         }
+        case "rarity_lunar": {
+            [659.25, 880, 1174.66, 1567.98].forEach((f, idx) => {
+                playCelestaAt(ctx, f, 0.52, 0.062, sfx, now + idx * 0.046, (idx - 1.5) * 0.22);
+            });
+            playToneAt(ctx, sfx, 329.63, 0.42, "sine", 0.042, now);
+            break;
+        }
+        case "volt_arc": {
+            const p = randRange(0.92, 1.12);
+            playNoiseAt(ctx, sfx, 0.048, 0.062, 4200 * p, now, "bandpass", 2.2, 1800 * p);
+            playToneAt(ctx, sfx, 1480 * p, 0.055, "square", 0.026, now, 620 * p);
+            break;
+        }
         case "boom": {
             audio.duckBrief(0.72, 0.18);
             playToneAt(ctx, sfx, 150, 0.21, "sawtooth", 0.08, now, 36);

@@ -8,7 +8,7 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(ang);
-            ctx.fillStyle = turbo ? "rgba(110, 231, 255, 0.34)" : (b.isVoltLance ? "rgba(126, 232, 250, 0.42)" : (b.fullCharged ? "rgba(229, 193, 88, 0.30)" : "rgba(220, 214, 194, 0.22)"));
+            ctx.fillStyle = turbo ? "rgba(110, 231, 255, 0.34)" : (b.isVoltLance ? "rgba(126, 232, 250, 0.42)" : (b.fullCharged ? "rgba(229, 193, 88, 0.30)" : (b.familyGlow || "rgba(220, 214, 194, 0.22)")));
             ctx.beginPath(); ctx.ellipse(-4, 0, b.radius > 7 ? 34 : 28, b.radius > 7 ? 10 : 7.5, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = "#181a24";
             ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.4;
@@ -36,9 +36,10 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.rotate(ang);
             const isCrit = Boolean(b.isCritShot);
             const isRic = Boolean(b.bouncesLeft > 0);
+            const tint = isCrit ? "#ffe28a" : (isRic ? "#c084fc" : (b.familyTint || "#9ce6f2"));
             const wake = ctx.createLinearGradient(-18, 0, 8, 0);
             wake.addColorStop(0, "rgba(156, 230, 242, 0)");
-            wake.addColorStop(1, isCrit ? "rgba(255, 226, 138, 0.72)" : (isRic ? "rgba(192, 132, 252, 0.66)" : "rgba(156, 230, 242, 0.55)"));
+            wake.addColorStop(1, isCrit ? "rgba(255, 226, 138, 0.72)" : (isRic ? "rgba(192, 132, 252, 0.66)" : (b.familyGlow || "rgba(156, 230, 242, 0.55)")));
             ctx.fillStyle = wake;
             ctx.fillRect(-18, -2.6, 24, 5.2);
             ctx.fillStyle = isCrit ? "#fff5d6" : "#f7f5ee";
@@ -46,7 +47,7 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.beginPath();
             ctx.moveTo(10, 0); ctx.lineTo(1, -3.8); ctx.lineTo(-9, -1.6); ctx.lineTo(-6, 0); ctx.lineTo(-9, 1.6); ctx.lineTo(1, 3.8);
             ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = isCrit ? "#ffe28a" : (isRic ? "#c084fc" : "#9ce6f2");
+            ctx.fillStyle = tint;
             ctx.fillRect(-2, -1.2, 8, 2.4);
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(3, -0.8, 4, 1.6);
@@ -70,11 +71,11 @@ export function drawBullets(ctx, bullets, nowSec) {
             }
             ctx.save();
             ctx.rotate(ang);
-            ctx.fillStyle = "rgba(255, 146, 56, 0.34)";
+            ctx.fillStyle = b.familyGlow || "rgba(255, 146, 56, 0.34)";
             ctx.fillRect(-13, -2.5, 14, 5);
             ctx.restore();
             ctx.rotate(b.rot || (nowSec * 14));
-            ctx.fillStyle = "#ff9b42";
+            ctx.fillStyle = b.isCritShot ? "#ffe28a" : (b.familyTint || "#ff9b42");
             ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(0, -5.8); ctx.lineTo(4.8, -1); ctx.lineTo(2.4, 5.2); ctx.lineTo(-4.4, 3.2); ctx.lineTo(-5.2, -2.4);
@@ -92,7 +93,7 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.strokeStyle = "#08090c";
             ctx.lineWidth = 5.4;
             ctx.beginPath(); ctx.arc(-4, 0, b.radius + 2, -1.05, 1.05); ctx.stroke();
-            ctx.strokeStyle = "#ffffff";
+            ctx.strokeStyle = b.isCritShot ? "#ffe28a" : (b.familyTint || "#ffffff");
             ctx.lineWidth = 2.4;
             ctx.beginPath(); ctx.arc(-4, 0, b.radius + 2, -1.0, 1.0); ctx.stroke();
             ctx.restore();
@@ -117,7 +118,7 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.translate(b.x, b.y);
             ctx.save();
             ctx.rotate(nowSec * 11 + b.x * 0.04);
-            ctx.strokeStyle = "#ff4d5f";
+            ctx.strokeStyle = b.familyTint || "#ff4d5f";
             ctx.lineWidth = 1.25;
             ctx.strokeRect(-3.6, -3.6, 7.2, 7.2);
             ctx.restore();

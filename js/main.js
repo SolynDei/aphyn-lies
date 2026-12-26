@@ -40,6 +40,7 @@ import {
     startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
+import { getEffectiveFireRateMult } from "./gameplay/weapons.js";
 import {
     enterRefugio, enterInvernadero, enterPasillo, interactStation, claimPasilloProp, updateRefugioZoneContext
 } from "./gameplay/hub-zones.js";
@@ -260,6 +261,7 @@ class AphynLiesGame {
         this.skillReadyTimer = 0;
         this.lastMusicMood = "";
         this.bossCam = null;
+        this.events?.emit?.("boss:presentationReset");
         document.getElementById("boss-letterbox")?.classList.remove("active");
         const smashEl = document.getElementById("boss-smash-splash");
         if (smashEl) smashEl.className = "boss-smash-splash hidden";
@@ -410,7 +412,7 @@ class AphynLiesGame {
                 if (!wep.isLance) {
                     cancelDanceEmote(this);
                     firePrimaryWeapon(this);
-                    this.ship.fireTimer = (wep.fireInterval || 0.34) * this.run.fireRateMult;
+                    this.ship.fireTimer = (wep.fireInterval || 0.34) * getEffectiveFireRateMult(this);
                 }
             }
         }

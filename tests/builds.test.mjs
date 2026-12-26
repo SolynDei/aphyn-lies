@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     RARITIES, WEAPON_TREES, FAMILY_BOONS, SYNERGY_BOONS,
-    rollBoonChoices, applyBoonChoice
+    rollBoonChoices, applyBoonChoice, getBuildVisualTheme
 } from "../js/data/builds.js";
 import { firePrimaryWeapon, fireKatanaSlash } from "../js/gameplay/weapons.js";
 
@@ -93,4 +93,83 @@ test("Weapon evolutions physically change projectiles and slash behavior", () =>
     const gCres = makeWeaponGame("katana", { weaponMod: "katana_crescent" });
     fireKatanaSlash(gCres);
     assert.ok(gCres.bullets.some((b) => b.isSlashWave && b.pierceLeft >= 3));
+});
+
+test("All 4 build families (including tiempo) and all 6 synergies unlock and apply cleanly", () => {
+    const families = new Set(FAMILY_BOONS.map((b) => b.family));
+    assert.deepEqual([...families].sort(), ["cryo", "ruptura", "tiempo", "volt"]);
+    assert.ok(FAMILY_BOONS.some((b) => b.id === "time_crit" && b.family === "tiempo"));
+    assert.ok(FAMILY_BOONS.some((b) => b.id === "time_echo" && b.family === "tiempo"));
+
+    const expectedSynergies = [
+        ["syn_storm", ["volt", "cryo"]],
+        ["syn_breaker", ["volt", "ruptura"]],
+        ["syn_glacier", ["cryo", "ruptura"]],
+        ["syn_paradox", ["volt", "tiempo"]],
+        ["syn_overclock", ["cryo", "tiempo"]],
+        ["syn_eclipse", ["ruptura", "tiempo"]]
+    ];
+    assert.equal(SYNERGY_BOONS.length, 6);
+
+    for (const [synId, pair] of expectedSynergies) {
+        const found = SYNERGY_BOONS.find((s) => s.id === synId);
+        assert.ok(found, `Missing synergy ${synId}`);
+        assert.deepEqual([...found.req].sort(), [...pair].sort());
+
+        const run = {
+            damageMult: 1,
+            fireRateMult: 1,
+            offCdMult: 1,
+            defCdMult: 1,
+            moveSpeed: 315,
+            projSpeedMult: 1,
+            maxHp: 60,
+            hp: 40,
+            critChance: 0,
+            voltChainRank: 0,
+            boonFamilies: [...pair],
+            synergies: [],
+            boons: []
+        };
+        const picks = rollBoonChoices(run, "pulse", 3, () => 0.1);
+        const synPick = picks.find((p) => p.kind === "synergy" && p.id === synId);
+        assert.ok(synPick, `Expected ${synId} to be offered for families ${pair.join("+")}`);
+
+        applyBoonChoice(run, {}, synPick);
+        assert.ok(run.synergies.includes(synId));
+        assert.ok(Number.isFinite(run.damageMult) && Number.isFinite(run.critChance));
+    }
+
+    // Applying time_crit, time_echo, and volt_rate updates build-specific combat stats
+    const buildRun = {
+        damageMult: 1, fireRateMult: 1, offCdMult: 1, defCdMult: 1,
+        moveSpeed: 315, projSpeedMult: 1, maxHp: 60, hp: 60,
+        critChance: 0, voltChainRank: 0, boonFamilies: [], synergies: [], boons: []
+    };
+    const timeCrit = FAMILY_BOONS.find((b) => b.id === "time_crit");
+    applyBoonChoice(buildRun, {}, {
+        id: "time_crit_common", kind: "family", family: "tiempo",
+        rarity: RARITIES.common, title: timeCrit.title, _raw: timeCrit, _val: timeCrit.basePct
+    });
+    assert.ok(buildRun.critChance > 0);
+    assert.ok(buildRun.projSpeedMult > 1);
+    assert.ok(buildRun.boonFamilies.includes("tiempo"));
+
+    const voltRate = FAMILY_BOONS.find((b) => b.id === "volt_rate");
+    applyBoonChoice(buildRun, {}, {
+        id: "volt_rate_common", kind: "family", family: "volt",
+        rarity: RARITIES.common, title: voltRate.title, _raw: voltRate, _val: voltRate.basePct
+    });
+    assert.ok(buildRun.voltChainRank >= 1);
+
+    const baseTheme = getBuildVisualTheme(null);
+    assert.ok(baseTheme && typeof baseTheme === "object");
+    const voltTimeTheme = getBuildVisualTheme({
+        boonFamilies: ["volt", "tiempo"],
+        synergies: ["syn_paradox"],
+        weaponMod: "pulse_calib",
+        skillMod: "rail_echo"
+    });
+    assert.ok(voltTimeTheme && typeof voltTimeTheme === "object");
+    assert.notDeepEqual(voltTimeTheme, baseTheme);
 });

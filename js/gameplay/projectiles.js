@@ -105,7 +105,8 @@ export function updateBullets(g, dt) {
                     hitSet.add(e);
                     const bl = Math.hypot(b.vx, b.vy) || 1;
                     const finalLanceDmg = Math.round(b.dmg * (b.phase === "return" ? (b.returnDmgMult || 1) : 1));
-                    damageEnemy(g, e, finalLanceDmg, b.fullCharged || b.phase === "return", b.vx / bl, b.vy / bl);
+                    const isCritHit = Boolean(b.isCritShot || b.fullCharged || b.phase === "return");
+                    damageEnemy(g, e, finalLanceDmg, isCritHit, b.vx / bl, b.vy / bl);
                     if (b.phase === "out") b.fastReturn = true;
                 }
             }
@@ -228,7 +229,7 @@ export function updateBullets(g, dt) {
                 const ey = elevatedShield ? (e.y - (e.jumpOffset || 0)) : e.y;
                 if (Math.hypot(e.x - b.x, ey - b.y) < e.radius + b.radius) {
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    const isCritHit = Boolean(b.weaponId === "lance" || b.isSlashWave || b.fullCharged);
+                    const isCritHit = Boolean(b.isCritShot || b.weaponId === "lance" || b.isSlashWave || b.fullCharged);
                     let shielded = checkBastionFrontShield(e, b.x, b.y);
                     let finalDmg = shielded ? Math.max(2, Math.round(b.dmg * 0.22)) : b.dmg;
                     let deuxParried = false;
@@ -245,7 +246,7 @@ export function updateBullets(g, dt) {
                         g.r2d.spawnParticles(b.x, b.y, "#6ee7ff", 6, 150);
                         g.audio.playSfx("parry");
                     }
-                    damageEnemy(g, e, finalDmg, !shielded && (b.weaponId === "lance" || b.isSlashWave), b.vx / bl, b.vy / bl);
+                    damageEnemy(g, e, finalDmg, !shielded && isCritHit, b.vx / bl, b.vy / bl);
                     if (deuxParried) { dead = true; break; }
                     if (b.isPodShot && b.hackAmt > 0 && e.hp > 0 && !e.invuln) {
                         applyEnemyHack(g, e, b.hackAmt);

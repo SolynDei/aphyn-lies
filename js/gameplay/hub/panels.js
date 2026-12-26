@@ -104,11 +104,12 @@ export function openFlowersPanel(g) {
 }
 
 export function openBoonPicker(g, onDone = null) {
-    const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3);
+    const equippedSkill = g.getEquippedSkill?.() || g.save?.equippedSkill || null;
+    const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3, Math.random, equippedSkill);
     g.ui.openPanel({
         kicker: `${iconHtml("boon")} CALIBRACIÓN DE BUILD`,
         title: "ELIGE UNA MEJORA",
-        desc: "Combina familias para desbloquear Sinergias o evoluciona el comportamiento de tu arma.",
+        desc: "Combina familias para desbloquear Sinergias, evoluciona tu arma o potencia tu habilidad lunar.",
         allowClose: false,
         cards: picks.map((b) => ({
             cardClass: b.cardClass || "",
@@ -117,9 +118,21 @@ export function openBoonPicker(g, onDone = null) {
             desc: b.desc,
             onSelect: () => {
                 applyBoonChoice(g.run, g.save, b);
-                if (b.kind === "synergy" || b.kind === "hammer") {
-                    g.audio.playSfx?.(b.kind === "synergy" ? "rarity_synergy" : "rarity_epic");
-                    g.r2d?.addFlash?.(0.16, b.kind === "synergy" ? "255, 226, 138" : "255, 179, 107");
+                if (b.kind === "synergy" || b.kind === "hammer" || b.kind === "lunar") {
+                    const sfxKey = b.kind === "synergy" ? "rarity_synergy" : (b.kind === "lunar" ? "rarity_lunar" : "rarity_epic");
+                    const flashRgb = b.kind === "synergy" ? "255, 226, 138" : (b.kind === "lunar" ? "156, 230, 242" : "255, 179, 107");
+                    g.audio.playSfx?.(sfxKey);
+                    g.r2d?.addFlash?.(0.16, flashRgb);
+                    if (g.save) {
+                        if (!g.save.stats) g.save.stats = {};
+                        g.save.stats.synergiesForged = (g.save.stats.synergiesForged || 0) + 1;
+                    }
+                    g.events?.emit?.("build:celebrate", {
+                        kind: b.kind,
+                        tag: b.tag,
+                        title: b.title,
+                        color: b.rarity?.color || "#ffe28a"
+                    });
                 } else if (b.rarity?.id === "epic") {
                     g.audio.playSfx?.("rarity_epic");
                 } else if (b.rarity?.id === "rare") {

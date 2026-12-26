@@ -2,11 +2,12 @@
 // Inspired by Hades 1/2 (Daedalus Hammer + Gods + Duos) & 20 Minutes Till Dawn (completed trees exit the pool).
 
 export const RARITIES = {
-    common:  { id: "common",  label: "COMÚN",    color: "#dad4bb", mult: 1.0,  weight: 54 },
-    rare:    { id: "rare",    label: "RARO",     color: "#6ee7ff", mult: 1.38, weight: 30 },
-    epic:    { id: "epic",    label: "ÉPICO",    color: "#c084fc", mult: 1.78, weight: 16 },
-    synergy: { id: "synergy", label: "SINERGIA", color: "#ffe28a", mult: 1.0,  weight: 0  },
-    hammer:  { id: "hammer",  label: "RAMA ARMA", color: "#ffb36b", mult: 1.0, weight: 0  }
+    common:  { id: "common",  label: "COMÚN",        color: "#dad4bb", mult: 1.0,  weight: 54 },
+    rare:    { id: "rare",    label: "RARO",         color: "#6ee7ff", mult: 1.38, weight: 30 },
+    epic:    { id: "epic",    label: "ÉPICO",        color: "#c084fc", mult: 1.78, weight: 16 },
+    synergy: { id: "synergy", label: "SINERGIA",     color: "#ffe28a", mult: 1.0,  weight: 0  },
+    hammer:  { id: "hammer",  label: "RAMA ARMA",    color: "#ffb36b", mult: 1.0,  weight: 0  },
+    lunar:   { id: "lunar",   label: "MEJORA LUNAR", color: "#9ce6f2", mult: 1.0,  weight: 0  }
 };
 
 export const WEAPON_TREES = {
@@ -92,20 +93,131 @@ export const WEAPON_TREES = {
     ]
 };
 
+export const SKILL_TREES = {
+    railgun: [
+        {
+            id: "rail_wide", skillId: "railgun", branch: "A",
+            title: "Haz Espectral",
+            tag: "LUNAR · RAILGUN",
+            desc: "El haz se ensancha a 32px de impacto y gana +35% de daño de habilidad.",
+            apply(run) { run.skillMod = "rail_wide"; }
+        },
+        {
+            id: "rail_echo", skillId: "railgun", branch: "B",
+            title: "Haz Doble",
+            tag: "LUNAR · RAILGUN",
+            desc: "Dispara dos haces paralelos simultáneos y reduce -18% el enfriamiento.",
+            apply(run) {
+                run.skillMod = "rail_echo";
+                run.offCdMult = (run.offCdMult || 1) * 0.82;
+            }
+        }
+    ],
+    shield: [
+        {
+            id: "shield_nova", skillId: "shield", branch: "A",
+            title: "Estallido de Fase",
+            tag: "LUNAR · ESCUDO",
+            desc: "Al activarse libera una onda expansiva que daña y repele enemigos cercanos.",
+            apply(run) { run.skillMod = "shield_nova"; }
+        },
+        {
+            id: "shield_reflect", skillId: "shield", branch: "B",
+            title: "Espejo Cuántico",
+            tag: "LUNAR · ESCUDO",
+            desc: "+0.45s de duración de escudo y otorga 2.2s de +25% cadencia al activarse.",
+            apply(run) { run.skillMod = "shield_reflect"; }
+        }
+    ],
+    flare: [
+        {
+            id: "flare_solar", skillId: "flare", branch: "A",
+            title: "Bengala Incandescente",
+            tag: "LUNAR · BENGALA",
+            desc: "+40% de radio de halo luminoso y emite pulsos de daño solar a enemigos dentro.",
+            apply(run) { run.skillMod = "flare_solar"; }
+        },
+        {
+            id: "flare_double", skillId: "flare", branch: "B",
+            title: "Baliza Gemela",
+            tag: "LUNAR · BENGALA",
+            desc: "Despliega dos bengalas en ángulo (±22°) y reduce -15% el enfriamiento.",
+            apply(run) {
+                run.skillMod = "flare_double";
+                run.offCdMult = (run.offCdMult || 1) * 0.85;
+            }
+        }
+    ],
+    greatsword: [
+        {
+            id: "gs_shockwave", skillId: "greatsword", branch: "A",
+            title: "Onda Virtuosa",
+            tag: "LUNAR · ESPADÓN",
+            desc: "Al liberar el tajo proyecta una onda creciente perforante a través de la sala.",
+            apply(run) { run.skillMod = "gs_shockwave"; }
+        },
+        {
+            id: "gs_quick", skillId: "greatsword", branch: "B",
+            title: "Templado Rápido",
+            tag: "LUNAR · ESPADÓN",
+            desc: "Carga un 32% más rápido y la detonación diferida inflige +25% más daño.",
+            apply(run) { run.skillMod = "gs_quick"; }
+        }
+    ],
+    emp: [
+        {
+            id: "emp_overcharge", skillId: "emp", branch: "A",
+            title: "Sobrecarga Táctica",
+            tag: "LUNAR · PULSO EMP",
+            desc: "+30% de radio, +50% de daño y reembolsa 1.5s de recarga si golpea 3+ enemigos.",
+            apply(run) { run.skillMod = "emp_overcharge"; }
+        },
+        {
+            id: "emp_mend", skillId: "emp", branch: "B",
+            title: "Pulso Reparador",
+            tag: "LUNAR · PULSO EMP",
+            desc: "Al aturdir a un enemigo con EMP recuperas +10 HP (una vez por sala).",
+            apply(run) { run.skillMod = "emp_mend"; }
+        }
+    ],
+    chrono: [
+        {
+            id: "chrono_warp", skillId: "chrono", branch: "A",
+            title: "Dilatación 04:17",
+            tag: "LUNAR · CRONÓMETRO",
+            desc: "+1.4s de duración temporal y +25% de cadencia primaria mientras está activo.",
+            apply(run) { run.skillMod = "chrono_warp"; }
+        },
+        {
+            id: "chrono_shatter", skillId: "chrono", branch: "B",
+            title: "Fractura Temporal",
+            tag: "LUNAR · CRONÓMETRO",
+            desc: "Al terminar la dilatación detona una onda de choque y limpia proyectiles cercanos.",
+            apply(run) { run.skillMod = "chrono_shatter"; }
+        }
+    ]
+};
+
 export const FAMILY_BOONS = [
     {
         id: "volt_rate", family: "volt", familyLabel: "VOLTAJE",
         title: "Sobrevoltaje",
         basePct: 16,
-        descFmt: (v) => `Disparas un ${v}% más rápido y tus proyectiles vibran con chispas cian.`,
-        apply(run, v) { run.fireRateMult *= Math.max(0.42, 1 - v / 100); }
+        descFmt: (v) => `Disparas un ${v}% más rápido y tus impactos saltan con arcos eléctricos (+1 arco).`,
+        apply(run, v) {
+            run.fireRateMult *= Math.max(0.42, 1 - v / 100);
+            run.voltChainRank = (run.voltChainRank || 0) + 1;
+        }
     },
     {
         id: "volt_dmg", family: "volt", familyLabel: "VOLTAJE",
         title: "Bobina de Arco",
         basePct: 18,
-        descFmt: (v) => `Aumenta +${v}% tu daño total con impactos eléctricos más visibles.`,
-        apply(run, v) { run.damageMult += v / 100; }
+        descFmt: (v) => `Aumenta +${v}% tu daño total y encadena impactos eléctricos (+1 arco).`,
+        apply(run, v) {
+            run.damageMult += v / 100;
+            run.voltChainRank = (run.voltChainRank || 0) + 1;
+        }
     },
     {
         id: "cryo_cd", family: "cryo", familyLabel: "CRIO LUNAR",
@@ -144,6 +256,27 @@ export const FAMILY_BOONS = [
             run.shieldDurBonus = (run.shieldDurBonus || 0) + 0.25;
             run.gold = (run.gold || 0) + Math.round(v * 0.7);
         }
+    },
+    {
+        id: "time_crit", family: "tiempo", familyLabel: "TIEMPO 04:17",
+        title: "Mirada 04:17",
+        basePct: 12,
+        descFmt: (v) => `Otorga +${v}% probabilidad de crítico en disparos y +10% velocidad de proyectil.`,
+        apply(run, v) {
+            run.critChance = (run.critChance || 0) + v / 100;
+            run.projSpeedMult = (run.projSpeedMult || 1) + 0.10;
+        }
+    },
+    {
+        id: "time_echo", family: "tiempo", familyLabel: "TIEMPO 04:17",
+        title: "Eco Crono",
+        basePct: 12,
+        descFmt: (v) => `Aumenta +${v}% velocidad de vuelo y +${Math.round(v * 1.18)}% cadencia de disparo.`,
+        apply(run, v) {
+            const firePct = Math.round(v * 1.18);
+            run.moveSpeed = Math.round(run.moveSpeed * (1 + v / 100));
+            run.fireRateMult = (run.fireRateMult || 1) * Math.max(0.42, 1 - firePct / 100);
+        }
     }
 ];
 
@@ -178,6 +311,41 @@ export const SYNERGY_BOONS = [
             run.hp = Math.min(run.maxHp, run.hp + 40);
             run.damageMult += 0.22;
         }
+    },
+    {
+        id: "syn_paradox", req: ["volt", "tiempo"],
+        title: "Paradoja Eléctrica",
+        tag: "SINERGIA · VOLTAJE + TIEMPO",
+        desc: "+20% probabilidad de crítico, +1 salto de arco eléctrico y +18% de daño.",
+        apply(run) {
+            run.critChance = (run.critChance || 0) + 0.20;
+            run.voltChainRank = (run.voltChainRank || 0) + 1;
+            run.damageMult += 0.18;
+        }
+    },
+    {
+        id: "syn_overclock", req: ["cryo", "tiempo"],
+        title: "Pulso Congelado",
+        tag: "SINERGIA · CRIO + TIEMPO",
+        desc: "-24% cooldown de habilidad, +22% cadencia de disparo y +15% crítico.",
+        apply(run) {
+            run.offCdMult *= 0.76;
+            run.defCdMult *= 0.76;
+            run.fireRateMult *= 0.78;
+            run.critChance = (run.critChance || 0) + 0.15;
+        }
+    },
+    {
+        id: "syn_eclipse", req: ["ruptura", "tiempo"],
+        title: "Eclipse 04:17",
+        tag: "SINERGIA · RUPTURA + TIEMPO",
+        desc: "+30 de Vida Máxima (y reparación al instante), +24% de daño y +15% crítico.",
+        apply(run) {
+            run.maxHp += 30;
+            run.hp = Math.min(run.maxHp, run.hp + 30);
+            run.damageMult += 0.24;
+            run.critChance = (run.critChance || 0) + 0.15;
+        }
     }
 ];
 
@@ -189,7 +357,7 @@ function rollStandardRarity(rng = Math.random) {
     return RARITIES.epic;
 }
 
-export function rollBoonChoices(run, equippedWeapon = "pulse", count = 3, rng = Math.random) {
+export function rollBoonChoices(run, equippedWeapon = "pulse", count = 3, rng = Math.random, equippedSkill = null) {
     const ownedFamilies = new Set(run?.boonFamilies || []);
     const ownedSynergies = new Set(run?.synergies || []);
     const picks = [];
@@ -231,7 +399,24 @@ export function rollBoonChoices(run, equippedWeapon = "pulse", count = 3, rng = 
         });
     }
 
-    // 3. Fill remaining slots with Family boons scaled by rolled rarity (Common / Rare / Epic)
+    // 3. Offer a Selene-style Lunar Skill Upgrade when equippedSkill is provided and skillMod is still null
+    const skTree = (equippedSkill && SKILL_TREES[equippedSkill]) ? SKILL_TREES[equippedSkill] : [];
+    if (equippedSkill && !run?.skillMod && skTree.length > 0 && picks.length < count && rng() < 0.56) {
+        const mod = skTree[Math.floor(rng() * skTree.length)];
+        usedIds.add(mod.id);
+        picks.push({
+            id: mod.id,
+            kind: "lunar",
+            rarity: RARITIES.lunar,
+            tag: `${mod.tag} · LUNAR`,
+            title: mod.title,
+            desc: mod.desc,
+            cardClass: "is-lunar",
+            _raw: mod
+        });
+    }
+
+    // 4. Fill remaining slots with Family boons scaled by rolled rarity (Common / Rare / Epic)
     const shuffled = [...FAMILY_BOONS].sort(() => rng() - 0.5);
     for (const fb of shuffled) {
         if (picks.length >= count) break;
@@ -267,6 +452,10 @@ export function applyBoonChoice(run, save, choice) {
     if (choice.kind === "hammer" && choice._raw) {
         choice._raw.apply(run, save);
         run.boons.push(`★ ${choice.title}`);
+    } else if (choice.kind === "lunar" && choice._raw) {
+        choice._raw.apply(run, save);
+        run.skillMod = choice._raw.id;
+        run.boons.push(`☾ ${choice.title}`);
     } else if (choice.kind === "synergy" && choice._raw) {
         choice._raw.apply(run, save);
         run.synergies.push(choice.id);
@@ -276,4 +465,40 @@ export function applyBoonChoice(run, save, choice) {
         if (!run.boonFamilies.includes(choice.family)) run.boonFamilies.push(choice.family);
         run.boons.push(`${choice.title}${choice.rarity?.id !== "common" ? ` (${choice.rarity.label})` : ""}`);
     }
+}
+
+const FAMILY_PALETTES = {
+    volt:    { tint: "#6ee7ff", glow: "rgba(110, 231, 255, 0.62)", secondary: "#dffaff" },
+    cryo:    { tint: "#a5c8ff", glow: "rgba(165, 200, 255, 0.58)", secondary: "#eef4ff" },
+    ruptura: { tint: "#ffb36b", glow: "rgba(255, 179, 107, 0.60)", secondary: "#fff0d6" },
+    tiempo:  { tint: "#ffe28a", glow: "rgba(255, 226, 138, 0.65)", secondary: "#fff8dc" }
+};
+
+export function getBuildVisualTheme(run) {
+    if (!run || typeof run !== "object") {
+        return {
+            family: null,
+            tint: "#9ce6f2",
+            glow: "rgba(156, 230, 242, 0.55)",
+            secondary: "#f7f5ee",
+            hasSynergy: false,
+            weaponMod: null,
+            skillMod: null
+        };
+    }
+    const families = Array.isArray(run.boonFamilies) ? run.boonFamilies : [];
+    const synergies = Array.isArray(run.synergies) ? run.synergies : [];
+    const leadFamily = families[families.length - 1] || null;
+    const pal = FAMILY_PALETTES[leadFamily] || null;
+    const hasSynergy = synergies.length > 0;
+
+    return {
+        family: leadFamily,
+        tint: hasSynergy ? "#ffe28a" : (pal?.tint || "#9ce6f2"),
+        glow: hasSynergy ? "rgba(255, 226, 138, 0.68)" : (pal?.glow || "rgba(156, 230, 242, 0.55)"),
+        secondary: pal?.secondary || "#f7f5ee",
+        hasSynergy,
+        weaponMod: run.weaponMod || null,
+        skillMod: run.skillMod || null
+    };
 }
