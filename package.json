@@ -1,5 +1,6 @@
 {
   "name": "aphyn-lies",
+  "version": "3.9.2",
   "private": true,
   "type": "module",
   "scripts": {

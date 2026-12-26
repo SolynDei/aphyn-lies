@@ -3,12 +3,63 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v3.9.2",
+        date: "DIC 2026",
+        title: "Versión 3.9.2 — Edición Nativa",
+        tagline: "Lanzamiento de las versiones .exe (Windows) y .apk (Android) con auto-actualización, Discord Rich Presence y modo Betatester.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Edición nativa .exe para Windows con icono de Aphyn, auto-actualización desde GitHub Releases y Rich Presence en Discord." },
+            { tag: "NUEVO", text: "Edición nativa .apk para Android en horizontal a pantalla completa con auto-actualización." },
+            { tag: "NUEVO", text: "Modo Betatester en Ajustes para cargar archivos locales de prueba cuando estén autorizados." },
+            { tag: "MEJORA", text: "En las versiones de PC y móvil ya no aparece el aviso de pantalla completa del navegador." }
+        ]
+    },
+    {
+        version: "v3.9.1",
+        date: "DIC 2026",
+        title: "Versión 3.9.1",
+        tagline: "Taller de práctica rediseñado, hologramas mucho más fluidos y textos siempre nítidos.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Rediseño mecánico de SAN-TIER 67 y modo ratón con bigotes respetando su paleta original." },
+            { tag: "MEJORA", text: "El nombre, el medidor de DPS y las frases de SAN-TIER 67 ahora son nítidos fuera del filtro pixel/CRT." },
+            { tag: "FIX", text: "Eliminado el lag al proyectar jefes y enemigos en el Archivo Holográfico mediante caché de sprites." },
+            { tag: "MEJORA", text: "Escenario del Bestiario renovado como sala de entrenamiento y museo con nuevos detalles y guiños." }
+        ]
+    },
+    {
+        version: "v3.9",
+        date: "DIC 2026",
+        title: "Versión 3.9 — Archivo Holográfico",
+        tagline: "Rework visual del Bestiario y llegada de SAN-TIER 67.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Terminal y proyector holográfico central con rangos reales de vida, daño, resistencia al hackeo y notas desbloqueables." },
+            { tag: "NUEVO", text: "SAN-TIER 67: maniquí interactivo en la sala de entrenamiento con resorte físico, medidor de DPS y diálogos propios." },
+            { tag: "NUEVO", text: "Ala de Clasificados para consultar los 7 minijefes y jefes registrados." },
+            { tag: "FIX", text: "Los enemigos ahora solo se marcan como vistos cuando realmente entran en pantalla o en tu rango de luz/radar." }
+        ]
+    },
+    {
+        version: "v3.8",
+        date: "DIC 2026",
+        title: "Versión 3.8",
+        tagline: "Armería renovada y sala del Bestiario integrada.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "MEJORA", text: "Nuevos sprites detallados para las 5 armas en los pedestales de la Armería." },
+            { tag: "NUEVO", text: "Puerta del Bestiario ubicada dentro de la Armería con regreso directo frente a ella." },
+            { tag: "NUEVO", text: "Registro persistente en 3 estados: no avistado (negro), visto (gris con estática) y derrotado (color y duelo 1 vs 1)." }
+        ]
+    },
+    {
         version: "v3.7",
         date: "DIC 2026",
         title: "Versión 3.7",
         tagline: "Rework de la Lanza del Augurio, iluminación real con resplandor y ajustes del Pod 9J.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Rework completo de la Lanza del Augurio: 1 tridente más grande de carga libre que detona sobre cada enemigo afectado y acumula Hemorragia." },
             { tag: "MEJORA", text: "Iluminación real con resplandor en linterna, lámparas, cofres, bengalas y reflectores del Teatro." },

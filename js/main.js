@@ -2,6 +2,10 @@
 // Coordinates EventBus, Audio, Modular Renderer2D, Input, Menus, HUD/Scanner & Gameplay Subsystems.
 
 import { EventBus } from "./core/event-bus.js";
+import {
+    getNativeApi, isNativeApp, checkForReleaseUpdate,
+    syncDiscordPresence, BETA_DENIED_MSG
+} from "./core/native-bridge.js";
 import { DebugController } from "./core/debug.js";
 import { loadSave, persistSave } from "./core/save.js";
 import {
@@ -183,6 +187,7 @@ class AphynLiesGame {
         initBossPresentation(this.events, this.audio);
         bindInputs(this);
         initEmoteWheel(this);
+        this.setupNativeHooks();
         this.refreshMenuButtons();
         this.syncSettingsUI();
         this.syncCrtVisibility();
@@ -228,6 +233,64 @@ class AphynLiesGame {
         const mode = this.save.settings?.touchMode || "auto";
         const show = this.mode !== "TITLE" && this.mode !== "RESULT" && (mode === "on" || (mode === "auto" && this.isTouch));
         document.getElementById("mobile-controls").classList.toggle("hidden", !show);
+    }
+
+    setupNativeHooks() {
+        this._pendingUpdate = null;
+        const api = getNativeApi();
+
+        const updateBanner = document.getElementById("menu-update-banner");
+        const updateLbl = document.getElementById("menu-update-label");
+        const updateBtn = document.getElementById("menu-update-btn");
+        const checkBtn = document.getElementById("set-update-btn");
+        const betaBtn = document.getElementById("set-beta-toggle");
+
+        const runUpdateCheck = async (manual = false) => {
+            const info = await checkForReleaseUpdate(api?.version);
+            if (info?.available) {
+                this._pendingUpdate = info;
+                if (updateLbl) updateLbl.textContent = `ACTUALIZACIÓN DISPONIBLE · v${info.latestVersion}`;
+                if (updateBanner) updateBanner.classList.remove("hidden");
+                if (manual) this.ui.toast(`Nueva versión disponible: v${info.latestVersion}`);
+            } else if (manual) {
+                this.ui.toast("Ya tienes la última versión instalada");
+            }
+        };
+
+        const applyUpdate = () => {
+            const info = this._pendingUpdate;
+            if (!info) return;
+            if (api?.installUpdate) {
+                const targetUrl = api.platform === "android" ? (info.apkUrl || info.htmlUrl) : (info.exeUrl || info.htmlUrl);
+                api.installUpdate(targetUrl);
+                this.ui.toast(`Actualizando a v${info.latestVersion}...`);
+            } else if (info.htmlUrl) {
+                window.open(info.htmlUrl, "_blank", "noopener");
+            }
+        };
+
+        updateBtn?.addEventListener("click", (e) => { e.stopPropagation(); applyUpdate(); });
+        checkBtn?.addEventListener("click", (e) => { e.stopPropagation(); runUpdateCheck(true); });
+
+        betaBtn?.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (!api?.setBetaMode) {
+                this.ui.toast(BETA_DENIED_MSG);
+                return;
+            }
+            const next = !api.isBetaMode?.();
+            const res = await api.setBetaMode(next);
+            if (!res?.ok) {
+                this.ui.toast(res?.error || BETA_DENIED_MSG);
+            } else {
+                this.ui.toast(next ? "Modo Betatester activado · Cargando carpeta local..." : "Modo Betatester desactivado · Usando versión oficial");
+            }
+            this.syncSettingsUI();
+        });
+
+        if (isNativeApp()) {
+            setTimeout(() => runUpdateCheck(false), 1800);
+        }
     }
 
     syncCrtVisibility() {
@@ -943,6 +1006,7 @@ class AphynLiesGame {
             updateBossBarLive(this);
             renderScannerOverlay(this);
             renderMinimap(this, nowSec);
+            syncDiscordPresence(this);
         }
         if (!this.isTouch) renderCustomCursor(this, dt, nowSec);
         requestAnimationFrame((t) => this.loop(t));

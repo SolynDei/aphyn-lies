@@ -4,7 +4,38 @@
 
 ---
 
-## Versión 3.7 *(Actual)*
+## Versión 3.9.2 — Edición Nativa *(Actual)*
+- **NUEVO** Edición nativa **`.exe` para Windows** con icono de Aphyn, auto-actualización desde GitHub Releases y **Rich Presence en Discord**.
+- **NUEVO** Edición nativa **`.apk` para Android** en horizontal a pantalla completa con auto-actualización.
+- **NUEVO** **Modo Betatester** en Ajustes para cargar archivos locales de prueba cuando estén autorizados.
+- **MEJORA** En PC y móvil nativos ya no aparece el aviso de pantalla completa del navegador.
+
+---
+
+## Versión 3.9.1
+- **MEJORA** Rediseño mecánico de **SAN-TIER 67** y modo ratón con bigotes manteniendo su paleta original.
+- **MEJORA** Nombre, medidor de DPS y frases de **SAN-TIER 67** siempre nítidos (fuera del filtro pixel/CRT).
+- **CORRECCIÓN** Eliminado el lag al proyectar jefes y enemigos en el Archivo Holográfico.
+- **MEJORA** Sala del Bestiario renovada como zona de entrenamiento y museo con nuevos detalles y referencias.
+
+---
+
+## Versión 3.9 — Archivo Holográfico
+- **NUEVO** Terminal y proyector holográfico central con rangos de vida, daño, resistencia al hackeo y notas desbloqueables.
+- **NUEVO** **SAN-TIER 67**: maniquí interactivo de entrenamiento con resorte físico, medidor de DPS y diálogos.
+- **NUEVO** Ala de **Clasificados** con los 7 minijefes y jefes registrados.
+- **CORRECCIÓN** Los enemigos ahora solo se registran como vistos cuando entran realmente en pantalla o en tu rango de luz/radar.
+
+---
+
+## Versión 3.8
+- **MEJORA** Sprites detallados para las 5 armas en los pedestales de la Armería.
+- **NUEVO** Puerta del Bestiario integrada dentro de la Armería con regreso directo frente a ella.
+- **NUEVO** Sistema de registro en 3 estados: no avistado (negro), visto (gris con estática) y derrotado (color y duelo 1 vs 1).
+
+---
+
+## Versión 3.7
 - **NUEVO** Rework completo de la **Lanza del Augurio**: 1 tridente más grande de carga libre que atraviesa enemigos, detona sobre cada objetivo alcanzado y acumula **Hemorragia** según el daño hecho y la vida del enemigo.
 - **MEJORA** Iluminación real con resplandor direccional en linterna, lámparas, cofres, bengalas y reflectores del Teatro.
 - **MEJORA** **Pod 9J** rediseñado a juego con tu nave: dispara dardos seguidos (más proyectiles aumentan su cadencia) y el hackeo ahora escala con la vida base de cada enemigo.

@@ -1,0 +1,10 @@
+{
+  "version": "3.9.2",
+  "tag": "v3.9.2",
+  "title": "Versión 3.9.2 — Edición Nativa",
+  "exeAsset": "APHYN-LIES-Windows.exe",
+  "apkAsset": "APHYN-LIES-Android.apk",
+  "repo": "SolynDei/aphyn-lies",
+  "pagesUrl": "https://solyndei.github.io/aphyn-lies/",
+  "notes": "Versiones nativas .exe (Windows) y .apk (Android) con icono de Aphyn, auto-actualización, Discord Rich Presence en PC y modo Betatester."
+}

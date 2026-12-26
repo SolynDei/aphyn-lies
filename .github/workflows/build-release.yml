@@ -1,0 +1,81 @@
+name: Build & Publish Native Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v3.9.2)'
+        required: false
+        default: 'v3.9.2'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install desktop dependencies & build portable EXE
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: dist-desktop/APHYN-LIES-Windows.exe
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Ensure debug keystore exists for signing fallback
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build Android APK
+        working-directory: mobile/android
+        run: gradle assembleRelease --no-daemon
+      - name: Rename APK artifact
+        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk APHYN-LIES-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: APHYN-LIES-Android.apk
+
+  publish-release:
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Attach EXE and APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/windows-exe/APHYN-LIES-Windows.exe artifacts/android-apk/APHYN-LIES-Android.apk --clobber
+          else
+            gh release create "$TAG" artifacts/windows-exe/APHYN-LIES-Windows.exe artifacts/android-apk/APHYN-LIES-Android.apk \
+              --title "APHYN LIES $TAG — Edición Nativa" \
+              --notes-file PATCHNOTES.md
+          fi

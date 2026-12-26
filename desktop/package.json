@@ -1,0 +1,43 @@
+{
+  "name": "aphyn-lies-desktop",
+  "version": "3.9.2",
+  "description": "APHYN LIES — Edición Nativa Windows",
+  "main": "main.js",
+  "author": "SolynDei",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.solyndei.aphynlies",
+    "productName": "APHYN LIES",
+    "files": [
+      "main.js",
+      "preload.js",
+      "discord-rpc.js",
+      "config.json",
+      "icon.ico",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "APHYN-LIES-Windows.exe"
+    },
+    "portable": {
+      "artifactName": "APHYN-LIES-Windows.exe"
+    },
+    "directories": {
+      "output": "../dist-desktop"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}

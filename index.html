@@ -398,10 +398,14 @@
                         <img id="menu-news-img" src="assets/img/patchnotes_banner.jpg" alt="Actualización">
                     </div>
                     <div class="menu-news-info">
-                        <span class="menu-news-badge" id="menu-news-ver">v3.7</span>
+                        <span class="menu-news-badge" id="menu-news-ver">v3.9.2</span>
                         <strong class="menu-news-title" id="menu-news-title">Notas del Parche</strong>
                     </div>
                 </button>
+                <div id="menu-update-banner" class="menu-update-banner hidden" role="status">
+                    <span id="menu-update-label">ACTUALIZACIÓN DISPONIBLE</span>
+                    <button type="button" class="hud-btn" id="menu-update-btn">ACTUALIZAR</button>
+                </div>
             </div>
         </div>
 
@@ -412,12 +416,12 @@
                     <img class="changelog-hero-img" id="changelog-hero-img" src="assets/img/patchnotes_banner.jpg" alt="Notas del Parche">
                     <div class="changelog-hero-shade"></div>
                     <div class="changelog-hero-top">
-                        <span class="changelog-ver-pill" id="changelog-hero-ver">v3.7 · ACTUAL</span>
+                        <span class="changelog-ver-pill" id="changelog-hero-ver">v3.9.2 · ACTUAL</span>
                         <button type="button" class="hud-btn" id="changelog-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>
                     <div class="changelog-hero-bottom">
                         <div class="changelog-hero-kicker">LAMPYRIS GAMES // REGISTRO DE VERSIONES</div>
-                        <h2 id="changelog-hero-title">VERSIÓN 3.7</h2>
+                        <h2 id="changelog-hero-title">VERSIÓN 3.9.2</h2>
                         <p id="changelog-hero-sub"></p>
                     </div>
                 </div>
@@ -579,6 +583,20 @@
                             <small>Scanlines, fósforo y aberración cromática en el escenario.</small>
                         </div>
                         <button type="button" class="hud-btn" id="set-crt-toggle">ACTIVO</button>
+                    </div>
+                    <div class="setting-row hidden" id="set-update-row">
+                        <div>
+                            <strong>Actualizaciones</strong>
+                            <small id="set-update-ver">Versión actual: v3.9.2</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-update-btn">BUSCAR</button>
+                    </div>
+                    <div class="setting-row hidden" id="set-beta-row">
+                        <div>
+                            <strong>Modo Betatester</strong>
+                            <small>Carga archivos locales de desarrollo en lugar de la versión de GitHub.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-beta-toggle">INACTIVO</button>
                     </div>
                     <div class="setting-row hidden" id="set-return-menu-row">
                         <div>

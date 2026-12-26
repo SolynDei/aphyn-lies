@@ -10,6 +10,7 @@ import { iconHtml } from "./icons.js";
 import { closeUpgradesMatrix } from "./upgrades-menu.js";
 import { closeBuildCodex } from "./build-codex.js";
 import { runBootLoaderAndIntroVN } from "./boot-sequence.js";
+import { isNativeApp, getNativeApi, APP_VERSION } from "../core/native-bridge.js";
 
 // Stage 0: Boot Asset Preloader -> "???" Startup VN (Beta Disclaimer + HW Accel Check + Fullscreen) -> Lampyris Intro
 export function bootStartupSequence(g) {
@@ -17,7 +18,7 @@ export function bootStartupSequence(g) {
 }
 
 export function maybeShowFullscreenPrompt(g) {
-    if (g.fullscreenPromptShown || document.fullscreenElement) return;
+    if (isNativeApp() || g.fullscreenPromptShown || document.fullscreenElement) return;
     g.fullscreenPromptShown = true;
     const m = document.getElementById("fullscreen-modal");
     if (!m) { playLampyrisIntro(g); return; }
@@ -459,6 +460,17 @@ export function syncSettingsUI(g) {
     document.getElementById("set-touch-mode").textContent = tm === "on" ? "SIEMPRE" : (tm === "off" ? "OCULTO" : "AUTO");
     const crtBtn = document.getElementById("set-crt-toggle");
     if (crtBtn) crtBtn.textContent = (g.save.settings?.crtEnabled !== false) ? "ACTIVO" : "APAGADO";
+    const nativeApi = getNativeApi();
+    const betaRow = document.getElementById("set-beta-row");
+    const betaBtn = document.getElementById("set-beta-toggle");
+    if (betaRow) betaRow.classList.toggle("hidden", !nativeApi);
+    if (betaBtn && nativeApi) {
+        betaBtn.textContent = nativeApi.isBetaMode?.() ? "ACTIVO (LOCAL)" : "INACTIVO";
+    }
+    const updRow = document.getElementById("set-update-row");
+    const updVer = document.getElementById("set-update-ver");
+    if (updRow) updRow.classList.toggle("hidden", !nativeApi);
+    if (updVer) updVer.textContent = `Versión actual: v${nativeApi?.version || APP_VERSION}`;
     document.getElementById("set-return-menu-row").classList.toggle("hidden", g.mode === "TITLE");
 }
 

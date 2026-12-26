@@ -2,6 +2,7 @@
 // Flow: Boot Loading Screen (0%->100%) -> "???" VN (1. Beta Disclaimer -> 2. HW Acceleration Warning -> 3. Fullscreen) -> Lampyris Intro!
 
 import { PORTRAITS } from "../data/game-data.js";
+import { isNativeApp } from "../core/native-bridge.js";
 
 const BETA_SEEN_KEY = "aphyn_lies_beta_disclaimer_v1";
 const HIDE_HW_KEY = "aphyn_lies_hide_hw_prompt_v1";
@@ -162,7 +163,7 @@ export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = fa
     const needsBeta = forceAll || !getFlag(BETA_SEEN_KEY);
     const swRenderer = forceHwWarn || forceAll || detectSoftwareRenderer();
     const needsHwWarn = swRenderer && (forceHwWarn || forceAll || !getFlag(HIDE_HW_KEY));
-    const needsFullscreen = !isBrowserFullscreen() && (forceAll || !getFlag(HIDE_FS_KEY));
+    const needsFullscreen = !isNativeApp() && !isBrowserFullscreen() && (forceAll || !getFlag(HIDE_FS_KEY));
 
     // All checks clear -> go straight to Lampyris Games intro!
     if (!needsBeta && !needsHwWarn && !needsFullscreen) {

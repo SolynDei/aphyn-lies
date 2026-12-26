@@ -4919,3 +4919,25 @@ html, body {
 .bst-action-btn.primary { border-color: #e5c158; background: linear-gradient(135deg, rgba(108,78,24,0.88), rgba(40,30,14,0.94)); color: #ffe596; }
 .bst-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .bst-action-btn:not(:disabled):hover { border-color: #6ee7ff; }
+
+.menu-update-banner {
+    margin-top: 8px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(14, 24, 34, 0.92);
+    border: 1px solid #6ee7ff;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ccf6ff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.menu-update-banner .hud-btn {
+    border-color: #e5c158;
+    color: #ffe28a;
+    padding: 4px 9px;
+    font-size: 10px;
+}

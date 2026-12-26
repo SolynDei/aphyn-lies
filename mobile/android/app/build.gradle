@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.solyndei.aphynlies'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.solyndei.aphynlies"
+        minSdk 24
+        targetSdk 34
+        versionCode 392
+        versionName "3.9.2"
+    }
+
+    signingConfigs {
+        release {
+            // Uses debug keystore by default on CI if release secrets aren't provided
+            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "${System.properties['user.home']}/.android/debug.keystore")
+            storePassword System.getenv("ANDROID_KEYSTORE_PASS") ?: "android"
+            keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword System.getenv("ANDROID_KEY_PASS") ?: "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}
