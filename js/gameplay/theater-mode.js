@@ -5,6 +5,7 @@ import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getTheaterEnemyBaseHp } from "../data/enemies-config.js";
 import { SKILLS_REGISTRY, buildPasilloShopStock, createBaseRunStats } from "../data/catalog.js";
+import { unlockNewAchievements } from "../data/achievements.js";
 import {
     THEATER_ACT_CARDS, pickNarratorLine,
     getCamerinoSaphyDialogue, getCamerinoM3RLines, getCamerinoClueDialogue,
@@ -515,6 +516,7 @@ export function enterTheaterAct(g, actNum = 1, { directEntry = false } = {}) {
         g.save.highestFloor = 2;
         persistSave(g.save);
     }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
     g.theater = createTheaterState(act, directEntry);
     g.theater.spotlight.x = g.ship.x;
@@ -799,6 +801,7 @@ export function onTheaterRoomCleared(g) {
 
     // More waves left in this Act?
     if (th.waveIndex + 1 < th.waveTotal) {
+        if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
         th.waveIndex += 1;
         th.waitingNextWave = true;
         th.waveDelay = 1.35;
@@ -823,6 +826,7 @@ export function onTheaterRoomCleared(g) {
         }
         persistSave(g.save);
     }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     pushPickupPulse("flower", `+${bonusFlores}`, "flower");
     g.audio?.playSfx?.("door_open");
     sayNarrator(g, pickNarratorLine(th.act === 1 ? "act1_clear" : "act2_clear"), 3600);
@@ -896,6 +900,7 @@ export function onPrincessDefeated(g) {
         g.save.skillParts.emp = Math.min(3, (g.save.skillParts.emp || 0) + 2);
         persistSave(g.save);
     }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     pushPickupPulse("flower", `+${bonusFlores}`, "flower");
     pushPickupPulse("seed", "+1", "seed");
 

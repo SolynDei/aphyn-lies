@@ -7,6 +7,7 @@ import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART } from "../data/enemies-config.js";
 import { getExploreSpeedMult, buildPasilloShopStock, createBaseRunStats } from "../data/catalog.js";
+import { unlockNewAchievements } from "../data/achievements.js";
 import { getRealityMusicKey } from "../data/music-scores.js";
 import { resetIntermissionGuests, decideIntermissionGuests } from "./hub/intermission-guests.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
@@ -819,6 +820,7 @@ export function enterRealityPart(g, partNum = 1, { directEntry = false } = {}) {
         g.save.highestFloor = 3;
         persistSave(g.save);
     }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
     g.audio?.playBgm?.(getRealityMusicKey(part, false));
     g.audio?.setMusicStems?.({ a: 1.0, b: 0.42, c: 0.0001, tempoMult: 1.0, rampSec: 0.55 });
@@ -1045,6 +1047,7 @@ export function onRealityRoomCleared(g) {
     }
 
     rebuildRealityStations(g);
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     g.audio?.playSfx?.("door_open");
     g.audio?.playBgm?.(getRealityMusicKey(r.part, false), { keepPhase: true });
     g.audio?.setMusicStems?.({ a: 1.0, b: 0.42, c: 0.0001, tempoMult: 1.0, rampSec: 0.55 });
@@ -1066,6 +1069,7 @@ export function unlockAllRealityPillars(g) {
     r.exitUnlocked = true;
     g.roomState.cleared = true;
     rebuildRealityStations(g);
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     g.audio?.playSfx?.("door_open");
     g.syncHUD?.(false);
     return true;

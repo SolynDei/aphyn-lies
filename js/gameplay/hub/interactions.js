@@ -4,6 +4,7 @@ import { persistSave, addInstability } from "../../core/save.js";
 import { maybeDropZoneSkillPart, startMonolithChallenge } from "../combat.js";
 import { MAX_LEVELS_PER_ZONE } from "../dungeon-gen.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
+import { unlockNewAchievements } from "../../data/achievements.js";
 import { getRoomCardInfo, getPasilloCardInfo } from "../../ui/menus.js";
 import {
     getEscotillaUnpoweredCuriosity, getMonitoringBriefingDialogue,
@@ -539,6 +540,7 @@ function interactWeaponPedestal(g, weaponId, st) {
             g.save.equippedWeapon = weaponId;
             g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + wep.flowerCost;
             persistSave(g.save);
+            if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
             g.audio.playSfx("weapon_unlock");
             g.r2d.spawnRing(st.x, st.y, "#e5c158", 74);
             g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 18, 175);

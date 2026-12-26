@@ -4,6 +4,7 @@
 import { VoxelMap, CELL_WALL } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { SKILL_COOLDOWNS, SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS, createBaseRunStats } from "../data/catalog.js";
+import { unlockNewAchievements } from "../data/achievements.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../data/flowers.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale, getZoneDamageMult } from "../data/enemies-config.js";
 import { hasUnlockedSecretTruth, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
@@ -57,6 +58,7 @@ export function startRun(g) {
     g.ship.gsCharging = false; g.ship.gsCharge = 0;
     g.wasSkillCooling = false;
     g.events.emit("onRunStarted", { run: g.run });
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
     loadRoom(g, 1, 1, false);
 }
@@ -535,6 +537,7 @@ export function onRoomCleared(g) {
     g.roomState.cleared = true;
     g.audio.playSfx("door_open");
     g.events.emit("onRoomCleared", { roomState: g.roomState });
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
     for (let i = g.enemies.length - 1; i >= 0; i--) {
         const e = g.enemies[i];

@@ -48,7 +48,8 @@ export const ICONS = {
     up_radar: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" stroke-dasharray="3 2.5"/><line x1="12" y1="12" x2="18.5" y2="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="17.2" cy="15.2" r="1.5" fill="currentColor" stroke="none"/></svg>`,
     pause: `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
     news: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="12" y2="17"/></svg>`,
-    seed: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V11"/><path d="M12 11C12 6.5 16 4 20 4c0 4.5-3 8-8 7Z"/><path d="M12 13C12 9.5 8.5 7 5 7c0 3.8 2.5 6.5 7 6Z"/></svg>`
+    seed: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V11"/><path d="M12 11C12 6.5 16 4 20 4c0 4.5-3 8-8 7Z"/><path d="M12 13C12 9.5 8.5 7 5 7c0 3.8 2.5 6.5 7 6Z"/></svg>`,
+    trophy: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><path d="M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v3a3 3 0 0 0 3 3"/><path d="M17 6h3v3a3 3 0 0 1-3 3"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="8" y1="20" x2="16" y2="20"/></svg>`
 };
 
 export function iconHtml(name, cls = "svg-ico") {

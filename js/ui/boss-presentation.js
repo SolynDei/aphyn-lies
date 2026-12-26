@@ -1,5 +1,7 @@
-// UI Listener for Boss Presentation (Letterbox & Smash-style Diagonal Splash) & Build Celebration Banner
-// Decoupled from gameplay modules via EventBus ("boss:letterbox", "boss:smash", "boss:presentation", "boss:presentationReset", "build:celebrate").
+// UI Listener for Boss Presentation (Letterbox & Smash-style Diagonal Splash), Build Celebration Banner & Achievement Toasts
+// Decoupled from gameplay modules via EventBus ("boss:letterbox", "boss:smash", "boss:presentation", "boss:presentationReset", "build:celebrate", "achievement:unlock").
+
+import { ICONS } from "./icons.js";
 
 let smashHideTimer = null;
 let smashClearTimer = null;
@@ -112,14 +114,91 @@ function resetBossPresentation() {
     if (wrap) wrap.className = "boss-smash-splash hidden";
 }
 
-export function initBossPresentation(events) {
+export function initBossPresentation(events, audio = null) {
     if (!events) return () => {};
+    const achQueue = [];
+    let achActive = false;
+    let achHideTimer = null;
+    let achClearTimer = null;
+
+    const clearAchTimers = () => {
+        if (achHideTimer) {
+            clearTimeout(achHideTimer);
+            achHideTimer = null;
+        }
+        if (achClearTimer) {
+            clearTimeout(achClearTimer);
+            achClearTimer = null;
+        }
+    };
+
+    const showNextAchToast = () => {
+        if (achActive || !achQueue.length) return;
+        if (typeof document === "undefined") {
+            achQueue.length = 0;
+            return;
+        }
+        const el = document.getElementById("achievement-toast");
+        if (!el) {
+            achQueue.length = 0;
+            return;
+        }
+        const feat = achQueue.shift();
+        achActive = true;
+        clearAchTimers();
+
+        const icoEl = document.getElementById("ach-toast-ico");
+        const titleEl = document.getElementById("ach-toast-title");
+        const descEl = document.getElementById("ach-toast-desc");
+        if (icoEl) icoEl.innerHTML = ICONS[feat?.icon] || ICONS.trophy || "";
+        if (titleEl) titleEl.textContent = feat?.title || "";
+        if (descEl) descEl.textContent = feat?.desc || "";
+
+        audio?.playSfx?.("achievement_unlock");
+        el.className = "achievement-toast";
+        el.setAttribute("aria-hidden", "false");
+        void el.offsetWidth;
+        el.classList.add("show");
+
+        achHideTimer = setTimeout(() => {
+            el.classList.remove("show");
+            el.classList.add("exit");
+            achHideTimer = null;
+            achClearTimer = setTimeout(() => {
+                el.className = "achievement-toast hidden";
+                el.setAttribute("aria-hidden", "true");
+                achClearTimer = null;
+                achActive = false;
+                showNextAchToast();
+            }, 280);
+        }, 2600);
+    };
+
+    const enqueueAchievement = (feat) => {
+        if (!feat) return;
+        achQueue.push(feat);
+        showNextAchToast();
+    };
+
     const unsubs = [
         events.on("boss:letterbox", ({ active } = {}) => setBossLetterbox(active)),
         events.on("boss:smash", (payload) => triggerSmashPresentation(payload)),
         events.on("boss:presentation", (payload) => triggerSmashPresentation(payload)),
         events.on("boss:presentationReset", () => resetBossPresentation()),
-        events.on("build:celebrate", (payload) => triggerBuildCelebrate(payload))
+        events.on("build:celebrate", (payload) => triggerBuildCelebrate(payload)),
+        events.on("achievement:unlock", (feat) => enqueueAchievement(feat))
     ];
-    return () => unsubs.forEach((off) => off?.());
+    return () => {
+        unsubs.forEach((off) => off?.());
+        clearAchTimers();
+        achQueue.length = 0;
+        achActive = false;
+        if (typeof document !== "undefined") {
+            const el = document.getElementById("achievement-toast");
+            if (el) {
+                el.className = "achievement-toast hidden";
+                el.setAttribute("aria-hidden", "true");
+            }
+        }
+    };
 }

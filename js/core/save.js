@@ -1,6 +1,7 @@
 // Persistent Save State, Run Checkpoints & Hades-style Consumed Dialogue Dictionary
 
 import { sanitizeActivePacts } from "../data/pacts.js";
+import { ACHIEVEMENTS_REGISTRY } from "../data/achievements.js";
 
 const SAVE_KEY = "aphyn_lies_save_v1";
 const PROLOGUE_FLAG_KEY = "aphyn_lies_prologue_cleared_v1";
@@ -118,6 +119,7 @@ export const DEFAULT_SAVE = {
     garden: makeEmptyGarden(),
     stats: makeDefaultStats(),
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
+    achievements: {},          // Local feats / trophies (featId -> unlock timestamp)
     activePacts: [],           // Post-victory Descent Pact IDs
     activeRun: null,           // Persisted mid-run state for seamless Continue
     lastSafeZone: { type: "refugio", door: null, claimed: false },
@@ -307,6 +309,16 @@ export function loadSave() {
             ? { ...parsed.lastDeath }
             : null;
 
+        const rawAchievements = toPlainObj(parsed.achievements);
+        const achievements = {};
+        for (const feat of ACHIEVEMENTS_REGISTRY) {
+            if (!Object.prototype.hasOwnProperty.call(rawAchievements, feat.id)) continue;
+            const val = rawAchievements[feat.id];
+            if (val === true || (typeof val === "number" && Number.isFinite(val) && val > 0)) {
+                achievements[feat.id] = val;
+            }
+        }
+
         return {
             ...base,
             ...parsed,
@@ -338,6 +350,7 @@ export function loadSave() {
             refugioRoomsSeen,
             refugioQuest,
             seenDialogues: { ...toPlainObj(parsed.seenDialogues) },
+            achievements,
             activePacts: sanitizeActivePacts(parsed.activePacts),
             settings,
             upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),

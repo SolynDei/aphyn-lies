@@ -4,6 +4,7 @@ import { persistSave, addInstability } from "../../core/save.js";
 import { GIFT_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
 import { DESCENT_PACTS, computePactProfile, sanitizeActivePacts } from "../../data/pacts.js";
 import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
+import { unlockNewAchievements } from "../../data/achievements.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
 import { getRefugioHubGreeting, resolveRefugioDialogue, getRefugioNotification } from "../../dialogue/refugio.js";
@@ -86,6 +87,7 @@ export function openGiftPickerPanel(g) {
                 g.save.stats.giftsGiven[id] = true;
                 const instDelta = addInstability(g.save, gift.instability || 8);
                 persistSave(g.save); g.syncHUD(); g.ui.closePanel(); g.audio.playSfx("seal");
+                if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
                 if (instDelta > 0) g.notifyInstability(instDelta);
                 else g.notifyBondShift();
                 g.ui.showVN(scene.lines, scene.meta || "RELIQUIA ENTREGADA", () => refreshRefugioNotif(g), { affinity: g.save.affinity || 0 });
@@ -199,6 +201,7 @@ export function openBoonPicker(g, onDone = null) {
                     g.audio.beep(587, 0.12, "triangle", 0.05);
                 }
                 persistSave(g.save); g.syncHUD(); g.ui.closePanel();
+                if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
                 onDone?.();
                 g.ui.toast(`${b.rarity?.label || "MEJORA"}: ${b.title}`);
             }

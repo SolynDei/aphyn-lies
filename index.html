@@ -55,6 +55,17 @@
             </div>
         </div>
 
+        <!-- AVISO DE LOGRO DESBLOQUEADO (COLA FIFO, NO BLOQUEA INPUT) -->
+        <div id="achievement-toast" class="achievement-toast hidden" aria-live="polite" aria-hidden="true">
+            <div class="ach-toast-accent"></div>
+            <div class="ach-toast-ico" id="ach-toast-ico"></div>
+            <div class="ach-toast-body">
+                <div class="ach-toast-tag">LOGRO DESBLOQUEADO</div>
+                <div class="ach-toast-title" id="ach-toast-title">PRIMER DESCENSO</div>
+                <div class="ach-toast-desc" id="ach-toast-desc"></div>
+            </div>
+        </div>
+
         <!-- CORTINA DE TRANSICIÓN CINEMÁTICA + DESTELLO DE RAYO + GLITCH TV ENTRE SALAS -->
         <div id="scene-transition" class="scene-transition" aria-hidden="true"></div>
         <!-- TELONES ROJOS PIXEL-ART CURVOS (ZONA 2 // EL GRAN TEATRO) -->
@@ -489,6 +500,7 @@
                             <button type="button" class="codex-tab-btn is-active" data-tab="synergies">SINERGIAS</button>
                             <button type="button" class="codex-tab-btn" data-tab="weapons">ARMAS</button>
                             <button type="button" class="codex-tab-btn" data-tab="skills">LUNARES</button>
+                            <button type="button" class="codex-tab-btn" data-tab="achievements">LOGROS</button>
                         </nav>
                         <button type="button" class="hud-btn" id="codex-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>

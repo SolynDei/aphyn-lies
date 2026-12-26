@@ -4,6 +4,7 @@ import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
 import { buildPasilloShopStock } from "../../data/catalog.js";
 import { consumeSeedFromSave, getPlotHarvestYield } from "../../data/flowers.js";
+import { unlockNewAchievements } from "../../data/achievements.js";
 import { getFirstPasilloDialogue } from "../../dialogue/corridors.js";
 import { enterRefugio, rebuildRefugioStations, updateRefugioZoneContext } from "./refugio.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
@@ -44,7 +45,9 @@ export function interactGardenPlot(g, idx) {
             g.save.stats.rareHarvests = (g.save.stats.rareHarvests || 0) + 1;
         }
         const isRare = spec?.id === "aurora" || spec?.id === "eclipse";
-        persistSave(g.save); g.audio.playSfx(isRare ? "flower_rare" : "seal");
+        persistSave(g.save);
+        if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
+        g.audio.playSfx(isRare ? "flower_rare" : "seal");
         g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, spec.color, 68);
         g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, spec.color, 16, 175);
         pushPickupPulse("flower", `+${yieldFlores}`, "flower");

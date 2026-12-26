@@ -4,6 +4,7 @@ import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
 import { isPactsUnlocked, computePactProfile } from "../../data/pacts.js";
+import { unlockNewAchievements } from "../../data/achievements.js";
 import { getSaphyPowerWakeupDialogue } from "../../dialogue/story/restoration.js";
 import {
     resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
@@ -67,6 +68,8 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.syncMobileButtons();
     g.syncHUD(true);
     g.syncCrtVisibility();
+
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
     const startDialogue = () => {
         if (g.save.justDefeatedDeux) {

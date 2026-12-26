@@ -7,6 +7,7 @@
 // 100% DOM-free.
 
 import { persistSave } from "../../core/save.js";
+import { unlockNewAchievements } from "../../data/achievements.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { DEUX_MP3_P1, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
 import { setDeuxRadioLine } from "./attacks.js";
@@ -307,6 +308,7 @@ function awardAndReturnRefugio(g, d) {
         }
         persistSave(g.save);
     }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     pushPickupPulse("flower", "+3", "flower");
     g.runStageTransition?.(
         { kicker: "ZONA 3 COMPLETADA", code: "REFUGIO", name: "ENLACE RESTAURADO", variant: "is-pasillo" },

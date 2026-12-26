@@ -2,6 +2,7 @@
 // Displays Build Families, 6 Synergy Recipes (active / ready / locked), 5 Weapon Trees & 6 Lunar Skill Trees.
 
 import { getBuildCodexModel } from "../data/builds.js";
+import { evaluateAchievements } from "../data/achievements.js";
 import { iconHtml } from "./icons.js";
 
 let activeGame = null;
@@ -204,6 +205,30 @@ function renderSkillsTab(model) {
     `;
 }
 
+function renderAchievementsTab(g) {
+    const model = evaluateAchievements(g?.save || null, g?.run || null);
+    const cardsHtml = model.items.map((item) => `
+        <article class="codex-ach-card ${item.unlocked ? "is-unlocked" : "is-locked"}">
+            <div class="codex-ach-top">
+                <span class="codex-ach-ico">${iconHtml(item.icon || "trophy")}</span>
+                <span class="codex-ach-cat">${esc(item.category)}</span>
+                <span class="codex-ach-status">${item.unlocked ? "✓ DESBLOQUEADO" : "PENDIENTE"}</span>
+            </div>
+            <h3 class="codex-ach-title">${esc(item.title)}</h3>
+            <p class="codex-ach-desc">${esc(item.desc)}</p>
+        </article>
+    `).join("");
+
+    return `
+        <section class="codex-section">
+            <div class="codex-sec-head">
+                <span>HAZAÑAS Y TROFEOS LOCALES (${model.unlockedCount} / ${model.total} DESBLOQUEADOS)</span>
+            </div>
+            <div class="codex-ach-grid">${cardsHtml}</div>
+        </section>
+    `;
+}
+
 function renderCodex(g) {
     const body = document.getElementById("codex-body");
     if (!body) return;
@@ -211,6 +236,12 @@ function renderCodex(g) {
     document.querySelectorAll("#codex-tabs .codex-tab-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.getAttribute("data-tab") === activeTab);
     });
+
+    if (activeTab === "achievements") {
+        body.innerHTML = renderAchievementsTab(g);
+        body.scrollTop = 0;
+        return;
+    }
 
     const equippedWeapon = g?.save?.equippedWeapon || "pulse";
     const equippedSkill = g?.getEquippedSkill?.() || g?.save?.equippedSkill || null;
@@ -226,7 +257,7 @@ function renderCodex(g) {
 export function openBuildCodex(g, initialTab = "synergies") {
     ensureBound();
     activeGame = g || activeGame;
-    if (initialTab === "synergies" || initialTab === "weapons" || initialTab === "skills") {
+    if (initialTab === "synergies" || initialTab === "weapons" || initialTab === "skills" || initialTab === "achievements") {
         activeTab = initialTab;
     }
     const modal = document.getElementById("codex-modal");

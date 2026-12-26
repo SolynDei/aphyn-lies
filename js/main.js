@@ -180,7 +180,7 @@ class AphynLiesGame {
         initTitleEasterEgg(this);
         initSaphyMenuEasterEgg(this);
         initPauseAndChangelog(this);
-        initBossPresentation(this.events);
+        initBossPresentation(this.events, this.audio);
         bindInputs(this);
         initEmoteWheel(this);
         this.refreshMenuButtons();

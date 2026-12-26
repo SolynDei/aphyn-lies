@@ -518,6 +518,13 @@ export function playActionSfx(audio, name, opts = {}) {
             playCelestaAt(ctx, 1318.5, 0.26, 0.042, sfx, now + 0.068, 0.1);
             break;
         }
+        case "achievement_unlock": {
+            [587.33, 739.99, 880, 1174.66].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.44, 0.056, sfx, now + i * 0.045, (i - 1.5) * 0.16);
+            });
+            playToneAt(ctx, sfx, 1479.98, 0.24, "sine", 0.024, now + 0.14, 1760);
+            break;
+        }
         case "weapon_unlock": {
             audio.duckBrief(0.65, 0.36);
             playNoiseAt(ctx, sfx, 0.05, 0.045, 3600, now, "highpass", 1.1);

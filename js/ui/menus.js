@@ -2,6 +2,7 @@
 
 import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
 import { createBaseRunStats } from "../data/catalog.js";
+import { unlockNewAchievements } from "../data/achievements.js";
 import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
 import { pickEmergencyRecallLine } from "../dialogue/reactions/deaths.js";
 import { decryptText } from "./reactbits.js";
@@ -803,6 +804,8 @@ export function triggerVictory(g, endingType = "normal") {
 
     g.audio.playBgm("victory");
     g.save.flores += flowerReward;
+    unlockNewAchievements(g.save, g.run, g.events);
+    persistSave(g.save);
     g.events.emit("onRunVictory", { endingType: "normal", flowerReward });
     g.clearActiveRun();
     g.syncCrtVisibility();
