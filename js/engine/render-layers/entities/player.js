@@ -280,39 +280,47 @@ export function drawPod153(ctx, pod, ship, nowSec) {
 
     ctx.fillStyle = "rgba(0,0,0,0.42)";
     ctx.beginPath(); ctx.ellipse(0, 14 - bob * 0.5, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(255, 59, 78, 0.18)";
-    ctx.beginPath(); ctx.arc(0, 4, 12, 0, Math.PI * 2); ctx.fill();
+    // Matching pilot palette: porcelain ivory · obsidian · gold filigree · lunar cyan
+    ctx.fillStyle = "rgba(110, 231, 255, 0.16)";
+    ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
 
-    ctx.strokeStyle = "#5c6070";
+    ctx.strokeStyle = "#e5c158";
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(4, -9); ctx.lineTo(6.5, -18); ctx.stroke();
-    ctx.fillStyle = (Math.floor(nowSec * 5) % 2 === 0) ? "#ff3b4e" : "#ff8a96";
+    ctx.fillStyle = (Math.floor(nowSec * 5) % 2 === 0) ? "#6ee7ff" : "#ffffff";
     ctx.fillRect(5.3, -19.5, 2.6, 2.6);
 
     const armSway = Math.sin(nowSec * 4.5) * 1.6;
-    ctx.strokeStyle = "#3c404e";
+    ctx.strokeStyle = "#262b38";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-5, 6); ctx.lineTo(-8.5, 11 + armSway); ctx.lineTo(-5.5, 13.5 + armSway);
     ctx.moveTo(5, 6);  ctx.lineTo(8.5, 11 - armSway);  ctx.lineTo(5.5, 13.5 - armSway);
     ctx.stroke();
 
-    ctx.fillStyle = "#161820";
-    ctx.strokeStyle = "#050609";
+    // Ivory porcelain chassis shell with dark obsidian outline
+    ctx.fillStyle = "#f5f1e4";
+    ctx.strokeStyle = "#08090d";
     ctx.lineWidth = 2;
     ctx.fillRect(-8.5, -9.5, 17, 15.5);
     ctx.strokeRect(-8.5, -9.5, 17, 15.5);
 
-    ctx.fillStyle = "#262936";
-    ctx.fillRect(-7.5, -8.5, 15, 3);
-    ctx.fillStyle = "#08090e";
-    ctx.fillRect(-6, -4.5, 12, 5.5);
-    ctx.fillStyle = "#ff3b4e";
-    ctx.fillRect(-4.5, -3, 9, 2.4);
-    ctx.fillStyle = "#ffd6da";
-    ctx.fillRect(-1.5, -2.5, 3, 1.4);
+    // Subtle right shade & gold crown trim matching pilot wings
+    ctx.fillStyle = "#dad2bc";
+    ctx.fillRect(0.5, -8.5, 7, 13.5);
+    ctx.fillStyle = "#e5c158";
+    ctx.fillRect(-7.5, -8.5, 15, 2.4);
 
-    ctx.fillStyle = "#b82234";
+    // Obsidian visor & bright lunar cyan optic eye
+    ctx.fillStyle = "#181c26";
+    ctx.fillRect(-6, -4.5, 12, 5.5);
+    ctx.fillStyle = "#6ee7ff";
+    ctx.fillRect(-4.5, -3, 9, 2.4);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-2, -2.5, 3, 1.4);
+
+    // Gold filigree lower seal
+    ctx.fillStyle = "#e5c158";
     ctx.fillRect(-5.5, 2.8, 11, 1.6);
 
     ctx.restore();

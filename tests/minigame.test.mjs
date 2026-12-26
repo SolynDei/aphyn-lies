@@ -256,8 +256,8 @@ test("Friendly bullets and Boomerang Lanza damage and break minigame obstacle pi
     };
     g.bullets.push(lance);
     updateBullets(g, 0.01);
-    assert.equal(lance.phase, "return", "Hitting minigame pillar must bounce Boomerang Lanza to return phase");
-    assert.equal(ob.brokenBottom, true, "Boomerang Lanza must damage & break bottom pillar");
+    assert.equal(g.bullets.length, 0, "Hitting minigame pillar must detonate reworked Lanza del Augurio");
+    assert.equal(ob.brokenBottom, true, "Lanza del Augurio must damage & break bottom pillar");
 });
 
 test("js/gameplay/minigame.js stays 100% DOM-free", () => {

@@ -6,6 +6,7 @@ import { getBuildVisualTheme } from "../data/builds.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale } from "../data/enemies-config.js";
 import { explodeBarrel } from "./interactables.js";
 import { addEnemy, damageEnemy } from "./combat.js";
+import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 
 export function getEffectiveFireRateMult(g) {
     let mult = g?.run?.fireRateMult || 1;
@@ -30,19 +31,43 @@ export function summonZoneAlly(g, nearX, nearY) {
     g.audio.playSfx("seal");
 }
 
+// Mohgwyn-inspired Bloodflame Bleed: harder to proc on high-HP foes, faster with high weapon damage!
+export function applyBleedBuildup(g, e, bleedAmt, refDmg) {
+    if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.broken || e.dying) return false;
+    const threshold = Math.max(90, (e.maxHp || 90) * 1.15);
+    e.bleedMax = threshold;
+    e.bleedBuild = (e.bleedBuild || 0) + Math.max(1, bleedAmt);
+    if (e.bleedBuild >= threshold) {
+        e.bleedBuild = 0;
+        const burstDmg = Math.max(24, Math.round(refDmg * 1.45));
+        g.r2d?.spawnRing?.(e.x, e.y, "#c81e3a", Math.max(58, (e.radius || 20) * 2.4));
+        g.r2d?.spawnParticles?.(e.x, e.y, "#ff3b5c", 14, 210);
+        g.r2d?.spawnParticles?.(e.x, e.y, "#e5c158", 6, 150);
+        g.r2d?.spawnFloatText?.(e.x, e.y - (e.radius || 18) - 18, `HEMORRAGIA -${burstDmg}`, "#ff4d6d", true);
+        g.audio?.playSfx?.("boss_slam");
+        damageEnemy(g, e, burstDmg, false, 0, -1, { isChainHit: true });
+        return true;
+    }
+    return false;
+}
+
+// Pod 9J Hack: Enemy resistance scales at 150% of base max HP (higher HP = harder to hack!)
 export function applyEnemyHack(g, e, hackAmt) {
     if (!e || e.isAlly || e.hp <= 0 || e.invuln) return;
     const isBoss = Boolean(e.bossTitle);
-    const mult = isBoss ? (e.kind === "chess_boss" || e.kind === "aphyl" ? 0.34 : 0.44) : 1.0;
-    e.hackPct = Math.min(100, (e.hackPct || 0) + hackAmt * mult);
+    const resistance = Math.max(40, (e.maxHp || 40) * 1.5);
+    e.hackAccum = (e.hackAccum || 0) + Math.max(1, hackAmt);
+    e.hackPct = Math.min(100, (e.hackAccum / resistance) * 100);
 
     if (e.hackPct >= 100) {
         if (isBoss) {
+            e.hackAccum = 0;
             e.hackPct = 0;
             damageEnemy(g, e, Math.round(45 * (g.run?.damageMult || 1)), true, 0, -1);
             summonZoneAlly(g, e.x, e.y);
         } else {
             e.isAlly = true;
+            e.hackAccum = resistance;
             e.hackPct = 100;
             e.hp = e.maxHp;
             e.allyLife = 11.5;
@@ -61,42 +86,54 @@ export function applyEnemyHack(g, e, hackAmt) {
     }
 }
 
-// Throw Charged Boomerang Lanza: pierces out & back, returns MUCH faster if it strikes an enemy!
+// Reworked Lanza del Augurio (Mohgwyn's Sacred Trident):
+// Always 1 huge piercing projectile; hold longer for heavier bloodflame damage, bleed & explosion!
 export function throwChargedLance(g, charge = 1) {
     const wep = WEAPONS_REGISTRY.lance;
-    const c = Math.max(0.15, Math.min(1, charge));
+    const c = Math.max(0.22, Math.min(1, charge));
     const baseAng = g.ship.angle - Math.PI / 2;
     const accFactor = g.run?.accuracyFactor ?? 1.0;
-    const jitterAmp = (wep.jitter ?? 0.045) * accFactor;
+    const jitterAmp = (wep.jitter ?? 0.035) * accFactor;
     const a = baseAng + (Math.random() - 0.5) * 2 * jitterAmp;
     const dx = Math.cos(a), dy = Math.sin(a);
 
     const wMod = g.run?.weaponMod || null;
-    const isVoltLance = wMod === "lance_volt";
-    const isOrbitLance = wMod === "lance_orbit";
+    const isCrimsonMod = wMod === "lance_volt";
+    const isOmenMod = wMod === "lance_orbit";
+    const bonusProj = g.run?.bonusProjectiles || 0;
     const isCrit = Math.random() < (g.run?.critChance || 0);
     const theme = getBuildVisualTheme(g.run);
-    const spd = wep.bulletSpeed * (0.68 + 0.55 * c) * (g.run?.projSpeedMult || 1) * (isOrbitLance ? 1.22 : 1);
-    const maxRange = (250 + 360 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45) * (isOrbitLance ? 1.15 : 1);
-    const dmg = Math.round(wep.damage * (0.68 + 0.72 * c) * (g.run?.damageMult || 1) * (isVoltLance ? 1.24 : 1) * (isCrit ? 1.5 : 1));
 
-    g.ship.scaleX = 1.24;
-    g.ship.scaleY = 0.78;
-    g.r2d.addCameraPunch(-dx, -dy, 2.2 + c * 2.8);
-    g.r2d.spawnParticles(g.ship.x + dx * 20, g.ship.y + dy * 20, c >= 0.95 ? "#ffe596" : "#f4f2ea", c >= 0.95 ? 9 : 5, 150);
+    const spd = wep.bulletSpeed * (0.76 + 0.42 * c) * (g.run?.projSpeedMult || 1);
+    const maxRange = (340 + 340 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35);
+    const dmg = Math.round(
+        wep.damage * (0.65 + 1.45 * c)
+        * (g.run?.damageMult || 1)
+        * (1 + bonusProj * 0.28)
+        * (isCrimsonMod ? 1.28 : 1)
+        * (isCrit ? 1.45 : 1)
+    );
+    const pierceLeft = (wep.pierce ?? 2) + (g.run?.bonusPierce || 0) + bonusProj + (isOmenMod ? 2 : 0);
+    const blastRadius = Math.round((84 + 48 * c) * (isOmenMod ? 1.4 : 1) * (1 + bonusProj * 0.14));
+    const bleedPerHit = Math.round(dmg * (1.25 + 0.75 * c) * (isCrimsonMod ? 1.28 : 1));
+
+    g.ship.scaleX = 1.28;
+    g.ship.scaleY = 0.76;
+    g.r2d.addCameraPunch(-dx, -dy, 3.0 + c * 3.8);
+    g.r2d.spawnParticles(g.ship.x + dx * 22, g.ship.y + dy * 22, c >= 0.85 ? "#ff3b5c" : "#e5c158", c >= 0.85 ? 11 : 6, 165);
 
     g.bullets.push({
         friendly: true,
         isLance: true,
         weaponId: "lance",
-        phase: "out",
-        fastReturn: false,
-        fullCharged: c >= 0.95,
+        charge: c,
+        fullCharged: c >= 0.85,
         isCritShot: isCrit,
+        isVoltLance: isCrimsonMod,
         familyTint: theme.family ? theme.tint : null,
         familyGlow: theme.family ? theme.glow : null,
-        x: g.ship.x + dx * 22,
-        y: g.ship.y + dy * 22,
+        x: g.ship.x + dx * 26,
+        y: g.ship.y + dy * 26,
         vx: dx * spd,
         vy: dy * spd,
         speed: spd,
@@ -105,14 +142,14 @@ export function throwChargedLance(g, charge = 1) {
         homingRate: g.run?.homingRate || 0,
         trailT: 0,
         dmg,
-        returnDmgMult: isOrbitLance ? 1.35 : 1,
-        isVoltLance,
-        radius: (wep.radius || 6.5) * (isOrbitLance ? 1.38 : 1),
-        wallCarveR: wep.wallCarveR || 16,
-        pierceLeft: 99,
-        hitIdsOut: new Set(),
-        hitIdsBack: new Set(),
-        life: 7.5
+        bleedAmt: bleedPerHit,
+        blastRadius,
+        radius: (wep.radius || 13.5) * (isOmenMod ? 1.28 : 1),
+        wallCarveR: wep.wallCarveR || 22,
+        pierceLeft,
+        hitIds: new Set(),
+        markedEnemies: new Set(),
+        life: wep.life || 3.0
     });
 
     g.audio.playSfx("shot_lance", { charge: c });
@@ -197,6 +234,21 @@ export function fireKatanaSlash(g) {
         }
     }
 
+    // 2.5 Slash Deux Echo Pods cleanly inside the Katana cone
+    if (g.arenaMode === "deux" && g.deux?.echoPods?.length) {
+        for (let pi = g.deux.echoPods.length - 1; pi >= 0; pi--) {
+            const pod = g.deux.echoPods[pi];
+            const px = pod.x - g.ship.x, py = pod.y - g.ship.y;
+            const d = Math.hypot(px, py);
+            if (d > range + (pod.radius || 14) + 12) continue;
+            let diff = Math.abs(Math.atan2(py, px) - baseAng) % (Math.PI * 2);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff <= arc * 0.56 || d < (pod.radius || 14) + 28) {
+                hitDeuxEchoPods(g, g.deux, pod.x, pod.y, 16, dmg);
+            }
+        }
+    }
+
     // 3. Slice barrels, lamps & destructible walls
     for (const p of [...g.roomProps]) {
         if (p.kind !== "barrel" || p.exploded) continue;
@@ -245,7 +297,7 @@ export function fireKatanaSlash(g) {
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
 
-// Pod 9J: Orbiting Black & Red Pod firing fine homing comet hack projectiles!
+// Pod 9J: Orbiting Pilot-Matched Pod firing 1 sleek homing comet in rapid sequence (bonus proj = faster cadence!)
 export function firePodVolley(g) {
     const wep = WEAPONS_REGISTRY.pod;
     const podX = g.pod ? g.pod.x : (g.ship.x + 26);
@@ -253,50 +305,44 @@ export function firePodVolley(g) {
     const baseAng = g.ship.angle - Math.PI / 2;
 
     const wMod = g.run?.weaponMod || null;
-    const pellets = 1 + (g.run?.bonusProjectiles || 0) + (wMod === "pod_swarm" ? 1 : 0);
-    const spread = pellets > 1 ? 0.34 : 0;
-    const spd = (wep.bulletSpeed || 470) * (g.run?.projSpeedMult || 1);
+    const spd = (wep.bulletSpeed || 480) * (g.run?.projSpeedMult || 1);
     const totalPierce = g.run?.bonusPierce || 0;
-    const hackPerHit = (wep.hackPerHit || 26) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1);
-    const podHoming = 4.6 + (g.run?.homingRank || 0) * 1.15;
+    const hackPerHit = (wep.hackPerHit || 28) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1);
+    const podHoming = 4.8 + (g.run?.homingRank || 0) * 1.15;
     const podDmgMult = wMod === "pod_swarm" ? 1.2 : (wMod === "pod_overclock" ? 1.18 : 1.0);
     const theme = getBuildVisualTheme(g.run);
 
     if (g.pod) g.pod.recoil = 0.14;
-    g.r2d.spawnParticles(podX, podY, "#ff3b4e", 3, 85);
+    g.r2d.spawnParticles(podX, podY, "#6ee7ff", 3, 85);
 
-    for (let i = 0; i < pellets; i++) {
-        const off = pellets > 1 ? (-spread / 2 + (spread * i) / (pellets - 1)) : 0;
-        const a = baseAng + off;
-        const sx = podX + Math.cos(a) * 11;
-        const sy = podY + Math.sin(a) * 11;
-        const isCrit = Math.random() < (g.run?.critChance || 0);
-        g.bullets.push({
-            friendly: true,
-            isPodShot: true,
-            weaponId: "pod",
-            isCritShot: isCrit,
-            familyTint: theme.family ? theme.tint : null,
-            familyGlow: theme.family ? theme.glow : null,
-            x: sx,
-            y: sy,
-            vx: Math.cos(a) * spd,
-            vy: Math.sin(a) * spd,
-            speed: spd,
-            homingRate: podHoming,
-            homingRange: 560,
-            homingWide: true,
-            hackAmt: hackPerHit,
-            trail: [{ x: sx, y: sy }],
-            trailT: 0,
-            dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1) * podDmgMult * (isCrit ? 1.5 : 1)),
-            radius: wep.radius || 2.8,
-            wallCarveR: wep.wallCarveR || 13,
-            pierceLeft: totalPierce,
-            hitIds: totalPierce > 0 ? new Set() : null,
-            life: (wep.life || 2.2) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
-        });
-    }
+    const sx = podX + Math.cos(baseAng) * 11;
+    const sy = podY + Math.sin(baseAng) * 11;
+    const isCrit = Math.random() < (g.run?.critChance || 0);
+    g.bullets.push({
+        friendly: true,
+        isPodShot: true,
+        weaponId: "pod",
+        isCritShot: isCrit,
+        familyTint: theme.family ? theme.tint : null,
+        familyGlow: theme.family ? theme.glow : null,
+        x: sx,
+        y: sy,
+        vx: Math.cos(baseAng) * spd,
+        vy: Math.sin(baseAng) * spd,
+        speed: spd,
+        homingRate: podHoming,
+        homingRange: 560,
+        homingWide: true,
+        hackAmt: hackPerHit,
+        trail: [{ x: sx, y: sy }],
+        trailT: 0,
+        dmg: Math.round((wep.damage || 14) * (g.run?.damageMult || 1) * podDmgMult * (isCrit ? 1.5 : 1)),
+        radius: wep.radius || 2.8,
+        wallCarveR: wep.wallCarveR || 13,
+        pierceLeft: totalPierce,
+        hitIds: totalPierce > 0 ? new Set() : null,
+        life: (wep.life || 2.2) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
+    });
     g.audio.playSfx("shot_pod");
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
@@ -395,26 +441,26 @@ export function updatePrimaryWeaponInput(g, dt) {
     const effFireRate = getEffectiveFireRateMult(g);
     if (activeWep.isLance) {
         const activeLances = g.bullets.filter((b) => b && b.friendly && b.isLance).length;
-        const maxLances = 1 + (g.run?.bonusProjectiles || 0);
+        const maxLances = 1; // Always 1 colossal sacred trident at a time!
         g.ship.lanceAvail = Math.max(0, maxLances - activeLances);
         g.ship.lanceMax = maxLances;
         const holdingFire = Boolean(g.isFiringPrimary || g.aimStick?.active);
         if (holdingFire && activeLances < maxLances && g.ship.fireTimer <= 0) {
             g.ship.lanceCharging = true;
             const voltChargeMult = g.run?.weaponMod === "lance_volt" ? 0.68 : 1;
-            const chargeDur = Math.max(0.14, (activeWep.chargeTime || 0.62) * effFireRate * voltChargeMult);
+            const chargeDur = Math.max(0.28, (activeWep.chargeTime || 0.96) * effFireRate * voltChargeMult);
             g.ship.lanceCharge = Math.min(1, (g.ship.lanceCharge || 0) + dt / chargeDur);
             if (g.ship.lanceCharge >= 1) {
                 throwChargedLance(g, 1);
-                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * effFireRate;
+                g.ship.fireTimer = (activeWep.fireInterval || 0.28) * effFireRate;
                 g.ship.lanceCharge = 0;
                 g.ship.lanceCharging = false;
                 g.ship.lanceFullNotified = false;
             }
         } else if (!holdingFire && g.ship.lanceCharging) {
             if (activeLances < maxLances) {
-                throwChargedLance(g, Math.max(0.15, g.ship.lanceCharge || 0.15));
-                g.ship.fireTimer = (activeWep.fireInterval || 0.24) * effFireRate;
+                throwChargedLance(g, Math.max(0.22, g.ship.lanceCharge || 0.22));
+                g.ship.fireTimer = (activeWep.fireInterval || 0.28) * effFireRate;
             }
             g.ship.lanceCharging = false;
             g.ship.lanceCharge = 0;
@@ -430,7 +476,13 @@ export function updatePrimaryWeaponInput(g, dt) {
         g.ship.lanceFullNotified = false;
         if (g.isFiringPrimary && g.ship.fireTimer <= 0) {
             firePrimaryWeapon(g);
-            g.ship.fireTimer = (activeWep.fireInterval || 0.34) * effFireRate;
+            // Pod 9J turns extra projectiles / swarm evolution into rapid sequential fire rate!
+            let interval = (activeWep.fireInterval || 0.34) * effFireRate;
+            if (activeWep.isPod) {
+                const extraRate = (g.run?.bonusProjectiles || 0) * 0.45 + (g.run?.weaponMod === "pod_swarm" ? 0.55 : 0);
+                interval = Math.max(0.085, interval / (1 + extraRate));
+            }
+            g.ship.fireTimer = interval;
         }
     }
 }

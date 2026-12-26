@@ -121,13 +121,14 @@ export function hitDeuxEchoPods(g, d, x, y, r = 4, dmg = 20) {
     if (!d?.echoPods?.length) return false;
     for (let i = d.echoPods.length - 1; i >= 0; i--) {
         const pod = d.echoPods[i];
-        if (Math.hypot(x - pod.x, y - pod.y) <= (pod.radius || 14) + r) {
+        // Generous target radius covering hover bob so Echo Pods are reliably destructible!
+        if (Math.hypot(x - pod.x, y - pod.y) <= (pod.radius || 14) + r + 8) {
             pod.hp -= Math.max(1, dmg);
             pod.hitFlash = 0.08;
             g?.r2d?.spawnParticles?.(pod.x, pod.y, "#9ce6f2", 5, 130);
             if (pod.hp <= 0) {
-                g?.r2d?.spawnRing?.(pod.x, pod.y, "#6ee7ff", 48);
-                g?.r2d?.spawnParticles?.(pod.x, pod.y, "#ff9b42", 12, 180);
+                g?.r2d?.spawnRing?.(pod.x, pod.y, "#6ee7ff", 54);
+                g?.r2d?.spawnParticles?.(pod.x, pod.y, "#ffe28a", 12, 185);
                 g?.audio?.playSfx?.("enemy_kill");
                 d.echoPods.splice(i, 1);
             } else {

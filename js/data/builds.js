@@ -48,16 +48,16 @@ export const WEAPON_TREES = {
     lance: [
         {
             id: "lance_volt", weaponId: "lance", branch: "A",
-            title: "Estocada Relámpago",
+            title: "Estocada Carmesí",
             tag: "RAMA A · LANZA",
-            desc: "Carga un 32% más rápido y la lanza eléctrica hace +24% más daño al perforar enemigos.",
+            desc: "Carga un 32% más rápido y el tridente aplica +28% más daño y acumulación de Hemorragia.",
             apply(run) { run.weaponMod = "lance_volt"; }
         },
         {
             id: "lance_orbit", weaponId: "lance", branch: "B",
-            title: "Lanza Guardiana",
+            title: "Tridente del Augurio",
             tag: "RAMA B · LANZA",
-            desc: "Mayor tamaño y velocidad de búmeran, y +35% de daño adicional al regresar hacia ti.",
+            desc: "Tridente más grande con +2 perforación y explosiones de sangre un +40% más amplias.",
             apply(run) { run.weaponMod = "lance_orbit"; }
         }
     ],
@@ -87,9 +87,9 @@ export const WEAPON_TREES = {
         },
         {
             id: "pod_swarm", weaponId: "pod", branch: "B",
-            title: "Enjambre 9J",
+            title: "Ráfaga 9J",
             tag: "RAMA B · POD 9J",
-            desc: "Tu Pod dispara +1 cometa perseguidor simultáneo extra con +20% de daño.",
+            desc: "Tu Pod dispara un +55% más seguido (uno tras otro) y cada dardo pega +20% más fuerte.",
             apply(run) { run.weaponMod = "pod_swarm"; }
         }
     ]

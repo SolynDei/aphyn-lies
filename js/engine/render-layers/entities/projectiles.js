@@ -4,28 +4,45 @@ export function drawBullets(ctx, bullets, nowSec) {
     for (const b of bullets) {
         if (b.isLance) {
             const ang = Math.atan2(b.vy, b.vx);
-            const turbo = b.phase === "return" && b.fastReturn;
+            const sc = 1.18 + (b.charge || 0.5) * 0.42;
             ctx.save();
             ctx.translate(b.x, b.y);
             ctx.rotate(ang);
-            ctx.fillStyle = turbo ? "rgba(110, 231, 255, 0.34)" : (b.isVoltLance ? "rgba(126, 232, 250, 0.42)" : (b.fullCharged ? "rgba(229, 193, 88, 0.30)" : (b.familyGlow || "rgba(220, 214, 194, 0.22)")));
-            ctx.beginPath(); ctx.ellipse(-4, 0, b.radius > 7 ? 34 : 28, b.radius > 7 ? 10 : 7.5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#181a24";
-            ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.4;
-            ctx.fillRect(-24, -2, 26, 4); ctx.strokeRect(-24, -2, 26, 4);
-            ctx.fillStyle = turbo ? "#6ee7ff" : "#e5c158";
-            ctx.fillRect(-17, -2.4, 3, 4.8); ctx.fillRect(-9, -2.4, 3, 4.8);
+            ctx.scale(sc, sc);
+            // Ornate Mohgwyn-inspired Sacred Trident + Bloodflame aura
+            ctx.fillStyle = b.fullCharged ? "rgba(200, 30, 58, 0.34)" : "rgba(229, 193, 88, 0.24)";
+            ctx.beginPath(); ctx.ellipse(2, 0, 36, 15, 0, 0, Math.PI * 2); ctx.fill();
+            // Long obsidian ornate shaft + gold rings
+            ctx.fillStyle = "#18141c"; ctx.strokeStyle = "#060508"; ctx.lineWidth = 1.3;
+            ctx.fillRect(-30, -2.1, 34, 4.2); ctx.strokeRect(-30, -2.1, 34, 4.2);
+            ctx.fillStyle = "#e5c158";
+            ctx.fillRect(-20, -2.5, 3, 5); ctx.fillRect(-10, -2.5, 3, 5);
+            ctx.fillRect(0, -3.2, 6, 6.4);
+            // Silver neck collars
+            ctx.fillStyle = "#dfe4ee";
+            ctx.fillRect(5, -4, 3, 8); ctx.fillRect(-29, -3.2, 3, 6.4);
+            // Curved golden filigree guard arch with triangular teeth
+            ctx.strokeStyle = "#e5c158"; ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.moveTo(1, -8); ctx.lineTo(6, -2.5); ctx.lineTo(6, 2.5); ctx.lineTo(1, 8); ctx.lineTo(-1, 2); ctx.lineTo(-1, -2);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "#ffffff";
-            ctx.beginPath();
-            ctx.moveTo(26, 0); ctx.lineTo(5, -6.5); ctx.lineTo(9, 0); ctx.lineTo(5, 6.5);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = turbo ? "#6ee7ff" : "#9ce6f2";
-            ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(8, -2); ctx.lineTo(8, 2); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = turbo ? "#ffffff" : "#e5c158";
-            ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(-22, -4.5); ctx.lineTo(-20, 0); ctx.lineTo(-22, 4.5); ctx.closePath(); ctx.fill();
+            ctx.arc(4, 0, 11.5, -Math.PI * 0.52, Math.PI * 0.52);
+            ctx.stroke();
+            ctx.fillStyle = "#ffdf85";
+            ctx.fillRect(5, -13, 3, 3); ctx.fillRect(5, 10, 3, 3);
+            ctx.fillRect(11, -11, 2.5, 2.5); ctx.fillRect(11, 8.5, 2.5, 2.5);
+            // Three sharp jagged dark-gold prongs (center prong longer)
+            const drawProng = (yOff, tipX, halfW) => {
+                ctx.fillStyle = "#262028"; ctx.strokeStyle = "#060508"; ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(8, yOff - halfW); ctx.lineTo(tipX, yOff); ctx.lineTo(8, yOff + halfW);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = b.fullCharged ? "#ff5c72" : "#e5c158";
+                ctx.beginPath();
+                ctx.moveTo(10, yOff - halfW * 0.4); ctx.lineTo(tipX - 2, yOff); ctx.lineTo(10, yOff + halfW * 0.4);
+                ctx.closePath(); ctx.fill();
+            };
+            drawProng(-9, 27, 2.3);
+            drawProng(9, 27, 2.3);
+            drawProng(0, 34, 3.0);
             ctx.restore();
             continue;
         }
@@ -106,8 +123,8 @@ export function drawBullets(ctx, bullets, nowSec) {
                     const p0 = b.trail[t - 1], p1 = b.trail[t];
                     const frac = t / b.trail.length;
                     ctx.strokeStyle = frac > 0.72
-                        ? `rgba(255, 255, 255, ${(frac * 0.72).toFixed(2)})`
-                        : `rgba(255, 72, 92, ${(frac * 0.58).toFixed(2)})`;
+                        ? `rgba(255, 255, 255, ${(frac * 0.78).toFixed(2)})`
+                        : `rgba(110, 231, 255, ${(frac * 0.58).toFixed(2)})`;
                     ctx.lineWidth = 0.7 + frac * 2.2;
                     ctx.beginPath();
                     ctx.moveTo(p0.x, p0.y);
@@ -118,7 +135,7 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.translate(b.x, b.y);
             ctx.save();
             ctx.rotate(nowSec * 11 + b.x * 0.04);
-            ctx.strokeStyle = b.familyTint || "#ff4d5f";
+            ctx.strokeStyle = b.familyTint || "#e5c158";
             ctx.lineWidth = 1.25;
             ctx.strokeRect(-3.6, -3.6, 7.2, 7.2);
             ctx.restore();

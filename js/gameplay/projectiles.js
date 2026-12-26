@@ -3,7 +3,7 @@
 // wall carving, barrel/lamp hits, and hardened collision loops.
 
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
-import { applyEnemyHack } from "./weapons.js";
+import { applyEnemyHack, applyBleedBuildup } from "./weapons.js";
 import { damageEnemy, damagePlayer } from "./combat.js";
 import { damageTheaterObstacle } from "./theater-mode.js";
 import { isPointInRealityCover } from "./reality-mode.js";
@@ -65,112 +65,160 @@ export function updateBullets(g, dt) {
         if (!b) continue;
         const bdt = b.friendly ? dt : enemyBulletDt;
 
-        // === BOOMERANG LANZA PHYSICS (DAMAGES OUT & BACK · RETURNS FASTER AFTER HITTING AN ENEMY!) ===
+        // === REWORKED LANZA DEL AUGURIO (1 COLOSSAL TRIDENT · PIERCE -> BLOODFLAME DETONATION + BLEED!) ===
         if (b.friendly && b.isLance) {
-            if (b.phase === "out") {
-                if (b.homingRate > 0 && g.enemies.length > 0) {
-                    const spd = b.speed || Math.hypot(b.vx, b.vy) || 680;
-                    const curAng = Math.atan2(b.vy, b.vx);
-                    const hdx = Math.cos(curAng), hdy = Math.sin(curAng);
-                    let bestE = null, bestScore = Infinity;
-                    for (const e of g.enemies) {
-                        if (!e || e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22 || b.hitIdsOut.has(e)) continue;
-                        const ex = e.x - b.x, ey = e.y - b.y;
-                        const d = Math.hypot(ex, ey);
-                        if (d < 12 || d > 360) continue;
-                        const dot = (ex / d) * hdx + (ey / d) * hdy;
-                        if (dot < 0.62) continue;
-                        const score = d * (1.35 - dot * 0.35);
-                        if (score < bestScore) { bestScore = score; bestE = e; }
-                    }
-                    if (bestE) {
-                        const wantAng = Math.atan2(bestE.y - b.y, bestE.x - b.x);
-                        let diff = wantAng - curAng;
-                        while (diff > Math.PI) diff -= Math.PI * 2;
-                        while (diff < -Math.PI) diff += Math.PI * 2;
-                        const maxTurn = b.homingRate * bdt;
-                        const nextAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
-                        b.vx = Math.cos(nextAng) * spd;
-                        b.vy = Math.sin(nextAng) * spd;
+            const detonateLance = () => {
+                const br = b.blastRadius || 96;
+                const blastDmg = Math.max(12, Math.round(b.dmg * 0.62));
+                const echoDmg = Math.max(10, Math.round(b.dmg * 0.48));
+                g.r2d?.spawnRing?.(b.x, b.y, "#c81e3a", br);
+                g.r2d?.spawnParticles?.(b.x, b.y, "#ff3b5c", 14, 215);
+                g.r2d?.spawnParticles?.(b.x, b.y, "#e5c158", 8, 165);
+                g.r2d?.addShake?.(6.5);
+                g.audio?.playSfx?.("boss_slam");
+                g.voxelMap.damageRadius(b.x, b.y, b.wallCarveR || 22, 2, 16);
+                g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
+
+                for (const e of g.enemies) {
+                    if (!e || e.isAlly || e.broken || e.dying || e.museumDisplay || e.hp <= 0) continue;
+                    if (Math.hypot(e.x - b.x, e.y - b.y) <= br + (e.radius || 16)) {
+                        damageEnemy(g, e, blastDmg, false, 0, -1, { isChainHit: true });
+                        applyBleedBuildup(g, e, (b.bleedAmt || b.dmg) * 0.48, b.dmg);
                     }
                 }
-                const stepDist = Math.hypot(b.vx * bdt, b.vy * bdt);
-                b.x += b.vx * bdt;
-                b.y += b.vy * bdt;
-                b.distTraveled += stepDist;
-                b.life -= bdt;
-
-                if (b.distTraveled >= b.maxRange || Math.abs(b.x) > g.arenaW - 16 || Math.abs(b.y) > g.arenaH - 16) {
-                    b.phase = "return";
-                    g.r2d.spawnParticles(b.x, b.y, "#ffe596", 5, 110);
-                } else if (g.voxelMap.isSolidWorld(b.x, b.y)) {
-                    const chipped = g.voxelMap.damageRadius(b.x, b.y, b.wallCarveR || 16, 1, 14);
-                    g.handleBrokenLamps(g.voxelMap.checkBrokenLamps());
-                    g.r2d.spawnParticles(b.x, b.y, chipped > 0 ? "#ff9b42" : "#dad4bb", 6, 120);
-                    b.phase = "return";
-                    g.audio.beep(480, 0.04, "triangle", 0.025);
+                if (b.markedEnemies?.size) {
+                    for (const me of b.markedEnemies) {
+                        if (!me || me.isAlly || me.broken || me.dying || me.hp <= 0) continue;
+                        g.r2d?.spawnRing?.(me.x, me.y, "#ff3b5c", Math.max(46, (me.radius || 18) * 2.0));
+                        g.r2d?.spawnParticles?.(me.x, me.y, "#e5c158", 6, 140);
+                        damageEnemy(g, me, echoDmg, false, 0, -1, { isChainHit: true });
+                        applyBleedBuildup(g, me, (b.bleedAmt || b.dmg) * 0.55, b.dmg);
+                    }
                 }
-            } else {
-                const toX = g.ship.x - b.x, toY = g.ship.y - b.y;
-                const dShip = Math.hypot(toX, toY) || 1;
-                const retSpeed = (b.speed || 680) * (b.fastReturn ? 1.65 : 1.08);
-                b.vx = (toX / dShip) * retSpeed;
-                b.vy = (toY / dShip) * retSpeed;
-                b.x += b.vx * bdt;
-                b.y += b.vy * bdt;
-                b.life -= bdt;
-
-                b.trailT = (b.trailT || 0) + bdt;
-                if (b.trailT >= 0.032) {
-                    b.trailT = 0;
-                    g.r2d.spawnParticles(b.x, b.y, b.fastReturn ? "#9ce6f2" : "#ffe596", 1, 35);
+                if (g.arenaMode === "deux" && g.deux?.echoPods?.length) {
+                    for (let pi = g.deux.echoPods.length - 1; pi >= 0; pi--) {
+                        const pod = g.deux.echoPods[pi];
+                        if (Math.hypot(pod.x - b.x, pod.y - b.y) <= br + (pod.radius || 14)) {
+                            hitDeuxEchoPods(g, g.deux, pod.x, pod.y, 12, blastDmg);
+                        }
+                    }
                 }
+                g.bullets.splice(i, 1);
+            };
 
-                if (dShip < 26 || b.life <= 0) {
-                    g.r2d.spawnParticles(g.ship.x, g.ship.y, b.fastReturn ? "#9ce6f2" : "#ffe596", 6, 115);
-                    g.audio.playSfx("lance_return");
-                    g.bullets.splice(i, 1);
-                    continue;
+            if (b.homingRate > 0 && (g.enemies.length > 0 || g.deux?.echoPods?.length > 0)) {
+                const spd = b.speed || Math.hypot(b.vx, b.vy) || 740;
+                const curAng = Math.atan2(b.vy, b.vx);
+                const hdx = Math.cos(curAng), hdy = Math.sin(curAng);
+                const targets = g.deux?.echoPods?.length ? [...g.enemies, ...g.deux.echoPods] : g.enemies;
+                let bestE = null, bestScore = Infinity;
+                for (const e of targets) {
+                    if (!e || e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22 || b.hitIds?.has(e)) continue;
+                    const ex = e.x - b.x, ey = e.y - b.y;
+                    const d = Math.hypot(ex, ey);
+                    if (d < 12 || d > 380) continue;
+                    const dot = (ex / d) * hdx + (ey / d) * hdy;
+                    if (dot < 0.62) continue;
+                    const score = d * (1.35 - dot * 0.35);
+                    if (score < bestScore) { bestScore = score; bestE = e; }
                 }
+                if (bestE) {
+                    const wantAng = Math.atan2(bestE.y - b.y, bestE.x - b.x);
+                    let diff = wantAng - curAng;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    const maxTurn = b.homingRate * bdt;
+                    const nextAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
+                    b.vx = Math.cos(nextAng) * spd;
+                    b.vy = Math.sin(nextAng) * spd;
+                }
+            }
+
+            const stepDist = Math.hypot(b.vx * bdt, b.vy * bdt);
+            b.x += b.vx * bdt;
+            b.y += b.vy * bdt;
+            b.distTraveled += stepDist;
+            b.life -= bdt;
+            b.trailT = (b.trailT || 0) + bdt;
+            if (b.trailT >= 0.03) {
+                b.trailT = 0;
+                g.r2d?.spawnParticles?.(b.x, b.y, b.fullCharged ? "#ff3b5c" : "#e5c158", 1, 32);
             }
 
             const directBroken = g.voxelMap.checkBrokenLamps(b.x, b.y, b.radius + 4);
             if (directBroken.length) g.handleBrokenLamps(directBroken);
-            if (damageMinigameObstacle(g, b) && b.phase === "out") {
-                b.phase = "return";
+            if (damageMinigameObstacle(g, b)) {
+                detonateLance();
+                continue;
             }
+            let detonated = false;
             for (const p of g.roomProps) {
                 if (p.kind === "barrel" && !p.exploded && Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius + 3) {
                     p.hp -= b.dmg; p.hitFlash = 0.08;
-                    g.r2d.spawnParticles(b.x, b.y, "#ff9b42", 6, 130); g.audio.playSfx("hit");
                     if (p.hp <= 0) explodeBarrel(g, p);
+                    detonateLance(); detonated = true; break;
                 }
             }
+            if (detonated) continue;
 
-            const hitSet = b.phase === "out" ? b.hitIdsOut : b.hitIdsBack;
+            if (g.arenaMode === "deux" && g.deux) {
+                if (g.deux.covers?.length && hitDeuxCover(g, g.deux.covers, b.x, b.y, b.radius, b.dmg)) {
+                    detonateLance(); continue;
+                }
+                if (hitDeuxEchoPods(g, g.deux, b.x, b.y, b.radius, b.dmg)) {
+                    if (b.pierceLeft <= 0) { detonateLance(); continue; }
+                    b.pierceLeft -= 1;
+                }
+            }
+            if (g.arenaMode === "theater" && g.theater?.obstacles?.length) {
+                let hitObs = false;
+                for (const obs of g.theater.obstacles) {
+                    if (!obs.broken && Math.hypot(obs.x - b.x, obs.y - b.y) < obs.r + b.radius) {
+                        damageTheaterObstacle(g, obs, b.dmg);
+                        hitObs = true; break;
+                    }
+                }
+                if (hitObs) { detonateLance(); continue; }
+            }
+            if (g.arenaMode === "reality" && g.reality) {
+                if (checkRealitySecretWallHit(g, b.x, b.y, b.radius, b.dmg, true) || isPointInRealityCover(g.reality, b.x, b.y, b.radius)) {
+                    detonateLance(); continue;
+                }
+            }
+            if (g.voxelMap.isSolidWorld(b.x, b.y) || b.distTraveled >= b.maxRange || b.life <= 0 || Math.abs(b.x) > g.arenaW - 14 || Math.abs(b.y) > g.arenaH - 14) {
+                detonateLance();
+                continue;
+            }
+
             for (const e of g.enemies) {
-                if (!e || e.isAlly || (e.jumpOffset || 0) > 22 || hitSet.has(e)) continue;
-                if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius + 3) {
-                    hitSet.add(e);
+                if (!e || e.isAlly || e.broken || e.dying || e.museumDisplay || (e.jumpOffset || 0) > 22 || b.hitIds?.has(e)) continue;
+                if (Math.hypot(e.x - b.x, e.y - b.y) < e.radius + b.radius + 4) {
+                    b.hitIds?.add(e);
+                    b.markedEnemies?.add(e);
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    const finalLanceDmg = Math.round(b.dmg * (b.phase === "return" ? (b.returnDmgMult || 1) : 1));
-                    const isCritHit = Boolean(b.isCritShot || b.fullCharged || b.phase === "return");
-                    damageEnemy(g, e, finalLanceDmg, isCritHit, b.vx / bl, b.vy / bl);
-                    if (b.phase === "out") b.fastReturn = true;
+                    damageEnemy(g, e, b.dmg, Boolean(b.fullCharged || b.isCritShot), b.vx / bl, b.vy / bl);
+                    applyBleedBuildup(g, e, b.bleedAmt || b.dmg, b.dmg);
+                    if (b.pierceLeft <= 0) {
+                        detonateLance();
+                        detonated = true;
+                        break;
+                    }
+                    b.pierceLeft -= 1;
                 }
             }
             continue;
         }
 
-        // === MICRO-MISSILE GUIDANCE & POD 9J HOMING ===
-        if (b.friendly && b.homingRate > 0 && g.enemies.length > 0) {
+        // === MICRO-MISSILE GUIDANCE & POD 9J HOMING (includes Deux Echo Pods!) ===
+        if (b.friendly && b.homingRate > 0 && (g.enemies.length > 0 || g.deux?.echoPods?.length > 0)) {
             const spd = b.speed || Math.hypot(b.vx, b.vy) || 520;
             const curAng = Math.atan2(b.vy, b.vx);
             const hdx = Math.cos(curAng), hdy = Math.sin(curAng);
             const maxD = b.homingRange || 350;
             const minDot = b.homingWide ? -0.35 : 0.62;
             let bestE = null, bestScore = Infinity;
-            for (const e of g.enemies) {
+            const homingTargets = g.deux?.echoPods?.length ? [...g.enemies, ...g.deux.echoPods] : g.enemies;
+            for (const e of homingTargets) {
                 if (!e || e.isAlly || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
                 if (b.hitIds && b.hitIds.has(e)) continue;
                 const ex = e.x - b.x, ey = e.y - b.y;
