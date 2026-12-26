@@ -252,12 +252,14 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         [555, -195], [725, -195], [895, -195]
     ];
     const garden = g.save.garden || [];
+    const seedLabels = { luna: "LUNAR", aurora: "AURORA", eclipse: "ECLIPSE" };
     planterCoords.forEach(([px, py], idx) => {
-        const p = garden[idx] || { stage: 0, watered: false };
+        const p = garden[idx] || { stage: 0, seedType: "luna", watered: false };
+        const stTag = seedLabels[p.seedType] || "LUNAR";
         let sub = `VACÍA · SEMILLAS: ${g.save.seeds || 0}`, col = "#dcd6c2";
-        if (p.stage === 1) sub = p.watered ? "SEMILLA REGADA (CRECE AL BAJAR)" : "SEMILLA PLANTADA · REGAR";
-        else if (p.stage === 2) { sub = p.watered ? "BROTE REGADO (CASI LISTO)" : "BROTE LUNAR · REGAR"; col = "#98dbab"; }
-        else if (p.stage >= 3) { sub = "FLOR LUNAR MADURA · COSECHAR"; col = "#9ce6f2"; }
+        if (p.stage === 1) sub = p.watered ? `${stTag} REGADA (CRECE AL BAJAR)` : `${stTag} PLANTADA · REGAR`;
+        else if (p.stage === 2) { sub = p.watered ? `BROTE ${stTag} REGADO` : `BROTE ${stTag} · REGAR`; col = "#98dbab"; }
+        else if (p.stage >= 3) { sub = `FLOR ${stTag} MADURA · COSECHAR`; col = p.seedType === "eclipse" ? "#f2c94c" : (p.seedType === "aurora" ? "#7ee8fa" : "#9ce6f2"); }
         list.push({
             id: `inv_plot_${idx}`, plotIdx: idx, propKind: "planter",
             stage: p.stage, watered: p.watered, icon: "flower", x: px, y: py,

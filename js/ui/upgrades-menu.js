@@ -4,7 +4,7 @@
 // - Refunding is 100% FREE and converts all invested credits (save.upgradeSpentTotal) into Fichas!
 // - Sealed Refugio doors (Invernadero & Armería) remain Flores-only.
 
-import { PERMANENT_UPGRADES } from "../data/catalog.js";
+import { PERMANENT_UPGRADES, COMBAT_PERM_TUNING } from "../data/catalog.js";
 import { persistSave } from "../core/save.js";
 import { iconHtml } from "./icons.js";
 
@@ -466,9 +466,9 @@ function renderUpgradesMatrix(g) {
         const up = save.upgrades || {};
         const hpBase = 1 + (up.maxHp || 0) + (save.unlockedWing ? 1 : 0);
         const stabPct = Math.min(99, 55 + (up.accuracy || 0) * 9);
-        const dmgPct = (up.damage || 0) * 12;
-        const ratePct = (up.fireRate || 0) * 9;
-        const cdPct = (up.skillCd || 0) * 9;
+        const dmgPct = (up.damage || 0) * COMBAT_PERM_TUNING.damageLabelPct;
+        const ratePct = (up.fireRate || 0) * COMBAT_PERM_TUNING.fireRateLabelPct;
+        const cdPct = (up.skillCd || 0) * COMBAT_PERM_TUNING.skillCdLabelPct;
         const amt = up.amount || 0;
         const hom = up.homing || 0;
         const lightLv = up.light || 0;
@@ -491,7 +491,7 @@ function renderUpgradesMatrix(g) {
             ${row("RADAR PULSO", radarLv > 0 ? `${[0, 310, 460, 640, 860][radarLv]}m` : "OFF", radarLv > 0)}
             ${row("VEL. MOTOR", `+${Math.round((up.moveSpeed || 0) * 8.5)}%`, (up.moveSpeed || 0) > 0)}
             ${row("VEL. EXPLORA", `+${(up.exploreSpeed || 0) * 12}%`, (up.exploreSpeed || 0) > 0)}
-            ${row("BLINDAJE", `-${(up.armor || 0) * 3} DAÑO`, (up.armor || 0) > 0)}
+            ${row("BLINDAJE", `-${(up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl} DAÑO`, (up.armor || 0) > 0)}
         `;
     }
 

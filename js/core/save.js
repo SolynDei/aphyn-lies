@@ -26,7 +26,7 @@ export function getDivergenceTier(save) {
 }
 
 export function makeEmptyGarden() {
-    return Array.from({ length: 6 }, () => ({ stage: 0, watered: false, wasWatered: false }));
+    return Array.from({ length: 6 }, () => ({ stage: 0, seedType: "luna", watered: false, wasWatered: false }));
 }
 
 export function makeDefaultRefugioQuest() {
@@ -110,6 +110,7 @@ export const DEFAULT_SAVE = {
     equippedWeapon: "pulse",   // Future-ready weapon registry slot ("pulse" | "shotgun" | "lance")
     equippedSkill: null,       // Starts empty (null) until first skill is unlocked!
     seeds: 1,
+    seedBag: { luna: 1, aurora: 0, eclipse: 0 },
     garden: makeEmptyGarden(),
     stats: makeDefaultStats(),
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
@@ -190,7 +191,12 @@ export function loadSave() {
             upgrades: mergedUpgrades,
             gifts: Array.isArray(parsed.gifts) ? parsed.gifts : [],
             unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ["pulse"],
-            garden: Array.isArray(parsed.garden) && parsed.garden.length === 6 ? parsed.garden : makeEmptyGarden()
+            seedBag: parsed.seedBag && typeof parsed.seedBag === "object"
+                ? { luna: Number(parsed.seedBag.luna) || 0, aurora: Number(parsed.seedBag.aurora) || 0, eclipse: Number(parsed.seedBag.eclipse) || 0 }
+                : { luna: Math.max(0, Number(parsed.seeds) || 0), aurora: 0, eclipse: 0 },
+            garden: Array.isArray(parsed.garden) && parsed.garden.length === 6
+                ? parsed.garden.map((p) => ({ stage: 0, seedType: "luna", watered: false, wasWatered: false, ...(p || {}) }))
+                : makeEmptyGarden()
         };
     } catch {
         return structuredClone(DEFAULT_SAVE);

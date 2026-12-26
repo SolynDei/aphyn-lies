@@ -169,6 +169,50 @@ export class LightingSystem {
             }
         }
 
+        // 6. Zona 2 Theater Acts I–III atmospheric darkness: carve follow-spotlight, enemy rim pools & falling props!
+        // (La Princesa bossfight stays brightly lit outside applyToBuffer so stage spotlights dazzle.)
+        if (state.arenaMode === "theater" && state.theater && !state.theater.bossSpawned) {
+            const th = state.theater;
+            if (th.spotlight) {
+                const sr = (th.spotlight.r || 126) * 1.18;
+                const sg = lctx.createRadialGradient(th.spotlight.x, th.spotlight.y, 16, th.spotlight.x, th.spotlight.y, sr);
+                sg.addColorStop(0, "rgba(255,255,255,1)");
+                sg.addColorStop(0.68, "rgba(255,255,255,0.92)");
+                sg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = sg;
+                lctx.beginPath(); lctx.arc(th.spotlight.x, th.spotlight.y, sr, 0, Math.PI * 2); lctx.fill();
+            }
+            for (const e of (state.enemies || [])) {
+                if (!e || e.hp <= 0 || e.broken || e.dying) continue;
+                const er = 68;
+                const eg = lctx.createRadialGradient(e.x, e.y, 8, e.x, e.y, er);
+                eg.addColorStop(0, "rgba(255,255,255,0.68)");
+                eg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = eg;
+                lctx.beginPath(); lctx.arc(e.x, e.y, er, 0, Math.PI * 2); lctx.fill();
+            }
+            for (const hs of (th.hazardSpots || [])) {
+                if (hs.triggered) continue;
+                const hr = (hs.r || 42) + 28;
+                const hg = lctx.createRadialGradient(hs.x, hs.y, 6, hs.x, hs.y, hr);
+                hg.addColorStop(0, "rgba(255,255,255,0.88)");
+                hg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = hg;
+                lctx.beginPath(); lctx.arc(hs.x, hs.y, hr, 0, Math.PI * 2); lctx.fill();
+            }
+            // Dim footlight cans along front edge & center truss so cardboard forest hints peek through darkness
+            const topY = -(state.arenaH || 360) + 24;
+            for (const lx of [-340, 0, 340]) {
+                const flick = 0.78 + Math.sin(nowSec * 3.1 + lx) * 0.14;
+                const fr = 128 * flick;
+                const fg = lctx.createRadialGradient(lx, topY, 6, lx, topY, fr);
+                fg.addColorStop(0, "rgba(255,255,255,0.52)");
+                fg.addColorStop(1, "rgba(255,255,255,0)");
+                lctx.fillStyle = fg;
+                lctx.beginPath(); lctx.arc(lx, topY, fr, 0, Math.PI * 2); lctx.fill();
+            }
+        }
+
         lctx.restore();
     }
 
@@ -195,7 +239,8 @@ export class LightingSystem {
         ctx.restore();
 
         // 2. Darkness mask carved cleanly by that EXACT same unified light buffer
-        const darkAlpha = optics.darkAlpha ?? 0.90;
+        const baseDark = optics.darkAlpha ?? 0.90;
+        const darkAlpha = state.arenaMode === "theater" ? Math.min(0.84, baseDark * 0.92) : baseDark;
         const dctx = this.dctx;
         dctx.clearRect(0, 0, this.bw, this.bh);
         dctx.globalCompositeOperation = "source-over";

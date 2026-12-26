@@ -264,6 +264,22 @@ export function getExploreSpeedMult(save) {
     return 1 + lvl * EXPLORE_SPEED_STEP;
 }
 
+// Rebalanced permanent combat upgrade tuning (keeps Flower upgrades helpful without eclipsing in-run builds!)
+export const COMBAT_PERM_TUNING = {
+    damagePerLvl: 0.06,          // Was +12%/nv (max +60%) -> now +6%/nv (max +30%)
+    damageLabelPct: 6,
+    fireRateFactor: 0.95,        // Was 0.91 (+9%/nv) -> now 0.95 (+5%/nv)
+    fireRateLabelPct: 5,
+    skillCdFactor: 0.94,         // Was 0.91 (-9%/nv) -> now 0.94 (-6%/nv)
+    skillCdLabelPct: 6,
+    projSpeedPerLvl: 0.09,       // Was +13%/nv -> now +9%/nv
+    projSpeedLabelPct: 9,
+    armorPerLvl: 2,              // Was -3/nv -> now -2/nv
+    armorIFrames: 0.18,          // Was +0.25s/nv -> now +0.18s/nv
+    homingLevels: [0, 0.36, 0.70, 1.08, 1.48],
+    allyDmgPerLvl: 0.12          // Was +18%/nv -> now +12%/nv
+};
+
 // Vampire Survivors-inspired Universal Passive Upgrades (work across ALL weapons & refund 100% into Fichas!)
 export const PERMANENT_UPGRADES = [
     {
@@ -283,10 +299,10 @@ export const PERMANENT_UPGRADES = [
         tier: "ESTÁNDAR",
         title: "Potencia de Fuego",
         shortTitle: "DAÑO",
-        desc: "Aumenta un +12% el daño base de todas las armas principales y habilidades.",
+        desc: "Aumenta un +6% el daño base de todas las armas principales y habilidades.",
         maxLevel: 5,
         costs: [3, 5, 8, 11, 15],
-        statFmt: (lvl) => `+${lvl * 12}% DAÑO`
+        statFmt: (lvl) => `+${lvl * COMBAT_PERM_TUNING.damageLabelPct}% DAÑO`
     },
     {
         key: "fireRate",
@@ -294,10 +310,10 @@ export const PERMANENT_UPGRADES = [
         tier: "ESTÁNDAR",
         title: "Cadencia Acelerada",
         shortTitle: "CADENCIA",
-        desc: "Reduce el intervalo entre disparos de cualquier arma principal un 9% por nivel.",
+        desc: "Reduce el intervalo entre disparos de cualquier arma principal un 5% por nivel.",
         maxLevel: 5,
         costs: [3, 5, 8, 11, 15],
-        statFmt: (lvl) => `+${lvl * 9}% CADENCIA`
+        statFmt: (lvl) => `+${lvl * COMBAT_PERM_TUNING.fireRateLabelPct}% CADENCIA`
     },
     {
         key: "moveSpeed",
@@ -338,10 +354,10 @@ export const PERMANENT_UPGRADES = [
         tier: "ESTÁNDAR",
         title: "Condensador Táctico",
         shortTitle: "COOLDOWN",
-        desc: "Reduce un 9% por nivel el tiempo de recarga de cualquier habilidad equipada.",
+        desc: "Reduce un 6% por nivel el tiempo de recarga de cualquier habilidad equipada.",
         maxLevel: 5,
         costs: [3, 5, 8, 12, 16],
-        statFmt: (lvl) => `-${lvl * 9}% COOLDOWN`
+        statFmt: (lvl) => `-${lvl * COMBAT_PERM_TUNING.skillCdLabelPct}% COOLDOWN`
     },
     {
         key: "projSpeed",
@@ -349,10 +365,10 @@ export const PERMANENT_UPGRADES = [
         tier: "ECONÓMICA",
         title: "Velocidad Balística",
         shortTitle: "VEL. BALA",
-        desc: "Aumenta +13% velocidad y alcance de proyectiles (en Katana amplía +15% el alcance del corte).",
+        desc: "Aumenta +9% velocidad y alcance de proyectiles (en Katana amplía +10% el alcance del corte).",
         maxLevel: 4,
         costs: [2, 4, 6, 9],
-        statFmt: (lvl) => `+${lvl * 13}% ALCANCE`
+        statFmt: (lvl) => `+${lvl * COMBAT_PERM_TUNING.projSpeedLabelPct}% ALCANCE`
     },
     {
         key: "pierce",
@@ -382,10 +398,10 @@ export const PERMANENT_UPGRADES = [
         tier: "PROTOTIPO · CARA",
         title: "Sistema de Guiado",
         shortTitle: "GUIADO LEVE",
-        desc: "Curva perseguidor leve en disparos (Katana: micro-estocada al enemigo; Pod: +18% daño aliado).",
+        desc: "Curva perseguidor leve en disparos (Katana: micro-estocada al enemigo; Pod: +12% daño aliado).",
         maxLevel: 4,
         costs: [8, 13, 19, 27],
-        statFmt: (lvl) => lvl === 0 ? "DESACTIVADO" : `GUIADO NV.${lvl} (${(lvl * 1.4).toFixed(1)}°)`
+        statFmt: (lvl) => lvl === 0 ? "DESACTIVADO" : `GUIADO NV.${lvl} (${(lvl * 1.1).toFixed(1)}°)`
     },
     {
         key: "armor",
@@ -393,10 +409,10 @@ export const PERMANENT_UPGRADES = [
         tier: "DEFENSIVA",
         title: "Blindaje Reactivo",
         shortTitle: "BLINDAJE",
-        desc: "Reduce -3 el daño recibido por nivel (mín. 4), añade +0.25 s de escudo y aparta enemigos.",
+        desc: "Reduce -2 el daño recibido por nivel (mín. 4), añade +0.18 s de escudo y aparta enemigos.",
         maxLevel: 3,
         costs: [3, 6, 10],
-        statFmt: (lvl) => `-${lvl * 3} DAÑO / +${(lvl * 0.25).toFixed(2)}s`
+        statFmt: (lvl) => `-${lvl * COMBAT_PERM_TUNING.armorPerLvl} DAÑO / +${(lvl * COMBAT_PERM_TUNING.armorIFrames).toFixed(2)}s`
     },
     {
         key: "startGold",

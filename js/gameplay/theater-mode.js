@@ -4,7 +4,7 @@
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getTheaterEnemyBaseHp } from "../data/enemies-config.js";
-import { SKILLS_REGISTRY } from "../data/catalog.js";
+import { SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
 import {
     THEATER_ACT_CARDS, pickNarratorLine,
     getCamerinoSaphyDialogue, getCamerinoM3RLines, getCamerinoClueDialogue,
@@ -437,8 +437,16 @@ export function ensureTheaterRun(g, directEntry = false) {
     const up = g.save?.upgrades || {};
     if (!g.run || directEntry) {
         const baseMaxHp = (1 + (up.maxHp || 0) + (g.save?.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-        const skillCdFactor = Math.pow(0.91, up.skillCd || 0);
-        const homingLevels = [0, 0.48, 0.92, 1.42, 1.98];
+        const skillCdFactor = Math.pow(COMBAT_PERM_TUNING.skillCdFactor, up.skillCd || 0);
+        const homingLevels = COMBAT_PERM_TUNING.homingLevels;
+        const lightRank = Math.max(0, Math.min(4, up.light || 0));
+        const lightHaloArr = [140, 178, 222, 270, 326];
+        const lightConeArr = [0.47, 0.56, 0.66, 0.78, 0.92];
+        const lightDarkArr = [0.84, 0.80, 0.75, 0.70, 0.64];
+        const radarRank = Math.max(0, Math.min(4, up.radar || 0));
+        const hasNightVision = lightRank >= 4 && radarRank >= 4 && (up.nightVision || 0) >= 1;
+        const radarRangeArr = [0, 310, 460, 640, 860];
+        const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
         const hasBribe = Boolean(!directEntry && g.save?.bribeActive);
         if (hasBribe) g.save.bribeActive = false;
 
@@ -451,8 +459,8 @@ export function ensureTheaterRun(g, directEntry = false) {
             elapsedSec: 0,
             tookDamage: false,
             minigameDoneThisRun: false,
-            damageMult: (1 + (up.damage || 0) * 0.12) * (hasBribe ? 1.25 : 1),
-            fireRateMult: Math.pow(0.91, up.fireRate || 0),
+            damageMult: (1 + (up.damage || 0) * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
+            fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, up.fireRate || 0),
             moveSpeed: Math.round(315 * (1 + (up.moveSpeed || 0) * 0.085)),
             offCdMult: skillCdFactor,
             defCdMult: skillCdFactor,
@@ -461,24 +469,24 @@ export function ensureTheaterRun(g, directEntry = false) {
             accuracyFactor: Math.max(0.06, 1 - (up.accuracy || 0) * 0.185),
             accuracyRank: up.accuracy || 0,
             spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
-            projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
+            projSpeedMult: 1 + (up.projSpeed || 0) * COMBAT_PERM_TUNING.projSpeedPerLvl,
             bonusPierce: up.pierce || 0,
             bonusProjectiles: up.amount || 0,
             homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
             homingRank: up.homing || 0,
-            allyDamageMult: 1 + (up.homing || 0) * 0.18,
-            bonusIFrames: (up.armor || 0) * 0.25,
+            allyDamageMult: 1 + (up.homing || 0) * COMBAT_PERM_TUNING.allyDmgPerLvl,
+            bonusIFrames: (up.armor || 0) * COMBAT_PERM_TUNING.armorIFrames,
             armorRank: up.armor || 0,
-            armorReduction: (up.armor || 0) * 3,
-            lightRank: 4,
-            lightHaloR: 326,
-            lightOuterHalf: 0.92,
-            lightDarkAlpha: 0.0,
-            lightBoostAlpha: 0.0,
-            nightVision: true,
-            radarRank: 0,
-            radarRange: 0,
-            radarInterval: 1.8,
+            armorReduction: (up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl,
+            lightRank,
+            lightHaloR: lightHaloArr[lightRank],
+            lightOuterHalf: lightConeArr[lightRank],
+            lightDarkAlpha: lightDarkArr[lightRank],
+            lightBoostAlpha: 0.16 + lightRank * 0.02,
+            nightVision: hasNightVision,
+            radarRank,
+            radarRange: radarRangeArr[radarRank],
+            radarInterval: radarIntArr[radarRank],
             boons: directEntry ? ["ENTRADA DIRECTA (SIN ENSAYO)"] : (g.run?.boons || [])
         };
         if (directEntry && g.save) {
@@ -495,7 +503,7 @@ export function ensureTheaterRun(g, directEntry = false) {
     if (!Number.isFinite(g.run.accuracyFactor)) g.run.accuracyFactor = 1;
     if (!Number.isFinite(g.run.spreadTighten)) g.run.spreadTighten = 1;
     if (!Number.isFinite(g.run.allyDamageMult)) g.run.allyDamageMult = 1;
-    g.run.nightVision = true;
+    // Keep player's real light/radar/nightVision optics (Acts I–III use darkness; bossfight is brightly lit!)
 }
 
 export function startTheaterZone(g, { directEntry = false, actNum = 1 } = {}) {

@@ -3,7 +3,8 @@
 
 import { VoxelMap, CELL_WALL } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
-import { SKILL_COOLDOWNS, SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS } from "../data/catalog.js";
+import { SKILL_COOLDOWNS, SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS, COMBAT_PERM_TUNING } from "../data/catalog.js";
+import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../data/flowers.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale, getZoneDamageMult } from "../data/enemies-config.js";
 import { hasUnlockedSecretTruth, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
 import { updateRoomProps, claimSecretCache } from "./interactables.js";
@@ -53,8 +54,8 @@ export function startRun(g) {
 
     const up = g.save.upgrades || {};
     const maxHp = (1 + (up.maxHp || 0) + (g.save.unlockedWing ? 1 : 0)) * HP_PER_HEART;
-    const skillCdFactor = Math.pow(0.91, up.skillCd || 0);
-    const homingLevels = [0, 0.48, 0.92, 1.42, 1.98];
+    const skillCdFactor = Math.pow(COMBAT_PERM_TUNING.skillCdFactor, up.skillCd || 0);
+    const homingLevels = COMBAT_PERM_TUNING.homingLevels;
     const lightRank = Math.max(0, Math.min(4, up.light || 0));
     const lightHaloArr = [140, 178, 222, 270, 326];
     const lightConeArr = [0.47, 0.56, 0.66, 0.78, 0.92];
@@ -73,8 +74,8 @@ export function startRun(g) {
         gold: (up.startGold || 0) * 15,
         goldGainMult: 1 + (up.startGold || 0) * 0.12,
         minigameDoneThisRun: false,
-        damageMult: (1 + (up.damage || 0) * 0.12) * (hasBribe ? 1.25 : 1),
-        fireRateMult: Math.pow(0.91, up.fireRate || 0),
+        damageMult: (1 + (up.damage || 0) * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
+        fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, up.fireRate || 0),
         moveSpeed: Math.round(315 * (1 + (up.moveSpeed || 0) * 0.085)),
         offCdMult: skillCdFactor,
         defCdMult: skillCdFactor,
@@ -84,14 +85,14 @@ export function startRun(g) {
         accuracyRank: up.accuracy || 0,
         spreadTighten: Math.max(0.58, 1 - (up.accuracy || 0) * 0.08),
         bonusProjectiles: up.amount || 0,
-        projSpeedMult: 1 + (up.projSpeed || 0) * 0.13,
+        projSpeedMult: 1 + (up.projSpeed || 0) * COMBAT_PERM_TUNING.projSpeedPerLvl,
         bonusPierce: up.pierce || 0,
         homingRate: homingLevels[Math.min(4, up.homing || 0)] || 0,
         homingRank: up.homing || 0,
-        allyDamageMult: 1 + (up.homing || 0) * 0.18,
-        bonusIFrames: (up.armor || 0) * 0.25,
+        allyDamageMult: 1 + (up.homing || 0) * COMBAT_PERM_TUNING.allyDmgPerLvl,
+        bonusIFrames: (up.armor || 0) * COMBAT_PERM_TUNING.armorIFrames,
         armorRank: up.armor || 0,
-        armorReduction: (up.armor || 0) * 3,
+        armorReduction: (up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl,
         lightRank,
         lightHaloR: lightHaloArr[lightRank],
         lightOuterHalf: lightConeArr[lightRank],
@@ -689,16 +690,21 @@ export function openRewardChest(g) {
             g.run.gold += goldPerOrb; g.audio.playSfx("pickup_gold"); pushPickupPulse("gold", `+${goldPerOrb}`, "gold"); g.syncHUD(false);
         });
     }
-    const flowerCount = g.chest.isSpecial ? 1 : (Math.random() < 0.30 ? 1 : 0);
-    for (let k = 0; k < flowerCount; k++) {
-        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", "#6ee7ff", () => {
-            g.save.flores += 1; persistSave(g.save); g.audio.playSfx("pickup_flower"); pushPickupPulse("flower", "+1", "flower"); g.syncHUD(false);
+    const zone = Math.max(1, Math.min(3, g.roomState?.floor || 1));
+    if (g.chest.isSpecial || Math.random() < 0.34) {
+        const bundle = rollFlowerContainer(zone, Boolean(g.chest.isSpecial));
+        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", bundle.color, () => {
+            g.save.flores += bundle.amount; persistSave(g.save); g.audio.playSfx("pickup_flower");
+            pushPickupPulse("flower", bundle.amount > 1 ? `${bundle.label} +${bundle.amount}` : "+1", "flower");
+            g.syncHUD(false);
         });
     }
-    if (g.chest.isSpecial ? Math.random() < 0.60 : Math.random() < 0.25) {
-        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "seed", "#98dbab", () => {
-            g.save.seeds = (g.save.seeds || 0) + 1; persistSave(g.save);
-            g.audio.playSfx("pickup"); pushPickupPulse("seed", "+1", "seed");
+    if (g.chest.isSpecial ? Math.random() < 0.62 : Math.random() < 0.28) {
+        const seedSpec = rollSeedVariety(zone, Boolean(g.chest.isSpecial));
+        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "seed", seedSpec.color, () => {
+            addSeedToSave(g.save, seedSpec.id, 1); persistSave(g.save);
+            g.audio.playSfx("pickup");
+            pushPickupPulse("seed", seedSpec.id === "luna" ? "+1" : `${seedSpec.name}`, "seed");
         });
     }
     maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, Boolean(g.chest.isSpecial));

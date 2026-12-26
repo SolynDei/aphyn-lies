@@ -3,6 +3,7 @@
 import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
 import { buildPasilloShopStock } from "../../data/catalog.js";
+import { consumeSeedFromSave, getPlotHarvestYield } from "../../data/flowers.js";
 import { getFirstPasilloDialogue } from "../../dialogue/corridors.js";
 import { enterRefugio, rebuildRefugioStations, updateRefugioZoneContext } from "./refugio.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
@@ -23,24 +24,25 @@ export function interactGardenPlot(g, idx) {
     const p = g.save.garden[idx];
     if (!p) return;
     if (p.stage === 0) {
-        if ((g.save.seeds || 0) <= 0) { g.ui.toast("No tienes Semillas. Encuentra más en los cofres del Búnker."); return; }
-        g.save.seeds -= 1; p.stage = 1; p.watered = false; p.wasWatered = false;
+        const planted = consumeSeedFromSave(g.save);
+        if (!planted) { g.ui.toast("No tienes Semillas. Encuentra más en los cofres del Búnker."); return; }
+        p.stage = 1; p.seedType = planted.id; p.watered = false; p.wasWatered = false;
         persistSave(g.save); g.audio.playSfx("pickup");
-        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#dcd6c2", 8, 110);
-        g.ui.toast("Semilla plantada. Crecerá con tu próximo intento.");
+        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, planted.color, 10, 115);
+        g.ui.toast(`${planted.name} plantada. Crecerá con tu próximo intento.`);
     } else if (p.stage < 3) {
         if (p.watered) { g.ui.toast("Ya está regada. Crecerá más rápido tras tu próximo intento."); return; }
         p.watered = true; persistSave(g.save); g.audio.playSfx("crystal");
         g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 10, 120);
         g.ui.toast("Maceta regada (+crecimiento y cosecha extra en tu próximo intento)");
     } else {
-        const yieldFlores = p.wasWatered ? 2 : 1;
-        p.stage = 0; p.watered = false; p.wasWatered = false;
+        const { spec, amount: yieldFlores } = getPlotHarvestYield(p);
+        p.stage = 0; p.seedType = "luna"; p.watered = false; p.wasWatered = false;
         g.save.flores += yieldFlores; persistSave(g.save); g.audio.playSfx("seal");
-        g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 68);
-        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, "#9ce6f2", 16, 175);
+        g.r2d.spawnRing(g.nearestStation.x, g.nearestStation.y, spec.color, 68);
+        g.r2d.spawnParticles(g.nearestStation.x, g.nearestStation.y, spec.color, 16, 175);
         pushPickupPulse("flower", `+${yieldFlores}`, "flower");
-        g.ui.toast(`Cosecha lunar: +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"}`);
+        g.ui.toast(`Cosecha (${spec.name}): +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"}`);
     }
     rebuildRefugioStations(g);
     g.syncHUD(false);
