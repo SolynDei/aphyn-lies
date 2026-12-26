@@ -13,7 +13,11 @@ body.is-mobile .panel-modal,
 body.is-mobile .screen-overlay,
 body.is-mobile .pause-modal,
 body.is-mobile .changelog-modal,
-body.is-mobile .upgrades-modal {
+body.is-mobile .upgrades-modal,
+body.is-mobile .codex-modal,
+body.is-mobile .settings-modal,
+body.is-mobile .confirm-modal,
+body.is-mobile .menu-news-card.is-compact {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background: rgba(5, 6, 10, 0.94);
@@ -28,6 +32,8 @@ body.is-mobile .crt-overlay {
 body.is-mobile .panel-box,
 body.is-mobile .upg-window,
 body.is-mobile .pause-window,
+body.is-mobile .codex-window,
+body.is-mobile .build-banner,
 body.is-mobile .changelog-window,
 body.is-mobile .result-panel,
 body.is-mobile .menu-news-card {
@@ -74,6 +80,98 @@ body.is-mobile .upg-tile {
     padding: 7px 6px 8px;
 }
 
+/* Keep minimap safely above mobile twin-stick controls so HUD & controls never overlap */
+body.is-mobile .minimap-wrap {
+    right: 14px;
+    bottom: 204px;
+}
+
+/* Mobile polish & responsive wrapping for Codex, Pause, Panel & Build Banner */
+body.is-mobile .build-banner {
+    top: 76px;
+    min-width: min(320px, calc(100% - 40px));
+    max-width: min(560px, calc(100% - 40px));
+}
+body.is-mobile .panel-modal {
+    padding: 14px 16px;
+}
+body.is-mobile .panel-box {
+    width: min(840px, 100%);
+    max-height: 100%;
+}
+body.is-mobile .panel-head {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+body.is-mobile .panel-head-actions {
+    flex-wrap: wrap;
+}
+body.is-mobile .option-card {
+    padding: 14px;
+}
+body.is-mobile .pause-modal {
+    padding: 12px 14px;
+}
+body.is-mobile .pause-window {
+    width: 100%;
+    max-width: 1140px;
+    height: 100%;
+    max-height: 660px;
+    padding: 14px 16px;
+}
+body.is-mobile .pause-actions {
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.is-mobile .pause-btn {
+    padding: 11px 13px;
+}
+body.is-mobile .codex-modal {
+    padding: 12px 14px;
+}
+body.is-mobile .codex-window {
+    width: 100%;
+    max-width: 1120px;
+    height: 100%;
+    max-height: 676px;
+    padding: 14px 16px;
+}
+body.is-mobile .codex-header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+body.is-mobile .codex-head-right {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+body.is-mobile .codex-tab-btn {
+    padding: 8px 15px;
+    font-size: 12px;
+}
+body.is-mobile .codex-families-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+body.is-mobile .codex-syn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+body.is-mobile .codex-tree-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+body.is-mobile .codex-branch-pair {
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+body.is-mobile .codex-fam-boons,
+body.is-mobile .codex-syn-desc,
+body.is-mobile .codex-branch-item p {
+    font-size: 13.5px;
+    line-height: 1.4;
+}
+
 /* 7. Prevent accidental text selection, callouts & pull-to-refresh bounce on phones */
 body.is-mobile,
 body.is-mobile * {
@@ -82,6 +180,11 @@ body.is-mobile * {
 }
 body.is-mobile .changelog-scroll,
 body.is-mobile .vn-log-list,
-body.is-mobile .pause-boons-list {
+body.is-mobile .pause-boons-list,
+body.is-mobile .codex-body,
+body.is-mobile .panel-box {
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
 }

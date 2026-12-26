@@ -1239,8 +1239,12 @@ html, body {
 }
 .panel-box {
     width: 780px;
-    max-height: 620px;
+    max-width: 100%;
+    max-height: min(620px, 100%);
     overflow-y: auto;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     background: var(--panel-solid);
     border: 2px solid var(--bd);
     box-shadow: 7px 7px 0 rgba(218, 212, 187, 0.25);
@@ -2891,8 +2895,8 @@ html, body {
     pointer-events: none;
     display: flex;
     align-items: stretch;
-    min-width: 340px;
-    max-width: 560px;
+    min-width: min(340px, calc(100% - 48px));
+    max-width: min(560px, calc(100% - 48px));
     background: linear-gradient(90deg, rgba(10, 12, 18, 0.96), rgba(18, 21, 31, 0.94));
     border: 1.5px solid var(--bb-accent);
     box-shadow: 6px 6px 0 rgba(5, 6, 10, 0.92), 0 0 28px rgba(156, 230, 242, 0.22);
@@ -3212,7 +3216,9 @@ html, body {
 }
 .pause-window {
     width: 1120px;
+    max-width: 100%;
     height: 604px;
+    max-height: 100%;
     background: linear-gradient(180deg, rgba(16, 18, 26, 0.98), rgba(9, 10, 15, 0.99));
     border: 2px solid var(--bd);
     box-shadow: 10px 10px 0 rgba(6, 7, 11, 0.94), 0 0 44px rgba(0, 0, 0, 0.85);
@@ -3418,7 +3424,7 @@ html, body {
 }
 .pause-currencies-row {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
 }
 .pause-cur-chip {
@@ -4170,7 +4176,9 @@ html, body {
 }
 .codex-window {
     width: 1060px;
+    max-width: 100%;
     height: 626px;
+    max-height: 100%;
     background: linear-gradient(180deg, rgba(16, 18, 26, 0.98), rgba(9, 10, 15, 0.99));
     border: 2px solid var(--bd);
     box-shadow: 10px 10px 0 rgba(6, 7, 11, 0.94), 0 0 44px rgba(0, 0, 0, 0.85);
@@ -4247,6 +4255,9 @@ html, body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     padding-right: 4px;
     display: flex;
     flex-direction: column;

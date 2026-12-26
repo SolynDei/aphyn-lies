@@ -147,63 +147,200 @@ export const DEFAULT_SAVE = {
     }
 };
 
+export function makeDefaultSave() {
+    return structuredClone(DEFAULT_SAVE);
+}
+
+function toPlainObj(val) {
+    return val && typeof val === "object" && !Array.isArray(val) ? val : {};
+}
+
+function toFiniteNum(val, fallback = 0) {
+    if (val === null || val === undefined || val === "" || typeof val === "boolean") return fallback;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+function toNonNegInt(val, fallback = 0) {
+    return Math.max(0, Math.floor(toFiniteNum(val, fallback)));
+}
+
+function sanitizeGardenPlot(plot) {
+    const p = toPlainObj(plot);
+    const stage = Math.min(3, toNonNegInt(p.stage, 0));
+    const seedType = (p.seedType === "luna" || p.seedType === "aurora" || p.seedType === "eclipse")
+        ? p.seedType
+        : "luna";
+    return {
+        stage,
+        seedType,
+        watered: Boolean(p.watered),
+        wasWatered: Boolean(p.wasWatered)
+    };
+}
+
 export function loadSave() {
     try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return structuredClone(DEFAULT_SAVE);
+        if (!raw) return makeDefaultSave();
         const parsed = JSON.parse(raw);
-        const mergedStats = { ...makeDefaultStats(), ...(parsed.stats || {}) };
-        mergedStats.synergiesForged = Math.max(0, Number(mergedStats.synergiesForged) || 0);
-        mergedStats.rareHarvests = Math.max(0, Number(mergedStats.rareHarvests) || 0);
-        if (!Array.isArray(mergedStats.endingsSeen)) mergedStats.endingsSeen = [];
-        if (!mergedStats.giftsGiven || typeof mergedStats.giftsGiven !== "object") mergedStats.giftsGiven = {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return makeDefaultSave();
+        }
+
+        const base = makeDefaultSave();
+        const defaultStats = makeDefaultStats();
+        const rawStats = toPlainObj(parsed.stats);
+        const mergedStats = { ...defaultStats };
+        for (const [k, defVal] of Object.entries(defaultStats)) {
+            if (typeof defVal === "number") {
+                mergedStats[k] = toNonNegInt(rawStats[k], defVal);
+            } else if (typeof defVal === "boolean") {
+                mergedStats[k] = Boolean(rawStats[k]);
+            }
+        }
+        mergedStats.giftsGiven = { ...toPlainObj(rawStats.giftsGiven) };
+        mergedStats.endingsSeen = Array.isArray(rawStats.endingsSeen)
+            ? rawStats.endingsSeen.filter((e) => typeof e === "string" && e.length > 0)
+            : [];
+
         const isV2 = Boolean(parsed.skillProgV2);
-        const unlockedSkills = isV2 && Array.isArray(parsed.unlockedSkills) ? parsed.unlockedSkills : [];
-        const rawEquippedSkill = isV2 ? (parsed.equippedSkill ?? null) : null;
+        const unlockedSkills = isV2 && Array.isArray(parsed.unlockedSkills)
+            ? [...new Set(parsed.unlockedSkills.filter((s) => typeof s === "string" && s.length > 0))]
+            : [];
+        const rawEquippedSkill = isV2 && typeof parsed.equippedSkill === "string" ? parsed.equippedSkill : null;
         const equippedSkill = (rawEquippedSkill && unlockedSkills.includes(rawEquippedSkill))
             ? rawEquippedSkill
             : (unlockedSkills[0] || null);
-        const mergedUpgrades = { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) };
+
+        const defaultParts = makeDefaultSkillParts();
+        const rawParts = isV2 ? toPlainObj(parsed.skillParts) : {};
+        const mergedSkillParts = {};
+        for (const k of Object.keys(defaultParts)) {
+            mergedSkillParts[k] = toNonNegInt(rawParts[k], 0);
+        }
+
+        const rawUpgrades = toPlainObj(parsed.upgrades);
+        const mergedUpgrades = {};
+        for (const k of Object.keys(base.upgrades)) {
+            mergedUpgrades[k] = toNonNegInt(rawUpgrades[k], 0);
+        }
+
         // Backfill upgradeSpentTotal for any legacy save that already bought upgrades before Fichas existed!
-        let upgradeSpentTotal = typeof parsed.upgradeSpentTotal === "number" ? parsed.upgradeSpentTotal : null;
+        const parsedSpent = parsed.upgradeSpentTotal;
+        let upgradeSpentTotal = (typeof parsedSpent === "number" && Number.isFinite(parsedSpent)) ? parsedSpent : null;
         if (upgradeSpentTotal === null) {
             const legacyBase = { maxHp: 5, fireRate: 6, moveSpeed: 5, startGold: 4 };
             let sum = 0;
-            for (const [k, base] of Object.entries(legacyBase)) {
-                const lv = mergedUpgrades[k] || 0;
-                for (let i = 0; i < lv; i++) sum += base + i * 3;
+            for (const [k, baseCost] of Object.entries(legacyBase)) {
+                const lv = Math.min(20, mergedUpgrades[k] || 0);
+                for (let i = 0; i < lv; i++) sum += baseCost + i * 3;
             }
             upgradeSpentTotal = sum;
         }
+
+        const rawWeapons = Array.isArray(parsed.unlockedWeapons)
+            ? [...new Set(parsed.unlockedWeapons.filter((w) => typeof w === "string" && w.trim().length > 0))]
+            : [];
+        const unlockedWeapons = rawWeapons.length ? rawWeapons : ["pulse"];
+        const equippedWeapon = (typeof parsed.equippedWeapon === "string" && parsed.equippedWeapon.trim().length > 0)
+            ? parsed.equippedWeapon
+            : "pulse";
+
+        const rawSeedBag = parsed.seedBag && typeof parsed.seedBag === "object" && !Array.isArray(parsed.seedBag)
+            ? parsed.seedBag
+            : null;
+        const fallbackSeeds = parsed.seeds === undefined ? base.seeds : toNonNegInt(parsed.seeds, 0);
+        const seedBag = rawSeedBag
+            ? {
+                luna: toNonNegInt(rawSeedBag.luna, 0),
+                aurora: toNonNegInt(rawSeedBag.aurora, 0),
+                eclipse: toNonNegInt(rawSeedBag.eclipse, 0)
+            }
+            : { luna: fallbackSeeds, aurora: 0, eclipse: 0 };
+        const totalBagSeeds = seedBag.luna + seedBag.aurora + seedBag.eclipse;
+        const seeds = parsed.seeds === undefined
+            ? (rawSeedBag ? totalBagSeeds : base.seeds)
+            : (Number.isFinite(Number(parsed.seeds)) && Number(parsed.seeds) >= 0
+                ? Math.floor(Number(parsed.seeds))
+                : totalBagSeeds);
+
+        const rawSettings = toPlainObj(parsed.settings);
+        const validTouchModes = new Set(["auto", "on", "off"]);
+        const settings = {
+            volume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.volume, base.settings.volume))),
+            touchMode: validTouchModes.has(rawSettings.touchMode) ? rawSettings.touchMode : base.settings.touchMode,
+            crtEnabled: rawSettings.crtEnabled === undefined ? base.settings.crtEnabled : Boolean(rawSettings.crtEnabled),
+            uniqueBgm: Boolean(rawSettings.uniqueBgm)
+        };
+
+        const rawRoomsSeen = toPlainObj(parsed.refugioRoomsSeen);
+        const refugioRoomsSeen = {};
+        for (const [k, defVal] of Object.entries(makeDefaultRoomsSeen())) {
+            refugioRoomsSeen[k] = rawRoomsSeen[k] === undefined ? defVal : Boolean(rawRoomsSeen[k]);
+        }
+
+        const rawQuest = toPlainObj(parsed.refugioQuest);
+        const defaultQuest = makeDefaultRefugioQuest();
+        const refugioQuest = { ...defaultQuest };
+        for (const [k, defVal] of Object.entries(defaultQuest)) {
+            if (typeof defVal === "number") refugioQuest[k] = toNonNegInt(rawQuest[k], defVal);
+            else refugioQuest[k] = Boolean(rawQuest[k]);
+        }
+
+        const rawLastSafe = isV2 ? toPlainObj(parsed.lastSafeZone) : {};
+        const lastSafeZone = {
+            type: typeof rawLastSafe.type === "string" && rawLastSafe.type ? rawLastSafe.type : "refugio",
+            door: typeof rawLastSafe.door === "string" ? rawLastSafe.door : null,
+            claimed: Boolean(rawLastSafe.claimed)
+        };
+
+        const rawActiveRun = isV2 && parsed.activeRun && typeof parsed.activeRun === "object" && !Array.isArray(parsed.activeRun)
+            ? parsed.activeRun
+            : null;
+
         return {
-            ...structuredClone(DEFAULT_SAVE),
+            ...base,
             ...parsed,
+            attempts: toNonNegInt(parsed.attempts, 0),
+            clears: toNonNegInt(parsed.clears, 0),
+            metIntro: Boolean(parsed.metIntro),
+            prologueDone: Boolean(parsed.prologueDone),
+            storyChapter: toNonNegInt(parsed.storyChapter, 0),
+            highestFloor: Math.max(1, toNonNegInt(parsed.highestFloor, 1)),
+            instability: Math.max(0, Math.min(100, toFiniteNum(parsed.instability, 0))),
+            flores: parsed.flores === undefined ? base.flores : toNonNegInt(parsed.flores, 0),
+            affinity: toNonNegInt(parsed.affinity, 0),
+            bribeActive: Boolean(parsed.bribeActive),
+            unlockedGreenhouse: Boolean(parsed.unlockedGreenhouse),
+            unlockedWing: Boolean(parsed.unlockedWing),
+            unlockedLounge: Boolean(parsed.unlockedLounge || refugioQuest.micFound || refugioQuest.micInstalled || refugioQuest.locatorGiven),
             skillProgV2: true,
             unlockedSkills,
             equippedSkill,
-            skillParts: { ...makeDefaultSkillParts(), ...(isV2 ? (parsed.skillParts || {}) : {}) },
-            activeRun: isV2 ? (parsed.activeRun || null) : null,
-            lastSafeZone: isV2 ? (parsed.lastSafeZone || { type: "refugio", door: null, claimed: false }) : { type: "refugio", door: null, claimed: false },
+            equippedWeapon,
+            skillParts: mergedSkillParts,
+            refugioPower: toNonNegInt(parsed.refugioPower, 0),
+            activeRun: rawActiveRun,
+            lastSafeZone,
             stats: mergedStats,
-            unlockedLounge: Boolean(parsed.unlockedLounge || parsed.refugioQuest?.micFound || parsed.refugioQuest?.micInstalled || parsed.refugioQuest?.locatorGiven),
-            refugioRoomsSeen: { ...makeDefaultRoomsSeen(), ...(parsed.refugioRoomsSeen || {}) },
-            refugioQuest: { ...makeDefaultRefugioQuest(), ...(parsed.refugioQuest || {}) },
-            seenDialogues: { ...(parsed.seenDialogues || {}) },
-            settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) },
-            upgradeTokens: Math.max(0, Number(parsed.upgradeTokens) || 0),
-            upgradeSpentTotal: Math.max(0, upgradeSpentTotal),
+            refugioRoomsSeen,
+            refugioQuest,
+            seenDialogues: { ...toPlainObj(parsed.seenDialogues) },
+            settings,
+            upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),
+            upgradeSpentTotal: toNonNegInt(upgradeSpentTotal, 0),
             upgrades: mergedUpgrades,
-            gifts: Array.isArray(parsed.gifts) ? parsed.gifts : [],
-            unlockedWeapons: Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length ? parsed.unlockedWeapons : ["pulse"],
-            seedBag: parsed.seedBag && typeof parsed.seedBag === "object"
-                ? { luna: Number(parsed.seedBag.luna) || 0, aurora: Number(parsed.seedBag.aurora) || 0, eclipse: Number(parsed.seedBag.eclipse) || 0 }
-                : { luna: Math.max(0, Number(parsed.seeds) || 0), aurora: 0, eclipse: 0 },
+            gifts: Array.isArray(parsed.gifts) ? parsed.gifts.filter((g) => g !== null && g !== undefined) : [],
+            unlockedWeapons,
+            seeds,
+            seedBag,
             garden: Array.isArray(parsed.garden) && parsed.garden.length === 6
-                ? parsed.garden.map((p) => ({ stage: 0, seedType: "luna", watered: false, wasWatered: false, ...(p || {}) }))
+                ? parsed.garden.map(sanitizeGardenPlot)
                 : makeEmptyGarden()
         };
     } catch {
-        return structuredClone(DEFAULT_SAVE);
+        return makeDefaultSave();
     }
 }
 
@@ -212,8 +349,10 @@ export function hasExistingSave(save) {
 }
 
 export function resetSaveData(keepSettings = null) {
-    const fresh = structuredClone(DEFAULT_SAVE);
-    if (keepSettings) fresh.settings = { ...fresh.settings, ...keepSettings };
+    const fresh = makeDefaultSave();
+    if (keepSettings && typeof keepSettings === "object" && !Array.isArray(keepSettings)) {
+        fresh.settings = { ...fresh.settings, ...keepSettings };
+    }
     persistSave(fresh);
     return fresh;
 }

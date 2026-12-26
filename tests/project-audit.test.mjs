@@ -1,0 +1,154 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { PATCH_NOTES, LATEST_PATCH } from "../js/data/changelog.js";
+import {
+    WEAPONS_REGISTRY,
+    SKILLS_REGISTRY,
+    PERMANENT_UPGRADES,
+    createBaseRunStats
+} from "../js/data/catalog.js";
+import { WEAPON_TREES, SKILL_TREES } from "../js/data/builds.js";
+import { DEFAULT_SAVE, loadSave } from "../js/core/save.js";
+
+function installMemoryStorage() {
+    const store = new Map();
+    globalThis.localStorage = {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+        removeItem: (k) => { store.delete(k); },
+        clear: () => { store.clear(); }
+    };
+    return store;
+}
+
+function collectJsFiles(dir) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...collectJsFiles(full));
+        else if (entry.isFile() && entry.name.endsWith(".js")) out.push(full);
+    }
+    return out;
+}
+
+test("Every file in js/gameplay/, js/data/, and js/dialogue/ is 100% DOM-free", () => {
+    const leaks = [];
+    for (const dir of ["js/gameplay", "js/data", "js/dialogue"]) {
+        const files = collectJsFiles(path.resolve(dir));
+        assert.ok(files.length > 0, `Expected JS files under ${dir}`);
+        for (const file of files) {
+            const src = fs.readFileSync(file, "utf8");
+            if (/\b(document|window)\./.test(src)) {
+                leaks.push(path.relative(process.cwd(), file));
+            }
+        }
+    }
+    assert.deepEqual(leaks, [], `DOM/window leak detected in: ${leaks.join(", ")}`);
+});
+
+test("Changelog remains locked at v3.0", () => {
+    assert.equal(PATCH_NOTES[0]?.version, "v3.0");
+    assert.equal(LATEST_PATCH?.version, "v3.0");
+});
+
+test("SKILLS_REGISTRY <-> SKILL_TREES and WEAPONS_REGISTRY <-> WEAPON_TREES have 1:1 2-branch coverage", () => {
+    const skillIds = Object.keys(SKILLS_REGISTRY).sort();
+    const skillTreeIds = Object.keys(SKILL_TREES).sort();
+    assert.deepEqual(skillTreeIds, skillIds);
+    for (const id of skillIds) {
+        assert.equal(SKILL_TREES[id].length, 2, `Expected 2 branches for skill ${id}`);
+    }
+
+    const weaponIds = Object.keys(WEAPONS_REGISTRY).sort();
+    const weaponTreeIds = Object.keys(WEAPON_TREES).sort();
+    assert.deepEqual(weaponTreeIds, weaponIds);
+    for (const id of weaponIds) {
+        assert.equal(WEAPON_TREES[id].length, 2, `Expected 2 branches for weapon ${id}`);
+    }
+});
+
+test("PERMANENT_UPGRADES have valid cost tables and createBaseRunStats produces strictly finite stats", () => {
+    assert.ok(PERMANENT_UPGRADES.length >= 15);
+    for (const up of PERMANENT_UPGRADES) {
+        assert.equal(up.costs.length, up.maxLevel, `Upgrade ${up.key} costs.length !== maxLevel`);
+        for (const c of up.costs) {
+            assert.ok(Number.isFinite(c) && c > 0, `Upgrade ${up.key} has invalid cost ${c}`);
+        }
+    }
+
+    const zeroedSave = { upgrades: Object.fromEntries(PERMANENT_UPGRADES.map((u) => [u.key, 0])) };
+    const partialSave = { upgrades: { damage: 2, fireRate: 3, light: 2 }, unlockedWing: true };
+    const maxedSave = { upgrades: Object.fromEntries(PERMANENT_UPGRADES.map((u) => [u.key, u.maxLevel])), unlockedWing: true };
+
+    for (const [label, save] of [["null", null], ["zeroed", zeroedSave], ["partial", partialSave], ["maxed", maxedSave]]) {
+        const run = createBaseRunStats(save);
+        for (const [k, v] of Object.entries(run)) {
+            if (typeof v === "number") {
+                assert.ok(Number.isFinite(v), `createBaseRunStats(${label}).${k} is not finite: ${v}`);
+            }
+        }
+        assert.ok(run.hp > 0 && run.maxHp >= run.hp);
+        assert.ok(run.damageMult >= 1 && run.fireRateMult > 0 && run.offCdMult > 0);
+    }
+});
+
+test(".gitignore excludes all spoiler and local save files", () => {
+    const gitignore = fs.readFileSync(path.resolve(".gitignore"), "utf8");
+    const requiredEntries = [
+        "LORE.md",
+        "DIALOGOS.md",
+        "PENDIENTES.md",
+        "GUIA_MEJORAS_Y_BUILDS.md",
+        "ZONA3_CONTEXTO_Y_DIALOGOS.md",
+        ".local-save.json",
+        ".local-save.json.tmp"
+    ];
+    for (const entry of requiredEntries) {
+        assert.ok(gitignore.includes(entry), `.gitignore missing ${entry}`);
+    }
+});
+
+test("loadSave handles corrupt or missing save structures gracefully without NaN or throwing", () => {
+    const store = installMemoryStorage();
+
+    // 1. Corrupt JSON payload falls back cleanly
+    store.set("aphyn_lies_save_v1", "{not-valid-json");
+    const fromBadJson = loadSave();
+    assert.deepEqual(fromBadJson.unlockedWeapons, ["pulse"]);
+    assert.equal(fromBadJson.garden.length, 6);
+
+    // 2. Corrupt/missing sub-objects and non-numeric fields sanitize cleanly
+    store.set("aphyn_lies_save_v1", JSON.stringify({
+        skillProgV2: true,
+        stats: { totalKills: "NaN", synergiesForged: null, rareHarvests: "oops" },
+        unlockedWeapons: "corrupt",
+        skillParts: { shield: "bad", flare: null },
+        seedBag: { luna: "bad", aurora: null, eclipse: -5 },
+        garden: [null, { stage: "bad" }],
+        upgrades: { damage: "bad", maxHp: null, light: 99 }
+    }));
+
+    const sanitized = loadSave();
+    assert.ok(Array.isArray(sanitized.unlockedWeapons) && sanitized.unlockedWeapons.length >= 1);
+    assert.equal(sanitized.garden.length, 6);
+
+    for (const k of ["totalKills", "lampsBroken", "synergiesForged", "rareHarvests"]) {
+        assert.ok(Number.isFinite(sanitized.stats[k]), `stats.${k} must be finite, got ${sanitized.stats[k]}`);
+    }
+    for (const k of Object.keys(DEFAULT_SAVE.skillParts)) {
+        assert.ok(Number.isFinite(sanitized.skillParts[k]), `skillParts.${k} must be finite, got ${sanitized.skillParts[k]}`);
+    }
+    for (const k of ["luna", "aurora", "eclipse"]) {
+        assert.ok(Number.isFinite(sanitized.seedBag[k]) && sanitized.seedBag[k] >= 0, `seedBag.${k} must be finite >= 0, got ${sanitized.seedBag[k]}`);
+    }
+    for (const k of Object.keys(DEFAULT_SAVE.upgrades)) {
+        assert.ok(Number.isFinite(sanitized.upgrades[k]), `upgrades.${k} must be finite, got ${sanitized.upgrades[k]}`);
+    }
+    for (const plot of sanitized.garden) {
+        assert.ok(plot && typeof plot === "object");
+        assert.ok(Number.isFinite(plot.stage));
+    }
+});
