@@ -2,7 +2,7 @@
 
 import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
-import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "../../data/catalog.js";
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
 import { getSaphyPowerWakeupDialogue } from "../../dialogue/story/restoration.js";
 import {
     resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
@@ -282,12 +282,20 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         if (!w) return;
         const owned = w.unlockedByDefault || unlockedWeps.includes(wId);
         const eq = curWep === wId;
+        const zoneGate = canUnlockWeaponInZone(w, g.save);
+        let subLabel = "";
+        if (eq) subLabel = w.desc;
+        else if (owned) subLabel = `CLIC PARA EQUIPAR · ${w.desc}`;
+        else if (!zoneGate.allowed) subLabel = `BLOQUEADA · ZONA ${w.unlockZone} · ${zoneGate.hint}`;
+        else subLabel = `BLOQUEADA · DESBLOQUEAR CON ${w.flowerCost} FLORES`;
+
         list.push({
             id: `ped_wep_${wId}`, weaponId: wId, propKind: "armory_weapon",
-            unlocked: owned, equipped: eq, icon: "railgun", x: wx, y: wy,
-            color: eq ? "#e5c158" : (owned ? "#9ce6f2" : "#8b8d9e"),
-            shortLabel: `${w.name.toUpperCase()}${eq ? " [EQUIPADA]" : ""}`,
-            label: eq ? w.desc : (owned ? `CLIC PARA EQUIPAR · ${w.desc}` : `BLOQUEADA · DESBLOQUEAR CON ${w.flowerCost} FLORES`)
+            unlocked: owned, equipped: eq, zoneLocked: !owned && !zoneGate.allowed,
+            icon: (!owned && !zoneGate.allowed) ? "lock" : "railgun", x: wx, y: wy,
+            color: eq ? "#e5c158" : (owned ? "#9ce6f2" : (!zoneGate.allowed ? "#6c7082" : "#8b8d9e")),
+            shortLabel: `${w.name.toUpperCase()}${eq ? " [EQUIPADA]" : (!owned && !zoneGate.allowed ? ` [ZONA ${w.unlockZone}]` : "")}`,
+            label: subLabel
         });
     });
 

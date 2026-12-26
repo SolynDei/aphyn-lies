@@ -5,6 +5,7 @@ import { WEAPONS_REGISTRY, SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/c
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { iconHtml } from "./icons.js";
+import { openBuildCodex } from "./build-codex.js";
 
 let bound = false;
 
@@ -409,6 +410,10 @@ export function initPauseAndChangelog(g) {
     document.getElementById("btn-pause-settings")?.addEventListener("click", (e) => {
         e.stopPropagation();
         g.openSettingsModal();
+    });
+    document.getElementById("btn-pause-codex")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openBuildCodex(g, "synergies");
     });
     document.getElementById("btn-pause-refugio")?.addEventListener("click", (e) => {
         e.stopPropagation();

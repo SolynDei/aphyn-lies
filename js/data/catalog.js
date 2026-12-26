@@ -18,6 +18,8 @@ export const WEAPONS_REGISTRY = {
         wallCarveR: 15,
         radius: 3.8,
         flowerCost: 0,
+        unlockZone: 1,
+        unlockHint: "Disponible desde el inicio",
         unlockedByDefault: true
     },
     shotgun: {
@@ -37,6 +39,8 @@ export const WEAPONS_REGISTRY = {
         radius: 3.4,
         life: 0.62,
         flowerCost: 5,
+        unlockZone: 1,
+        unlockHint: "Disponible en Zona 1 (5 Flores)",
         unlockedByDefault: false
     },
     lance: {
@@ -58,6 +62,8 @@ export const WEAPONS_REGISTRY = {
         radius: 6.5,
         life: 6.0,
         flowerCost: 6,
+        unlockZone: 1,
+        unlockHint: "Disponible en Zona 1 (6 Flores)",
         unlockedByDefault: false
     },
     katana: {
@@ -73,6 +79,8 @@ export const WEAPONS_REGISTRY = {
         slashArc: 1.52,
         wallCarveR: 18,
         flowerCost: 8,
+        unlockZone: 2,
+        unlockHint: "Exclusiva de Zona 2: alcanza El Gran Teatro (8 Flores)",
         unlockedByDefault: false
     },
     pod: {
@@ -94,9 +102,33 @@ export const WEAPONS_REGISTRY = {
         radius: 2.8,
         life: 2.2,
         flowerCost: 9,
+        unlockZone: 3,
+        unlockHint: "Exclusivo de Zona 3: alcanza La Realidad (9 Flores)",
         unlockedByDefault: false
     }
 };
+
+export function canUnlockWeaponInZone(weapon, save) {
+    if (!weapon || typeof weapon !== "object") {
+        return { allowed: false, reqZone: 1, hint: "" };
+    }
+    const reqZone = weapon.unlockZone || 1;
+    if (
+        weapon.unlockedByDefault
+        || save?.unlockedWeapons?.includes(weapon.id)
+        || reqZone <= 1
+        || (save?.highestFloor || 1) >= reqZone
+        || (reqZone === 2 && Boolean(save?.theaterCleared))
+        || (reqZone === 3 && Boolean(save?.deuxCleared))
+    ) {
+        return { allowed: true };
+    }
+    return {
+        allowed: false,
+        reqZone,
+        hint: weapon.unlockHint || `Exclusiva de Zona ${reqZone}`
+    };
+}
 
 export const SKILLS_REGISTRY = {
     railgun: {

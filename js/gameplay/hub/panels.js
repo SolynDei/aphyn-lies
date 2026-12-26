@@ -111,6 +111,11 @@ export function openBoonPicker(g, onDone = null) {
         title: "ELIGE UNA MEJORA",
         desc: "Combina familias para desbloquear Sinergias, evoluciona tu arma o potencia tu habilidad lunar.",
         allowClose: false,
+        headerAction: {
+            label: "CÓDICE",
+            icon: "news",
+            onClick: () => g.openBuildCodex?.("synergies")
+        },
         cards: picks.map((b) => ({
             cardClass: b.cardClass || "",
             tagHtml: `${iconHtml("boon")} ${b.tag}`,

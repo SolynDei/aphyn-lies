@@ -258,7 +258,9 @@
                         <div class="panel-kicker" id="panel-kicker">REFUGIO</div>
                         <h2 id="panel-title">ALTAR</h2>
                     </div>
-                    <button type="button" class="hud-btn" id="panel-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                    <div class="panel-head-actions" id="panel-head-actions">
+                        <button type="button" class="hud-btn" id="panel-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                    </div>
                 </div>
                 <p class="panel-desc" id="panel-desc"></p>
                 <div class="panel-grid" id="panel-grid"></div>
@@ -436,6 +438,10 @@
                             <span data-ico="settings"></span>
                             <div class="pause-btn-txt"><strong>AJUSTES</strong><small>Audio, volumen, CRT y táctil</small></div>
                         </button>
+                        <button type="button" class="pause-btn" id="btn-pause-codex">
+                            <span data-ico="news"></span>
+                            <div class="pause-btn-txt"><strong>CÓDICE DE BUILDS</strong><small>Sinergias, ramas y mejoras lunares</small></div>
+                        </button>
                         <button type="button" class="pause-btn" id="btn-pause-refugio">
                             <span data-ico="portal"></span>
                             <div class="pause-btn-txt"><strong>VOLVER AL REFUGIO</strong><small id="pause-refugio-sub">Extracción por teletransporte</small></div>
@@ -466,6 +472,27 @@
                         <div class="pause-map-legend" id="pause-map-legend"></div>
                     </aside>
                 </div>
+            </div>
+        </div>
+
+        <!-- CÓDICE DE BUILDS Y SINERGIAS (SINERGIAS / ARMAS / LUNARES) -->
+        <div id="codex-modal" class="panel-modal codex-modal hidden" aria-hidden="true">
+            <div class="codex-window">
+                <header class="codex-header">
+                    <div class="codex-title-group">
+                        <div class="codex-kicker"><span data-ico="boon"></span><span>REGISTRO DE CALIBRACIÓN // ARCHIVO DE BUILDS</span></div>
+                        <h2>CÓDICE DE SINERGIAS Y EVOLUCIONES</h2>
+                    </div>
+                    <div class="codex-head-right">
+                        <nav class="codex-tabs" id="codex-tabs" aria-label="Secciones del códice">
+                            <button type="button" class="codex-tab-btn is-active" data-tab="synergies">SINERGIAS</button>
+                            <button type="button" class="codex-tab-btn" data-tab="weapons">ARMAS</button>
+                            <button type="button" class="codex-tab-btn" data-tab="skills">LUNARES</button>
+                        </nav>
+                        <button type="button" class="hud-btn" id="codex-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                    </div>
+                </header>
+                <div class="codex-body" id="codex-body"></div>
             </div>
         </div>
 

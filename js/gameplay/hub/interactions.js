@@ -3,7 +3,7 @@
 import { persistSave, addInstability } from "../../core/save.js";
 import { maybeDropZoneSkillPart, startMonolithChallenge } from "../combat.js";
 import { MAX_LEVELS_PER_ZONE } from "../dungeon-gen.js";
-import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "../../data/catalog.js";
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
 import { getRoomCardInfo } from "../../ui/menus.js";
 import {
     getEscotillaUnpoweredCuriosity, getMonitoringBriefingDialogue,
@@ -449,6 +449,13 @@ function interactWeaponPedestal(g, weaponId, st) {
         rebuildRefugioStations(g);
         g.syncHUD(false);
         g.ui.toast(`Arma equipada: ${wep.name}`);
+        return;
+    }
+
+    const zoneGate = canUnlockWeaponInZone(wep, g.save);
+    if (!zoneGate.allowed) {
+        g.audio.playSfx?.("ui_error");
+        g.ui.toast(zoneGate.hint || `Arma exclusiva de Zona ${zoneGate.reqZone}`);
         return;
     }
 

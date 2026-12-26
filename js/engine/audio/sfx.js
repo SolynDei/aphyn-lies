@@ -512,6 +512,12 @@ export function playActionSfx(audio, name, opts = {}) {
             playToneAt(ctx, sfx, 155, 0.075, "sawtooth", 0.036, now + 0.065, 115);
             break;
         }
+        case "codex_open": {
+            playToneAt(ctx, sfx, 520, 0.055, "triangle", 0.032, now, 780);
+            playCelestaAt(ctx, 987.77, 0.22, 0.048, sfx, now + 0.024, -0.1);
+            playCelestaAt(ctx, 1318.5, 0.26, 0.042, sfx, now + 0.068, 0.1);
+            break;
+        }
         default:
             playToneAt(ctx, sfx, 620, 0.045, "triangle", 0.032, now);
     }

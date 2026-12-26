@@ -32,6 +32,7 @@ import {
     initPauseAndChangelog, openPauseMenu, closePauseMenu, isPauseMenuOpen,
     closeChangelogModal, isChangelogOpen, updateRefugioRecallCinematic
 } from "./ui/pause-and-changelog.js";
+import { openBuildCodex, closeBuildCodex, isBuildCodexOpen } from "./ui/build-codex.js";
 import { initBossPresentation } from "./ui/boss-presentation.js";
 import { registerDeuxClashClick } from "./gameplay/deux-boss.js";
 import { updateEmoteTick, cancelDanceEmote } from "./gameplay/emotes.js";
@@ -283,6 +284,9 @@ class AphynLiesGame {
     isPauseMenuOpen() { return isPauseMenuOpen(); }
     closeChangelogModal() { closeChangelogModal(this); }
     isChangelogOpen() { return isChangelogOpen(); }
+    openBuildCodex(tab = "synergies") { openBuildCodex(this, tab); }
+    closeBuildCodex() { closeBuildCodex(this); }
+    isBuildCodexOpen() { return isBuildCodexOpen(); }
 
     onFocusLost() {
         this.isFiringPrimary = false;
@@ -761,7 +765,8 @@ class AphynLiesGame {
         if (!this.audio || this.audio.uniqueBgmEnabled || this.audio.specialAudio) return;
         const vnOpen = !document.getElementById("vn-overlay")?.classList.contains("hidden");
         const panelOpen = !document.getElementById("panel-modal")?.classList.contains("hidden")
-            || !document.getElementById("upgrades-modal")?.classList.contains("hidden");
+            || !document.getElementById("upgrades-modal")?.classList.contains("hidden")
+            || !document.getElementById("codex-modal")?.classList.contains("hidden");
         const sp = String(this.ui?.vnCurrentLine?.speaker || "").toUpperCase();
         const meta = String(this.ui?.vnCurrentMeta || "").toUpperCase();
 

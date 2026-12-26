@@ -162,6 +162,7 @@ export class DebugController {
         this.g.ui.closeVN();
         this.g.ui.closePanel();
         document.getElementById("upgrades-modal")?.classList.add("hidden");
+        this.g.closeBuildCodex?.();
         this.g.closePauseMenu?.();
         this.g.closeChangelogModal?.();
         this.g.closeSettingsModal();
@@ -620,6 +621,7 @@ export class DebugController {
                 g.save.unlockedGreenhouse = true;
                 g.save.unlockedWing = true;
                 g.save.unlockedLounge = true;
+                g.save.highestFloor = Math.max(g.save.highestFloor || 1, 3);
                 g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod"];
                 g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
                 if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
@@ -630,7 +632,7 @@ export class DebugController {
                 persistSave(g.save);
                 if (g.mode === "REFUGIO") g.enterRefugio(false, false);
                 g.syncHUD(false); g.syncMobileButtons();
-                g.ui.toast("Puertas, 5 Armas y las 6 Habilidades desbloqueadas");
+                g.ui.toast("Puertas, Zonas 1-3, 5 Armas y las 6 Habilidades desbloqueadas");
                 break;
             case "add_skill_parts":
                 g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };

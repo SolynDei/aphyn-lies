@@ -7,6 +7,7 @@ import { pickEmergencyRecallLine } from "../dialogue/reactions/deaths.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
 import { closeUpgradesMatrix } from "./upgrades-menu.js";
+import { closeBuildCodex } from "./build-codex.js";
 import { runBootLoaderAndIntroVN } from "./boot-sequence.js";
 
 // Stage 0: Boot Asset Preloader -> "???" Startup VN (Beta Disclaimer + HW Accel Check + Fullscreen) -> Lampyris Intro
@@ -478,6 +479,7 @@ export function returnToMainMenu(g) {
     closeSettingsModal();
     closeConfirmModal(g);
     closeUpgradesMatrix();
+    closeBuildCodex(g);
     g.closePauseMenu?.();
     g.closeChangelogModal?.();
     g.ui.closeVN();

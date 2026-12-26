@@ -128,6 +128,9 @@ export function bindInputs(g) {
             if (!document.getElementById("settings-modal")?.classList.contains("hidden")) {
                 e.preventDefault(); g.closeSettingsModal(); return;
             }
+            if (g.isBuildCodexOpen?.()) {
+                e.preventDefault(); g.closeBuildCodex?.(); return;
+            }
             if (g.isChangelogOpen()) {
                 e.preventDefault(); g.closeChangelogModal(); return;
             }

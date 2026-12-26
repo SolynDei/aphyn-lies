@@ -1,5 +1,6 @@
 import { PORTRAITS } from "../data/game-data.js";
 import { decryptText } from "./reactbits.js";
+import { iconHtml } from "./icons.js";
 
 const MAX_LOG_ENTRIES = 120;
 const BASE_CHAR_MS = 19; // Crisp, snappy typewriter cadence (~52 chars/sec)
@@ -113,6 +114,7 @@ export class UIController {
         return !this.vnOverlay.classList.contains("hidden")
             || !this.panelModal.classList.contains("hidden")
             || !document.getElementById("upgrades-modal")?.classList.contains("hidden")
+            || !document.getElementById("codex-modal")?.classList.contains("hidden")
             || this.isLogOpen();
     }
 
@@ -409,13 +411,28 @@ export class UIController {
         if (cb) cb();
     }
 
-    openPanel({ kicker, title, desc, cards, onClose = null, allowClose = true }) {
+    openPanel({ kicker, title, desc, cards, onClose = null, allowClose = true, headerAction = null }) {
         this.panelKicker.innerHTML = kicker || "REFUGIO";
         decryptText(this.panelTitle, title || "", 260);
         this.panelDesc.textContent = desc || "";
         this.panelCloseBtn.style.display = allowClose ? "" : "none";
         this.panelOnClose = onClose;
         this.panelGrid.innerHTML = "";
+
+        // Always remove any previously injected headerAction button before deciding whether to render one
+        document.getElementById("panel-header-action-btn")?.remove();
+        if (headerAction && headerAction.label) {
+            const actBtn = document.createElement("button");
+            actBtn.type = "button";
+            actBtn.id = "panel-header-action-btn";
+            actBtn.className = "hud-btn panel-header-action-btn";
+            actBtn.innerHTML = `${iconHtml(headerAction.icon || "news")}<span>${this.escapeHtml(headerAction.label)}</span>`;
+            actBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                headerAction.onClick?.();
+            });
+            this.panelCloseBtn.parentElement?.insertBefore(actBtn, this.panelCloseBtn);
+        }
 
         (cards || []).forEach((c) => {
             const btn = document.createElement("button");
@@ -441,6 +458,7 @@ export class UIController {
     }
 
     closePanel() {
+        document.getElementById("panel-header-action-btn")?.remove();
         if (this.panelModal.classList.contains("hidden")) return;
         this.panelModal.classList.add("hidden");
         this.panelModal.setAttribute("aria-hidden", "true");

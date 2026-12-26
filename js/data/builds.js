@@ -1,6 +1,8 @@
 // Pure DOM-free Boon Rarities, Thematic Families, Synergies & Exclusive Weapon Upgrade Branches
 // Inspired by Hades 1/2 (Daedalus Hammer + Gods + Duos) & 20 Minutes Till Dawn (completed trees exit the pool).
 
+import { WEAPONS_REGISTRY, SKILLS_REGISTRY } from "./catalog.js";
+
 export const RARITIES = {
     common:  { id: "common",  label: "COMÚN",        color: "#dad4bb", mult: 1.0,  weight: 54 },
     rare:    { id: "rare",    label: "RARO",         color: "#6ee7ff", mult: 1.38, weight: 30 },
@@ -501,4 +503,107 @@ export function getBuildVisualTheme(run) {
         weaponMod: run.weaponMod || null,
         skillMod: run.skillMod || null
     };
+}
+
+const CODEX_FAMILY_ORDER = ["volt", "cryo", "ruptura", "tiempo"];
+const CODEX_FAMILY_META = {
+    volt:    { id: "volt",    label: "VOLTAJE",      color: FAMILY_PALETTES.volt.tint },
+    cryo:    { id: "cryo",    label: "CRIO LUNAR",   color: FAMILY_PALETTES.cryo.tint },
+    ruptura: { id: "ruptura", label: "RUPTURA",      color: FAMILY_PALETTES.ruptura.tint },
+    tiempo:  { id: "tiempo",  label: "TIEMPO 04:17", color: FAMILY_PALETTES.tiempo.tint }
+};
+
+export function getBuildCodexModel(run, equippedWeapon = "pulse", equippedSkill = null) {
+    const safeRun = (run && typeof run === "object") ? run : {};
+    const ownedFamilies = new Set(Array.isArray(safeRun.boonFamilies) ? safeRun.boonFamilies : []);
+    const ownedSynergies = new Set(Array.isArray(safeRun.synergies) ? safeRun.synergies : []);
+    const boonList = Array.isArray(safeRun.boons) ? safeRun.boons.map((b) => String(b)) : [];
+    const pickedWeaponMod = safeRun.weaponMod || null;
+    const pickedSkillMod = safeRun.skillMod || null;
+
+    const families = CODEX_FAMILY_ORDER.map((fid) => {
+        const meta = CODEX_FAMILY_META[fid];
+        const fBoons = FAMILY_BOONS.filter((fb) => fb.family === fid);
+        const matched = boonList.filter((bStr) => fBoons.some((fb) => bStr.startsWith(fb.title))).length;
+        const active = ownedFamilies.has(fid);
+        return {
+            id: meta.id,
+            label: meta.label,
+            color: meta.color,
+            active,
+            count: active ? Math.max(1, matched) : matched,
+            boons: fBoons.map((fb) => ({
+                id: fb.id,
+                title: fb.title,
+                basePct: fb.basePct,
+                desc: fb.descFmt(fb.basePct)
+            }))
+        };
+    });
+
+    const synergies = SYNERGY_BOONS.map((syn) => {
+        const isOwned = ownedSynergies.has(syn.id);
+        const missing = syn.req.filter((fid) => !ownedFamilies.has(fid));
+        const status = isOwned ? "active" : (missing.length === 0 ? "ready" : "locked");
+        return {
+            id: syn.id,
+            title: syn.title,
+            tag: syn.tag,
+            desc: syn.desc,
+            req: [...syn.req],
+            reqLabels: syn.req.map((fid) => CODEX_FAMILY_META[fid]?.label || fid.toUpperCase()),
+            missing,
+            missingLabels: missing.map((fid) => CODEX_FAMILY_META[fid]?.label || fid.toUpperCase()),
+            status
+        };
+    });
+
+    const weapons = Object.entries(WEAPON_TREES).map(([wId, branches]) => {
+        const reg = WEAPONS_REGISTRY[wId];
+        const isEquipped = wId === equippedWeapon;
+        const pickedBranch = branches.find((br) => br.id === pickedWeaponMod) || null;
+        return {
+            id: wId,
+            name: reg?.name || wId.toUpperCase(),
+            shortName: reg?.shortName || wId.toUpperCase(),
+            tag: reg?.tag || "",
+            unlockZone: reg?.unlockZone || 1,
+            isEquipped,
+            pickedBranchId: pickedBranch ? pickedBranch.id : null,
+            branches: branches.map((br) => ({
+                id: br.id,
+                branch: br.branch,
+                title: br.title,
+                tag: br.tag,
+                desc: br.desc,
+                picked: br.id === pickedWeaponMod
+            }))
+        };
+    });
+
+    const skills = Object.entries(SKILL_TREES).map(([sId, mods]) => {
+        const reg = SKILLS_REGISTRY[sId];
+        const isEquipped = Boolean(equippedSkill && sId === equippedSkill);
+        const pickedMod = mods.find((m) => m.id === pickedSkillMod) || null;
+        return {
+            id: sId,
+            name: reg?.name || sId.toUpperCase(),
+            shortName: reg?.shortName || sId.toUpperCase(),
+            tag: reg?.tag || "",
+            icon: reg?.icon || sId,
+            zoneExclusive: reg?.zoneExclusive || 1,
+            isEquipped,
+            pickedModId: pickedMod ? pickedMod.id : null,
+            mods: mods.map((m) => ({
+                id: m.id,
+                branch: m.branch,
+                title: m.title,
+                tag: m.tag,
+                desc: m.desc,
+                picked: m.id === pickedSkillMod
+            }))
+        };
+    });
+
+    return { families, synergies, weapons, skills };
 }
