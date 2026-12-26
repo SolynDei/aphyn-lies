@@ -14,6 +14,7 @@ import { runLedShutterTransition } from "../ui/reality-ui.js";
 import { buildCityObstacles } from "./reality-city-layout.js";
 import { getRealityEnemyBaseHp, updateRealityHazards } from "./reality-enemies.js";
 import { startDeuxBoss } from "./deux-boss.js";
+import { startMinigameRoom } from "./minigame.js";
 import { getRealityConsoleLines } from "../dialogue/story/reality.js";
 import {
     createRealityEvents, appendRealityEventStations,
@@ -1088,6 +1089,19 @@ export function interactRealityStation(g, st) {
             return true;
         }
         const nextPart = Math.min(3, curInt + 1);
+        if (
+            g?.run
+            && !g.run.minigameDoneThisRun
+            && typeof g.getEquippedSkill === "function"
+            && Math.random() < 0.35
+        ) {
+            runLedShutterTransition(
+                g,
+                { kicker: "ZONA 3 // BRECHA DE VUELO", code: `3-${nextPart}`, name: "BRECHA EN LA PROYECCIÓN", variant: "is-pasillo" },
+                () => startMinigameRoom(g, 3, nextPart, { mode: "reality", partNum: nextPart })
+            );
+            return true;
+        }
         startRealityZone(g, { directEntry: false, partNum: nextPart });
         return true;
     }

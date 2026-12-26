@@ -556,6 +556,30 @@ export function onRoomCleared(g) {
     }
     if (clearedBullets > 0) g.audio.playSfx("parry");
 
+    if (g.roomState.isMinigame) {
+        g.enemies = [];
+        if (Array.isArray(g.pendingSpawns)) g.pendingSpawns = [];
+        g.doors = [];
+        const exitX = g.arenaW - 95;
+        g.stations.push({
+            id: "minigame_exit",
+            propKind: "portal",
+            icon: "portal",
+            x: exitX,
+            y: 0,
+            color: "#9ce6f2",
+            shortLabel: "SALIDA DE BRECHA",
+            label: "CONTINUAR INCURSIÓN",
+            continuation: g.minigame?.continuation || null
+        });
+        g.r2d?.spawnRing?.(exitX, 0, "#9ce6f2", 110);
+        g.r2d?.spawnParticles?.(exitX, 0, "#ffe596", 16, 170);
+        g.doorGraceTimer = 0.55;
+        g.syncHUD?.(false);
+        g.syncMobileButtons?.();
+        return;
+    }
+
     if (g.roomState.isBossRoom) {
         maybeDropZoneSkillPart(g, 0, 0, true);
         g.slowMoTimer = 0.7;

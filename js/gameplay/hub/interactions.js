@@ -4,7 +4,7 @@ import { persistSave, addInstability } from "../../core/save.js";
 import { maybeDropZoneSkillPart, startMonolithChallenge } from "../combat.js";
 import { MAX_LEVELS_PER_ZONE } from "../dungeon-gen.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
-import { getRoomCardInfo } from "../../ui/menus.js";
+import { getRoomCardInfo, getPasilloCardInfo } from "../../ui/menus.js";
 import {
     getEscotillaUnpoweredCuriosity, getMonitoringBriefingDialogue,
     getCableInstalledDialogue, getTvRepairedDialogue, getMicInstalledDialogue,
@@ -18,7 +18,8 @@ import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicke
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { startTheaterZone, goToTheaterActWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
 import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines } from "../../dialogue/story/reality.js";
-import { interactRealityStation } from "../reality-mode.js";
+import { startRealityZone, goToRealityIntermission, interactRealityStation } from "../reality-mode.js";
+import { startMinigameRoom } from "../minigame.js";
 import { interactBestiaryStation } from "../bestiary-room.js";
 
 export function interactStation(g, st) {
@@ -323,10 +324,68 @@ export function interactStation(g, st) {
         const lv = g.roomState.room || 1;
         const goBoss = lv >= MAX_LEVELS_PER_ZONE;
         const nextLevel = goBoss ? MAX_LEVELS_PER_ZONE : lv + 1;
+        if (
+            zn >= 2
+            && !goBoss
+            && g.run
+            && !g.run.minigameDoneThisRun
+            && Math.random() < 0.35
+        ) {
+            g.runStageTransition(
+                getRoomCardInfo(zn, nextLevel, false, true),
+                () => startMinigameRoom(g, zn, nextLevel, {
+                    mode: "dungeon",
+                    nextFloor: zn,
+                    nextRoom: nextLevel,
+                    isBoss: false,
+                    reward: "boon"
+                })
+            );
+            return;
+        }
         g.runStageTransition(
             getRoomCardInfo(zn, nextLevel, goBoss),
             () => g.loadRoom(zn, nextLevel, goBoss)
         );
+        return;
+    }
+    if (st.id === "minigame_exit") {
+        const cont = st.continuation || g.minigame?.continuation || null;
+        if (cont?.mode === "theater") {
+            goToTheaterActWithCurtain(g, cont.actNum || 2, { allowMinigame: false });
+            return;
+        }
+        if (cont?.mode === "reality") {
+            if (cont.partNum) {
+                startRealityZone(g, { directEntry: false, partNum: cont.partNum });
+            } else {
+                goToRealityIntermission(g, cont.intermissionNum || 1);
+            }
+            return;
+        }
+        const nextFloor = cont?.nextFloor || g.roomState?.floor || 2;
+        const nextRoom = cont?.nextRoom || Math.min(MAX_LEVELS_PER_ZONE, (g.roomState?.room || 1) + 1);
+        const isBoss = Boolean(cont?.isBoss);
+        if (cont?.reward && typeof g.enterPasillo === "function") {
+            const door = {
+                nextFloor,
+                nextRoom,
+                isBoss,
+                reward: cont.reward
+            };
+            if (typeof g.runStageTransition === "function") {
+                g.runStageTransition(getPasilloCardInfo(door), () => g.enterPasillo(door));
+            } else {
+                g.enterPasillo(door);
+            }
+        } else if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
+                getRoomCardInfo(nextFloor, nextRoom, isBoss),
+                () => g.loadRoom(nextFloor, nextRoom, isBoss)
+            );
+        } else {
+            g.loadRoom?.(nextFloor, nextRoom, isBoss);
+        }
         return;
     }
 

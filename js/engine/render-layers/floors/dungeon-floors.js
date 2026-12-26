@@ -166,23 +166,98 @@ export function drawMinigameFloor(ctx, arenaW, arenaH, minigame) {
             const botY = ob.gapY + ob.gapH / 2;
             const botH = arenaH - botY;
             if (!ob.brokenTop && topH > 4) {
-                ctx.fillStyle = "#2b2f3e";
+                const maxTop = Math.max(1, ob.maxTopHp || 50);
+                const topHp = ob.topHp ?? maxTop;
+                const dmgRatio = 1 - Math.max(0, Math.min(1, topHp / maxTop));
+                ctx.fillStyle = (ob.hitFlashTop || 0) > 0 ? "#4a4350" : "#2b2f3e";
                 ctx.fillRect(x0, -arenaH, ob.w, topH);
                 ctx.strokeStyle = "#d8b458";
                 ctx.lineWidth = 2.4;
                 ctx.strokeRect(x0, -arenaH, ob.w, topH);
                 ctx.fillStyle = "#e84858";
                 ctx.fillRect(x0 + 4, -arenaH + topH - 8, ob.w - 8, 6);
+                if (dmgRatio > 0) {
+                    const cy = -arenaH + topH - 18;
+                    ctx.strokeStyle = dmgRatio > 0.55 ? "#ff7b54" : "#ffe596";
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(x0 + 8, cy);
+                    ctx.lineTo(x0 + ob.w * 0.45, cy - 14);
+                    ctx.lineTo(x0 + ob.w * 0.65, cy - 6);
+                    ctx.lineTo(x0 + ob.w - 7, cy - 24);
+                    if (dmgRatio > 0.45) {
+                        ctx.moveTo(x0 + ob.w * 0.45, cy - 14);
+                        ctx.lineTo(x0 + ob.w * 0.3, cy - 34);
+                        ctx.lineTo(x0 + ob.w * 0.72, cy - 42);
+                    }
+                    ctx.stroke();
+                }
             }
             if (!ob.brokenBottom && botH > 4) {
-                ctx.fillStyle = "#2b2f3e";
+                const maxBot = Math.max(1, ob.maxBotHp || 50);
+                const botHp = ob.botHp ?? maxBot;
+                const dmgRatio = 1 - Math.max(0, Math.min(1, botHp / maxBot));
+                ctx.fillStyle = (ob.hitFlashBot || 0) > 0 ? "#4a4350" : "#2b2f3e";
                 ctx.fillRect(x0, botY, ob.w, botH);
                 ctx.strokeStyle = "#d8b458";
                 ctx.lineWidth = 2.4;
                 ctx.strokeRect(x0, botY, ob.w, botH);
                 ctx.fillStyle = "#e84858";
                 ctx.fillRect(x0 + 4, botY + 2, ob.w - 8, 6);
+                if (dmgRatio > 0) {
+                    const cy = botY + 18;
+                    ctx.strokeStyle = dmgRatio > 0.55 ? "#ff7b54" : "#ffe596";
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(x0 + 8, cy);
+                    ctx.lineTo(x0 + ob.w * 0.45, cy + 14);
+                    ctx.lineTo(x0 + ob.w * 0.65, cy + 6);
+                    ctx.lineTo(x0 + ob.w - 7, cy + 24);
+                    if (dmgRatio > 0.45) {
+                        ctx.moveTo(x0 + ob.w * 0.45, cy + 14);
+                        ctx.lineTo(x0 + ob.w * 0.3, cy + 34);
+                        ctx.lineTo(x0 + ob.w * 0.72, cy + 42);
+                    }
+                    ctx.stroke();
+                }
             }
+        }
+    }
+
+    if (minigame?.orbs?.length) {
+        const t = minigame.elapsed || 0;
+        for (let i = 0; i < minigame.orbs.length; i++) {
+            const orb = minigame.orbs[i];
+            const pulse = 0.72 + Math.sin(t * 7 + i * 1.1) * 0.28;
+            const r = (orb.r || 14) * (0.85 + pulse * 0.18);
+            const grad = ctx.createRadialGradient(orb.x, orb.y, 2, orb.x, orb.y, r * 1.8);
+            grad.addColorStop(0, "rgba(156, 230, 242, 0.55)");
+            grad.addColorStop(0.55, "rgba(229, 193, 88, 0.35)");
+            grad.addColorStop(1, "rgba(229, 193, 88, 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(orb.x, orb.y, r * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#9ce6f2";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(orb.x, orb.y, r * 0.78, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffe596";
+            ctx.beginPath();
+            ctx.moveTo(orb.x, orb.y - r * 0.58);
+            ctx.lineTo(orb.x + r * 0.58, orb.y);
+            ctx.lineTo(orb.x, orb.y + r * 0.58);
+            ctx.lineTo(orb.x - r * 0.58, orb.y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(orb.x, orb.y, 3, 0, Math.PI * 2);
+            ctx.fill();
         }
     }
 }

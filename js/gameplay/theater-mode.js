@@ -12,6 +12,7 @@ import {
 } from "../dialogue/story/theater.js";
 import { runCurtainTransition, sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
+import { startMinigameRoom } from "./minigame.js";
 
 // Expanded theatrical stage (+~75% area) for the upcoming 3-piece Princess boss & obstacles!
 export const THEATER_W = 672;
@@ -743,10 +744,29 @@ export function goToCamerinoWithCurtain(g, intermissionNum = 1) {
     });
 }
 
-export function goToTheaterActWithCurtain(g, actNum = 2) {
-    const card = THEATER_ACT_CARDS[actNum] || THEATER_ACT_CARDS[2];
+export function goToTheaterActWithCurtain(g, actNum = 2, { allowMinigame = true } = {}) {
+    const nextAct = Math.max(1, Math.min(3, actNum || 2));
+    if (
+        allowMinigame
+        && (nextAct === 2 || nextAct === 3)
+        && g?.run
+        && !g.run.minigameDoneThisRun
+        && typeof g.getEquippedSkill === "function"
+        && Math.random() < 0.35
+    ) {
+        const card = {
+            kicker: "ZONA 2 // BRECHA DE VUELO",
+            code: `2-${nextAct}`,
+            name: "INTERFERENCIA EN BAMBALINAS"
+        };
+        runCurtainTransition(g, card, () => {
+            startMinigameRoom(g, 2, nextAct, { mode: "theater", actNum: nextAct });
+        });
+        return;
+    }
+    const card = THEATER_ACT_CARDS[nextAct] || THEATER_ACT_CARDS[2];
     runCurtainTransition(g, card, () => {
-        enterTheaterAct(g, actNum, { directEntry: false });
+        enterTheaterAct(g, nextAct, { directEntry: false });
     });
 }
 

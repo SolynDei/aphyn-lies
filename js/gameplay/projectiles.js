@@ -11,6 +11,52 @@ import { checkRealitySecretWallHit } from "./reality-events.js";
 import { checkBastionFrontShield } from "./reality-enemies.js";
 import { hitDeuxCover, hitDeuxEchoPods, checkDeuxParryOnHit } from "./deux-boss.js";
 
+export function damageMinigameObstacle(g, b) {
+    if (g?.arenaMode !== "minigame" || !g.minigame?.obstacles?.length || !b?.friendly) return false;
+    const br = b.radius || 4;
+    const dmg = b.dmg || 16;
+    const hitSet = b.isLance ? (b.phase === "out" ? b.hitIdsOut : b.hitIdsBack) : null;
+    for (const ob of g.minigame.obstacles) {
+        if (!ob || hitSet?.has(ob)) continue;
+        if (Math.abs(b.x - ob.x) >= (ob.w || 44) / 2 + br) continue;
+        const topEnd = ob.gapY - ob.gapH / 2;
+        const botStart = ob.gapY + ob.gapH / 2;
+        if (!ob.brokenTop && b.y - br < topEnd) {
+            hitSet?.add(ob);
+            ob.topHp = Math.max(0, (ob.topHp ?? 50) - dmg);
+            ob.hitFlashTop = 0.08;
+            g.r2d?.spawnParticles?.(b.x, b.y, "#d8b458", 5, 130);
+            if (ob.topHp <= 0) {
+                ob.brokenTop = true;
+                g.r2d?.addShake?.(4);
+                g.r2d?.spawnRing?.(ob.x, topEnd - 24, "#d8b458", 56);
+                g.r2d?.spawnParticles?.(ob.x, topEnd - 24, "#ffe596", 14, 185);
+                g.audio?.playSfx?.("boom");
+            } else {
+                g.audio?.playSfx?.("hit");
+            }
+            return true;
+        }
+        if (!ob.brokenBottom && b.y + br > botStart) {
+            hitSet?.add(ob);
+            ob.botHp = Math.max(0, (ob.botHp ?? 50) - dmg);
+            ob.hitFlashBot = 0.08;
+            g.r2d?.spawnParticles?.(b.x, b.y, "#d8b458", 5, 130);
+            if (ob.botHp <= 0) {
+                ob.brokenBottom = true;
+                g.r2d?.addShake?.(4);
+                g.r2d?.spawnRing?.(ob.x, botStart + 24, "#d8b458", 56);
+                g.r2d?.spawnParticles?.(ob.x, botStart + 24, "#ffe596", 14, 185);
+                g.audio?.playSfx?.("boom");
+            } else {
+                g.audio?.playSfx?.("hit");
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 export function updateBullets(g, dt) {
     const enemyBulletDt = (g.chronoTimer || 0) > 0 ? dt * 0.32 : dt;
 
@@ -90,6 +136,9 @@ export function updateBullets(g, dt) {
 
             const directBroken = g.voxelMap.checkBrokenLamps(b.x, b.y, b.radius + 4);
             if (directBroken.length) g.handleBrokenLamps(directBroken);
+            if (damageMinigameObstacle(g, b) && b.phase === "out") {
+                b.phase = "return";
+            }
             for (const p of g.roomProps) {
                 if (p.kind === "barrel" && !p.exploded && Math.hypot(p.x - b.x, p.y - b.y) < p.radius + b.radius + 3) {
                     p.hp -= b.dmg; p.hitFlash = 0.08;
@@ -183,6 +232,9 @@ export function updateBullets(g, dt) {
                     break;
                 }
             }
+        }
+        if (!dead && b.friendly && damageMinigameObstacle(g, b)) {
+            dead = true;
         }
         if (!dead && g.arenaMode === "reality" && g.reality) {
             if (checkRealitySecretWallHit(g, b.x, b.y, b.radius, b.dmg || 14, Boolean(b.friendly))) {
