@@ -121,6 +121,8 @@ export const DEFAULT_SAVE = {
     garden: makeEmptyGarden(),
     stats: makeDefaultStats(),
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
+    enemiesSeen: {},           // Bestiary 3-state discovery: seen enemies (kind -> true)
+    enemiesDefeated: {},       // Bestiary 3-state discovery: defeated enemies unlocked for 1v1 duels (kind -> true)
     achievements: {},          // Local feats / trophies (featId -> unlock timestamp)
     activePacts: [],           // Post-victory Descent Pact IDs
     activeRun: null,           // Persisted mid-run state for seamless Continue
@@ -311,6 +313,20 @@ export function loadSave() {
             ? { ...parsed.lastDeath }
             : null;
 
+        const rawSeen = toPlainObj(parsed.enemiesSeen);
+        const enemiesSeen = {};
+        for (const [k, v] of Object.entries(rawSeen)) {
+            if (k && v) enemiesSeen[k] = true;
+        }
+        const rawDefeated = toPlainObj(parsed.enemiesDefeated);
+        const enemiesDefeated = {};
+        for (const [k, v] of Object.entries(rawDefeated)) {
+            if (k && v) {
+                enemiesDefeated[k] = true;
+                enemiesSeen[k] = true;
+            }
+        }
+
         const rawAchievements = toPlainObj(parsed.achievements);
         const achievements = {};
         for (const feat of ACHIEVEMENTS_REGISTRY) {
@@ -352,6 +368,8 @@ export function loadSave() {
             refugioRoomsSeen,
             refugioQuest,
             seenDialogues: { ...toPlainObj(parsed.seenDialogues) },
+            enemiesSeen,
+            enemiesDefeated,
             achievements,
             activePacts: sanitizeActivePacts(parsed.activePacts),
             settings,

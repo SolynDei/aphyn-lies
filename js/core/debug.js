@@ -21,7 +21,7 @@ import {
     startRealityZone, goToRealityIntermission, unlockAllRealityPillars, onRealityRoomCleared
 } from "../gameplay/reality-mode.js";
 import { startDeuxBoss, startDeuxDefeat } from "../gameplay/deux-boss.js";
-import { enterBestiaryRoom } from "../gameplay/bestiary-room.js";
+import { enterBestiaryRoom, rebuildBestiaryRoom, unlockAllBestiaryEntries, resetBestiaryEntries } from "../gameplay/bestiary-room.js";
 import { resetStartupPrompts, launchStartupBriefingVN } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
@@ -252,6 +252,8 @@ export class DebugController {
                     <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
                     <button class="dbg-btn" data-act="tp_bestiary">BESTIARIO</button>
+                    <button class="dbg-btn" data-act="bestiary_unlock_all">BESTIARIO: TODO</button>
+                    <button class="dbg-btn" data-act="bestiary_reset">BESTIARIO: 0</button>
                     <button class="dbg-btn" data-act="tp_menu">MENÚ</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
@@ -604,6 +606,18 @@ export class DebugController {
                 } else g.ui.toast("Entra primero a una parte de La Realidad");
                 break;
             case "tp_bestiary": this.ensureGameVisible(); this.closeModal(); enterBestiaryRoom(g); return;
+            case "bestiary_unlock_all":
+                unlockAllBestiaryEntries(g.save);
+                persistSave(g.save);
+                if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g);
+                g.ui.toast("Bestiario: todos los enemigos marcados como derrotados");
+                break;
+            case "bestiary_reset":
+                resetBestiaryEntries(g.save);
+                persistSave(g.save);
+                if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g);
+                g.ui.toast("Bestiario reiniciado (no avistados)");
+                break;
             case "add_flowers": g.save.flores += 25; persistSave(g.save); g.syncHUD(false); g.ui.toast("+25 Flores"); break;
             case "add_tokens":
                 g.save.upgradeTokens = (g.save.upgradeTokens || 0) + 25;

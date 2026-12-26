@@ -62,6 +62,19 @@ export function drawBestiaryFloor(ctx, state, nowSec) {
     ctx.fillText("ZONA 2 · TEATRO", -660, -286);
     ctx.fillText("ZONA 2 · TEATRO", 660, -286);
 
+    const prog = state.bestiary?.progress;
+    if (prog) {
+        ctx.font = "bold 12px monospace";
+        ctx.fillStyle = "rgba(220, 214, 194, 0.78)";
+        ctx.fillText(`VISTOS ${prog.seen}/${prog.total} · DERROTADOS ${prog.defeated}/${prog.total}`, 0, -18);
+        ctx.font = "11px monospace";
+        ctx.fillStyle = "rgba(156, 230, 242, 0.55)";
+        ctx.fillText("NEGRO: NO AVISTADO · GRIS/ESTÁTICA: VISTO · COLOR: DUELO 1 vs 1", 0, 404);
+    }
+    ctx.font = "bold 12px monospace";
+    ctx.fillStyle = "rgba(156, 230, 242, 0.74)";
+    ctx.fillText("↓ ARMERÍA", 0, 444);
+
     // Outer museum gallery trim border
     ctx.strokeStyle = "#4d5568";
     ctx.lineWidth = 4;

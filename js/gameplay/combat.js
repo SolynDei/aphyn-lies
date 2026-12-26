@@ -21,7 +21,7 @@ import { updateRealityTick, onRealityRoomCleared, onRealityPillarEnemyKilled } f
 import { updateDeuxTick } from "./deux-boss.js";
 import { onRealityEnemyKilled } from "./reality-events.js";
 import { rollUniqueSerial } from "./reality-enemies.js";
-import { updateBestiaryTick } from "./bestiary-room.js";
+import { updateBestiaryTick, markEnemySeen, markEnemyDefeated } from "./bestiary-room.js";
 import { pickNarratorLine } from "../dialogue/story/theater.js";
 import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
@@ -363,6 +363,9 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
         bossTitle: isAlly ? null : bossTitle
     };
     g.enemies.push(ent);
+    if (!isAlly && g.arenaMode !== "bestiary" && g.save && markEnemySeen(g.save, kind)) {
+        persistSave(g.save);
+    }
     return ent;
 }
 
@@ -989,6 +992,9 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
             if (!e.isAlly) {
                 if (g.run) g.run.kills = (g.run.kills || 0) + 1;
                 if (g.save?.stats) g.save.stats.totalKills = (g.save.stats.totalKills || 0) + 1;
+                if (!e.museumDisplay && !e.isBestiaryDuel && g.arenaMode !== "bestiary" && g.save && markEnemyDefeated(g.save, e.kind)) {
+                    persistSave(g.save);
+                }
             }
             g.r2d.spawnRing(e.x, e.y, isBig ? "#e5c158" : "#ff3b4e", isBig ? 125 : 58);
             g.r2d.spawnParticles(e.x, e.y, isBig ? "#e5c158" : "#ff3b4e", isBig ? 28 : 14, isBig ? 260 : 195);

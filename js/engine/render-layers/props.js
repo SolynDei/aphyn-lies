@@ -223,14 +223,83 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         ctx.restore();
         return; // Drawn in drawRealityEventsOverlay (single crisp pass, never vanishes when active/opened!)
     }
+    if (kind === "bestiary_door") {
+        // Grand Obsidian & Gold Armory Museum Arch leading into the Bestiary Room
+        const pulse = 0.52 + Math.sin(nowSec * 3.1) * 0.28;
+        ctx.fillStyle = "rgba(0,0,0,0.52)";
+        ctx.fillRect(-46, -24, 96, 62);
+        // Outer stone frame & pilasters
+        ctx.fillStyle = "#202432"; ctx.strokeStyle = "#d8b458"; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-42, 34); ctx.lineTo(-42, -16);
+        ctx.quadraticCurveTo(0, -40, 42, -16);
+        ctx.lineTo(42, 34); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Dark interior portal + subtle cool cyan gallery spill
+        ctx.fillStyle = "#080b12";
+        ctx.beginPath();
+        ctx.moveTo(-32, 34); ctx.lineTo(-32, -12);
+        ctx.quadraticCurveTo(0, -30, 32, -12);
+        ctx.lineTo(32, 34); ctx.closePath();
+        ctx.fill();
+        if (st.unlocked !== false) {
+            const gSpill = ctx.createRadialGradient(0, 16, 4, 0, 16, 42);
+            gSpill.addColorStop(0, `rgba(110, 231, 255, ${(0.24 * pulse).toFixed(2)})`);
+            gSpill.addColorStop(1, "rgba(110, 231, 255, 0)");
+            ctx.fillStyle = gSpill;
+            ctx.fillRect(-38, -14, 76, 52);
+        }
+        // Parted iron-and-glass double doors with gold trim
+        ctx.fillStyle = "#161a24"; ctx.strokeStyle = "#6c768e"; ctx.lineWidth = 1.4;
+        ctx.fillRect(-30, -8, 13, 42); ctx.strokeRect(-30, -8, 13, 42);
+        ctx.fillRect(17, -8, 13, 42);  ctx.strokeRect(17, -8, 13, 42);
+        ctx.fillStyle = st.unlocked !== false ? "#9ce6f2" : "#5a6070";
+        ctx.fillRect(-26, -2, 5, 16); ctx.fillRect(21, -2, 5, 16);
+        // Keystone crest (minimal pixel specimen skull) & wall sconces
+        ctx.fillStyle = "#e5c158";
+        ctx.fillRect(-6, -32, 12, 10);
+        ctx.fillStyle = "#141822";
+        ctx.fillRect(-4, -29, 3, 3); ctx.fillRect(1, -29, 3, 3);
+        ctx.fillRect(-1, -24, 2, 2);
+        for (const sx of [-42, 42]) {
+            ctx.fillStyle = st.unlocked !== false ? `rgba(255, 224, 152, ${(0.65 + pulse * 0.3).toFixed(2)})` : "#565a68";
+            ctx.beginPath(); ctx.arc(sx, -2, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        // Downward beckoning chevron
+        ctx.strokeStyle = st.unlocked !== false ? `rgba(156, 230, 242, ${pulse.toFixed(2)})` : "rgba(120, 126, 145, 0.45)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-8, 6 + bob * 0.4); ctx.lineTo(0, 14 + bob * 0.4); ctx.lineTo(8, 6 + bob * 0.4); ctx.stroke();
+        ctx.restore();
+        return;
+    }
     if (kind === "bestiary_plinth") {
-        const col = st.active ? "#ff5c72" : (st.color || "#9ce6f2");
-        ctx.fillStyle = "#161a24"; ctx.strokeStyle = col; ctx.lineWidth = st.active ? 2.8 : 2;
+        const dState = st.discoveryState || "defeated";
+        const isUnseen = dState === "unseen";
+        const isSeen = dState === "seen";
+        const col = st.active ? "#ff5c72" : (isUnseen ? "#565e75" : (isSeen ? "#9aa6bc" : (st.color || "#9ce6f2")));
+        ctx.fillStyle = isUnseen ? "#202534" : (isSeen ? "#1b1f2a" : "#161a24");
+        ctx.strokeStyle = col;
+        ctx.lineWidth = st.active ? 2.8 : 2;
         ctx.fillRect(-30, -24, 60, 48); ctx.strokeRect(-30, -24, 60, 48);
-        ctx.fillStyle = st.active ? "rgba(255,92,114,0.16)" : "rgba(255,255,255,0.06)";
+        // Lighter inner mat for unseen silhouettes so pitch-black outline reads clearly!
+        ctx.fillStyle = st.active
+            ? "rgba(255,92,114,0.18)"
+            : (isUnseen ? "#343b4f" : (isSeen ? "#282e3d" : "rgba(255,255,255,0.06)"));
         ctx.fillRect(-24, -18, 48, 36);
-        ctx.fillStyle = col;
-        ctx.fillRect(-6, 18, 12, 3);
+        if (isSeen) {
+            const barY = -16 + ((Math.floor(nowSec * 14 + st.x) * 7) % 30);
+            ctx.fillStyle = "rgba(220, 230, 245, 0.14)";
+            ctx.fillRect(-24, barY, 48, 3);
+        }
+        if (isUnseen) {
+            ctx.fillStyle = "rgba(180, 194, 222, 0.45)";
+            ctx.font = "bold 10px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("?", 0, 21);
+        } else {
+            ctx.fillStyle = col;
+            ctx.fillRect(-6, 18, 12, 3);
+        }
         ctx.restore();
         return;
     }

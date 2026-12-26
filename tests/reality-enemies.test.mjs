@@ -114,9 +114,20 @@ test("Bestiary museum showcases all common enemies frozen, runs 1-on-1 duels, an
         assert.ok(BESTIARY_CATALOG.some((c) => c.kind === k), `Bestiary missing ${k}`);
     }
 
-    // Activate 1-on-1 duel against sniper
+    // Unseen specimen starts pitch-black & locked (cannot duel!)
     const sniperSt = g.stations.find((s) => s.enemyKind === "pilot_sniper");
+    assert.equal(sniperSt.discoveryState, "unseen");
+    assert.equal(sniperSt.shortLabel, "???");
     interactBestiaryStation(g, sniperSt);
+    assert.equal(g.bestiary.duelEnemy, null);
+
+    // Defeat in real combat -> unlocked for 1-on-1 duel in Bestiary!
+    g.save.enemiesSeen = { pilot_sniper: true };
+    g.save.enemiesDefeated = { pilot_sniper: true };
+    enterBestiaryRoom(g);
+    const sniperUnlocked = g.stations.find((s) => s.enemyKind === "pilot_sniper");
+    assert.equal(sniperUnlocked.discoveryState, "defeated");
+    interactBestiaryStation(g, sniperUnlocked);
     assert.equal(g.roomState.cleared, false);
     assert.ok(g.bestiary.duelEnemy && g.bestiary.duelEnemy.kind === "pilot_sniper");
 
@@ -126,7 +137,7 @@ test("Bestiary museum showcases all common enemies frozen, runs 1-on-1 duels, an
     assert.equal(g.bestiary.duelEnemy, null);
     assert.equal(g.roomState.cleared, true);
 
-    // Exit door returns to Refugio
+    // Exit door returns to Refugio (Armería spawn point)
     interactBestiaryStation(g, g.stations.find((s) => s.id === "bestiary_exit"));
     assert.equal(g.mode, "REFUGIO");
 });

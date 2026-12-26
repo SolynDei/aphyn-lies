@@ -11,13 +11,14 @@ import {
 } from "../../dialogue/refugio.js";
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getRefugioAfterDeuxDialogue } from "../../dialogue/story/reality.js";
+import { getBestiaryProgress, ARMORY_BESTIARY_DOOR, ARMORY_BESTIARY_RETURN } from "../bestiary-room.js";
 
 export const REFUGIO_W = 1080;
 export const REFUGIO_H = 620;
 export const GREENHOUSE_FLOWER_COST = 4;
 export const ARMORY_FLOWER_COST = 6;
 
-export function enterRefugio(g, triggerDialogue = false, withReconstruct = false) {
+export function enterRefugio(g, triggerDialogue = false, withReconstruct = false, opts = null) {
     g.mode = "REFUGIO";
     g.arenaMode = "refugio";
     g.clearActiveRun();
@@ -32,7 +33,8 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.realityHazards = [];
     g.arenaW = REFUGIO_W; g.arenaH = REFUGIO_H;
     g.scrollCamera = true;
-    g.refugioZone = "central";
+    const fromBestiary = opts?.spawnAt === "armory_bestiary";
+    g.refugioZone = fromBestiary ? "armory" : "central";
 
     g.voxelMap = new VoxelMap(REFUGIO_W, REFUGIO_H, 10);
     g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge));
@@ -40,7 +42,9 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.audio.playBgm("refugio");
     g.pasilloState = null;
 
-    g.ship.x = 0; g.ship.y = 95; g.ship.angle = 0;
+    g.ship.x = fromBestiary ? ARMORY_BESTIARY_RETURN.x : 0;
+    g.ship.y = fromBestiary ? ARMORY_BESTIARY_RETURN.y : 95;
+    g.ship.angle = 0;
     g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
     g.ship.shieldTimer = 0;
     g.ship.offCd = 0; g.ship.defCd = 0;
@@ -58,6 +62,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     const shouldWakeSaphyNow = triggerDialogue && !g.save.metIntro && (g.save.attempts || 0) >= 2;
     if (!g.save.refugioRoomsSeen) g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
     g.save.refugioRoomsSeen.central = true;
+    if (fromBestiary) g.save.refugioRoomsSeen.armory = true;
     g.camPanTarget = null;
     g.camPanHighlightMonitoring = false;
     g.powerFlickerAlpha = 0;
@@ -351,6 +356,20 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             shortLabel: `MÓDULO ${sk.shortName}${eq ? " [ACTIVO]" : (canAssemble ? " [ENSAMBLAR]" : (!owned ? " [BLOQUEADO]" : ""))}`,
             label: subLbl
         });
+    });
+
+    // 5B. SALA DEL BESTIARIO (Puerta dentro de la Armería, extremo sur de la alfombra)
+    const bstProg = getBestiaryProgress(g.save);
+    list.push({
+        id: "bestiary_door", propKind: "bestiary_door",
+        unlocked: Boolean(g.save.unlockedWing),
+        seenCount: bstProg.seen, defeatedCount: bstProg.defeated, totalCount: bstProg.total,
+        icon: "enemy", x: ARMORY_BESTIARY_DOOR.x, y: ARMORY_BESTIARY_DOOR.y,
+        color: g.save.unlockedWing ? "#9ce6f2" : "#6c7082",
+        shortLabel: "SALA DEL BESTIARIO",
+        label: g.save.unlockedWing
+            ? `VISTOS ${bstProg.seen}/${bstProg.total} · DERROTADOS ${bstProg.defeated}/${bstProg.total}`
+            : "DESBLOQUEA LA ARMERÍA PARA ENTRAR"
     });
 
     // 6. DESCRIPTIVE 3RD-PERSON ENVIRONMENTAL CURIOSITIES

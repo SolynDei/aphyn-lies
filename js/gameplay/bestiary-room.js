@@ -10,6 +10,10 @@ import { rollUniqueSerial, updateRealityHazards } from "./reality-enemies.js";
 export const BESTIARY_W = 960;
 export const BESTIARY_H = 600;
 
+// Entrance doorway inside Refugio's Armería wing (south end of central rug)
+export const ARMORY_BESTIARY_DOOR = { x: 722, y: 514 };
+export const ARMORY_BESTIARY_RETURN = { x: 722, y: 462 };
+
 export const BESTIARY_CATALOG = [
     // Row 1 (North) — Zona 1: El Tablero
     { kind: "chess_pawn", zone: 1, x: -330, y: -400, role: "Embestida rápida" },
@@ -38,6 +42,60 @@ export const BESTIARY_CATALOG = [
     { kind: "pilot_blade", zone: 3, x: 270, y: -175, role: "Dash · Corte retardado" },
     { kind: "pilot_pod", zone: 3, x: 450, y: -175, role: "Soporte · Escudo/Cura" }
 ];
+
+export const BESTIARY_KIND_SET = new Set(BESTIARY_CATALOG.map((c) => c.kind));
+
+export function getBestiaryEntryState(save, kind) {
+    if (!save || !kind) return "unseen";
+    if (save.enemiesDefeated?.[kind]) return "defeated";
+    if (save.enemiesSeen?.[kind]) return "seen";
+    return "unseen";
+}
+
+export function getBestiaryProgress(save) {
+    let seen = 0;
+    let defeated = 0;
+    for (const entry of BESTIARY_CATALOG) {
+        const st = getBestiaryEntryState(save, entry.kind);
+        if (st === "defeated") { seen++; defeated++; }
+        else if (st === "seen") { seen++; }
+    }
+    return { seen, defeated, total: BESTIARY_CATALOG.length };
+}
+
+export function markEnemySeen(save, kind) {
+    if (!save || !kind || !BESTIARY_KIND_SET.has(kind)) return false;
+    if (!save.enemiesSeen || typeof save.enemiesSeen !== "object") save.enemiesSeen = {};
+    if (save.enemiesSeen[kind]) return false;
+    save.enemiesSeen[kind] = true;
+    return true;
+}
+
+export function markEnemyDefeated(save, kind) {
+    if (!save || !kind || !BESTIARY_KIND_SET.has(kind)) return false;
+    if (!save.enemiesSeen || typeof save.enemiesSeen !== "object") save.enemiesSeen = {};
+    if (!save.enemiesDefeated || typeof save.enemiesDefeated !== "object") save.enemiesDefeated = {};
+    const changed = !save.enemiesDefeated[kind] || !save.enemiesSeen[kind];
+    save.enemiesSeen[kind] = true;
+    save.enemiesDefeated[kind] = true;
+    return changed;
+}
+
+export function unlockAllBestiaryEntries(save) {
+    if (!save) return;
+    if (!save.enemiesSeen || typeof save.enemiesSeen !== "object") save.enemiesSeen = {};
+    if (!save.enemiesDefeated || typeof save.enemiesDefeated !== "object") save.enemiesDefeated = {};
+    for (const entry of BESTIARY_CATALOG) {
+        save.enemiesSeen[entry.kind] = true;
+        save.enemiesDefeated[entry.kind] = true;
+    }
+}
+
+export function resetBestiaryEntries(save) {
+    if (!save) return;
+    save.enemiesSeen = {};
+    save.enemiesDefeated = {};
+}
 
 export function ensureBestiaryRun(g) {
     g.run = createBaseRunStats(g.save, {
@@ -105,11 +163,17 @@ export function enterBestiaryRoom(g) {
 export function rebuildBestiaryRoom(g) {
     const stations = [];
     const showcaseEnemies = [];
+    const progress = getBestiaryProgress(g.save);
+    if (g.bestiary) g.bestiary.progress = progress;
 
     for (const entry of BESTIARY_CATALOG) {
         const cfg = ENEMY_REGISTRY[entry.kind] || { name: entry.kind, radius: 18 };
         const isActive = g.bestiary?.activeKind === entry.kind;
+        const discoveryState = getBestiaryEntryState(g.save, entry.kind);
+        const isUnseen = discoveryState === "unseen";
+        const isSeen = discoveryState === "seen";
         const zCol = entry.zone === 1 ? "#e5c158" : (entry.zone === 2 ? "#f596b8" : "#9ce6f2");
+        const plinthCol = isActive ? "#ff5c72" : (isUnseen ? "#565e75" : (isSeen ? "#9aa6bc" : zCol));
 
         stations.push({
             id: `bestiary_plinth_${entry.kind}`,
@@ -117,11 +181,18 @@ export function rebuildBestiaryRoom(g) {
             enemyKind: entry.kind,
             zone: entry.zone,
             active: isActive,
-            icon: "enemy",
+            discoveryState,
+            icon: isUnseen ? "lock" : "enemy",
             x: entry.x, y: entry.y,
-            color: isActive ? "#ff5c72" : zCol,
-            shortLabel: `${cfg.name} (Z${entry.zone})`,
-            label: isActive ? "ACTIVO EN LA ARENA CENTRAL" : `${entry.role} · CLIC PARA PROBAR 1 vs 1`
+            color: plinthCol,
+            shortLabel: isUnseen ? "???" : `${cfg.name} (Z${entry.zone})`,
+            label: isActive
+                ? "ACTIVO EN LA ARENA CENTRAL"
+                : (isUnseen
+                    ? "NO AVISTADO · BLOQUEADO"
+                    : (isSeen
+                        ? "VISTO · DERROTALO EN COMBATE PARA DUELAR"
+                        : `${entry.role} · CLIC PARA PROBAR 1 vs 1`))
         });
 
         // Frozen display specimen standing peacefully on its plinth when not dueling!
@@ -137,21 +208,22 @@ export function rebuildBestiaryRoom(g) {
                 aimX: 0, aimY: 1,
                 visibleInLight: true, hasLOS: true,
                 museumDisplay: true,
-                serialCode: serial?.serialCode || null,
-                displayName: serial?.displayName || cfg.name
+                discoveryState,
+                serialCode: isUnseen ? null : (serial?.serialCode || null),
+                displayName: isUnseen ? "???" : (serial?.displayName || cfg.name)
             });
         }
     }
 
-    // Wide Exit Door right behind the player leading back to Refugio Lunar!
+    // Wide Exit Door right behind the player leading back to the Armería!
     stations.push({
         id: "bestiary_exit",
         propKind: "bestiary_exit",
         icon: "portal",
         x: 0, y: 495,
         color: "#9ce6f2",
-        shortLabel: "SALIR AL REFUGIO",
-        label: "PUERTA DE SALIDA DEL BESTIARIO"
+        shortLabel: "VOLVER A LA ARMERÍA",
+        label: "PUERTA DE REGRESO A LA ARMERÍA"
     });
 
     g.stations = stations;
@@ -173,13 +245,25 @@ export function stopBestiaryDuel(g, announce = false) {
 }
 
 export function interactBestiaryStation(g, st) {
-    if (!st || !g.bestiary) return false;
+    if (!st) return false;
+    if (st.id === "bestiary_door") {
+        if (!g.save?.unlockedWing && !g.debug?.unlocked) {
+            g.ui?.toast?.("Desbloquea la Armería para acceder a la Sala del Bestiario");
+            return true;
+        }
+        g.runStageTransition?.(
+            { kicker: "ARMERÍA", code: "MUSEO", name: "SALA DEL BESTIARIO", variant: "is-pasillo" },
+            () => enterBestiaryRoom(g)
+        ) ?? enterBestiaryRoom(g);
+        return true;
+    }
+    if (!g.bestiary) return false;
     if (st.id === "bestiary_exit") {
         stopBestiaryDuel(g, false);
         g.runStageTransition?.(
-            { kicker: "BESTIARIO", code: "REFUGIO", name: "REGRESO A LA BASE", variant: "is-pasillo" },
-            () => g.enterRefugio(false, false)
-        ) ?? g.enterRefugio?.(false, false);
+            { kicker: "BESTIARIO", code: "ARMERÍA", name: "REGRESO A LA ARMERÍA", variant: "is-pasillo" },
+            () => g.enterRefugio(false, false, { spawnAt: "armory_bestiary" })
+        ) ?? g.enterRefugio?.(false, false, { spawnAt: "armory_bestiary" });
         return true;
     }
     if (st.id.startsWith("bestiary_plinth_")) {
@@ -188,12 +272,23 @@ export function interactBestiaryStation(g, st) {
             stopBestiaryDuel(g, true);
             return true;
         }
+        const dState = getBestiaryEntryState(g.save, kind);
+        const cfg = ENEMY_REGISTRY[kind] || { name: kind, radius: 18, hpMult: 1 };
+        if (dState === "unseen") {
+            g.audio?.playSfx?.("door_lock");
+            g.ui?.toast?.("No avistado · Encuéntralo en combate para registrarlo");
+            return true;
+        }
+        if (dState === "seen") {
+            g.audio?.playSfx?.("door_lock");
+            g.ui?.toast?.(`${cfg.name} · Derrotalo en combate para desbloquear su duelo`);
+            return true;
+        }
         // Clear any previous duel enemy & spawn chosen enemy 1-on-1 in center gallery!
         g.realityHazards = [];
         g.bullets = [];
         g.pendingSpawns = [];
         if (g.run) g.run.hp = g.run.maxHp;
-        const cfg = ENEMY_REGISTRY[kind] || { name: kind, radius: 18, hpMult: 1 };
         const baseHp = kind.startsWith("pilot_") ? 260 : (kind.startsWith("theater_") ? 170 : 100);
         const serial = kind.startsWith("pilot_") ? rollUniqueSerial({ enemies: [] }, kind) : null;
         const duel = {

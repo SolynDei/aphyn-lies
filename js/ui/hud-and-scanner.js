@@ -542,14 +542,24 @@ export function renderScannerOverlay(g) {
         }
         g._lastScannedEnemy = scanned;
         if (scanned) {
+            const isMuseum = Boolean(scanned.museumDisplay);
+            const ds = scanned.discoveryState || "defeated";
+            const scanTitle = (isMuseum && ds === "unseen") ? "???" : (scanned.displayName || "ENTIDAD HOSTIL");
             const hackSub = (scanned.hackPct || 0) > 0 ? `HACKEO ${Math.round(scanned.hackPct)}%` : undefined;
+            const scanSub = isMuseum
+                ? (ds === "unseen"
+                    ? "NO AVISTADO · BLOQUEADO"
+                    : (ds === "seen" ? "VISTO · DERROTALO EN COMBATE" : "DERROTADO · CLIC PARA DUELO"))
+                : hackSub;
             targets.push({
                 wx: scanned.x, wy: scanned.y - (scanned.jumpOffset || 0),
-                color: scanned.bossTitle ? "#e5c158" : "#ff4455",
+                color: isMuseum
+                    ? (ds === "unseen" ? "#6e768e" : (ds === "seen" ? "#a0acc2" : "#e5c158"))
+                    : (scanned.bossTitle ? "#e5c158" : "#ff4455"),
                 icon: scanned.bossTitle ? "crown" : "enemy",
-                title: scanned.displayName || "ENTIDAD HOSTIL",
-                sub: hackSub,
-                hp: Math.max(0, scanned.hp), maxHp: scanned.maxHp,
+                title: scanTitle,
+                sub: scanSub,
+                ...(isMuseum ? {} : { hp: Math.max(0, scanned.hp), maxHp: scanned.maxHp }),
                 preferDown: false
             });
         }

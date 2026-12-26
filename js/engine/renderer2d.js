@@ -386,7 +386,42 @@ export class Renderer2D {
 
         for (const e of enemies) {
             if (e.visibleInLight === false) continue;
-            drawEnemy(ctx, e, nowSec);
+            if (e.museumDisplay && e.discoveryState === "unseen") {
+                ctx.save();
+                ctx.filter = "brightness(0)";
+                drawEnemy(ctx, e, nowSec);
+                ctx.restore();
+            } else if (e.museumDisplay && e.discoveryState === "seen") {
+                ctx.save();
+                ctx.filter = "grayscale(1) brightness(0.76) contrast(1.14)";
+                drawEnemy(ctx, e, nowSec);
+                ctx.restore();
+                // Animated TV static scanlines & snow pixels over unseen-defeat specimen
+                const sr = (e.radius || 18) + 8;
+                const bx = Math.round(e.x - sr);
+                const by = Math.round(e.y - sr - 4);
+                const bw = Math.round(sr * 2);
+                const bh = Math.round(sr * 2);
+                ctx.save();
+                ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+                const tick = Math.floor(nowSec * 16);
+                for (let sy = by; sy < by + bh; sy += 4) {
+                    const h = Math.sin(sy * 1.7 + tick * 2.3 + e.x * 0.13);
+                    if (h > 0.28) {
+                        ctx.fillStyle = h > 0.7 ? "rgba(236, 242, 252, 0.34)" : "rgba(182, 192, 208, 0.20)";
+                        ctx.fillRect(bx, sy, bw, 2);
+                    }
+                }
+                for (let p = 0; p < 12; p++) {
+                    const sx = bx + (Math.abs(Math.floor(Math.sin(tick * 13.7 + p * 7.3 + e.x) * 997)) % Math.max(1, bw - 3));
+                    const sy = by + (Math.abs(Math.floor(Math.cos(tick * 11.1 + p * 5.9 + e.y) * 997)) % Math.max(1, bh - 2));
+                    ctx.fillStyle = (p % 2 === 0) ? "rgba(246, 249, 255, 0.50)" : "rgba(16, 20, 30, 0.50)";
+                    ctx.fillRect(sx, sy, 3, 2);
+                }
+                ctx.restore();
+            } else {
+                drawEnemy(ctx, e, nowSec);
+            }
         }
         if (arenaMode === "theater" && enemies.length) {
             drawPrincessComposite(ctx, enemies, nowSec);
