@@ -17,14 +17,21 @@ import {
     triggerTheaterChoreo, breakAllTheaterObstacles, onPrincessDefeated,
     playBrokenApplauseBurst, playRealApplause
 } from "../gameplay/theater-mode.js";
+import {
+    startRealityZone, goToRealityIntermission, unlockAllRealityPillars, onRealityRoomCleared
+} from "../gameplay/reality-mode.js";
+import { startDeuxBoss, startDeuxDefeat } from "../gameplay/deux-boss.js";
+import { enterBestiaryRoom } from "../gameplay/bestiary-room.js";
 import { resetStartupPrompts, launchStartupBriefingVN } from "../ui/boot-sequence.js";
 
 const KONAMI_SEQ = ["U", "U", "D", "D", "L", "R", "L", "R", "FIRE", "SKILL"];
+const DEBUG_UNLOCKED_KEY = "aphyn_lies_debug_unlocked_v1";
 
 export class DebugController {
     constructor(game) {
         this.g = game;
         this.unlocked = false;
+        try { this.unlocked = localStorage.getItem(DEBUG_UNLOCKED_KEY) === "1"; } catch {}
         this.selectedFloor = 1;
         this.seqBuf = [];
         this.lastInputAt = 0;
@@ -41,6 +48,7 @@ export class DebugController {
         this.body = document.getElementById("debug-body");
         this.statusEl = document.getElementById("debug-live-status");
         this.badgeEl = document.getElementById("debug-badge");
+        if (this.unlocked) this.badgeEl?.classList.remove("hidden");
 
         this.bindKonamiListeners();
         this.bindModalControls();
@@ -108,14 +116,16 @@ export class DebugController {
 
     unlock() {
         this.unlocked = true;
+        try { localStorage.setItem(DEBUG_UNLOCKED_KEY, "1"); } catch {}
         this.badgeEl?.classList.remove("hidden");
         this.g.audio.unlock();
         this.g.audio.playSfx("seal");
-        this.g.ui.toast("MODO DEBUG ACTIVADO // PULSA [T] PARA ABRIR");
+        this.g.ui.toast("MODO DEBUG ACTIVADO Y GUARDADO // PULSA [T] PARA ABRIR");
     }
 
     disable() {
         this.unlocked = false;
+        try { localStorage.removeItem(DEBUG_UNLOCKED_KEY); } catch {}
         this.flags = { godMode: false, instantCd: false, fullBright: false, oneHitKill: false, showHitboxes: false };
         this.badgeEl?.classList.add("hidden");
         this.closeModal();
@@ -260,13 +270,14 @@ export class DebugController {
             </div>
 
             <div class="dbg-sec">
-                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS, ZONA 2 BETA Y EL GRAN TEATRO</div>
+                <div class="dbg-sec-title">2. TELETRANSPORTE — ZONAS, ZONA 2 BETA, TEATRO Y LA REALIDAD</div>
                 <div class="dbg-row">
                     <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">ZONA 1</button>
                     <button class="dbg-btn ${this.selectedFloor === 2 ? "on" : ""}" data-act="sel_f2">ZONA 2 BETA</button>
                     <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">ZONA 3</button>
                     <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
+                    <button class="dbg-btn" data-act="tp_bestiary">BESTIARIO</button>
                     <button class="dbg-btn" data-act="tp_menu">MENÚ</button>
                 </div>
                 <div class="dbg-grid" style="margin-top:6px;">
@@ -306,6 +317,20 @@ export class DebugController {
                     <button class="dbg-btn" data-act="z2_toggle_cleared">TOGGLE TEATRO COMPLETADO</button>
                     <button class="dbg-btn" data-act="z2_test_applause">AUDIO: APLAUSO ROTO/REAL</button>
                     <button class="dbg-btn" data-act="z2_give_emp">+CONDENSADOR EMP</button>
+                </div>
+                <div class="dbg-sec-title" style="margin-top:10px; opacity:0.85;">ZONA 3 — LA REALIDAD (PRUEBA MAPA)</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="z3_p1">PARTE I (FLORES)</button>
+                    <button class="dbg-btn" data-act="z3_int1">INTERMEDIO I</button>
+                    <button class="dbg-btn" data-act="z3_p2">PARTE II (LUNA)</button>
+                    <button class="dbg-btn" data-act="z3_int2">INTERMEDIO II</button>
+                    <button class="dbg-btn" data-act="z3_p3">PARTE III (CIUDAD)</button>
+                    <button class="dbg-btn" data-act="z3_int3">INTERMEDIO III (SAPHY)</button>
+                    <button class="dbg-btn" data-act="z3_clear_pillar">LIMPIAR PILAR ACTIVO</button>
+                    <button class="dbg-btn" data-act="z3_unlock_all">DESBLOQUEAR PILARES</button>
+                    <button class="dbg-btn" data-act="z3_deux_p1">JEFE: DEUX (F1)</button>
+                    <button class="dbg-btn" data-act="z3_deux_p2">JEFE: DEUX DEI (F2)</button>
+                    <button class="dbg-btn danger" data-act="z3_deux_death">MUERTE CINEMÁTICA DEUX</button>
                 </div>
             </div>
 
@@ -577,6 +602,33 @@ export class DebugController {
                 persistSave(g.save);
                 g.ui.toast(`Condensador de Eslabón (${g.save.skillParts.emp}/3)`);
                 break;
+            // Zona 3 — La Realidad (Prueba Mapa & Pilares)
+            case "z3_p1": this.ensureGameVisible(); this.closeModal(); startRealityZone(g, { directEntry: true, partNum: 1 }); return;
+            case "z3_p2": this.ensureGameVisible(); this.closeModal(); startRealityZone(g, { directEntry: true, partNum: 2 }); return;
+            case "z3_p3": this.ensureGameVisible(); this.closeModal(); startRealityZone(g, { directEntry: true, partNum: 3 }); return;
+            case "z3_int1": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToRealityIntermission(g, 1); return;
+            case "z3_int2": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToRealityIntermission(g, 2); return;
+            case "z3_int3": this.ensureGameVisible(); this.ensureRunExists(); this.closeModal(); goToRealityIntermission(g, 3); return;
+            case "z3_deux_p1": this.ensureGameVisible(); this.closeModal(); startDeuxBoss(g, { startPhase: 1 }); return;
+            case "z3_deux_p2": this.ensureGameVisible(); this.closeModal(); startDeuxBoss(g, { startPhase: 2 }); return;
+            case "z3_deux_death":
+                this.ensureGameVisible();
+                this.closeModal();
+                startDeuxBoss(g, { startPhase: 2, skipIntro: true });
+                if (g.enemies?.[0]) startDeuxDefeat(g, g.enemies[0]);
+                return;
+            case "z3_clear_pillar":
+                if (g.arenaMode === "reality" && g.reality?.activePillarId) {
+                    g.enemies = []; g.pendingSpawns = [];
+                    onRealityRoomCleared(g);
+                } else g.ui.toast("Activa primero un pilar en La Realidad");
+                break;
+            case "z3_unlock_all":
+                if (g.arenaMode === "reality" && unlockAllRealityPillars(g)) {
+                    g.ui.toast("Todos los pilares desbloqueados · Salida abierta");
+                } else g.ui.toast("Entra primero a una parte de La Realidad");
+                break;
+            case "tp_bestiary": this.ensureGameVisible(); this.closeModal(); enterBestiaryRoom(g); return;
             case "add_flowers": g.save.flores += 25; persistSave(g.save); g.syncHUD(false); g.ui.toast("+25 Flores"); break;
             case "add_tokens":
                 g.save.upgradeTokens = (g.save.upgradeTokens || 0) + 25;

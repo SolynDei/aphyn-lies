@@ -28,6 +28,13 @@ export const ENEMY_REGISTRY = {
     theater_princess:    { name: "LA PRINCESA MUY MUY MUY MALVADA", radius: 48, hpMult: 1.0 },
     princess_arm_left:   { name: "MANO DE MARFIL (UTILERÍA)",       radius: 32, hpMult: 1.0 },
     princess_arm_right:  { name: "MANO ESPECTRAL (REFLECTOR)",      radius: 32, hpMult: 1.0 },
+    pilot_assault:       { name: "CHASIS DE ASALTO",                radius: 18, hpMult: 1.00 },
+    pilot_bastion:       { name: "BASTIÓN BLINDADO",                radius: 22, hpMult: 1.55 },
+    pilot_sniper:        { name: "TIRADOR RAILGUN",                 radius: 19, hpMult: 0.92 },
+    pilot_mortar:        { name: "ARTILLERÍA MORTERO",              radius: 22, hpMult: 1.25 },
+    pilot_blade:         { name: "INTERCEPTADOR",                   radius: 18, hpMult: 0.96 },
+    pilot_pod:           { name: "ECO DE POD",                      radius: 16, hpMult: 0.78 },
+    deux_boss:           { name: "DEUX",                            radius: 28, hpMult: 1.0  },
     aphyl:               { name: "APHYL",                           radius: 35, hpMult: 1.0  }
 };
 
@@ -42,6 +49,11 @@ export function getEnemyPoolForRoom(floor, room) {
         if (room === 2) return ["theater_guard", "theater_actor", "theater_jester", "theater_cello"];
         return ["theater_swan", "theater_chandelier"];
     }
+    if (floor === 3) {
+        if (room <= 1) return ["pilot_assault", "pilot_bastion"];
+        if (room === 2) return ["pilot_assault", "pilot_bastion", "pilot_sniper", "pilot_mortar"];
+        return ["pilot_assault", "pilot_bastion", "pilot_sniper", "pilot_mortar", "pilot_blade", "pilot_pod"];
+    }
     return ["drone", "turret", "charger"];
 }
 
@@ -52,7 +64,12 @@ export function getRoomHpScale(floor, room) {
 }
 
 export function getZoneDamageMult(floor = 1, room = 1) {
-    return 1 + (Math.max(1, floor) - 1) * 0.60 + (Math.max(1, room) - 1) * 0.10;
+    const f = Math.max(1, floor);
+    const r = Math.max(1, room);
+    if (f === 3) {
+        return r <= 1 ? 2.10 : (r === 2 ? 2.45 : 2.85);
+    }
+    return 1 + (f - 1) * 0.60 + (r - 1) * 0.10;
 }
 
 // Guaranteed strictly tougher than Zone 1 final room (1-5 base HP ~125) even on direct entry!

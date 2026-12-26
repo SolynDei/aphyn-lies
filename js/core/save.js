@@ -129,6 +129,7 @@ export const DEFAULT_SAVE = {
         maxHp: 0,
         fireRate: 0,
         moveSpeed: 0,
+        exploreSpeed: 0,
         skillCd: 0,
         amount: 0,
         accuracy: 0,

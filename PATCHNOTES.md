@@ -4,7 +4,17 @@
 
 ---
 
-## Versión 2.1 *(Actual)*
+## Versión 3.0 — De Vuelta a la Realidad *(Actual)*
+- **NUEVO** Zona 3 con tres grandes escenarios abiertos, pilares de defensa, actividades opcionales y zonas de descanso propias.
+- **NUEVO** Nuevos enemigos con diseños propios y número de serie único, además del jefe final de la zona.
+- **NUEVO** Sistema de emotes (tecla `B` en PC o botón en móvil) con emociones, bailes y gestos.
+- **NUEVO** Música orquestal propia para los distintos tramos de la Zona 3 y nuevos efectos de sonido para enemigos.
+- **MEJORA** Nueva mejora permanente de velocidad fuera de combate y precios más justos (solo sube la mejora que compras).
+- **MEJORA** Intermedios más compactos y detallados, retratos nuevos en los diálogos y guardado local más estable en `play.bat`.
+
+---
+
+## Versión 2.1
 - **NUEVO** Ajustes visuales y nuevas escenas en la Zona 2.
 - **MEJORA** El combate final de la Zona 2 ahora es más variado, claro y mejor equilibrado.
 - **MEJORA** Mayor visibilidad en los proyectiles durante las peleas.

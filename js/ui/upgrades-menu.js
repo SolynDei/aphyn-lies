@@ -43,11 +43,9 @@ function getTotalActiveRanks(save) {
     return sum;
 }
 
-export function getUpgradeNextCost(u, lvl, totalRanks) {
+export function getUpgradeNextCost(u, lvl) {
     if (!u || lvl >= u.maxLevel) return 0;
-    const base = u.costs?.[lvl] ?? 3;
-    // Vampire Survivors escalating surcharge (+8% per total active passive rank owned)
-    return Math.max(1, Math.round(base * (1 + totalRanks * 0.08)));
+    return Math.max(1, Number(u.costs?.[lvl] ?? 3));
 }
 
 function pulseElement(el, cls, ms = 320) {
@@ -141,8 +139,7 @@ function buyPassiveUpgrade(g, u) {
     const lvl = Math.max(0, Number(save.upgrades[u.key]) || 0);
     if (lvl >= u.maxLevel) return;
 
-    const totalRanks = getTotalActiveRanks(save);
-    const cost = getUpgradeNextCost(u, lvl, totalRanks);
+    const cost = getUpgradeNextCost(u, lvl);
     const tokens = Math.max(0, Number(save.upgradeTokens) || 0);
     const flores = Math.max(0, Number(save.flores) || 0);
 
@@ -346,7 +343,7 @@ function renderUpgradesMatrix(g) {
     // 2. Sealed Refugio Doors strip (Flores-only)
     renderDoorsBar(g);
 
-    // 3. 4x3 Passive Upgrade Matrix
+    // 3. 4x4 Passive Upgrade Matrix
     const grid = document.getElementById("upg-grid");
     if (!grid) return;
     grid.innerHTML = "";
@@ -357,7 +354,7 @@ function renderUpgradesMatrix(g) {
         const locked = isUpgradeLocked(u, save);
         const lvl = Math.max(0, Math.min(u.maxLevel, Number(save.upgrades?.[u.key]) || 0));
         const maxed = !locked && lvl >= u.maxLevel;
-        const cost = locked ? (u.costs?.[0] ?? 18) : getUpgradeNextCost(u, lvl, totalRanks);
+        const cost = locked ? (u.costs?.[0] ?? 18) : getUpgradeNextCost(u, lvl);
         const affordable = !locked && !maxed && budget >= cost;
         const usesTokens = !locked && !maxed && tokens > 0;
         const isSel = u.key === selectedUpg.key;
@@ -424,7 +421,7 @@ function renderUpgradesMatrix(g) {
         const locked = isUpgradeLocked(selectedUpg, save);
         const lvl = Math.max(0, Math.min(selectedUpg.maxLevel, Number(save.upgrades?.[selectedUpg.key]) || 0));
         const maxed = !locked && lvl >= selectedUpg.maxLevel;
-        const cost = getUpgradeNextCost(selectedUpg, lvl, totalRanks);
+        const cost = getUpgradeNextCost(selectedUpg, lvl);
         const canBuy = !locked && !maxed && budget >= cost;
 
         const curStat = selectedUpg.statFmt ? selectedUpg.statFmt(lvl) : `NV. ${lvl}`;
@@ -493,6 +490,8 @@ function renderUpgradesMatrix(g) {
             ${row("ÓPTICA LUZ", nvOn ? "OMNIVISIÓN" : (lightLv > 0 ? `+${lightLv * 30}%` : "BASE"), lightLv > 0)}
             ${row("RADAR PULSO", radarLv > 0 ? `${[0, 310, 460, 640, 860][radarLv]}m` : "OFF", radarLv > 0)}
             ${row("VEL. MOTOR", `+${Math.round((up.moveSpeed || 0) * 8.5)}%`, (up.moveSpeed || 0) > 0)}
+            ${row("VEL. EXPLORA", `+${(up.exploreSpeed || 0) * 12}%`, (up.exploreSpeed || 0) > 0)}
+            ${row("BLINDAJE", `-${(up.armor || 0) * 3} DAÑO`, (up.armor || 0) > 0)}
         `;
     }
 

@@ -8,7 +8,7 @@
 import { ADAPTIVE_SCORES, m2f } from "../data/music-scores.js";
 import {
     playPianoAt, playStringsAt, playCelestaAt, playPizzicatoAt,
-    playChoirPadAt, playAcousticBassAt, playPercAt
+    playChoirPadAt, playAcousticBassAt, playViolinLeadAt, playPercAt
 } from "./audio/instruments.js";
 import { playActionSfx, playFormantVoiceBlip } from "./audio/sfx.js";
 
@@ -55,6 +55,7 @@ export class GameAudio {
 
         // Hardware-clock lookahead scheduler state
         this.stepIdx = 0;
+        this.loopCycle = 0;
         this.nextNoteTime = 0;
         this.schedulerInterval = null;
 
@@ -394,7 +395,10 @@ export class GameAudio {
         }
 
         this.stopUniqueBgm(0.25);
-        if (!isSame) this.stepIdx = 0;
+        if (!isSame && !opts.keepPhase) {
+            this.stepIdx = 0;
+            this.loopCycle = 0;
+        }
         if (!this.enabled) return;
         this.unlock();
         if (!this.schedulerInterval) this.startSequencer();
@@ -447,7 +451,9 @@ export class GameAudio {
 
                 this.renderStep(score, this.stepIdx, stepSec, this.nextNoteTime + swingOff);
                 this.nextNoteTime += Math.max(0.09, stepSec);
-                this.stepIdx = (this.stepIdx + 1) % score.len;
+                const nextIdx = (this.stepIdx + 1) % score.len;
+                if (nextIdx === 0) this.loopCycle = ((this.loopCycle || 0) + 1) % 4;
+                this.stepIdx = nextIdx;
             }
         }, LOOKAHEAD_MS);
     }
@@ -456,14 +462,18 @@ export class GameAudio {
         const ctx = this.ctx;
         if (!ctx) return;
 
-        const barIdx = Math.floor(idx / 8) % score.chords.length;
+        const useAltCycle = ((this.loopCycle || 0) % 2 === 1);
+        const chordBank = (useAltCycle && score.altChords?.length) ? score.altChords : score.chords;
+        const bassBank = (useAltCycle && score.altBass?.length) ? score.altBass : score.bass;
+        const barIdx = Math.floor(idx / 8) % chordBank.length;
         const isBarStart = (idx % 8 === 0);
-        const chord = score.chords[barIdx];
-        const bassMidi = score.bass[barIdx];
-        // Subtle musical phrase accent (downbeats slightly stronger, offbeats softer)
-        const accent = isBarStart ? 1.10 : ((idx % 4 === 0) ? 1.0 : ((idx & 1) === 0 ? 0.94 : 0.85));
+        const chord = chordBank[barIdx];
+        const bassMidi = bassBank[barIdx];
+        // Subtle organic phrase breathing (downbeats slightly stronger + slow dynamic swell over loop cycles)
+        const cycleWave = 0.96 + Math.sin(((this.loopCycle || 0) * 0.5 + idx / 64) * Math.PI) * 0.08;
+        const accent = (isBarStart ? 1.10 : ((idx % 4 === 0) ? 1.0 : ((idx & 1) === 0 ? 0.94 : 0.85))) * cycleWave;
 
-        const playStemLayer = (layer, dest, isBar) => {
+        const playStemLayer = (layer, dest, isBar, stemTag) => {
             if (!layer || !dest) return;
             if (isBar && layer.strings && chord) {
                 playStringsAt(ctx, chord, stepSec * 8.2, 0.056, dest, atTime);
@@ -477,13 +487,19 @@ export class GameAudio {
             }
             if (layer.celesta && layer.celesta[idx]) {
                 const pan = Math.cos(idx * 0.55) * 0.38;
-                playCelestaAt(ctx, m2f(layer.celesta[idx]), stepSec * 2.8, 0.056 * accent, dest, atTime, pan);
+                const octaveLift = (stemTag === "a" && (this.loopCycle || 0) >= 2 && idx % 16 === 0) ? 12 : 0;
+                playCelestaAt(ctx, m2f(layer.celesta[idx] + octaveLift), stepSec * 2.8, 0.056 * accent, dest, atTime, pan);
             }
             if (layer.pizz && layer.pizz[idx]) {
                 playPizzicatoAt(ctx, m2f(layer.pizz[idx]), stepSec * 0.9, 0.074 * accent, dest, atTime, 0.22);
             }
             if (layer.choir && layer.choir[idx]) {
                 playChoirPadAt(ctx, m2f(layer.choir[idx]), stepSec * 4.6, 0.068, dest, atTime);
+            }
+            const leadArr = (stemTag === "b" && useAltCycle && score.altLead?.length) ? score.altLead : layer.lead;
+            if (leadArr && leadArr[idx]) {
+                const pan = Math.sin(idx * 0.24) * 0.18;
+                playViolinLeadAt(ctx, m2f(leadArr[idx]), stepSec * 3.8, 0.064 * accent, dest, atTime, pan);
             }
             if (layer.kick && layer.kick[idx]) {
                 playPercAt(ctx, "kick", 0.14 * accent, dest, atTime);
@@ -507,9 +523,9 @@ export class GameAudio {
             playAcousticBassAt(ctx, m2f(bassMidi + 12), stepSec * 2.2, 0.054, this.stemGains.b, atTime);
         }
 
-        playStemLayer(score.stemA, this.stemGains.a, isBarStart);
-        playStemLayer(score.stemB, this.stemGains.b, isBarStart);
-        playStemLayer(score.stemC, this.stemGains.c, isBarStart);
+        playStemLayer(score.stemA, this.stemGains.a, isBarStart, "a");
+        playStemLayer(score.stemB, this.stemGains.b, isBarStart, "b");
+        playStemLayer(score.stemC, this.stemGains.c, isBarStart, "c");
     }
 
     // ================= TONE / NOISE / SFX / FORMANT VOICE =================

@@ -6,4 +6,7 @@ export {
     drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawLastEnemyArrows
 } from "./entities/enemies.js";
 export { drawPrincessComposite } from "./entities/princess-boss.js";
+export { drawRealityHazards } from "./entities/reality-entities.js";
+export { drawDeuxBoss, drawDeuxOverlay } from "./entities/deux-entities.js";
+export { drawEmoteFx } from "./entities/emotes-fx.js";
 export { drawBullets } from "./entities/projectiles.js";

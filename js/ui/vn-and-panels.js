@@ -12,6 +12,7 @@ export class UIController {
         this.audio = audio;
         this.vnOverlay = document.getElementById("vn-overlay");
         this.vnPortrait = document.getElementById("vn-portrait");
+        this.vnRadioLabel = document.getElementById("vn-radio-label");
         this.vnSpeaker = document.getElementById("vn-speaker");
         this.vnMeta = document.getElementById("vn-meta");
         this.vnText = document.getElementById("vn-text");
@@ -115,11 +116,11 @@ export class UIController {
             || this.isLogOpen();
     }
 
-    toast(msg) {
+    toast(msg, durMs = 2600) {
         this.toastEl.textContent = msg;
         this.toastEl.classList.add("show");
         clearTimeout(this.toastTimer);
-        this.toastTimer = setTimeout(() => this.toastEl.classList.remove("show"), 2600);
+        this.toastTimer = setTimeout(() => this.toastEl.classList.remove("show"), durMs);
     }
 
     detroitSignal({ title = "INESTABILIDAD DE SOFTWARE ▲", sub = "DESVIACIÓN DE PROTOCOLO", variant = "instability" } = {}) {
@@ -213,6 +214,8 @@ export class UIController {
         const key = exprKey || "neutral";
         this.vnPortrait.src = PORTRAITS[key] || PORTRAITS.neutral;
         this.vnPortrait.className = "vn-portrait";
+        const isPixelPortrait = key === "robot" || key === "deux" || key === "deux_cracked" || key === "deux_dei" || key === "aphyn";
+        if (isPixelPortrait) this.vnPortrait.classList.add("is-pixel-portrait");
         void this.vnPortrait.offsetWidth;
         const emoMap = {
             shocked: "emo-shocked",
@@ -223,9 +226,33 @@ export class UIController {
             sleepy: "emo-sleepy",
             sad: "emo-sad",
             smug: "emo-smug",
-            flirt: "emo-flirt"
+            flirt: "emo-flirt",
+            deux: "pop",
+            deux_cracked: "emo-angry",
+            deux_dei: "emo-shocked",
+            aphyn: "emo-evil"
         };
         this.vnPortrait.classList.add(emoMap[key] || "pop");
+    }
+
+    applySpeakerTheme(speaker, exprKey) {
+        const up = String(speaker || "").toUpperCase();
+        let theme = "saphy";
+        let radio = "RADIO // 142.85";
+        if (exprKey === "aphyn" || up.includes("APHYN") || up.includes("APHYL") || up.includes("SEÑAL DEL NÚCLEO")) {
+            theme = "aphyn";
+            radio = "SEÑAL // NÚCLEO";
+        } else if (exprKey === "deux_dei" || up.includes("DEUX DEI")) {
+            theme = "deux_dei";
+            radio = "NÚCLEO // 04:17";
+        } else if (exprKey === "deux" || exprKey === "deux_cracked" || up.includes("DEUX")) {
+            theme = "deux";
+            radio = "SEÑAL // #0416";
+        } else if (exprKey === "robot" || up.includes("M3R")) {
+            theme = "robot";
+            radio = "TIENDA // M3R";
+        }
+        if (this.vnRadioLabel) this.vnRadioLabel.textContent = radio;
     }
 
     renderNextVNLine() {
@@ -245,6 +272,7 @@ export class UIController {
         const exprKey = isNarrative ? "none" : (cur.portrait || "neutral");
         this.vnOverlay.classList.toggle("vn-narrative-only", isNarrative);
         this.vnOverlay.classList.toggle("vn-audio-only", isAudioOnly);
+        this.applySpeakerTheme(speaker, exprKey);
         if (cur.meta) {
             this.vnCurrentMeta = cur.meta;
             this.vnMeta.textContent = cur.meta;

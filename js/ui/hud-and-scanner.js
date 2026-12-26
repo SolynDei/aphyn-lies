@@ -3,6 +3,7 @@
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { SKILLS_REGISTRY, WEAPONS_REGISTRY } from "../data/catalog.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
+import { REALITY_WALL_TOP, FLOWER_POND } from "../gameplay/reality-mode.js";
 import { ICONS, iconHtml } from "./icons.js";
 import { decryptText } from "./reactbits.js";
 
@@ -81,15 +82,21 @@ export function syncHUD(g, animateTitle = false) {
             ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
             : (g.arenaMode === "camerino"
                 ? `EL GRAN TEATRO · CAMERINO ${g.pasilloState?.intermission === 2 ? "II" : "I"}`
-                : (g.arenaMode === "theater"
-                    ? (g.theater?.bossSpawned
-                        ? "EL GRAN TEATRO · ACTO III · LA PRINCESA"
-                        : `EL GRAN TEATRO · ACTO ${g.theater?.act === 3 ? "III" : (g.theater?.act === 2 ? "II" : "I")} · OLEADA ${(g.theater?.waveIndex || 0) + 1}/${Math.max(1, g.theater?.waveTotal || 1)}`)
-                    : (g.mode === "PASILLO"
-                        ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
-                        : (g.roomState.isBossRoom
-                            ? `ZONA ${g.roomState.floor} · JEFE`
-                            : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`)))));
+                : (g.arenaMode === "bestiary"
+                    ? (g.bestiary?.duelEnemy ? `BESTIARIO · DUELO 1 vs 1` : "BESTIARIO // MUSEO DE ENEMIGOS")
+                    : (g.arenaMode === "reality_hub"
+                        ? `DETRÁS DE LAS PANTALLAS · NODO ${g.pasilloState?.intermission === 2 ? "B" : "A"}`
+                        : (g.arenaMode === "reality" && g.reality
+                            ? `LA REALIDAD · PARTE ${g.reality.part === 3 ? "III" : (g.reality.part === 2 ? "II" : "I")} · PILARES ${g.reality.pillars.filter((p) => p.state === "cleared").length}/${g.reality.pillars.length}`
+                            : (g.arenaMode === "theater"
+                                ? (g.theater?.bossSpawned
+                                    ? "EL GRAN TEATRO · ACTO III · LA PRINCESA"
+                                    : `EL GRAN TEATRO · ACTO ${g.theater?.act === 3 ? "III" : (g.theater?.act === 2 ? "II" : "I")} · OLEADA ${(g.theater?.waveIndex || 0) + 1}/${Math.max(1, g.theater?.waveTotal || 1)}`)
+                                : (g.mode === "PASILLO"
+                                    ? `ZONA ${g.pasilloState?.floor || g.roomState.floor} · DESCANSO`
+                                    : (g.roomState.isBossRoom
+                                        ? `ZONA ${g.roomState.floor} · JEFE`
+                                        : `ZONA ${g.roomState.floor} · NIVEL ${g.roomState.room}/5${dngSub ? ` · ${dngSub}` : ""}`))))))));
     triggerLocationWhisper(locEl, nextLoc, animateTitle);
 
     const goldVal = g.run ? g.run.gold : 0;
@@ -170,7 +177,17 @@ export function syncHUD(g, animateTitle = false) {
 
     const mmTag = document.getElementById("minimap-tag");
     if (mmTag) {
-        if (g.dungeon) {
+        if (g.arenaMode === "reality" && g.reality) {
+            const done = g.reality.pillars.filter((p) => p.state === "cleared").length;
+            const ap = g.reality.activePillarId ? g.reality.pillars.find((p) => p.id === g.reality.activePillarId) : null;
+            if (ap) {
+                mmTag.textContent = ap.state === "cleanup"
+                    ? "LIMPIAR RESTANTES"
+                    : (ap.zoneStatus === "drain" ? `¡REGRESA! ${Math.round(ap.charge || 0)}%` : `CARGA ${Math.round(ap.charge || 0)}%`);
+            } else {
+                mmTag.textContent = `PILARES ${done}/${g.reality.pillars.length}`;
+            }
+        } else if (g.dungeon) {
             mmTag.textContent = !g.roomState.cleared
                 ? "COMBATE ACTIVO"
                 : `${g.dungeon.rooms.filter((r) => r.visited).length}/${g.dungeon.rooms.length} HAB.`;
@@ -182,7 +199,7 @@ export function syncHUD(g, animateTitle = false) {
 
 // ================= SOUL KNIGHT MINIMAP (HABITACIONES, CANALES ESTRECHOS & ICONOS) =================
 export function renderMinimap(g, nowSec) {
-    if (g.mode !== "COMBAT" || g.arenaMode === "theater" || !g.minimapCtx || !g.voxelMap) return;
+    if (g.mode !== "COMBAT" || g.arenaMode === "theater" || g.arenaMode === "bestiary" || !g.minimapCtx || !g.voxelMap) return;
     const mctx = g.minimapCtx;
     const mw = g.minimapCanvas.width;
     const mh = g.minimapCanvas.height;
@@ -192,6 +209,79 @@ export function renderMinimap(g, nowSec) {
 
     mctx.fillStyle = "#040508";
     mctx.fillRect(0, 0, mw, mh);
+
+    if (g.arenaMode === "reality" && g.reality) {
+        const r = g.reality;
+        const pulse = 0.65 + Math.sin(nowSec * 5.5) * 0.35;
+        const wallH = (REALITY_WALL_TOP / (g.arenaH * 2)) * mh;
+        const toMx = (wx) => ((wx + g.arenaW) / (g.arenaW * 2)) * mw;
+        const toMy = (wy) => ((wy + g.arenaH) / (g.arenaH * 2)) * mh;
+
+        // Open giant simulation screen hall frame + panoramic north screen wall
+        mctx.fillStyle = "#121a24";
+        mctx.fillRect(2, 2, mw - 4, mh - 4);
+        mctx.fillStyle = r.part === 1 ? "#1e3a2d" : (r.part === 2 ? "#1e2736" : "#252630");
+        mctx.fillRect(3, 3 + wallH, mw - 6, mh - 6 - wallH);
+        mctx.fillStyle = "#2b374a";
+        mctx.fillRect(3, 3, mw - 6, Math.max(4, wallH));
+
+        // Subtle landmark silhouettes so the 9984x6720 world reads at a glance!
+        if (r.part === 1) {
+            mctx.fillStyle = "#367ba6";
+            mctx.beginPath(); mctx.ellipse(toMx(FLOWER_POND.cx), toMy(FLOWER_POND.cy), 7, 5, 0, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = "rgba(163, 135, 97, 0.55)";
+            mctx.fillRect(toMx(0) - 1, toMy(-2560), 2, toMy(2900) - toMy(-2560));
+        } else if (r.part === 2) {
+            mctx.fillStyle = "#181c26";
+            mctx.beginPath(); mctx.ellipse(toMx(-1840), toMy(120), 11, 7, 0, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = "rgba(229, 193, 88, 0.5)";
+            mctx.fillRect(toMx(1060) - 2, toMy(2260) - 2, 4, 4);
+        } else {
+            mctx.fillStyle = "rgba(18, 22, 30, 0.72)";
+            for (const vx of [-3070, 0, 3050]) mctx.fillRect(toMx(vx) - 2, 3 + wallH, 4, mh - 6 - wallH);
+            for (const hy of [-1760, -50, 1600]) mctx.fillRect(3, toMy(hy) - 2, mw - 6, 4);
+        }
+
+        mctx.strokeStyle = r.guideColor || "#9ce6f2";
+        mctx.globalAlpha = 0.55;
+        mctx.lineWidth = 1;
+        mctx.strokeRect(2.5, 2.5, mw - 5, mh - 5);
+        mctx.globalAlpha = 1;
+
+        for (const p of r.pillars) {
+            const rx = ((p.x + g.arenaW) / (g.arenaW * 2)) * mw;
+            const ry = ((p.y + g.arenaH) / (g.arenaH * 2)) * mh;
+            if (p.state === "active" || p.state === "cleanup") {
+                mctx.strokeStyle = p.state === "cleanup" ? `rgba(255, 226, 138, ${pulse.toFixed(2)})` : `rgba(255, 92, 114, ${pulse.toFixed(2)})`;
+                mctx.lineWidth = 1.2;
+                mctx.beginPath(); mctx.arc(rx, ry, 7, 0, Math.PI * 2); mctx.stroke();
+            }
+            mctx.fillStyle = p.state === "cleared" ? "#98dbab" : (p.state === "cleanup" ? "#ffe28a" : (p.state === "active" ? "#ff5c72" : (r.guideColor || "#9ce6f2")));
+            mctx.fillRect(rx - 3, ry - 3, 6, 6);
+            mctx.strokeStyle = "#08090c";
+            mctx.lineWidth = 1;
+            mctx.strokeRect(rx - 3, ry - 3, 6, 6);
+        }
+
+        const ex = ((r.exitPos.x + g.arenaW) / (g.arenaW * 2)) * mw;
+        const ey = ((r.exitPos.y + g.arenaH) / (g.arenaH * 2)) * mh;
+        mctx.globalAlpha = r.exitUnlocked ? pulse : 0.75;
+        mctx.fillStyle = r.exitUnlocked ? "#9ce6f2" : "#7c8496";
+        mctx.fillRect(ex - 4, ey - 3.5, 8, 7);
+        mctx.strokeStyle = r.exitUnlocked ? "#ffffff" : "#282e3c";
+        mctx.lineWidth = 1;
+        mctx.strokeRect(ex - 4, ey - 3.5, 8, 7);
+        mctx.globalAlpha = 1;
+
+        const px = ((g.ship.x + g.arenaW) / (g.arenaW * 2)) * mw;
+        const py = ((g.ship.y + g.arenaH) / (g.arenaH * 2)) * mh;
+        mctx.fillStyle = "#f4f2ea";
+        mctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+        mctx.strokeStyle = "#08090c";
+        mctx.lineWidth = 1;
+        mctx.strokeRect(px - 2.5, py - 2.5, 5, 5);
+        return;
+    }
 
     const step = vm.cols > 320 ? 2 : 1;
     const cellW = Math.ceil(sx * step);

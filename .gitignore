@@ -3,8 +3,12 @@ Thumbs.db
 __pycache__/
 .agents/
 /PENDIENTES.md
+/GUIA_MEJORAS_Y_BUILDS.md
+/.local-save.json
+/.local-save.json.tmp
 /LORE.md
 /DIALOGOS.md
+/ZONA3_CONTEXTO_Y_DIALOGOS.md
 /Gemini_Generated_Image_*.jpeg
 /Saphy-chibi.jpeg
 /saphymainmenueasteregg.jpeg

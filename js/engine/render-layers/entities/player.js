@@ -131,11 +131,17 @@ export function draw9SShip(ctx, ship, nowSec, equippedWeapon = "pulse") {
 
     ctx.fillStyle = "rgba(0,0,0,0.42)";
     ctx.beginPath();
-    ctx.ellipse(0, 13, 12, 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse((ship.emoteOffX || 0) * 0.5, 13, 12, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.rotate(ship.angle);
-    ctx.scale(ship.scaleX || 1, ship.scaleY || 1);
+    if (ship.emoteOffX || ship.emoteOffY) {
+        ctx.translate(ship.emoteOffX || 0, ship.emoteOffY || 0);
+    }
+    ctx.rotate(ship.angle + (ship.emoteRot || 0));
+    ctx.scale(
+        (ship.scaleX || 1) * (ship.emoteScaleX || 1),
+        (ship.scaleY || 1) * (ship.emoteScaleY || 1)
+    );
 
     if (ship.gsCharging) {
         const ch = Math.max(0, Math.min(1, ship.gsCharge || 0));
@@ -186,53 +192,77 @@ export function draw9SShip(ctx, ship, nowSec, equippedWeapon = "pulse") {
 
     const hitBlink = ship.hitFlash > 0;
     const iBlink = ship.iFrames > 0 && Math.floor(nowSec * 18) % 2 === 0;
-    const cTop   = hitBlink ? "#ff3b4e" : (iBlink ? "#ffffff" : "#fbfaf5");
-    const cLeft  = hitBlink ? "#ff3b4e" : (iBlink ? "#f4f2ea" : "#e3decb");
-    const cRight = hitBlink ? "#c92032" : (iBlink ? "#dcd6c2" : "#b8b099");
+    const cHi    = hitBlink ? "#ff3b4e" : (iBlink ? "#ffffff" : "#ffffff");
+    const cTop   = hitBlink ? "#ff3b4e" : (iBlink ? "#faf8f0" : "#f5f1e4");
+    const cMid   = hitBlink ? "#e82a3e" : (iBlink ? "#ece6d4" : "#dad2bc");
+    const cShd   = hitBlink ? "#a81a2c" : (iBlink ? "#cbc2aa" : "#aba28a");
+    const cDark  = "#181c26";
+    const cGold  = hitBlink ? "#ffccd2" : "#e5c158";
+    const flk    = (Math.sin(nowSec * 38) + 1) * 0.5;
+    const spd    = Math.hypot(ship.vx || 0, ship.vy || 0) + Math.hypot(ship.dashVx || 0, ship.dashVy || 0);
+    const jetLen = Math.round((7 + Math.min(11, spd * 0.025)) * (0.76 + flk * 0.42));
 
-    const tip = [0, -23];
-    const leftWing = [-11.5, 4.5];
-    const rightWing = [11.5, 4.5];
-    const tail = [0, 16.5];
-    const core = [0, 3];
+    // === HIGH-CRAFT PIXEL-ART HERO CHASSIS (Porcelain Ivory · Obsidian · Gold Filigree · Lunar Cyan) ===
+    // 1. Twin animated lunar-cyan pixel exhaust plumes + central vernier
+    ctx.fillStyle = "#3ba4cc";
+    ctx.fillRect(-8, 12, 4, jetLen);
+    ctx.fillRect(4, 12, 4, jetLen);
+    ctx.fillStyle = "#ccf6ff";
+    ctx.fillRect(-7, 12, 2, Math.max(3, Math.floor(jetLen * 0.6)));
+    ctx.fillRect(5, 12, 2, Math.max(3, Math.floor(jetLen * 0.6)));
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-1, 16, 2, Math.max(3, Math.floor(jetLen * 0.55)));
 
-    ctx.fillStyle = "#16171f";
+    // 2. Crisp dark pixel silhouette base outline (keeps iconic agile spearhead profile!)
+    ctx.fillStyle = "#08090d";
     ctx.beginPath();
-    ctx.moveTo(tip[0] + 1.5, tip[1] + 2.5);
-    ctx.lineTo(rightWing[0] + 1.5, rightWing[1] + 2.5);
-    ctx.lineTo(tail[0] + 1.5, tail[1] + 2.5);
-    ctx.lineTo(leftWing[0] + 1.5, leftWing[1] + 2.5);
+    ctx.moveTo(0, -27); ctx.lineTo(6, -12); ctx.lineTo(18, 5); ctx.lineTo(15, 14);
+    ctx.lineTo(9, 13);  ctx.lineTo(5, 19);  ctx.lineTo(0, 17);
+    ctx.lineTo(-5, 19); ctx.lineTo(-9, 13); ctx.lineTo(-15, 14); ctx.lineTo(-18, 5);
+    ctx.lineTo(-6, -12);
     ctx.closePath();
     ctx.fill();
 
+    // 3. Outer swept porcelain-ivory wings (cel-shaded L/R facets)
     ctx.fillStyle = cTop;
-    ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(leftWing[0], leftWing[1]); ctx.lineTo(core[0], core[1]); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = cLeft;
-    ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(rightWing[0], rightWing[1]); ctx.lineTo(core[0], core[1]); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = cLeft;
-    ctx.beginPath(); ctx.moveTo(leftWing[0], leftWing[1]); ctx.lineTo(tail[0], tail[1]); ctx.lineTo(core[0], core[1]); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = cRight;
-    ctx.beginPath(); ctx.moveTo(rightWing[0], rightWing[1]); ctx.lineTo(tail[0], tail[1]); ctx.lineTo(core[0], core[1]); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(-5, -10); ctx.lineTo(-16, 5); ctx.lineTo(-13, 11); ctx.lineTo(-5, 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = cMid;
+    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(5, -10); ctx.lineTo(16, 5); ctx.lineTo(13, 11); ctx.lineTo(5, 8); ctx.closePath(); ctx.fill();
 
-    ctx.strokeStyle = "#08090c";
-    ctx.lineWidth = 2;
-    ctx.lineJoin = "miter";
-    ctx.beginPath();
-    ctx.moveTo(tip[0], tip[1]); ctx.lineTo(rightWing[0], rightWing[1]); ctx.lineTo(tail[0], tail[1]); ctx.lineTo(leftWing[0], leftWing[1]);
-    ctx.closePath();
-    ctx.stroke();
+    // 4. Inner raised stabilizer plates & tail skirt
+    ctx.fillStyle = cMid;
+    ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(-10, 10); ctx.lineTo(-4, 15); ctx.lineTo(0, 13); ctx.lineTo(0, -8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = cShd;
+    ctx.beginPath(); ctx.moveTo(5, -8); ctx.lineTo(10, 10); ctx.lineTo(4, 15); ctx.lineTo(0, 13); ctx.lineTo(0, -8); ctx.closePath(); ctx.fill();
 
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(leftWing[0], leftWing[1]); ctx.lineTo(core[0], core[1]);
-    ctx.moveTo(rightWing[0], rightWing[1]); ctx.lineTo(core[0], core[1]);
-    ctx.moveTo(tail[0], tail[1]); ctx.lineTo(core[0], core[1]);
-    ctx.stroke();
+    // 5. Crisp gold filigree leading edges & wingtip fins
+    ctx.fillStyle = cGold;
+    ctx.fillRect(-15, 4, 3, 6); ctx.fillRect(12, 4, 3, 6);
+    ctx.fillRect(-4, -14, 2, 10); ctx.fillRect(2, -14, 2, 10);
+    ctx.fillStyle = cHi;
+    ctx.fillRect(-1, -24, 2, 16); // bright white dorsal ridge highlight
 
-    ctx.fillStyle = "#08090c";
-    ctx.beginPath();
-    ctx.arc(core[0], core[1], 3.8, 0, Math.PI * 2);
-    ctx.fill();
+    // 6. Dark obsidian nose trim & rear twin thruster nacelles
+    ctx.fillStyle = cDark;
+    ctx.fillRect(-8, 10, 5, 4); ctx.fillRect(3, 10, 5, 4);
+    ctx.fillRect(-2, 13, 4, 4);
+
+    // 7. Recessed armored cockpit canopy + lunar-cyan energy core & specular glint
+    ctx.fillStyle = cDark;
+    ctx.fillRect(-4, -7, 8, 13);
+    ctx.fillStyle = hitBlink ? "#ff8ca0" : "#6ee7ff";
+    ctx.fillRect(-2, -5, 4, 6);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-2, -5, 2, 2);
+    // Tiny pulsing gold core seal beneath canopy
+    const coreGlow = 0.65 + Math.sin(nowSec * 5.2) * 0.35;
+    ctx.fillStyle = `rgba(229, 193, 88, ${coreGlow.toFixed(2)})`;
+    ctx.fillRect(-2, 2, 4, 3);
+
+    // 8. Fine obsidian wing seam ticks & panel accents
+    ctx.fillStyle = "#262b38";
+    ctx.fillRect(-11, 2, 2, 4); ctx.fillRect(9, 2, 2, 4);
+    ctx.fillRect(-6, -2, 2, 2); ctx.fillRect(4, -2, 2, 2);
 
     ctx.restore();
 }

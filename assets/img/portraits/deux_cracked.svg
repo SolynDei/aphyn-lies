@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <!-- Darker damaged background -->
+  <rect width="64" height="64" fill="#080810"/>
+  <rect x="0" y="42" width="64" height="22" fill="#160c14"/>
+  <rect x="0" y="14" width="64" height="1" fill="#ff5c72" fill-opacity="0.24"/>
+  <rect x="0" y="34" width="64" height="1" fill="#ff9b42" fill-opacity="0.18"/>
+
+  <!-- Broken left fin, jagged right fin -->
+  <polygon points="10,56 17,36 22,52" fill="#2c2432"/>
+  <polygon points="55,56 46,38 42,52" fill="#2c2432"/>
+  <rect x="46" y="40" width="3" height="3" fill="#ff9b42"/>
+
+  <!-- Scarred armored shoulders -->
+  <rect x="10" y="48" width="44" height="16" fill="#06060a"/>
+  <rect x="12" y="50" width="40" height="14" fill="#3f3b4c"/>
+  <rect x="14" y="50" width="16" height="14" fill="#6f6a7d"/>
+  <rect x="16" y="54" width="6" height="2" fill="#ff9b42"/>
+  <rect x="28" y="48" width="8" height="16" fill="#14111a"/>
+  <rect x="30" y="52" width="4" height="4" fill="#ff5c72"/>
+
+  <!-- Neck collar -->
+  <rect x="24" y="41" width="16" height="9" fill="#100e16"/>
+
+  <!-- Helmet silhouette (slightly tilted look via asymmetric crack) -->
+  <rect x="18" y="13" width="28" height="30" fill="#06060a"/>
+  <rect x="20" y="11" width="24" height="6" fill="#06060a"/>
+  <rect x="29" y="8" width="6" height="5" fill="#9a95a6"/>
+  <rect x="31" y="7" width="2" height="6" fill="#ff5c72"/>
+
+  <!-- Cracked Porcelain-Slate Plates -->
+  <rect x="20" y="15" width="24" height="26" fill="#6d687b"/>
+  <rect x="20" y="15" width="12" height="26" fill="#b4afbe"/>
+  <rect x="22" y="13" width="10" height="6" fill="#dad6e0"/>
+  <rect x="20" y="34" width="24" height="7" fill="#3e3a4a"/>
+
+  <!-- Deep jagged crack revealing dark core & glowing embers -->
+  <polygon points="34,15 44,15 44,24 38,24 36,20" fill="#14101a"/>
+  <rect x="35" y="17" width="3" height="2" fill="#ff9b42"/>
+  <rect x="38" y="20" width="2" height="2" fill="#ffe596"/>
+  <rect x="33" y="32" width="2" height="4" fill="#0e0c14"/>
+  <rect x="35" y="35" width="2" height="4" fill="#0e0c14"/>
+  <rect x="37" y="37" width="4" height="2" fill="#ff5c72"/>
+
+  <!-- Flickering Damaged Visor Slit -->
+  <rect x="21" y="23" width="22" height="9" fill="#0b0910"/>
+  <rect x="23" y="25" width="12" height="5" fill="#3a1620"/>
+  <rect x="24" y="26" width="9" height="3" fill="#ff5c72"/>
+  <rect x="25" y="26" width="3" height="3" fill="#ffe596"/>
+  <!-- Dead right visor side + live spark -->
+  <rect x="37" y="25" width="4" height="4" fill="#09070d"/>
+  <rect x="41" y="28" width="2" height="2" fill="#ffe596"/>
+
+  <!-- Floating embers/sparks -->
+  <rect x="48" y="18" width="2" height="2" fill="#ffe596"/>
+  <rect x="13" y="26" width="2" height="2" fill="#ff9b42"/>
+  <rect x="46" y="31" width="2" height="2" fill="#ff5c72"/>
+
+  <rect x="3" y="4" width="19" height="8" fill="#160a10" stroke="#ff5c72" stroke-opacity="0.7" stroke-width="1"/>
+  <text x="5" y="10" font-family="monospace" font-size="5.5" font-weight="bold" fill="#ff9ca8">0416</text>
+</svg>

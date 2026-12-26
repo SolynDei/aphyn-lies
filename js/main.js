@@ -10,7 +10,8 @@ import {
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
 import { VoxelMap } from "./engine/voxel-map.js";
-import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY } from "./data/catalog.js";
+import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY, getExploreSpeedMult } from "./data/catalog.js";
+import { getRealityMusicKey } from "./data/music-scores.js";
 import { HP_PER_HEART, getZoneDamageMult } from "./data/enemies-config.js";
 import { UIController } from "./ui/vn-and-panels.js";
 import { ICONS } from "./ui/icons.js";
@@ -32,6 +33,9 @@ import {
     closeChangelogModal, isChangelogOpen, updateRefugioRecallCinematic
 } from "./ui/pause-and-changelog.js";
 import { initBossPresentation } from "./ui/boss-presentation.js";
+import { registerDeuxClashClick } from "./gameplay/deux-boss.js";
+import { updateEmoteTick, cancelDanceEmote } from "./gameplay/emotes.js";
+import { initEmoteWheel, closeEmoteWheel } from "./ui/emotes-ui.js";
 import {
     startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
@@ -117,6 +121,7 @@ class AphynLiesGame {
         this.roomProps = [];
         this.activeFlares = [];
         this.delayedSlashes = [];
+        this.realityHazards = [];
         this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
@@ -148,6 +153,12 @@ class AphynLiesGame {
         this.camPanHighlightMonitoring = false;
         this.powerFlickerAlpha = 0;
         this.theater = null;
+        this.reality = null;
+        this.deux = null;
+        this.bestiary = null;
+        this.realityHazards = [];
+        this.emote = null;
+        this.lastEmoteId = "happy";
         this.lastMusicMood = "";
 
         this.roomState = {
@@ -169,6 +180,7 @@ class AphynLiesGame {
         initPauseAndChangelog(this);
         initBossPresentation(this.events);
         bindInputs(this);
+        initEmoteWheel(this);
         this.refreshMenuButtons();
         this.syncSettingsUI();
         this.syncCrtVisibility();
@@ -222,7 +234,7 @@ class AphynLiesGame {
         const crtEl = document.getElementById("crt-overlay");
         if (crtEl) crtEl.classList.toggle("hidden", !enabled || this.mode === "TITLE");
         if (this.scannerLayer) this.scannerLayer.classList.toggle("hidden", this.mode === "TITLE" || this.mode === "RESULT");
-        if (this.minimapWrap) this.minimapWrap.classList.toggle("hidden", this.mode !== "COMBAT" || this.arenaMode === "theater");
+        if (this.minimapWrap) this.minimapWrap.classList.toggle("hidden", this.mode !== "COMBAT" || this.arenaMode === "theater" || this.arenaMode === "bestiary");
     }
 
     clearRoomObjects() {
@@ -234,6 +246,7 @@ class AphynLiesGame {
         this.roomProps = [];
         this.activeFlares = [];
         this.delayedSlashes = [];
+        this.realityHazards = [];
         this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
@@ -279,6 +292,7 @@ class AphynLiesGame {
         this.aimStick.active = false;
         this.aimStick.x = 0;
         this.aimStick.y = 0;
+        closeEmoteWheel(true);
         this.audio.setFocusMuted(true);
 
         const activeWorldModes = new Set(["COMBAT", "PROLOGUE", "REFUGIO", "PASILLO", "INVERNADERO"]);
@@ -378,6 +392,10 @@ class AphynLiesGame {
             return;
         }
         if (this.mode === "COMBAT") {
+            if (this.arenaMode === "deux" && this.deux?.clash?.active) {
+                registerDeuxClashClick(this);
+                return;
+            }
             if (this.roomState.cleared) {
                 if (this.nearestStation) {
                     this.isFiringPrimary = false;
@@ -390,6 +408,7 @@ class AphynLiesGame {
             if (this.ship.fireTimer <= 0) {
                 const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
                 if (!wep.isLance) {
+                    cancelDanceEmote(this);
                     firePrimaryWeapon(this);
                     this.ship.fireTimer = (wep.fireInterval || 0.34) * this.run.fireRateMult;
                 }
@@ -399,7 +418,9 @@ class AphynLiesGame {
 
     handleRightAction() {
         if (this.mode !== "COMBAT") return;
+        if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive)) return;
         if (!this.getEquippedSkill()) return;
+        cancelDanceEmote(this);
         fireEquippedSkill(this);
     }
 
@@ -562,22 +583,40 @@ class AphynLiesGame {
             }
         }
 
-        const mv = this.getMoveVector();
-        const speed = this.mode === "COMBAT" ? this.run.moveSpeed : 340;
-        const moving = Math.hypot(mv.x, mv.y) > 0.05;
-        const blend = 1 - Math.exp(-(moving ? 26 : 42) * dt);
-        this.ship.vx += (mv.x * speed - this.ship.vx) * blend;
-        this.ship.vy += (mv.y * speed - this.ship.vy) * blend;
-        if (!moving && Math.hypot(this.ship.vx, this.ship.vy) < 8) { this.ship.vx = 0; this.ship.vy = 0; }
+        const deuxLocked = this.arenaMode === "deux" && Boolean(
+            this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming
+            || this.deux?.spaceAscentActive || this.deux?.defeating
+        );
+        const mv = deuxLocked ? { x: 0, y: 0 } : this.getMoveVector();
+        const exploreMult = getExploreSpeedMult(this.save);
+        const inActiveBestiaryDuel = this.arenaMode === "bestiary" && Boolean(this.bestiary?.activeKind);
+        const isOutOfCombat = this.mode !== "COMBAT"
+            || (this.arenaMode === "bestiary" && !inActiveBestiaryDuel)
+            || (this.arenaMode !== "reality" && this.arenaMode !== "bestiary" && Boolean(this.roomState?.cleared));
+        const speed = this.mode === "COMBAT"
+            ? Math.round((this.run?.moveSpeed || 315) * (isOutOfCombat ? exploreMult : 1))
+            : Math.round(340 * exploreMult);
+        const moving = !deuxLocked && Math.hypot(mv.x, mv.y) > 0.05;
+        if (!deuxLocked) {
+            updateEmoteTick(this, rawDt, Math.hypot(mv.x, mv.y) > 0.15, Boolean(this.isFiringPrimary || this.isHoldingSkill || this.ship.gsCharging));
+            const blend = 1 - Math.exp(-(moving ? 26 : 42) * dt);
+            this.ship.vx += (mv.x * speed - this.ship.vx) * blend;
+            this.ship.vy += (mv.y * speed - this.ship.vy) * blend;
+            if (!moving && Math.hypot(this.ship.vx, this.ship.vy) < 8) { this.ship.vx = 0; this.ship.vy = 0; }
 
-        const dashDecay = Math.exp(-10 * dt);
-        this.ship.dashVx = (this.ship.dashVx || 0) * dashDecay;
-        this.ship.dashVy = (this.ship.dashVy || 0) * dashDecay;
-        if (Math.hypot(this.ship.dashVx, this.ship.dashVy) < 6) { this.ship.dashVx = 0; this.ship.dashVy = 0; }
+            const dashDecay = Math.exp(-10 * dt);
+            this.ship.dashVx = (this.ship.dashVx || 0) * dashDecay;
+            this.ship.dashVy = (this.ship.dashVy || 0) * dashDecay;
+            if (Math.hypot(this.ship.dashVx, this.ship.dashVy) < 6) { this.ship.dashVx = 0; this.ship.dashVy = 0; }
 
-        this.ship.x += (this.ship.vx + this.ship.dashVx) * dt;
-        this.ship.y += (this.ship.vy + this.ship.dashVy) * dt;
-        this.voxelMap.resolveCircleCollision(this.ship, 12);
+            this.ship.x += (this.ship.vx + this.ship.dashVx) * dt;
+            this.ship.y += (this.ship.vy + this.ship.dashVy) * dt;
+            this.voxelMap.resolveCircleCollision(this.ship, 12);
+        } else {
+            this.ship.vx = 0; this.ship.vy = 0;
+            this.ship.dashVx = 0; this.ship.dashVy = 0;
+            this.isFiringPrimary = false;
+        }
 
         if (this.scrollCamera) {
             const camZoom = this.dungeon ? 1.04 : 1.12;
@@ -591,7 +630,7 @@ class AphynLiesGame {
         // 9S tumbling pixel trail
         const spdNow = Math.hypot(this.ship.vx + this.ship.dashVx, this.ship.vy + this.ship.dashVy);
         this.ship.trailTimer -= dt;
-        if (this.ship.trailTimer <= 0 && (spdNow > 28 || this.ship.shieldTimer > 0)) {
+        if (!deuxLocked && this.ship.trailTimer <= 0 && (spdNow > 28 || this.ship.shieldTimer > 0)) {
             this.ship.trailTimer = this.ship.shieldTimer > 0 ? 0.024 : 0.04;
             this.r2d.spawnShipPixelShard(
                 this.ship.x - Math.sin(this.ship.angle) * 16,
@@ -618,7 +657,9 @@ class AphynLiesGame {
             }
             if (this.enemies.length > 0) this.updateEnemyVisibility();
         } else if (this.mode === "COMBAT") {
-            if (this.roomState.isMinigame && !this.roomState.cleared) {
+            if (deuxLocked) {
+                this.lockedEnemy = null;
+            } else if (this.roomState.isMinigame && !this.roomState.cleared) {
                 this.lockedEnemy = null;
                 this.ship.angle = Math.PI / 2;
             } else {
@@ -773,6 +814,38 @@ class AphynLiesGame {
                 key = "INVERNADERO:walk";
                 mix = { a: 1.0, b: 0.0001, c: 0.0001, tempoMult: 1.0, rampSec: 0.5 };
             }
+        } else if (this.mode === "COMBAT" && this.arenaMode === "reality" && this.reality) {
+            const r = this.reality;
+            const ev = r.events;
+            const inPillarOrEvent = Boolean(
+                r.activePillarId
+                || ev?.monolith?.state === "active"
+                || ev?.caches?.some((c) => c.state === "active")
+            );
+            const enemyClose = (this.enemies || []).some((e) => e && !e.isAlly && e.hp > 0 && Math.hypot(e.x - this.ship.x, e.y - this.ship.y) <= 480);
+            const inCombat = inPillarOrEvent || enemyClose;
+            const isLowHp = Boolean(this.run && this.run.tookDamage && this.run.hp <= HP_PER_HEART && this.run.hp < this.run.maxHp);
+            const wantTrack = getRealityMusicKey(r.part, inCombat);
+            if (this.audio.currentKey !== wantTrack) {
+                this.audio.playBgm(wantTrack, { keepPhase: true });
+            }
+            if (vnOpen) {
+                key = `REALITY:${r.part}:vn`;
+                mix = { a: 0.45, b: 0.42, c: 0.0001, tempoMult: 0.96, rampSec: 0.55 };
+            } else if (inCombat && isLowHp) {
+                key = `REALITY:${r.part}:combat_lowhp`;
+                mix = { a: 0.86, b: 1.0, c: 1.0, tempoMult: 1.08, rampSec: 0.35 };
+            } else if (inPillarOrEvent) {
+                key = `REALITY:${r.part}:combat_climax`;
+                mix = { a: 0.90, b: 1.0, c: 0.78, tempoMult: 1.02, rampSec: 0.4 };
+            } else if (inCombat) {
+                key = `REALITY:${r.part}:combat_skirmish`;
+                mix = { a: 0.88, b: 1.0, c: 0.25, tempoMult: 1.0, rampSec: 0.45 };
+            } else {
+                const nearLandmark = (r.pillars || []).some((p) => p.state !== "cleared" && Math.hypot(p.x - this.ship.x, p.y - this.ship.y) <= 520);
+                key = `REALITY:${r.part}:${nearLandmark ? "explore_near" : "explore"}`;
+                mix = { a: 1.0, b: nearLandmark ? 0.85 : 0.42, c: nearLandmark ? 0.45 : 0.0001, tempoMult: 1.0, rampSec: 0.65 };
+            }
         } else if (this.mode === "COMBAT") {
             const isShopTalk = vnOpen && (sp.includes("UNIDAD") || sp.includes("M3R") || meta.includes("TIENDA") || meta.includes("COMPRA"));
             const isLowHp = Boolean(this.run && this.run.tookDamage && this.run.hp <= HP_PER_HEART && this.run.hp < this.run.maxHp);
@@ -840,6 +913,11 @@ class AphynLiesGame {
             enemies: this.enemies, bullets: this.bullets,
             deathSeq: this.deathSeq,
             theater: this.theater,
+            reality: this.reality,
+            deux: this.deux,
+            bestiary: this.bestiary,
+            realityHazards: this.realityHazards,
+            emote: this.emote,
             theaterCleared: Boolean(this.save?.theaterCleared),
             pasilloState: this.pasilloState,
             recallSeq: this.recallSeq,

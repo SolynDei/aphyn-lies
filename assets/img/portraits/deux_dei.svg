@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <!-- Cosmic space backdrop -->
+  <rect width="64" height="64" fill="#060711"/>
+  <rect x="0" y="0" width="64" height="64" fill="#1e1436" fill-opacity="0.35"/>
+  <rect x="6" y="12" width="2" height="2" fill="#9ce6f2"/>
+  <rect x="55" y="9" width="2" height="2" fill="#ffe596"/>
+  <rect x="12" y="52" width="2" height="2" fill="#ffffff"/>
+  <rect x="52" y="48" width="2" height="2" fill="#b892ff"/>
+
+  <!-- Astronomical Halo Rings behind head -->
+  <circle cx="32" cy="27" r="21" fill="none" stroke="#e5c158" stroke-width="1.5" stroke-opacity="0.75"/>
+  <circle cx="32" cy="27" r="25" fill="none" stroke="#6ee7ff" stroke-width="1" stroke-dasharray="4 3" stroke-opacity="0.55"/>
+  <rect x="31" y="1" width="2" height="3" fill="#ffe596"/>
+  <rect x="5" y="26" width="3" height="2" fill="#6ee7ff"/>
+  <rect x="56" y="26" width="3" height="2" fill="#6ee7ff"/>
+
+  <!-- Shattered LED Monitor Wing Shards flanking shoulders -->
+  <rect x="2" y="26" width="14" height="10" fill="#05060b"/>
+  <rect x="3" y="27" width="12" height="8" fill="#1a2238"/>
+  <rect x="4" y="29" width="9" height="2" fill="#e5c158"/>
+  <rect x="4" y="32" width="6" height="1" fill="#ff5c72"/>
+
+  <rect x="48" y="26" width="14" height="10" fill="#05060b"/>
+  <rect x="49" y="27" width="12" height="8" fill="#1a2238"/>
+  <rect x="51" y="29" width="9" height="2" fill="#6ee7ff"/>
+  <rect x="54" y="32" width="6" height="1" fill="#ff5c72"/>
+
+  <rect x="5" y="40" width="12" height="9" fill="#05060b"/>
+  <rect x="6" y="41" width="10" height="7" fill="#161b2c"/>
+  <rect x="7" y="43" width="7" height="2" fill="#6ee7ff"/>
+
+  <rect x="47" y="40" width="12" height="9" fill="#05060b"/>
+  <rect x="48" y="41" width="10" height="7" fill="#161b2c"/>
+  <rect x="49" y="43" width="7" height="2" fill="#e5c158"/>
+
+  <!-- Porcelain-Gold Seraph Shoulders -->
+  <rect x="11" y="48" width="42" height="16" fill="#07080d"/>
+  <rect x="13" y="50" width="38" height="14" fill="#9a8b68"/>
+  <rect x="15" y="50" width="17" height="14" fill="#e8dec4"/>
+  <rect x="15" y="50" width="12" height="4" fill="#fffaf0"/>
+  <rect x="16" y="55" width="8" height="2" fill="#e5c158"/>
+  <rect x="40" y="55" width="8" height="2" fill="#e5c158"/>
+  <rect x="28" y="48" width="8" height="16" fill="#16141e"/>
+  <rect x="30" y="51" width="4" height="5" fill="#ffe596"/>
+
+  <!-- Neck -->
+  <rect x="24" y="41" width="16" height="9" fill="#12101a"/>
+
+  <!-- Aphyn's Floating 3-Spire Crimson-Gold Crown -->
+  <rect x="22" y="10" width="20" height="3" fill="#07080d"/>
+  <rect x="23" y="11" width="18" height="2" fill="#e5c158"/>
+  <rect x="30" y="3" width="4" height="9" fill="#ffe596"/>
+  <rect x="31" y="2" width="2" height="2" fill="#ffffff"/>
+  <rect x="21" y="6" width="3" height="6" fill="#ff5c72"/>
+  <rect x="40" y="6" width="3" height="6" fill="#ff5c72"/>
+
+  <!-- Seraph Porcelain-Ivory Helmet w/ Gold Fracture Veins -->
+  <rect x="18" y="15" width="28" height="28" fill="#07080d"/>
+  <rect x="20" y="17" width="24" height="24" fill="#d0c4a6"/>
+  <rect x="20" y="17" width="12" height="24" fill="#f7f2e6"/>
+  <rect x="20" y="34" width="24" height="7" fill="#8f805e"/>
+  <rect x="22" y="35" width="10" height="5" fill="#d6cab0"/>
+  <!-- Glowing gold armor veins -->
+  <rect x="24" y="19" width="2" height="4" fill="#ffe596"/>
+  <rect x="38" y="32" width="2" height="7" fill="#ffe596"/>
+  <rect x="40" y="34" width="3" height="2" fill="#ff5c72"/>
+
+  <!-- Radiant Golden Visor Slit -->
+  <rect x="21" y="24" width="22" height="8" fill="#120f18"/>
+  <rect x="23" y="26" width="18" height="4" fill="#e5c158"/>
+  <rect x="26" y="26" width="12" height="4" fill="#fff3c4"/>
+  <rect x="30" y="26" width="4" height="4" fill="#ffffff"/>
+</svg>

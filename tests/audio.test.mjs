@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { ADAPTIVE_SCORES, m2f } from "../js/data/music-scores.js";
+import { ADAPTIVE_SCORES, getRealityMusicKey, m2f } from "../js/data/music-scores.js";
+import { playViolinLeadAt } from "../js/engine/audio/instruments.js";
 import { GameAudio } from "../js/engine/audio.js";
 
 test("m2f maps A4=440Hz and scales octaves properly", () => {
@@ -55,4 +56,44 @@ test("audio engine uses hardware lookahead scheduling instead of setTimeout step
     assert.equal(typeof audio.bumpPickupCombo, "function");
     assert.equal(typeof audio.duckBrief, "function");
     assert.equal(audio.bumpPickupCombo(), 0);
+});
+
+test("Zona 3 defines 3 distinct room themes + 3 intense combat variants with C/D evolving sections", () => {
+    assert.equal(typeof playViolinLeadAt, "function");
+    assert.equal(getRealityMusicKey(1, false), "reality_flowers");
+    assert.equal(getRealityMusicKey(1, true), "reality_flowers_combat");
+    assert.equal(getRealityMusicKey(2, false), "reality_moon");
+    assert.equal(getRealityMusicKey(2, true), "reality_moon_combat");
+    assert.equal(getRealityMusicKey(3, false), "reality_city");
+    assert.equal(getRealityMusicKey(3, true), "reality_city_combat");
+
+    const z3Keys = [
+        "reality_flowers", "reality_flowers_combat",
+        "reality_moon", "reality_moon_combat",
+        "reality_city", "reality_city_combat"
+    ];
+    const sigs = new Set();
+    for (const k of z3Keys) {
+        const sc = ADAPTIVE_SCORES[k];
+        assert.ok(sc, `missing score ${k}`);
+        assert.equal(sc.altChords?.length, 8, `${k} must have 8-bar C/D altChords`);
+        assert.equal(sc.altBass?.length, 8, `${k} must have 8-bar C/D altBass`);
+        assert.equal(sc.altLead?.length, 64, `${k} must have 64-step altLead variation`);
+        assert.equal(sc.stemB?.lead?.length, 64, `${k} must feature soaring violin lead`);
+        sigs.add(sc.bass.join(","));
+    }
+    assert.equal(sigs.size, 6, "All 6 Zona 3 explore/combat themes must have unique bass progressions");
+
+    // Combat variants must always run noticeably faster than their exploration counterparts
+    assert.ok(ADAPTIVE_SCORES.reality_flowers_combat.bpm > ADAPTIVE_SCORES.reality_flowers.bpm + 25);
+    assert.ok(ADAPTIVE_SCORES.reality_moon_combat.bpm > ADAPTIVE_SCORES.reality_moon.bpm + 35);
+    assert.ok(ADAPTIVE_SCORES.reality_city_combat.bpm > ADAPTIVE_SCORES.reality_city.bpm + 35);
+
+    // Phase-preserving switches keep stepIdx intact (no stutter when entering/leaving combat!)
+    const audio = new GameAudio();
+    audio.enabled = false;
+    audio.playBgm("reality_flowers");
+    audio.stepIdx = 37;
+    audio.playBgm("reality_flowers_combat", { keepPhase: true });
+    assert.equal(audio.stepIdx, 37);
 });

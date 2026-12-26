@@ -6,6 +6,7 @@ import { buildPasilloShopStock } from "../../data/catalog.js";
 import { getFirstPasilloDialogue } from "../../dialogue/corridors.js";
 import { enterRefugio, rebuildRefugioStations, updateRefugioZoneContext } from "./refugio.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
+import { resetIntermissionGuests, decideIntermissionGuests } from "./intermission-guests.js";
 
 const PASILLO_W = 350, PASILLO_H = 255;
 
@@ -48,6 +49,7 @@ export function interactGardenPlot(g, idx) {
 export function enterPasillo(g, door, alreadyClaimed = false) {
     g.mode = "PASILLO";
     g.arenaMode = "pasillo";
+    g.deux = null;
     g.arenaW = PASILLO_W; g.arenaH = PASILLO_H;
     g.scrollCamera = false; g.cam.x = 0; g.cam.y = 0;
     g.voxelMap = new VoxelMap(PASILLO_W, PASILLO_H, 10);
@@ -78,28 +80,37 @@ export function enterPasillo(g, door, alreadyClaimed = false) {
     ];
 
     const hasLocator = Boolean(g.save.refugioQuest?.locatorGiven);
+    if (door.nextRoom <= 2) resetIntermissionGuests(g.run, `z${door.nextFloor || 1}`);
+    const slot = Math.max(1, Math.min(3, (door.nextRoom || 2) - 1));
+    const { hasM3R, hasSaphy, saphyHasReward } = decideIntermissionGuests(g.run, slot, 3, { saphyAllowed: hasLocator, scope: `z${door.nextFloor || 1}` });
+    const showSaphy = hasLocator && hasSaphy;
+    g.pasilloState.saphyHasReward = Boolean(showSaphy && (rw === "boon" || saphyHasReward));
+
     if (rw === "boon") {
-        if (hasLocator) {
+        if (showSaphy) {
             g.stations.push({
-                id: "pasillo_saphy", propKind: "saphy", icon: "saphy", x: 0, y: 12, color: "#e5c158",
+                id: "pasillo_saphy", propKind: "saphy", icon: "saphy", x: hasM3R ? -162 : 0, y: 12, color: "#e5c158",
                 shortLabel: "SAPHYNIEL", label: alreadyClaimed ? "HABLAR CON SAPHYNIEL" : "HABLAR · RECIBIR BENDICIÓN"
             });
         } else {
             g.stations.push({
-                id: "pasillo_boon", propKind: "portal", icon: "boon", x: 0, y: 12, color: "#e5c158",
+                id: "pasillo_boon", propKind: "portal", icon: "boon", x: hasM3R ? -162 : 0, y: 12, color: "#e5c158",
                 shortLabel: "CONSOLA DE CALIBRACIÓN", label: alreadyClaimed ? "AGOTADA" : "RECIBIR BENDICIÓN", claimed: alreadyClaimed
             });
         }
+        if (hasM3R) {
+            g.stations.push({ id: "pasillo_shop", propKind: "shop", icon: "shop", x: 162, y: 12, color: "#dad4bb", shortLabel: "UNIDAD-M3R · TIENDA", label: "HABLAR CON EL ROBOT VENDEDOR" });
+        }
     } else {
-        if (hasLocator) {
+        if (showSaphy) {
             g.stations.push({ id: "pasillo_saphy", propKind: "saphy", icon: "saphy", x: -162, y: 12, color: "#e5c158", shortLabel: "SAPHYNIEL", label: "HABLAR EN EL PASILLO" });
         }
-        if (rw === "shop") {
-            g.stations.push({ id: "pasillo_shop", propKind: "shop", icon: "shop", x: hasLocator ? 162 : 0, y: 12, color: "#dad4bb", shortLabel: "UNIDAD-M3R · TIENDA", label: "HABLAR CON EL ROBOT VENDEDOR" });
+        if (hasM3R) {
+            g.stations.push({ id: "pasillo_shop", propKind: "shop", icon: "shop", x: showSaphy ? 162 : 0, y: 12, color: "#dad4bb", shortLabel: "UNIDAD-M3R · TIENDA", label: "HABLAR CON EL ROBOT VENDEDOR" });
         } else if (rw === "flower") {
-            g.stations.push({ id: "pasillo_reward", rewardKind: "flower", propKind: "vase", icon: "flower", x: hasLocator ? 162 : 0, y: 12, color: "#6ee7ff", shortLabel: "FLORERO DE CRISTAL", label: alreadyClaimed ? "RECLAMADO" : "RECOGER +2 FLORES", claimed: alreadyClaimed });
+            g.stations.push({ id: "pasillo_reward", rewardKind: "flower", propKind: "vase", icon: "flower", x: showSaphy ? 162 : 0, y: 12, color: "#6ee7ff", shortLabel: "FLORERO DE CRISTAL", label: alreadyClaimed ? "RECLAMADO" : "RECOGER +2 FLORES", claimed: alreadyClaimed });
         } else {
-            g.stations.push({ id: "pasillo_reward", rewardKind: "gold", propKind: "chest", icon: "gold", x: hasLocator ? 162 : 0, y: 12, color: "#e5c158", shortLabel: "COFRE DE ORO", label: alreadyClaimed ? "RECLAMADO" : "ABRIR (+25 ORO)", claimed: alreadyClaimed });
+            g.stations.push({ id: "pasillo_reward", rewardKind: "gold", propKind: "chest", icon: "gold", x: showSaphy ? 162 : 0, y: 12, color: "#e5c158", shortLabel: "COFRE DE ORO", label: alreadyClaimed ? "RECLAMADO" : "ABRIR (+25 ORO)", claimed: alreadyClaimed });
         }
     }
 

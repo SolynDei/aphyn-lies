@@ -48,6 +48,16 @@ body.is-mobile .hud-btn {
     padding: 8px 13px;
     font-size: 11.5px;
 }
+body.is-mobile .hud-emote-btn {
+    padding: 8px 11px;
+}
+body.is-mobile .hud-emote-lbl {
+    display: none;
+}
+body.is-mobile .ew-node {
+    min-width: 80px;
+    padding: 8px 10px 7px;
+}
 body.is-mobile .mob-btn.action {
     width: 96px;
     height: 96px;

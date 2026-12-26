@@ -15,6 +15,11 @@ import { interactStation } from "./hub-zones.js";
 import { getRoomCardInfo } from "../ui/menus.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 import { startTheaterZone, updateTheaterTick, onTheaterRoomCleared, getPrincessDamageMult, breakPrincessArm, startPrincessDeathCinematic } from "./theater-mode.js";
+import { updateRealityTick, onRealityRoomCleared } from "./reality-mode.js";
+import { updateDeuxTick } from "./deux-boss.js";
+import { onRealityEnemyKilled } from "./reality-events.js";
+import { rollUniqueSerial } from "./reality-enemies.js";
+import { updateBestiaryTick } from "./bestiary-room.js";
 import { pickNarratorLine } from "../dialogue/story/theater.js";
 import { sayNarrator, hideNarrator } from "../ui/theater-ui.js";
 import { updatePrimaryWeaponInput, firePrimaryWeapon, throwChargedLance, fireKatanaSlash, firePodVolley } from "./weapons.js";
@@ -116,6 +121,10 @@ export function loadRoom(g, floor, room, isBossRoom = false) {
     g.ship.gsCharge = 0;
     g.deathSeq = null;
     g.theater = null;
+    g.reality = null;
+    g.deux = null;
+    g.bestiary = null;
+    g.realityHazards = [];
     hideNarrator();
     g.activeFlares = [];
     g.delayedSlashes = [];
@@ -374,13 +383,15 @@ export function queueWaveTelegraphs(g, waveNum, targetRoom = null) {
 
 export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
     const cfg = ENEMY_REGISTRY[kind] || { name: "ENTIDAD HOSTIL", radius: 18 };
+    const serial = kind?.startsWith("pilot_") ? rollUniqueSerial(g, kind) : null;
     const ent = {
         kind, x, y, vx: 0, vy: 0, kbX: 0, kbY: 0, aimX: 0, aimY: 1,
+        faceAng: Math.PI / 2,
         squashX: 1, squashY: 1, hp, maxHp: hp, hitFlash: 0, stunTimer: 0,
         radius: cfg.radius,
         fireTimer: 0.9 + Math.random() * 0.85,
         actionTimer: 1.1 + Math.random() * 0.8,
-        telegraph: 0, heavyWindup: 0, dashTimer: 0,
+        telegraph: 0, heavyWindup: 0, dashTimer: 0, sniperWindup: 0, burstLeft: 0,
         chargeDx: 0, chargeDy: 1,
         jumpTimer: 0, jumpDuration: 0.65, jumpOffset: 0,
         startX: x, startY: y, landX: x, landY: y,
@@ -391,7 +402,8 @@ export function addEnemy(g, kind, x, y, hp, bossTitle = null, isAlly = false) {
         allyLife: isAlly ? 11.5 : 0,
         allyMaxLife: 11.5,
         allyContactCd: 0,
-        displayName: isAlly ? `ALIADO // ${cfg.name}` : (bossTitle || cfg.name),
+        serialCode: serial?.serialCode || null,
+        displayName: isAlly ? `ALIADO // ${cfg.name}` : (bossTitle || serial?.displayName || cfg.name),
         bossTitle: isAlly ? null : bossTitle
     };
     g.enemies.push(ent);
@@ -441,7 +453,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1) {
     e.hitFlash = isCrit ? 0.11 : 0.06;
     e.squashX = isCrit ? 1.32 : 1.18; e.squashY = isCrit ? 0.72 : 0.84;
 
-    const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
+    const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind === "deux_boss" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
     e.kbX = (e.kbX || 0) + dirX * kbMag; e.kbY = (e.kbY || 0) + dirY * kbMag;
 
     g.r2d.spawnFloatText(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, isCrit ? `★-${finalAmt}` : `-${finalAmt}`, isCrit ? "#e5c158" : "#f4f3ec", isCrit);
@@ -527,6 +539,10 @@ export function maybeDropZoneSkillPart(g, x, y, guaranteed = false) {
 export function onRoomCleared(g) {
     if (g.arenaMode === "theater") {
         onTheaterRoomCleared(g);
+        return;
+    }
+    if (g.arenaMode === "reality") {
+        onRealityRoomCleared(g);
         return;
     }
     g.roomState.cleared = true;
@@ -699,9 +715,11 @@ export function openRewardChest(g) {
 
 export function updateCombatTick(g, dt, rawDt, nowSec) {
     if (g.run) g.run.elapsedSec = (g.run.elapsedSec || 0) + rawDt;
-    const revHalo = g.run?.nightVision ? 520 : (g.run?.lightHaloR || 144);
-    const revCone = g.run?.nightVision ? Math.PI : (g.run?.lightOuterHalf || 0.47);
-    g.voxelMap.revealLight(g.ship.x, g.ship.y, g.ship.angle - Math.PI / 2, revHalo, 2100, revCone);
+    if (g.arenaMode !== "reality") {
+        const revHalo = g.run?.nightVision ? 520 : (g.run?.lightHaloR || 144);
+        const revCone = g.run?.nightVision ? Math.PI : (g.run?.lightOuterHalf || 0.47);
+        g.voxelMap.revealLight(g.ship.x, g.ship.y, g.ship.angle - Math.PI / 2, revHalo, 2100, revCone);
+    }
 
     // Passive Radar Pulse System
     if (g.radarSweep) {
@@ -811,7 +829,15 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
         const sp = g.pendingSpawns[i];
         sp.timer -= dt;
         if (sp.timer <= 0) {
-            addEnemy(g, sp.kind, sp.x, sp.y, sp.hp, sp.bossTitle);
+            const spawned = addEnemy(g, sp.kind, sp.x, sp.y, sp.hp, sp.bossTitle);
+            if (spawned && sp.pillarId) spawned.pillarId = sp.pillarId;
+            if (spawned && sp.isAmbient) spawned.isAmbient = true;
+            if (spawned && sp.cacheId) spawned.cacheId = sp.cacheId;
+            if (spawned && sp.isRealityElite) {
+                spawned.isRealityElite = true;
+                spawned.monolithId = sp.monolithId;
+                spawned.radius = Math.max(spawned.radius || 18, 27);
+            }
             g.r2d.spawnRing(sp.x, sp.y, "#ff3b4e", 42);
             g.r2d.spawnParticles(sp.x, sp.y, "#ff3b4e", 8, 130);
             g.audio.beep(310, 0.05, "square", 0.025);
@@ -827,6 +853,12 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     } else {
         if (g.arenaMode === "theater") {
             updateTheaterTick(g, dt, rawDt, nowSec);
+        } else if (g.arenaMode === "reality") {
+            updateRealityTick(g, dt, rawDt);
+        } else if (g.arenaMode === "deux") {
+            updateDeuxTick(g, dt, rawDt, nowSec);
+        } else if (g.arenaMode === "bestiary") {
+            updateBestiaryTick(g, dt);
         } else if (!g.roomState.cleared && g.roomState.wave < g.roomState.maxWaves) {
             g.roomState.waveTimer -= dt;
             const noHostilesAlive = !g.enemies.some((e) => e && !e.isAlly);
@@ -887,6 +919,11 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 );
                 return;
             }
+            if (e.kind === "deux_boss") {
+                // Phase 2 transition & defeat cinematic managed inside updateDeuxTick!
+                if (g.deux?.phase === 1 && e.hp < 1) e.hp = 1;
+                continue;
+            }
             const isBig = Boolean(e.bossTitle);
             if (!e.isAlly) {
                 if (g.run) g.run.kills = (g.run.kills || 0) + 1;
@@ -907,6 +944,7 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 }
                 continue;
             }
+            if (g.arenaMode === "reality") onRealityEnemyKilled(g, e);
             g.enemies.splice(i, 1);
         }
     }
@@ -914,7 +952,20 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     const hostilesRemaining = g.enemies.some((e) => e && !e.isAlly && !e.broken && !e.dying);
     const waitingTheaterWave = Boolean(g.arenaMode === "theater" && g.theater?.waitingNextWave);
     const waitingTheaterRespawn = Boolean(g.arenaMode === "theater" && g.theater && !g.theater.bossSpawned && !g.theater.reinforcementsSpawned && g.theater.reinforcementsQueue?.length);
-    if (!g.roomState.isMinigame && !g.roomState.cleared && !waitingTheaterWave && !waitingTheaterRespawn && (g.arenaMode === "theater" || g.roomState.wave >= g.roomState.maxWaves) && !hostilesRemaining && g.pendingSpawns.length === 0) {
+    const activePillar = g.arenaMode === "reality" && g.reality?.activePillarId
+        ? g.reality.pillars.find((p) => p.id === g.reality.activePillarId)
+        : null;
+    const pillarHostilesLeft = activePillar
+        ? g.enemies.some((e) => e && !e.isAlly && !e.broken && !e.dying && e.pillarId === activePillar.id)
+        : hostilesRemaining;
+    const pillarPendingLeft = activePillar
+        ? g.pendingSpawns.some((sp) => sp.pillarId === activePillar.id)
+        : g.pendingSpawns.length > 0;
+    const realityReadyClear = Boolean(activePillar && activePillar.state === "cleanup");
+    const canClearRoom = g.arenaMode === "reality"
+        ? realityReadyClear
+        : (g.arenaMode === "theater" || g.roomState.wave >= g.roomState.maxWaves);
+    if (g.arenaMode !== "bestiary" && g.arenaMode !== "deux" && !g.roomState.isMinigame && !g.roomState.cleared && !waitingTheaterWave && !waitingTheaterRespawn && canClearRoom && !pillarHostilesLeft && !pillarPendingLeft) {
         onRoomCleared(g);
     }
 
@@ -924,10 +975,11 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
 
     if (g.roomState.cleared && g.stations.length) {
         g.nearestStation = null;
+        const maxReach = g.arenaMode === "reality" ? 128 : 92;
         let bestD = Infinity;
         for (const st of g.stations) {
             const d = Math.hypot(st.x - g.ship.x, st.y - g.ship.y);
-            if (d < 92 && d < bestD) { bestD = d; g.nearestStation = st; }
+            if (d < maxReach && d < bestD) { bestD = d; g.nearestStation = st; }
         }
         if (g.nearestStation) {
             const id = g.nearestStation.id;

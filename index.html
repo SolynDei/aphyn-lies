@@ -94,6 +94,7 @@
                     <div class="hud-chip gold hud-peace-only hidden" id="hud-gold-chip" title="Oro"><span data-ico="gold"></span><span id="hud-gold">0</span></div>
                     <div class="hud-chip flower hud-peace-only hidden" id="hud-flowers-chip" title="Flores"><span data-ico="flower"></span><span id="hud-flowers">0</span></div>
                     <div class="hud-chip gift hud-peace-only hidden" id="hud-gifts-chip" title="Obsequios"><span data-ico="gift"></span><span id="hud-gifts">0</span></div>
+                    <button type="button" class="hud-btn hud-emote-btn" id="btn-hud-emote" title="Emotes (B)" aria-label="Emotes" aria-haspopup="menu" aria-expanded="false"><span data-ico="smile"></span><span class="hud-emote-lbl">B</span></button>
                     <button type="button" class="hud-btn" id="btn-hud-menu" title="Pausa (ESC)"><span data-ico="pause"></span><span>PAUSA</span></button>
                 </div>
             </div>
@@ -161,13 +162,16 @@
             </div>
         </div>
 
+        <!-- RUEDA DE EMOTES (3 CATEGORÍAS: EMOCIONES / BAILES / GESTOS) -->
+        <div id="emote-wheel" class="emote-wheel hidden" aria-hidden="true"></div>
+
         <!-- VISUAL NOVEL / DIÁLOGOS (ESTILO PERSONA 5 x RADIO/ESCÁNER NIER) -->
         <div id="vn-overlay" class="vn-overlay hidden" aria-hidden="true">
             <div class="vn-stage">
                 <div class="vn-portrait-col">
                     <div class="vn-radio-bar">
                         <span class="vn-radio-dot"></span>
-                        <span>RADIO // 142.85</span>
+                        <span id="vn-radio-label">RADIO // 142.85</span>
                         <span class="vn-radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                     </div>
                     <div class="vn-portrait-frame">
@@ -263,7 +267,7 @@
                 <div class="upg-doors-bar hidden" id="upg-doors-bar"></div>
 
                 <div class="upg-body">
-                    <!-- CUADRÍCULA 4x3 DE MÓDULOS PASIVOS -->
+                    <!-- CUADRÍCULA 4x4 DE MÓDULOS PASIVOS -->
                     <div class="upg-grid" id="upg-grid" role="listbox" aria-label="Mejoras pasivas"></div>
 
                     <!-- PANEL INSPECTOR + TELEMETRÍA + REEMBOLSO GRATIS -->
@@ -351,7 +355,7 @@
                         <img id="menu-news-img" src="assets/img/coshot.jpeg" alt="Actualización">
                     </div>
                     <div class="menu-news-info">
-                        <span class="menu-news-badge" id="menu-news-ver">v2.1</span>
+                        <span class="menu-news-badge" id="menu-news-ver">v3.0</span>
                         <strong class="menu-news-title" id="menu-news-title">Notas del Parche</strong>
                     </div>
                 </button>
@@ -365,12 +369,12 @@
                     <img class="changelog-hero-img" id="changelog-hero-img" src="assets/img/coshot.jpeg" alt="Notas del Parche">
                     <div class="changelog-hero-shade"></div>
                     <div class="changelog-hero-top">
-                        <span class="changelog-ver-pill" id="changelog-hero-ver">v2.1 · ACTUAL</span>
+                        <span class="changelog-ver-pill" id="changelog-hero-ver">v3.0 · ACTUAL</span>
                         <button type="button" class="hud-btn" id="changelog-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>
                     <div class="changelog-hero-bottom">
                         <div class="changelog-hero-kicker">LAMPYRIS GAMES // REGISTRO DE VERSIONES</div>
-                        <h2 id="changelog-hero-title">VERSIÓN 2.1</h2>
+                        <h2 id="changelog-hero-title">VERSIÓN 3.0 — DE VUELTA A LA REALIDAD</h2>
                         <p id="changelog-hero-sub"></p>
                     </div>
                 </div>

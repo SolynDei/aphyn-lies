@@ -6,6 +6,9 @@
 //   - stemB: Secondary mood (Active Combat / Saphyniel Peace / Earth Vista / Menu Intense)
 //   - stemC: Tertiary mood (Low-HP Frenetic / UNIDAD-M3R Shop / Armory Clockwork / Easter Egg)
 
+import { REALITY_SCORES, getRealityMusicKey } from "./reality-music-scores.js";
+export { getRealityMusicKey };
+
 export function m2f(midi) {
     return 440 * Math.pow(2, (midi - 69) / 12);
 }
@@ -462,5 +465,7 @@ export const ADAPTIVE_SCORES = {
             )
         },
         stemC: {}
-    }
+    },
+
+    ...REALITY_SCORES
 };

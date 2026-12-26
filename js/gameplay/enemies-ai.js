@@ -3,6 +3,7 @@
 import { getSecretRevealDialogue } from "../dialogue/endings.js";
 import { updateChessBoss } from "./chess-boss.js";
 import { updateTheaterEnemy } from "./theater-mode.js";
+import { updatePilotEnemy } from "./reality-enemies.js";
 
 export function updateEnemies(g, dt, nowSec) {
     const espr = Math.exp(-14 * dt);
@@ -14,7 +15,7 @@ export function updateEnemies(g, dt, nowSec) {
     for (const e of g.enemies) {
         const edt = chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt;
         if (e.hitFlash > 0) e.hitFlash -= dt;
-        if (e.broken) continue;
+        if (e.broken || e.museumDisplay) continue;
         if (e.dying) {
             if (e.kind === "theater_princess") {
                 updateTheaterEnemy(g, e, dt, 0, 1, () => {}, nowSec);
@@ -82,6 +83,10 @@ export function updateEnemies(g, dt, nowSec) {
             updateChessBoss(g, e, edt, nx, ny);
         } else if (e.kind && (e.kind.startsWith("theater_") || e.kind.startsWith("princess_")) && updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec)) {
             // Handled by Zona 2 El Gran Teatro AI & 3-piece Princess Boss
+        } else if (e.kind && e.kind.startsWith("pilot_") && updatePilotEnemy(g, e, edt, nx, ny, shoot, nowSec)) {
+            // Handled by Zona 3 La Realidad previous-pilot chassis AI
+        } else if (e.kind === "deux_boss") {
+            // Handled by Deux / Deux Dei high-speed chase choreography (deux-boss.js)
         } else if (e.kind === "chess_pawn") {
             if (e.dashTimer > 0) {
                 e.dashTimer -= edt;
@@ -90,7 +95,7 @@ export function updateEnemies(g, dt, nowSec) {
                 e.telegraph -= edt;
                 if (e.telegraph <= 0) {
                     e.dashTimer = 0.36; e.squashX = 0.78; e.squashY = 1.32;
-                    g.audio.beep(420, 0.06, "sawtooth", 0.028);
+                    g.audio.playSfx("enemy_chess_dash");
                 }
             } else {
                 e.x += nx * 116 * edt; e.y += ny * 116 * edt;
@@ -118,7 +123,7 @@ export function updateEnemies(g, dt, nowSec) {
                 if (e.heavyWindup <= 0) {
                     e.fireTimer = 2.45;
                     g.r2d.spawnRing(e.x, e.y, e.isAlly ? "#6ee7ff" : "#e84858", 44);
-                    g.audio.beep(190, 0.09, "sawtooth", 0.035);
+                    g.audio.playSfx("enemy_chess_heavy");
                     [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((a) => shoot(e.x, e.y, Math.cos(a) * 250, Math.sin(a) * 250, true, 2));
                 }
             } else {
@@ -168,7 +173,7 @@ export function updateEnemies(g, dt, nowSec) {
                     e.landX = targetSpot.x; e.landY = targetSpot.y;
                     e.jumpDuration = isBossKnight ? 0.56 : 0.62;
                     e.jumpTimer = e.jumpDuration;
-                    g.audio.beep(520, 0.06, "triangle", 0.03);
+                    g.audio.playSfx("enemy_chess_leap");
                 }
             } else {
                 e.x += nx * (isBossKnight ? 88 : 74) * edt; e.y += ny * (isBossKnight ? 88 : 74) * edt;
@@ -203,7 +208,7 @@ export function updateEnemies(g, dt, nowSec) {
                     e.fireTimer = 1.85;
                     g.r2d.addShake(5);
                     g.r2d.spawnRing(e.x, e.y, "#ff3b4e", 68);
-                    g.audio.beep(175, 0.11, "sawtooth", 0.04);
+                    g.audio.playSfx("enemy_chess_heavy");
                     for (let k = 0; k < 8; k++) {
                         const a = (Math.PI * 2 * k) / 8;
                         const isHeavy = (k % 2 === 0);

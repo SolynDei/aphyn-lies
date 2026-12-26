@@ -2,7 +2,7 @@
 // Delegates floors, props, entities, and unified lighting to focused modular layers!
 
 import { LightingSystem } from "./lighting.js";
-import { drawArenaFloor, drawTheaterSpotlights, drawTheaterObstacles } from "./render-layers/floors.js";
+import { drawArenaFloor, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay } from "./render-layers/floors.js";
 import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps, drawDoors,
@@ -10,7 +10,7 @@ import {
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -305,6 +305,17 @@ export class Renderer2D {
                 camX = 0;
                 camY = isBossView ? -30 : -6;
             }
+        } else if (arenaMode === "deux") {
+            const baseScale = Math.min((VIEW_W - 44) / (arenaW * 2), (VIEW_H - 96) / (arenaH * 2));
+            const dc = state.deux?.cam;
+            if (dc) {
+                viewScale = baseScale * (dc.zoom || 0.93);
+                camX = dc.x || 0;
+                camY = dc.y || 0;
+            } else {
+                viewScale = baseScale * 0.93;
+                camX = 0; camY = 0;
+            }
         } else {
             const baseScale = Math.min((VIEW_W - 56) / (arenaW * 2), (VIEW_H - 122) / (arenaH * 2));
             if (state.bossCam && state.bossCam.zoom) {
@@ -330,13 +341,16 @@ export class Renderer2D {
         // === PRE-DARKNESS WORLD PASS ===
         ctx.save();
         ctx.translate(originX, originY);
+        if (arenaMode === "deux" && state.deux?.tiltAngle) {
+            ctx.rotate(state.deux.tiltAngle);
+        }
         ctx.scale(scale, scale);
 
         drawArenaFloor(ctx, state, nowSec);
         if (state.dungeon) drawDungeonRoomInteriors(ctx, state.dungeon, cam, nowSec);
         if (roomProps.length) drawFloorInteractables(ctx, roomProps, nowSec);
 
-        if (voxelMap) {
+        if (voxelMap && arenaMode !== "reality" && arenaMode !== "reality_hub" && arenaMode !== "bestiary" && arenaMode !== "deux") {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(voxelMap.canvas, -arenaW, -arenaH, arenaW * 2, arenaH * 2);
         }
@@ -364,6 +378,9 @@ export class Renderer2D {
         if (roomProps.length) drawExplosiveBarrels(ctx, roomProps, nowSec);
         if (arenaMode === "theater" && state.theater?.obstacles?.length) {
             drawTheaterObstacles(ctx, state.theater.obstacles, nowSec);
+        }
+        if (arenaMode === "reality" && state.reality?.obstacles?.length) {
+            drawRealityObstacles(ctx, state.reality.obstacles, nowSec, cam);
         }
         if (enemies.length) drawChessBossBoardTelegraphs(ctx, enemies, nowSec);
 
@@ -419,7 +436,7 @@ export class Renderer2D {
         // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS ===
         // Applies in Combat, Prologue Vault, AND Unpowered Refugio (refugioPower === 0 -> use ship flashlight!)
         const darkRefugio = arenaMode === "refugio" && (state.refugioPower === 0);
-        if ((arenaMode === "combat" || arenaMode === "chess" || arenaMode === "vault" || darkRefugio) && !state.debugFlags?.fullBright) {
+        if ((arenaMode === "combat" || arenaMode === "chess" || arenaMode === "vault" || arenaMode === "reality" || darkRefugio) && !state.debugFlags?.fullBright) {
             this.lighting.applyToBuffer(ctx, state, originX, originY, scale, nowSec);
         }
         if (arenaMode === "theater") {
@@ -462,8 +479,20 @@ export class Renderer2D {
         // === POST-DARKNESS PASS ===
         ctx.save();
         ctx.translate(originX, originY);
+        if (arenaMode === "deux" && state.deux?.tiltAngle) {
+            ctx.rotate(state.deux.tiltAngle);
+        }
         ctx.scale(scale, scale);
 
+        if (arenaMode === "reality" && state.reality) {
+            drawRealityOverlay(ctx, state, nowSec);
+        }
+        if (arenaMode === "deux" && state.deux) {
+            drawDeuxOverlay(ctx, state, nowSec);
+        }
+        if (state.realityHazards?.length) {
+            drawRealityHazards(ctx, state.realityHazards, nowSec);
+        }
         drawPendingSpawns(ctx, pendingSpawns, nowSec);
         drawSlashArcs(ctx, this.slashes);
         if (state.delayedSlashes?.length) drawDelayedSlashes(ctx, state.delayedSlashes, nowSec);
@@ -488,7 +517,7 @@ export class Renderer2D {
                 if (p.delay > 0) continue;
                 const u = Math.max(0, Math.min(1, p.age / p.dur));
                 const fade = Math.sin(u * Math.PI);
-                const col = p.isBoss ? "229, 193, 88" : "255, 118, 134";
+                const col = (p.kind === "loot" || p.isBoss) ? "229, 193, 88" : "255, 118, 134";
                 const ringR = 10 + u * 34;
 
                 ctx.save();
@@ -586,6 +615,9 @@ export class Renderer2D {
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(ship.x, ship.y, 48 + Math.sin(nowSec * 8) * 6, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
+        }
+        if (state.emote) {
+            drawEmoteFx(ctx, ship, state.emote, nowSec);
         }
 
         // Debug Hitboxes & Secret Alcove Overlay
@@ -876,6 +908,15 @@ export class Renderer2D {
             mainCtx.restore();
         } else {
             mainCtx.drawImage(this.bufCanvas, 0, 0, this.bw, this.bh, 0, 0, VIEW_W, VIEW_H);
+        }
+        if (arenaMode === "deux" && state.deux?.letterbox > 0.01) {
+            const barH = Math.round(54 * Math.min(1, state.deux.letterbox));
+            mainCtx.fillStyle = "#040509";
+            mainCtx.fillRect(0, 0, VIEW_W, barH);
+            mainCtx.fillRect(0, VIEW_H - barH, VIEW_W, barH);
+            mainCtx.fillStyle = "rgba(156, 230, 242, 0.25)";
+            mainCtx.fillRect(0, barH - 1, VIEW_W, 1);
+            mainCtx.fillRect(0, VIEW_H - barH, VIEW_W, 1);
         }
 
         if (this.flashAlpha > 0) {

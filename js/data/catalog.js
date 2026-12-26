@@ -210,7 +210,11 @@ export const PORTRAITS = {
     worried: "assets/img/portraits/saphy_worried.png",
     flustered: "assets/img/portraits/saphy_flustered.png",
     actually: "assets/img/portraits/saphy_actually.png",
-    robot: "assets/img/portraits/robot_merchant.png"
+    robot: "assets/img/portraits/robot_merchant.png",
+    deux: "assets/img/portraits/deux.svg",
+    deux_cracked: "assets/img/portraits/deux_cracked.svg",
+    deux_dei: "assets/img/portraits/deux_dei.svg",
+    aphyn: "assets/img/portraits/aphyn.png"
 };
 
 export const GIFT_CATALOG = {
@@ -253,6 +257,12 @@ export const GIFT_CATALOG = {
 };
 
 export const GIFT_IDS = Object.keys(GIFT_CATALOG);
+
+export const EXPLORE_SPEED_STEP = 0.12;
+export function getExploreSpeedMult(save) {
+    const lvl = Math.max(0, Math.min(4, Number(save?.upgrades?.exploreSpeed) || 0));
+    return 1 + lvl * EXPLORE_SPEED_STEP;
+}
 
 // Vampire Survivors-inspired Universal Passive Upgrades (work across ALL weapons & refund 100% into Fichas!)
 export const PERMANENT_UPGRADES = [
@@ -299,6 +309,17 @@ export const PERMANENT_UPGRADES = [
         maxLevel: 4,
         costs: [2, 4, 6, 9],
         statFmt: (lvl) => `+${Math.round(lvl * 8.5)}% MOTOR`
+    },
+    {
+        key: "exploreSpeed",
+        icon: "up_explorespeed",
+        tier: "ECONÓMICA",
+        title: "Propulsores de Crucero",
+        shortTitle: "VEL. EXPLORA",
+        desc: "Aumenta +12% tu velocidad al moverte fuera de combate (Refugio, pasillos, salas despejadas y exploración).",
+        maxLevel: 4,
+        costs: [2, 4, 7, 11],
+        statFmt: (lvl) => lvl === 0 ? "VEL. BASE" : `+${lvl * 12}% EXPLORA`
     },
     {
         key: "maxHp",

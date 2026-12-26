@@ -17,6 +17,9 @@ import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
 import { openSaphynielPanel, openFlowersPanel, openBoonPicker, openShopPanel } from "./panels.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { startTheaterZone, goToTheaterActWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
+import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines } from "../../dialogue/story/reality.js";
+import { interactRealityStation } from "../reality-mode.js";
+import { interactBestiaryStation } from "../bestiary-room.js";
 
 export function interactStation(g, st) {
     if (st.id === "portal") {
@@ -26,6 +29,55 @@ export function interactStation(g, st) {
     if (st.id === "theater_portal") {
         g.ui.toast("Entrada directa al escenario (sin bendiciones de Zona 1)");
         startTheaterZone(g, { directEntry: true, actNum: 1 });
+        return;
+    }
+    if (st.id === "reality_hub_shop") {
+        const ps = g.pasilloState;
+        const num = ps?.intermission || 1;
+        if (!ps.shopGreeted && (num === 1 || num === 3)) {
+            ps.shopGreeted = true;
+            g.ui.showVN(
+                getRealityNodeM3RLines(num),
+                `NODO ${num === 1 ? "A" : "C"} // UNIDAD-M3R`,
+                () => openShopPanel(g, true),
+                { inPerson: true }
+            );
+        } else {
+            openShopPanel(g, true);
+        }
+        return;
+    }
+    if (st.id === "reality_hub_saphy") {
+        const ps = g.pasilloState;
+        const num = ps?.intermission || 1;
+        const grantBoon = Boolean(ps?.saphyHasReward && !ps?.boonClaimed);
+        const nodeCode = num === 1 ? "A" : (num === 2 ? "B" : "C");
+        const lines = getRealityNodeSaphyDialogue({
+            num,
+            hasBoon: grantBoon,
+            save: g.save,
+            run: g.run,
+            onInstability: (pts) => g.notifyInstability?.(pts)
+        });
+        g.ui.showVN(
+            lines,
+            `DETRÁS DE LAS PANTALLAS // NODO ${nodeCode}`,
+            grantBoon ? () => {
+                openBoonPicker(g, () => {
+                    ps.boonClaimed = true;
+                    st.label = "HABLAR CON SAPHYNIEL";
+                });
+            } : null,
+            { inPerson: true, affinity: g.save.affinity || 0 }
+        );
+        return;
+    }
+    if (st.id && (st.id.startsWith("reality_") || st.propKind?.startsWith("reality_"))) {
+        interactRealityStation(g, st);
+        return;
+    }
+    if (st.id && st.id.startsWith("bestiary_")) {
+        interactBestiaryStation(g, st);
         return;
     }
     if (st.id === "cam_stage_door") {
@@ -292,7 +344,7 @@ export function interactStation(g, st) {
 
     if (st.id === "pasillo_saphy") {
         const ps = g.pasilloState;
-        const grantBoonAfter = (ps.rewardType === "boon" && !ps.boonClaimed);
+        const grantBoonAfter = ((ps.rewardType === "boon" || ps.saphyHasReward) && !ps.boonClaimed);
         g.ui.showVN(
             getCorridorDialogue(ps.floor, ps.nextRoom, ps.rewardType, ps.nextIsBoss, g.save, g.run),
             `PASILLO // PISO ${ps.floor}`,

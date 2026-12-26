@@ -1366,9 +1366,9 @@ html, body {
 }
 .upg-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 7px;
     height: 100%;
     min-height: 0;
 }
@@ -1376,12 +1376,12 @@ html, body {
     position: relative;
     background: linear-gradient(180deg, #171a26, #11131c);
     border: 1.5px solid rgba(220, 214, 194, 0.24);
-    padding: 8px 8px 9px;
+    padding: 6px 8px 7px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     color: var(--ink);
     cursor: pointer;
     transition: transform 0.12s, border-color 0.14s, background 0.14s, box-shadow 0.16s;
@@ -1462,8 +1462,8 @@ html, body {
     color: #e5c158;
 }
 .upg-tile-ico {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3445,6 +3445,13 @@ html, body {
     box-shadow: 0 12px 42px rgba(0, 0, 0, 0.58);
 }
 
+/* Keep crisp pixelated scaling for pixel-art portraits while preserving characteristic box colors! */
+.vn-portrait.is-pixel-portrait {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    object-fit: contain;
+}
+
 /* Compact patch notes pill in top-right of main menu so title & Saphyniel breathe */
 .menu-news-card.is-compact {
     position: fixed;
@@ -3719,4 +3726,149 @@ html, body {
 .narrator-bar.princess-voice .narrator-text {
     font-style: italic;
     color: #efe6d8;
+}
+
+/* === RUEDA RADIAL DE EMOTES (ESTÉTICA NIER IVORY / OBSIDIAN) === */
+.hud-emote-btn {
+    padding: 5px 8px;
+    border-color: rgba(220, 214, 194, 0.55);
+}
+.hud-emote-btn.is-active {
+    background: var(--bd);
+    color: #08090c;
+    border-color: #f4f2ea;
+}
+.hud-emote-lbl {
+    font-size: 10px;
+    opacity: 0.78;
+}
+
+.emote-wheel {
+    position: absolute;
+    inset: 0;
+    z-index: 48;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+}
+.emote-wheel.hidden {
+    display: none;
+}
+.ew-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 10, 0.48);
+}
+.ew-stage {
+    position: relative;
+    width: 460px;
+    height: 460px;
+    animation: ewPopIn 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+@keyframes ewPopIn {
+    0% { opacity: 0; transform: scale(0.86); }
+    100% { opacity: 1; transform: scale(1); }
+}
+.ew-rings {
+    position: absolute;
+    inset: 0;
+    width: 460px;
+    height: 460px;
+    pointer-events: none;
+}
+.ew-cat-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    opacity: 0.85;
+    pointer-events: none;
+    white-space: nowrap;
+}
+.ew-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    min-width: 74px;
+    padding: 6px 8px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: linear-gradient(180deg, rgba(20, 22, 31, 0.96), rgba(10, 11, 16, 0.98));
+    border: 1.5px solid rgba(220, 214, 194, 0.38);
+    color: #f4f2ea;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52);
+    transition: transform 0.1s ease, border-color 0.1s ease, background 0.1s ease, color 0.1s ease;
+    pointer-events: auto;
+}
+.ew-node:hover,
+.ew-node.is-hovered {
+    transform: translate(-50%, -50%) scale(1.12);
+    background: #f4f2ea;
+    color: #0b0d14;
+    border-color: var(--ew-accent, #e5c158);
+    box-shadow: 0 0 0 2px #0b0d14, 0 0 18px rgba(229, 193, 88, 0.35);
+    z-index: 4;
+}
+.ew-glyph {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--ew-accent, #f4f2ea);
+}
+.ew-node:hover .ew-glyph,
+.ew-node.is-hovered .ew-glyph {
+    color: #0b0d14;
+}
+.ew-lbl {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+.ew-center {
+    position: absolute;
+    left: 230px;
+    top: 230px;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(22, 24, 34, 0.96), rgba(8, 10, 15, 0.98));
+    border: 1.5px solid #e5c158;
+    color: #f4f2ea;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 3px rgba(220, 214, 194, 0.1);
+}
+.ew-center:hover {
+    border-color: #ffffff;
+}
+.ew-center-glyph {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffe596;
+}
+.ew-center-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.ew-center-sub {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.8px;
+    color: rgba(220, 214, 194, 0.65);
 }

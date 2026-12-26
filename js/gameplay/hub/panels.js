@@ -11,6 +11,7 @@ import {
     getShopBrokeLines, getShopPurchaseLines
 } from "../../dialogue/shop.js";
 import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
+import { getRealityNodeAGiftBanter } from "../../dialogue/story/reality.js";
 
 export function openSaphynielPanel(g) {
     const giftCount = g.save.gifts.length;
@@ -144,8 +145,12 @@ export function openShopPanel(g, skipIntro = false) {
             g.syncHUD(false); g.ui.toast(`Comprado: ${item.title}`);
 
             const anyLeft = stock.some((it) => !it.sold);
+            const purchaseLines = [...getShopPurchaseLines(item)];
+            if (item.isGift && ps.isRealityHub && ps.intermission === 1 && ps.hasSaphy) {
+                purchaseLines.push(...getRealityNodeAGiftBanter());
+            }
             setTimeout(() => g.ui.showVN(
-                getShopPurchaseLines(item),
+                purchaseLines,
                 `COMPRA // ${g.run.gold} ORO`,
                 anyLeft ? () => openShopPanel(g, true) : null,
                 { inPerson: true }

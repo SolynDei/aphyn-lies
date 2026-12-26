@@ -1,6 +1,8 @@
 import { ICONS, iconHtml } from "../ui/icons.js";
 import { persistSave, resetSaveData } from "../core/save.js";
 import { SKILLS_REGISTRY } from "../data/catalog.js";
+import { isEmoteWheelOpen, closeEmoteWheel } from "../ui/emotes-ui.js";
+import { registerDeuxClashClick } from "../gameplay/deux-boss.js";
 
 export function initFixed16x9Viewport(g) {
     const vp = document.getElementById("game-viewport");
@@ -81,7 +83,7 @@ export function bindInputs(g) {
     // Use mousedown/mouseup so pressing Right-Click while HOLDING Left-Click fires the skill WITHOUT stopping primary fire!
     g.canvas.addEventListener("mousedown", (e) => {
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         if (e.button === 0) {
             if (g.mode === "COMBAT") g.isFiringPrimary = true;
             g.handleLeftAction();
@@ -94,7 +96,7 @@ export function bindInputs(g) {
     g.canvas.addEventListener("pointerdown", (e) => {
         if (e.pointerType !== "touch") return;
         g.audio.unlock();
-        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
         g.handleLeftAction();
     });
     window.addEventListener("mouseup", (e) => {
@@ -117,6 +119,9 @@ export function bindInputs(g) {
         const activeWorldModes = new Set(["COMBAT", "REFUGIO", "PASILLO", "INVERNADERO", "PROLOGUE"]);
 
         if (e.code === "Escape") {
+            if (isEmoteWheelOpen()) {
+                e.preventDefault(); closeEmoteWheel(); return;
+            }
             if (g.isConfirmOpen()) {
                 e.preventDefault(); g.closeConfirmModal(); return;
             }
@@ -135,9 +140,13 @@ export function bindInputs(g) {
         }
 
         if (e.code === "Space") {
+            if (isEmoteWheelOpen()) { e.preventDefault(); closeEmoteWheel(); return; }
             if (g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
             if (g.isPauseMenuOpen()) {
                 e.preventDefault(); g.closePauseMenu(); return;
+            }
+            if (g.mode === "COMBAT" && g.arenaMode === "deux" && g.deux?.clash?.active) {
+                e.preventDefault(); registerDeuxClashClick(g); return;
             }
             if (activeWorldModes.has(g.mode) && !g.isTransitioningRoom) {
                 e.preventDefault(); g.openPauseMenu(); return;

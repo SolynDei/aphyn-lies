@@ -6,6 +6,10 @@ import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
 import { applyEnemyHack } from "./weapons.js";
 import { damageEnemy, damagePlayer } from "./combat.js";
 import { damageTheaterObstacle } from "./theater-mode.js";
+import { isPointInRealityCover } from "./reality-mode.js";
+import { checkRealitySecretWallHit } from "./reality-events.js";
+import { checkBastionFrontShield } from "./reality-enemies.js";
+import { hitDeuxCover, hitDeuxEchoPods, checkDeuxParryOnHit } from "./deux-boss.js";
 
 export function updateBullets(g, dt) {
     const enemyBulletDt = (g.chronoTimer || 0) > 0 ? dt * 0.32 : dt;
@@ -154,7 +158,7 @@ export function updateBullets(g, dt) {
         }
         let dead = b.life <= 0 || Math.abs(b.x) > g.arenaW + 20 || Math.abs(b.y) > g.arenaH + 20;
 
-        if (!dead) {
+        if (!dead && g.arenaMode !== "reality") {
             const directBroken = g.voxelMap.checkBrokenLamps(b.x, b.y, b.radius + 4);
             if (directBroken.length) { g.handleBrokenLamps(directBroken); dead = true; }
         }
@@ -178,6 +182,21 @@ export function updateBullets(g, dt) {
                 }
             }
         }
+        if (!dead && g.arenaMode === "reality" && g.reality) {
+            if (checkRealitySecretWallHit(g, b.x, b.y, b.radius, b.dmg || 14, Boolean(b.friendly))) {
+                dead = true;
+            } else if (isPointInRealityCover(g.reality, b.x, b.y, b.radius)) {
+                g.r2d.spawnParticles(b.x, b.y, Math.random() < 0.5 ? "#ff9b42" : "#6ee7ff", 5, 120);
+                dead = true;
+            }
+        }
+        if (!dead && g.arenaMode === "deux" && g.deux) {
+            if (g.deux.covers?.length && hitDeuxCover(g, g.deux.covers, b.x, b.y, b.radius, b.friendly ? (b.dmg || 18) : 16)) {
+                dead = true;
+            } else if (b.friendly && hitDeuxEchoPods(g, g.deux, b.x, b.y, b.radius, b.dmg || 20)) {
+                dead = true;
+            }
+        }
         if (!dead && g.voxelMap.isSolidWorld(b.x, b.y)) {
             const carveR = b.friendly ? (b.wallCarveR || 15) : 13;
             const chipped = g.voxelMap.damageRadius(b.x, b.y, carveR, 1, Math.max(12, carveR - 2));
@@ -190,12 +209,30 @@ export function updateBullets(g, dt) {
             for (const e of g.enemies) {
                 if (!e) continue;
                 const elevatedShield = e.kind === "chess_boss" && e.invuln;
-                if (e.isAlly || e.broken || (!elevatedShield && (e.jumpOffset || 0) > 22)) continue;
+                if (e.isAlly || e.broken || e.museumDisplay || (!elevatedShield && (e.jumpOffset || 0) > 22)) continue;
                 if (b.hitIds && b.hitIds.has(e)) continue;
                 const ey = elevatedShield ? (e.y - (e.jumpOffset || 0)) : e.y;
                 if (Math.hypot(e.x - b.x, ey - b.y) < e.radius + b.radius) {
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    damageEnemy(g, e, b.dmg, b.weaponId === "lance" || b.isSlashWave, b.vx / bl, b.vy / bl);
+                    const isCritHit = Boolean(b.weaponId === "lance" || b.isSlashWave || b.fullCharged);
+                    let shielded = checkBastionFrontShield(e, b.x, b.y);
+                    let finalDmg = shielded ? Math.max(2, Math.round(b.dmg * 0.22)) : b.dmg;
+                    let deuxParried = false;
+                    if (e.kind === "deux_boss" && e.parryActive) {
+                        const pr = checkDeuxParryOnHit(g, e, b.x, b.y, isCritHit);
+                        if (pr.parried) {
+                            deuxParried = true;
+                            shielded = true;
+                            finalDmg = Math.max(2, Math.round(b.dmg * 0.1));
+                        } else if (pr.guardBroken) {
+                            finalDmg = Math.round(b.dmg * 1.6);
+                        }
+                    } else if (shielded) {
+                        g.r2d.spawnParticles(b.x, b.y, "#6ee7ff", 6, 150);
+                        g.audio.playSfx("parry");
+                    }
+                    damageEnemy(g, e, finalDmg, !shielded && (b.weaponId === "lance" || b.isSlashWave), b.vx / bl, b.vy / bl);
+                    if (deuxParried) { dead = true; break; }
                     if (b.isPodShot && b.hackAmt > 0 && e.hp > 0 && !e.invuln) {
                         applyEnemyHack(g, e, b.hackAmt);
                     }

@@ -9,6 +9,10 @@ import {
     drawPlanterProp, drawStairsProp, drawFlowerChuteProp,
     drawCuriosityProp, drawSaphyStationProp
 } from "./props/stations-refugio.js";
+import {
+    drawRealityPillarProp, drawRealityExitProp,
+    drawRealityPortalArch, drawRealityInterProps
+} from "./props/reality-props.js";
 
 export {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps,
@@ -210,6 +214,30 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     if (kind === "saphy") { drawSaphyStationProp(ctx, st, nowSec, bob, sprites); ctx.restore(); return; }
     if (kind === "wild_bloom" || kind === "wild_seed") { drawWildForageProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "monolith_altar") { drawMonolithAltarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "reality_pillar") { drawRealityPillarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "reality_exit") { drawRealityExitProp(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "reality_portal") { drawRealityPortalArch(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "reality_inter_door" || kind === "reality_heal" || kind === "reality_console") { drawRealityInterProps(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "reality_blackbox" || kind === "reality_cache" || kind === "reality_secret_wall" || kind === "reality_monolith") {
+        ctx.restore();
+        return; // Drawn in drawRealityEventsOverlay (single crisp pass, never vanishes when active/opened!)
+    }
+    if (kind === "bestiary_plinth") {
+        const col = st.active ? "#ff5c72" : (st.color || "#9ce6f2");
+        ctx.fillStyle = "#161a24"; ctx.strokeStyle = col; ctx.lineWidth = st.active ? 2.8 : 2;
+        ctx.fillRect(-30, -24, 60, 48); ctx.strokeRect(-30, -24, 60, 48);
+        ctx.fillStyle = st.active ? "rgba(255,92,114,0.16)" : "rgba(255,255,255,0.06)";
+        ctx.fillRect(-24, -18, 48, 36);
+        ctx.fillStyle = col;
+        ctx.fillRect(-6, 18, 12, 3);
+        ctx.restore();
+        return;
+    }
+    if (kind === "bestiary_exit") {
+        drawRealityExitProp(ctx, { ...st, unlocked: true, clearedCount: 1, totalCount: 1 }, nowSec, bob);
+        ctx.restore();
+        return;
+    }
 
     if (kind === "stage_door" || kind === "theater_portal") {
         // Handcrafted velvet-curtained Theater Stage Entrance Arch!

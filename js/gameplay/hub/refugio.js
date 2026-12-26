@@ -8,6 +8,7 @@ import {
     resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
 } from "../../dialogue/refugio.js";
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
+import { getRefugioAfterDeuxDialogue } from "../../dialogue/story/reality.js";
 
 export const REFUGIO_W = 1080;
 export const REFUGIO_H = 620;
@@ -23,6 +24,10 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.ship.dead = false;
     g.deathSeq = null;
     g.theater = null;
+    g.reality = null;
+    g.deux = null;
+    g.bestiary = null;
+    g.realityHazards = [];
     g.arenaW = REFUGIO_W; g.arenaH = REFUGIO_H;
     g.scrollCamera = true;
     g.refugioZone = "central";
@@ -63,6 +68,23 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.syncCrtVisibility();
 
     const startDialogue = () => {
+        if (g.save.justDefeatedDeux) {
+            g.save.justDefeatedDeux = false;
+            persistSave(g.save);
+            g.audio.playSfx("tvglitch");
+            g.r2d.addChroma(5);
+            [0, 140, 260, 420].forEach((ms, idx) => {
+                setTimeout(() => { g.powerFlickerAlpha = idx % 2 === 0 ? 0.55 : 0.14; }, ms);
+            });
+            setTimeout(() => { g.powerFlickerAlpha = 0; }, 560);
+            g.ui.showVN(
+                getRefugioAfterDeuxDialogue(),
+                "REFUGIO // ENLACE ESTABLE",
+                () => refreshRefugioNotif(g),
+                { affinity: g.save.affinity || 0 }
+            );
+            return;
+        }
         if (shouldWakeSaphyNow) {
             startSaphyPowerWakeupCinematic(g);
         } else if (triggerDialogue && g.save.metIntro && g.save.refugioQuest?.locatorGiven) {
@@ -144,6 +166,11 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             id: "theater_portal", propKind: "theater_portal", icon: "crown", x: -215, y: -190,
             color: "#e5c158", shortLabel: "EL GRAN TEATRO (ZONA 2)",
             label: "ENTRADA DIRECTA AL ACTO I · SIN ENSAYO"
+        });
+        list.push({
+            id: "reality_portal", propKind: "reality_portal", icon: "portal", x: 215, y: -190,
+            color: "#9ce6f2", shortLabel: "LA REALIDAD (ZONA 3)",
+            label: "PRUEBA · 3 SALAS ABIERTAS"
         });
     }
 

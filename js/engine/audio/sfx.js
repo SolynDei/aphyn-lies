@@ -343,6 +343,91 @@ export function playActionSfx(audio, name, opts = {}) {
             playPianoAt(ctx, m2f(50), 1.6, 0.12, audio.musicBus || sfx, now + 0.22, false, 0);
             break;
         }
+
+        // ==================== ENEMY SFX (MIXED BELOW PLAYER/VOICE) ====================
+        case "enemy_assault": {
+            const p = randRange(0.90, 1.12);
+            playNoiseAt(ctx, sfx, 0.024, 0.032 * v, 2600 * p, now, "bandpass", 1.4);
+            playToneAt(ctx, sfx, 520 * p, 0.055, "square", 0.026 * v, now, 185 * p);
+            break;
+        }
+        case "enemy_bastion": {
+            const p = randRange(0.92, 1.08);
+            playNoiseAt(ctx, sfx, 0.11, 0.075 * v, 980 * p, now, "lowpass", 0.8, 220);
+            playToneAt(ctx, sfx, 138 * p, 0.14, "sawtooth", 0.052 * v, now, 42);
+            playToneAt(ctx, sfx, 390 * p, 0.05, "triangle", 0.028 * v, now, 120);
+            break;
+        }
+        case "enemy_sniper_lock": {
+            const p = randRange(0.96, 1.05);
+            playToneAt(ctx, sfx, 580 * p, 0.18, "sine", 0.026 * v, now, 1180 * p);
+            playCelestaAt(ctx, 1320 * p, 0.12, 0.018 * v, sfx, now + 0.06, 0);
+            break;
+        }
+        case "enemy_sniper_fire": {
+            const p = randRange(0.94, 1.06);
+            playNoiseAt(ctx, sfx, 0.16, 0.11 * v, 3600 * p, now, "bandpass", 1.3, 420);
+            playToneAt(ctx, sfx, 1120 * p, 0.18, "sawtooth", 0.044 * v, now, 140);
+            playToneAt(ctx, sfx, 125 * p, 0.20, "sine", 0.082 * v, now, 36);
+            break;
+        }
+        case "enemy_mortar_launch": {
+            const p = randRange(0.91, 1.08);
+            playToneAt(ctx, sfx, 165 * p, 0.12, "triangle", 0.055 * v, now, 62);
+            playNoiseAt(ctx, sfx, 0.10, 0.05 * v, 540 * p, now, "bandpass", 1.5, 1180);
+            break;
+        }
+        case "enemy_mortar_boom": {
+            const p = randRange(0.92, 1.08);
+            audio.duckBrief(0.76, 0.16);
+            playNoiseAt(ctx, sfx, 0.30, 0.14 * v, 760 * p, now, "lowpass", 0.9, 110);
+            playNoiseAt(ctx, sfx, 0.14, 0.07 * v, 2400, now + 0.03, "bandpass", 1.6);
+            playToneAt(ctx, sfx, 112 * p, 0.28, "sawtooth", 0.082 * v, now, 28);
+            break;
+        }
+        case "enemy_blade_dash": {
+            const p = randRange(0.93, 1.10);
+            playNoiseAt(ctx, sfx, 0.11, 0.068 * v, 1500 * p, now, "bandpass", 1.8, 4200);
+            playToneAt(ctx, sfx, 440 * p, 0.08, "sawtooth", 0.026 * v, now, 980 * p);
+            break;
+        }
+        case "enemy_blade_cut": {
+            const p = randRange(0.94, 1.08);
+            playNoiseAt(ctx, sfx, 0.13, 0.095 * v, 3200 * p, now, "highpass", 1.3);
+            playToneAt(ctx, sfx, 1620 * p, 0.14, "sine", 0.044 * v, now, 920 * p);
+            playToneAt(ctx, sfx, 620 * p, 0.06, "sawtooth", 0.024 * v, now, 180);
+            break;
+        }
+        case "enemy_pod_fan": {
+            const p = randRange(0.95, 1.08);
+            playToneAt(ctx, sfx, 960 * p, 0.036, "sine", 0.022 * v, now, 640 * p);
+            playToneAt(ctx, sfx, 1120 * p, 0.036, "sine", 0.020 * v, now + 0.035, 760 * p);
+            break;
+        }
+        case "enemy_chess_dash": {
+            const p = randRange(0.92, 1.08);
+            playNoiseAt(ctx, sfx, 0.085, 0.055 * v, 1100 * p, now, "bandpass", 1.4, 2400);
+            playToneAt(ctx, sfx, 340 * p, 0.075, "triangle", 0.034 * v, now, 190);
+            break;
+        }
+        case "enemy_chess_heavy": {
+            const p = randRange(0.92, 1.06);
+            playToneAt(ctx, sfx, 155 * p, 0.16, "sawtooth", 0.058 * v, now, 46);
+            playNoiseAt(ctx, sfx, 0.12, 0.07 * v, 860, now, "lowpass", 0.9, 180);
+            break;
+        }
+        case "enemy_chess_leap": {
+            const p = randRange(0.94, 1.08);
+            playToneAt(ctx, sfx, 290 * p, 0.10, "triangle", 0.036 * v, now, 620 * p);
+            playNoiseAt(ctx, sfx, 0.05, 0.03 * v, 1400, now, "bandpass", 1.2);
+            break;
+        }
+        case "enemy_theater_shot": {
+            const p = randRange(0.88, 1.16);
+            playToneAt(ctx, sfx, 480 * p, 0.048, "triangle", 0.028 * v, now, 220 * p);
+            playNoiseAt(ctx, sfx, 0.024, 0.024 * v, 2100 * p, now, "bandpass", 2.0);
+            break;
+        }
         case "teleport_recall": {
             playToneAt(ctx, sfx, 240, 0.58, "sine", 0.076, now, 1280);
             playToneAt(ctx, sfx, 360, 0.52, "triangle", 0.056, now, 1760);

@@ -250,12 +250,18 @@ function easeInOutCubic(u) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+let _lastTheaterShotSfxMs = 0;
 function styledShoot(g, shoot, sx, sy, vx, vy, big, dmgUnits, style) {
     const before = g.bullets?.length ?? -1;
     shoot(sx, sy, vx, vy, big, dmgUnits);
     if (style && before >= 0 && g.bullets && g.bullets.length > before) {
         const last = g.bullets[g.bullets.length - 1];
         if (last && !last.friendly) last.style = style;
+    }
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (nowMs - _lastTheaterShotSfxMs >= 115) {
+        _lastTheaterShotSfxMs = nowMs;
+        g.audio?.playSfx?.("enemy_theater_shot", { intensity: big ? 1.15 : 0.85 });
     }
 }
 
@@ -508,6 +514,7 @@ export function enterTheaterAct(g, actNum = 1, { directEntry = false } = {}) {
     g.mode = "COMBAT";
     g.arenaMode = "theater";
     g.dungeon = null;
+    g.deux = null;
     g.pasilloState = null;
     g.scrollCamera = false;
     g.arenaW = THEATER_W;

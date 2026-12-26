@@ -3,12 +3,27 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v3.0",
+        date: "DIC 2026",
+        title: "Versión 3.0 — De Vuelta a la Realidad",
+        tagline: "Zona 3 abierta, nuevos enemigos y música, sistema de emotes y mejoras de calidad de vida.",
+        banner: "assets/img/coshot.jpeg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Zona 3 con tres grandes escenarios abiertos, pilares de defensa, actividades opcionales y zonas de descanso propias." },
+            { tag: "NUEVO", text: "Nuevos enemigos con diseños propios y número de serie único, además del jefe final de la zona." },
+            { tag: "NUEVO", text: "Sistema de emotes (tecla B en PC o botón en móvil) con emociones, bailes y gestos." },
+            { tag: "NUEVO", text: "Música orquestal propia para la Zona 3 y nuevos efectos de sonido para enemigos." },
+            { tag: "MEJORA", text: "Nueva mejora de velocidad fuera de combate y precios más justos en el árbol de mejoras permanentes." },
+            { tag: "MEJORA", text: "Intermedios más detallados, retratos actualizados en los diálogos y guardado local más estable." }
+        ]
+    },
+    {
         version: "v2.1",
         date: "DIC 2026",
         title: "Versión 2.1",
         tagline: "Ajustes visuales, mayor claridad en combate y correcciones en la Zona 2.",
         banner: "assets/img/coshot.jpeg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Ajustes visuales y nuevas escenas en la Zona 2." },
             { tag: "MEJORA", text: "El combate final de la Zona 2 ahora es más variado, claro y mejor equilibrado." },

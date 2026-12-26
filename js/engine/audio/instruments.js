@@ -176,6 +176,58 @@ export function playPizzicatoAt(ctx, freq, dur, vol, dest, atTime, pan = 0) {
     o.start(t); o.stop(t + playDur + 0.02);
 }
 
+// Expressive Bowed Solo Violin / Cello Lead (delayed blooming vibrato + warm singing formant!)
+export function playViolinLeadAt(ctx, freq, dur, vol, dest, atTime, pan = 0) {
+    if (!ctx || !dest) return;
+    const t = Math.max(ctx.currentTime, atTime);
+    const atk = Math.min(0.085, dur * 0.24);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(vol, t + atk);
+    env.gain.setValueAtTime(vol * 0.86, t + dur * 0.72);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    // Gentle singing vocal vibrato that fades in after bow attack
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = freq > 500 ? 5.6 : 4.8;
+    lfoGain.gain.setValueAtTime(0.001, t);
+    lfoGain.gain.linearRampToValueAtTime(freq * 0.0075, t + Math.min(0.24, dur * 0.5));
+    lfo.connect(lfoGain);
+
+    // Warm resonant body filter (singing wooden bridge resonance)
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.Q.value = 1.6;
+    lp.frequency.setValueAtTime(Math.min(4400, freq * 2.8), t);
+    lp.frequency.linearRampToValueAtTime(Math.min(5400, freq * 4.4), t + atk + 0.08);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 2.1), t + dur);
+
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    o1.type = "sawtooth";
+    o2.type = "triangle";
+    o1.frequency.setValueAtTime(freq, t);
+    o2.frequency.setValueAtTime(freq, t);
+    o2.detune.setValueAtTime(4.5, t);
+    lfoGain.connect(o1.frequency);
+    lfoGain.connect(o2.frequency);
+
+    const g1 = ctx.createGain(); g1.gain.value = 0.58;
+    const g2 = ctx.createGain(); g2.gain.value = 0.52;
+
+    o1.connect(g1); g1.connect(lp);
+    o2.connect(g2); g2.connect(lp);
+    lp.connect(env);
+    connectWithPan(ctx, env, dest, pan);
+
+    const stopAt = t + dur + 0.05;
+    lfo.start(t); lfo.stop(stopAt);
+    o1.start(t); o2.start(t);
+    o1.stop(stopAt); o2.stop(stopAt);
+}
+
 // Ethereal Triple-Formant Vocal Choir Pad with subtle Vibrato (NieR signature!)
 export function playChoirPadAt(ctx, freq, dur, vol, dest, atTime) {
     if (!ctx || !dest) return;
