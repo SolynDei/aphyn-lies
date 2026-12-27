@@ -91,23 +91,23 @@ const BLOCK_S1 = centralBlock("central_s1_block", [
     { t: 12.75, end: 15.51, portrait: "worried", text: "«No me hagan abrir un informe de pérdidas esta noche.»" },
     { t: 16.11, end: 19.32, portrait: "serious", text: "«Antes de cruzar el límite, prueben propulsores y disparo.»" },
     { t: 19.56, end: 22.60, portrait: "serious", text: "«Necesito sus sensores limpios por si algo sale mal.»" }
-], 22.69, 1.24);
+], 22.92, 1.12);
 
 const BLOCK_T23_PART1 = centralBlock("central_t23_part1", [
     { t: 0.00, end: 1.24, portrait: "surprised", text: "«Perdí la señal de la Tierra.»" },
     { t: 1.28, end: 3.92, portrait: "worried",   text: "«La antena principal está muda y no logro reconectar.»" }
-], 3.99, 1.24);
+], 4.22, 1.12);
 
 const BLOCK_T23_PART2 = centralBlock("central_t23_part2", [
     { t: 0.00, end: 3.78, portrait: "worried", text: "«El núcleo rechazó mi código y los sellos me están dejando afuera.»" },
     { t: 3.96, end: 5.97, portrait: "serious", text: "«No disparen hacia la puerta del Búnker.»" },
     { t: 6.18, end: 9.48, portrait: "shocked", text: "«Si aún me copian, quédense juntos porque no quiero perder a nadie.»" }
-], 9.56, 1.26);
+], 9.79, 1.13);
 
 const BLOCK_S3_ABORT = centralBlock("central_s3_abort", [
     { t: 0.00, end: 2.14, portrait: "shocked", text: "«¡Aborten el turno y aléjense del Búnker ahora mismo!»" },
     { t: 2.22, end: 5.08, portrait: "shocked", text: "«¡Repito, aborten, esto no es una falla de los drones!»" }
-], 5.15, 1.28);
+], 5.38, 1.15);
 
 export const SQUAD_VOICE_CLIPS = [
     BLOCK_S1.voiceSrc,

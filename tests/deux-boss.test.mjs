@@ -333,7 +333,7 @@ test("Zona 3 narrative module enforces continuity rules, Black Boxes, and 3 Nodo
     assert.equal(DEUX_P1_TITLE_CARD.sub.includes("0416"), false);
     assert.equal(DEUX_P1_TITLE_CARD.sub, "EL ÚLTIMO ANTES DE TI");
     const c3 = getRealityConsoleLines(3)[0].text;
-    assert.equal(c3.includes("MK-00"), true);
+    assert.equal(c3.includes("MK-02"), true);
     assert.equal(c3.includes("0416"), false);
     const introStr = JSON.stringify(getDeuxIntroLines({}));
     assert.equal(introStr.includes("Cuatrocientos dieciséis"), false);
@@ -358,7 +358,7 @@ test("Zona 3 narrative module enforces continuity rules, Black Boxes, and 3 Nodo
     assert.notEqual(vLow.text, vMid.text);
     assert.notEqual(vMid.text, vHigh.text);
     assert.equal(getRealityNodeM3RLines(3).length, 2);
-    assert.equal(getDeuxCoronationLines().some((l) => l.text.includes("Siempre fuiste la más terca de las dos.")), true);
+    assert.equal(getDeuxCoronationLines().some((l) => l.text.includes("Siempre fuiste la más terca de las dos")), true);
     assert.equal(getDeuxSpaceAscentLines().length, 3);
     assert.equal(getDeuxDeathTime3Lines().length, 4);
 });

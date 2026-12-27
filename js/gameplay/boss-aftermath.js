@@ -22,6 +22,13 @@ import {
     getDeuxAftermathIntroLines, getDeuxAftermathSaphyDialogue,
     getDeuxRelicLines, getAphylMemeEndingDialogue
 } from "../dialogue/story/boss-aftermaths.js";
+import {
+    getAntennaIntroDialogue, getAntennaObeyDialogue,
+    getSaphyBetrayalDialogue, getEndingADialogue, getEndingBDialogue
+} from "../dialogue/story/aphyn-finale.js";
+import { getNormalEndingResetDialogue } from "../dialogue/story/chapters.js";
+import { HP_PER_HEART } from "../data/enemies-config.js";
+import { addEnemy } from "./combat/spawning.js";
 
 function clearCombatEntities(g) {
     if (Array.isArray(g.enemies)) g.enemies.length = 0;
@@ -342,7 +349,7 @@ export function enterDeuxAftermath(g, { playIntro = true } = {}) {
             icon: "scan",
             x: 205, y: -56,
             color: "#9ce6f2",
-            shortLabel: "CHASIS MK-00 (#0416)",
+            shortLabel: "CHASIS MK-02 (#0416)",
             label: "EXAMINAR LOS RESTOS DE DEUX"
         },
         {
@@ -432,7 +439,12 @@ export function interactAftermathStation(g, st) {
         return true;
     }
     if (st.id === "aftermath_deux_relic") {
-        g.ui?.showVN?.(getDeuxRelicLines(), "PLAZA 04:17 // RESTOS DE MK-00");
+        if (g.save) {
+            if (!g.save.stats) g.save.stats = {};
+            g.save.stats.deuxRelicSeen = true;
+            persistSave(g.save);
+        }
+        g.ui?.showVN?.(getDeuxRelicLines(), "PLAZA 04:17 // RESTOS DE MK-02");
         return true;
     }
     if (st.id === "aftermath_door_z2") {
@@ -456,7 +468,7 @@ export function interactAftermathStation(g, st) {
     }
     if (st.id === "aftermath_door_aphyl") {
         if (g.isTransitioningRoom || g.aftermath?.doorBusy) return false;
-        triggerAphylMemeEnding(g);
+        enterAphynFinale(g);
         return true;
     }
     if (st.id === "aftermath_refugio") {
@@ -479,6 +491,100 @@ export function interactAftermathStation(g, st) {
         return true;
     }
     return false;
+}
+
+export function finishFinaleEnding(g, endingKey) {
+    if (g.save) {
+        g.save.clears = (g.save.clears || 0) + 1;
+        g.save.deuxCleared = true;
+        if (!g.save.stats) g.save.stats = {};
+        if (!Array.isArray(g.save.stats.endingsSeen)) g.save.stats.endingsSeen = [];
+        if (!g.save.stats.endingsSeen.includes(endingKey)) g.save.stats.endingsSeen.push(endingKey);
+        persistSave(g.save);
+    }
+    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
+    const lines = endingKey === "ending_a_rest"
+        ? getEndingADialogue()
+        : (endingKey === "ending_b_home" ? getEndingBDialogue() : getNormalEndingResetDialogue());
+    const card = endingKey === "ending_a_rest"
+        ? { kicker: "FINAL A // 04:18 AM", code: "FIN", name: "EL ÚLTIMO DESCANSO", variant: "is-pasillo" }
+        : (endingKey === "ending_b_home"
+            ? { kicker: "FINAL B // 04:18 AM", code: "FIN", name: "REGRESO A CASA", variant: "is-pasillo" }
+            : { kicker: "FINAL NORMAL // 04:17", code: "U-02", name: "EL MISMO MAÑANA", variant: "is-pasillo" });
+    const goHome = () => {
+        g.aftermath = null;
+        if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(card, () => g.enterRefugio?.(false, true));
+        } else {
+            g.enterRefugio?.(false, true);
+        }
+    };
+    g.audio?.playBgm?.(endingKey === "normal_reset" ? "menu" : "victory");
+    if (g.ui?.showVN) g.ui.showVN(lines, card.name, goHome, { inPerson: true, affinity: g.save?.affinity || 0 });
+    else goHome();
+}
+
+export function enterAphynFinale(g) {
+    if (g.aftermath?.doorBusy) return;
+    if (g.aftermath) g.aftermath.doorBusy = true;
+
+    const startEncounter = (secretTruth) => {
+        g.aftermath = null;
+        g.deux = null;
+        g.mode = "COMBAT";
+        g.arenaMode = "antenna";
+        g.stations = [];
+        g.bullets = [];
+        g.enemies = [];
+        if (g.roomState) {
+            g.roomState.floor = 3;
+            g.roomState.room = 5;
+            g.roomState.isBossRoom = true;
+            g.roomState.cleared = false;
+        }
+        if (g.run) {
+            g.run.maxHp = Math.max(g.run.maxHp || 120, 6 * HP_PER_HEART);
+            g.run.hp = g.run.maxHp;
+            if (secretTruth) {
+                g.run.damageMult = (g.run.damageMult || 1) * 1.25;
+                g.ui?.toast?.("LUZ DE APHYN ACTIVA · PROTECCIÓN +25% DAÑO");
+            }
+        }
+        const hp = Math.round((secretTruth ? 248 : 188) * HP_PER_HEART);
+        const title = secretTruth ? "SAPHYNIEL // MURO DE PANTALLAS" : "APHYN // INSTANCIA 01";
+        addEnemy(g, "aphyl", 0, -Math.max(120, (g.arenaH || 380) - 130), hp, title);
+        const boss = g.enemies[g.enemies.length - 1];
+        if (boss) { boss.secretTruth = secretTruth; boss.secretPhase = 0; }
+        g.r2d?.addFlash?.(0.35, secretTruth ? "184, 13, 45" : "244, 242, 234");
+        g.audio?.playSfx?.(secretTruth ? "alarm" : "seal");
+        g.audio?.playSpecialTrack?.(secretTruth ? "assets/audio/bgm/boss-music-fase2.mp3" : "assets/audio/bgm/boss-music-fase1.mp3", 0.54);
+        g.syncHUD?.(true);
+    };
+
+    const onObey = () => {
+        if (g.ui?.showVN) {
+            g.ui.showVN(getAntennaObeyDialogue(), "LA ANTENA // INSTANCIA 01", () => startEncounter(false), { inPerson: true });
+        } else {
+            startEncounter(false);
+        }
+    };
+    const onRefuse = () => {
+        g.r2d?.addFlash?.(0.42, "184, 13, 45");
+        g.audio?.playSfx?.("alarm");
+        if (g.ui?.showVN) {
+            g.ui.showVN(getSaphyBetrayalDialogue(), "SELLOS ACTIVADOS // 04:17", () => startEncounter(true), { inPerson: true });
+        } else {
+            startEncounter(true);
+        }
+    };
+
+    if (g.ui?.showVN) {
+        g.ui.showVN(getAntennaIntroDialogue(g.save, { onObey, onRefuse }), "LA ANTENA DEL NÚCLEO", null, {
+            inPerson: true, affinity: g.save?.affinity || 0
+        });
+    } else {
+        onObey();
+    }
 }
 
 export function clampDeuxAftermathShip(ship) {

@@ -10,12 +10,16 @@ export function getFirstPasilloDialogue(save) {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
             meta: "PASILLO // ENCUENTRO PRESENCIAL",
-            text: "Completaste el primer sector. Bienvenido a los pasillos intermedios del Búnker, unidad."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "neutral",
-            text: "Fuera del Refugio no aplican los sellos de aislamiento, así que puedo entregarte calibraciones y bendiciones directamente aquí.",
+            voiceSrc: "assets/audio/voice/story/first_pasillo.mp3",
+            voiceDurationSec: 13.83,
+            voiceVol: 1.12,
+            radioStatic: false,
+            voiceReplaceSegments: true,
+            voiceSegments: [
+                { t: 0.00, end: 5.35,  portrait: "neutral", text: "Completaste el primer sector. Bienvenido a los pasillos intermedios del Búnker, unidad." },
+                { t: 6.12, end: 13.45, portrait: "neutral", text: "Fuera del Refugio no aplican los sellos de aislamiento, así que puedo entregarte calibraciones y bendiciones directamente aquí." }
+            ],
+            text: "Completaste el primer sector. Bienvenido a los pasillos intermedios del Búnker, unidad.",
             choices: [
                 {
                     label: "«Recibido. Listo para el siguiente sector.»",
@@ -44,7 +48,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
         if (aff >= 3) {
             return [
                 { speaker: "SAPHYNIEL", portrait: "worried", text: "¡Espera! Tu chasis está echando chispas... ¿de verdad llegaste hasta este pasillo con un solo corazón?" },
-                { speaker: "SAPHYNIEL", portrait: "flustered", text: "N-no te emociones, solo lo digo porque las piezas de repuesto están carísimas. Ten más cuidado en la siguiente puerta, ¿sí?" }
+                { speaker: "SAPHYNIEL", portrait: "worried", text: "Tu chasis está al límite… llegaste hasta aquí con un solo corazón. Ten más calma en la siguiente puerta; no quiero perder la señal de repente." }
             ];
         }
         return [
@@ -56,25 +60,48 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
     if (isBeforeBoss) {
         if (floor === 1) {
             return [
-                { speaker: "SAPHYNIEL", portrait: "serious", text: "Detrás de esta compuerta está el extremo del Tablero: el Peón que Nunca Coronó." },
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: aff >= 2 ? "worried" : "neutral",
-                    text: aff >= 2
-                        ? "Parece lento al principio, pero si llega al otro lado se corona y cambia de forma. No bajes la guardia, piloto."
-                        : "Si alcanza el borde del tablero se coronará en una pieza superior. Neutralízalo antes o prepárate para sus cambios de patrón."
+                    portrait: "serious",
+                    voiceSrc: "assets/audio/voice/story/ch1_boss_door.mp3",
+                    voiceDurationSec: 14.33,
+                    voiceVol: 1.12,
+                    radioStatic: false,
+                    voiceReplaceSegments: true,
+                    voiceSegments: [
+                        { t: 0.00, end: 5.35,  portrait: "serious", text: "Detrás de esta compuerta está el extremo del Tablero: el Peón que Nunca Coronó." },
+                        { t: 5.60, end: 13.95, portrait: aff >= 2 ? "worried" : "neutral", text: "Si alcanza el borde del tablero se coronará en una pieza superior. Neutralízalo antes o prepárate para sus cambios de patrón." }
+                    ],
+                    text: "Detrás de esta compuerta está el extremo del Tablero: el Peón que Nunca Coronó."
                 }
             ];
         }
         if (floor === 2) {
             return [
-                { speaker: "SAPHYNIEL", portrait: "serious", text: "Has llegado al final de Las Cadenas. La guardiana del piso no te dejará bajar al Núcleo tan fácilmente." },
-                { speaker: "SAPHYNIEL", portrait: "worried", text: "Si escuchas interferencias de radio ahí dentro... ignóralas y concéntrate en esquivar." }
+                {
+                    speaker: "SAPHYNIEL", portrait: "serious",
+                    voiceSrc: "assets/audio/voice/story/ch2_boss_door_1.mp3", voiceDurationSec: 7.81, voiceVol: 1.12, radioStatic: false,
+                    text: "Has llegado al último acto de El Gran Teatro. La Princesa del escenario no bajará el telón sin un duelo."
+                },
+                {
+                    speaker: "SAPHYNIEL", portrait: "worried",
+                    voiceSrc: "assets/audio/voice/story/ch2_boss_door_2.mp3", voiceDurationSec: 7.63, voiceVol: 1.12, radioStatic: false,
+                    text: "Si escuchas aplausos grabados o estática detrás de la cortina... no bajes la guardia y síguela hasta el cierre."
+                }
             ];
         }
         return [
-            { speaker: "SAPHYNIEL", portrait: aff >= 3 ? "sad" : "serious", text: aff >= 3 ? "...Llegaste hasta el último pasillo antes de Aphyn. No esperaba verte aquí tan pronto." : "Último pasillo antes de la Antena del Núcleo. Aphyn espera detrás de esa puerta." },
-            { speaker: "SAPHYNIEL", portrait: "worried", text: "Procura no parpadear ahí dentro... el Piso 3 no perdona ni un segundo." }
+            {
+                speaker: "SAPHYNIEL", portrait: aff >= 3 ? "sad" : "serious",
+                voiceSrc: aff >= 3 ? "assets/audio/voice/story/ch3_boss_door_warm_1.mp3" : "assets/audio/voice/story/ch3_boss_door_cold_1.mp3",
+                voiceDurationSec: aff >= 3 ? 6.07 : 5.23, voiceVol: 1.12, radioStatic: false,
+                text: aff >= 3 ? "...Llegaste hasta el último pasillo antes de Aphyn. No esperaba verte aquí tan pronto." : "Último pasillo antes de la Antena del Núcleo. Aphyn espera detrás de esa puerta."
+            },
+            {
+                speaker: "SAPHYNIEL", portrait: "worried",
+                voiceSrc: "assets/audio/voice/story/ch3_boss_door_2.mp3", voiceDurationSec: 5.07, voiceVol: 1.12, radioStatic: false,
+                text: "Procura no parpadear ahí dentro... el Piso 3 no perdona ni un segundo."
+            }
         ];
     }
 
@@ -104,7 +131,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
             ],
             flower: [
                 { portrait: "excited", text: "¡Oh, Flores Lunares frescas en este pasillo! Guárdalas bien, esas sí vuelven contigo al Refugio..." },
-                { portrait: "flustered", text: "N-no me mires así, solo digo que se ven muy sanas. Nada más." }
+                { portrait: "happy", text: "Se ven más sanas que las de ayer. Guárdalas bien." }
             ],
             boon: [
                 { portrait: "happy", text: "Llegaste justo a tiempo, piloto. Te preparé una bendición personal en este pasillo." },

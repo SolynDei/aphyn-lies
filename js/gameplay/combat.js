@@ -483,11 +483,43 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
         if (e.kind === "aphyl" && e.secretTruth && !e.secretFinaleTriggered) {
             e.secretFinaleTriggered = true;
             g.enemies.splice(i, 1); g.bullets = []; g.roomState.cleared = true;
-            g.audio.playSpecialTrack("assets/audio/bgm/ending.mp3", 0.5);
-            g.r2d.addFlash(0.45, "255, 255, 255"); g.r2d.addShake(12);
-            g.ui.showVN(
-                getSecretFinaleChoiceDialogue(() => setTimeout(() => g.triggerVictory("destroy"), 40), () => setTimeout(() => g.triggerVictory("save"), 40)),
-                "DECISIÓN FINAL", null, { inPerson: true }
+            g.audio?.playSpecialTrack?.("assets/audio/bgm/ending.mp3", 0.5);
+            g.r2d?.addFlash?.(0.45, "255, 255, 255"); g.r2d?.addShake?.(12);
+            const runEnding = (endingId) => {
+                if (g.save) {
+                    g.save.clears = (g.save.clears || 0) + 1;
+                    g.save.deuxCleared = true;
+                    if (!g.save.stats) g.save.stats = {};
+                    if (!Array.isArray(g.save.stats.endingsSeen)) g.save.stats.endingsSeen = [];
+                    if (!g.save.stats.endingsSeen.includes(endingId)) g.save.stats.endingsSeen.push(endingId);
+                    persistSave(g.save);
+                }
+                g.enterRefugio?.(false, true);
+            };
+            g.ui?.showVN?.(
+                getSecretFinaleChoiceDialogue(
+                    () => setTimeout(() => g.triggerVictory ? g.triggerVictory("ending_a_rest") : runEnding("ending_a_rest"), 40),
+                    () => setTimeout(() => g.triggerVictory ? g.triggerVictory("ending_b_home") : runEnding("ending_b_home"), 40),
+                    g.save
+                ),
+                "DECISIÓN FINAL // 04:18 AM", null, { inPerson: true }
+            );
+            return;
+        }
+        if (e.kind === "aphyl" && !e.secretTruth && !e.normalFinaleTriggered) {
+            e.normalFinaleTriggered = true;
+            g.enemies.splice(i, 1); g.bullets = []; g.roomState.cleared = true;
+            g.r2d?.addFlash?.(0.65, "255, 255, 255");
+            g.ui?.showVN?.(
+                [{
+                    speaker: "APHYN", portrait: "aphyn", meta: "NÚCLEO // DESCONEXIÓN",
+                    voiceSrc: "assets/audio/voice/aphyn/aphyn_normal_defeat.mp3",
+                    voiceDurationSec: 5.91, voiceVol: 1.14, radioStatic: false,
+                    text: "«…Buenas noches, #418. Ojalá en el próximo intento… no tengas que mirar el reloj.»"
+                }],
+                "NÚCLEO // EL MISMO MAÑANA",
+                () => (g.triggerVictory ? g.triggerVictory("save") : g.enterRefugio?.(false, true)),
+                { inPerson: true }
             );
             return;
         }

@@ -28,7 +28,7 @@ export function pickEmergencyRecallLine(save, killerName = "Búnker") {
         return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "Impacto crítico detectado. Activando teletransporte de emergencia.", expr: "serious" };
     }
     if (k.includes("barril")) {
-        if (aff >= 2) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "¿Tu propio barril...? Respira. Ya te traigo arriba antes de que se corte el enlace.", expr: "flustered" };
+        if (aff >= 2) return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "¿Tu propio barril...? Respira. Ya te traigo arriba antes de que se corte el enlace.", expr: "deadpan" };
         return { speaker: "SAPHYNIEL", kicker: "ENLACE DE EMERGENCIA // 142.85", line: "Detonación cercana. Iniciando recuperación de chasis.", expr: "neutral" };
     }
     if (k.includes("torre") || k.includes("rey") || k.includes("peón")) {
@@ -113,8 +113,8 @@ export function buildDeathReactionLines(save) {
             line2 = "Atrae a esos Peones hacia las trampas de suelo: corren tan ciegos que se eliminan solos.";
         } else if (k.includes("barril")) {
             line1 = `Volaste por los aires con tu propio barril en ${sector}... voy a guardar esa grabación.`;
-            expr1 = "excited"; expr2 = "flustered";
-            line2 = "Ehm— digo, qué desperdicio de recursos. Dispara a los barriles desde lejos.";
+            expr1 = "deadpan"; expr2 = "smug";
+            line2 = "Qué desperdicio de recursos. Dispara a los barriles desde lejos la próxima vez.";
         } else if (k.includes("alfil")) {
             line1 = `Acorralado por los disparos en X de un Alfil en ${sector}. Qué ángulo tan molesto.`;
             expr1 = "confused"; expr2 = "happy";
@@ -135,8 +135,8 @@ export function buildDeathReactionLines(save) {
         },
         {
             speaker: "SAPHYNIEL",
-            portrait: "flustered",
-            text: "N-no me malinterpretes: es solo que las piezas de repuesto del Relicario están carísimas. Tómate un respiro aquí antes de volver a bajar, ¿sí?"
+            portrait: "sad",
+            text: "Las piezas de repuesto del Relicario no abundan. Tómate un respiro aquí antes de volver a bajar, ¿sí?"
         }
     ];
 }

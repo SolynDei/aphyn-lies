@@ -13,11 +13,19 @@ export const WORLD_REACTION_EVENTS = [
         when: ({ save }) => (save.stats?.secretsBroken || 0) >= 1 && !save.stats?.secretWallCommented,
         onConsume: ({ save }) => { save.stats.secretWallCommented = true; },
         lines: ({ save, onInstability }) => [
-            { speaker: "SAPHYNIEL", portrait: "worried", text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "serious",
-                text: "Los archivos que quedaron ahí dentro llevan siglos corrompidos. No le des crédito a registros obsoletos.",
+                portrait: "worried",
+                voiceSrc: "assets/audio/voice/story/ev_secret_wall.mp3",
+                voiceDurationSec: 13.60,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00, end: 6.72,  portrait: "worried", text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga." },
+                    { t: 7.18, end: 13.20, portrait: "serious", text: "Los archivos que quedaron ahí dentro llevan siglos corrompidos. No le des crédito a registros obsoletos." }
+                ],
+                text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga.",
                 choices: [
                     {
                         label: "«El archivo decía que la Tierra lleva 180 años en silencio.»",
@@ -49,9 +57,14 @@ export const WORLD_REACTION_EVENTS = [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: warm ? "smug" : "neutral",
+                    meta: `EVENTO // ALUMBRADO (${save.stats?.lampsBroken || 0})`,
+                    voiceSrc: warm ? "assets/audio/voice/story/ev_lamps_warm.mp3" : "assets/audio/voice/story/ev_lamps_cold.mp3",
+                    voiceDurationSec: warm ? 7.39 : 6.83,
+                    voiceVol: 1.12,
+                    radioStatic: false,
                     text: warm
-                        ? `He contado ${save.stats.lampsBroken} faros rotos en las grabaciones. ¿Tienes algo personal contra el alumbrado del Relicario?`
-                        : `Registro de mantenimiento: destruiste ${save.stats.lampsBroken} faros del Búnker. No tenemos repuestos infinitos.`,
+                        ? "He contado demasiados faros rotos en las grabaciones. ¿Tienes algo personal contra el alumbrado del Relicario?"
+                        : "Registro de mantenimiento: destruiste varios faros del Búnker. No tenemos repuestos infinitos.",
                     choices: [
                         {
                             label: "«Fueron daños colaterales de la purga.»",
@@ -83,6 +96,10 @@ export const WORLD_REACTION_EVENTS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "serious",
+                voiceSrc: "assets/audio/voice/story/ev_title_egg.mp3",
+                voiceDurationSec: 6.90,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "...Tu módulo de enlace registró una manipulación rara en el código de identificación del sistema antes de conectar.",
                 choices: [
                     {
@@ -112,8 +129,12 @@ export const WORLD_REACTION_EVENTS = [
         lines: [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "angry",
-                text: "Una cosa más: la próxima vez que toques el lente óptico del enlace seis veces seguidas, voy a desactivar el estabilizador de verdad.",
+                portrait: "deadpan",
+                voiceSrc: "assets/audio/voice/story/ev_cam_egg.mp3",
+                voiceDurationSec: 8.08,
+                voiceVol: 1.12,
+                radioStatic: false,
+                text: "La próxima vez que toques el lente óptico del enlace seis veces seguidas, voy a silenciar tu canal de retorno un minuto.",
                 choices: [
                     {
                         label: "«Admito que me tomó por sorpresa.»",
@@ -122,8 +143,8 @@ export const WORLD_REACTION_EVENTS = [
                     },
                     {
                         label: "«Solo estaba probando los sensores.»",
-                        replyPortrait: "flustered",
-                        reply: "¡Qué sensor ni qué nada! Vuelve al Búnker."
+                        replyPortrait: "deadpan",
+                        reply: "Los sensores están bien. Vuelve al Búnker cuando estés listo."
                     }
                 ]
             }
@@ -143,6 +164,10 @@ export const WORLD_REACTION_EVENTS = [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: close ? "excited" : (warm ? "smug" : "serious"),
+                    voiceSrc: close ? "assets/audio/voice/story/ev_synergy_close.mp3" : (warm ? "assets/audio/voice/story/ev_synergy_warm.mp3" : "assets/audio/voice/story/ev_synergy_cold.mp3"),
+                    voiceDurationSec: close ? 10.20 : (warm ? 8.22 : 9.21),
+                    voiceVol: 1.12,
+                    radioStatic: false,
                     text: close
                         ? "¡Vi ese pico de resonancia desde mi consola! Fundiste módulos incompatibles en una mejora superior... hasta a mí me costaría calcular algo así."
                         : (warm
@@ -185,6 +210,10 @@ export const WORLD_REACTION_EVENTS = [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: close ? "happy" : (warm ? "surprised" : "neutral"),
+                    voiceSrc: close ? "assets/audio/voice/story/ev_rare_flower_close.mp3" : (warm ? "assets/audio/voice/story/ev_rare_flower_warm.mp3" : "assets/audio/voice/story/ev_rare_flower_cold.mp3"),
+                    voiceDurationSec: close ? 10.65 : (warm ? 9.35 : 10.35),
+                    voiceVol: 1.12,
+                    radioStatic: false,
                     text: close
                         ? "Los sensores del Invernadero brillaron distinto hace un momento... ¡cosechaste una flor Aurora o Eclipse! Ese tono azul y dorado se ve precioso en la cúpula."
                         : (warm
@@ -228,11 +257,16 @@ export const WORLD_REACTION_EVENTS = [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: close ? "worried" : (warm ? "surprised" : "serious"),
+                    meta: `EVENTO // PACTOS (${count})`,
+                    voiceSrc: close ? "assets/audio/voice/story/ev_pact_close.mp3" : (warm ? "assets/audio/voice/story/ev_pact_warm.mp3" : "assets/audio/voice/story/ev_pact_cold.mp3"),
+                    voiceDurationSec: close ? 9.40 : (warm ? 9.32 : 9.00),
+                    voiceVol: 1.12,
+                    radioStatic: false,
                     text: close
-                        ? `Acabo de ver las lecturas del Altar de Pactos... activaste ${count} ${count === 1 ? "pacto" : "pactos"} de descenso. Ya es bastante duro abajo sin ponerte más peso encima, ¿sabes?`
+                        ? "Acabo de ver las lecturas del Altar de Pactos... activaste modificadores de descenso. Ya es bastante duro abajo sin ponerte más peso encima, ¿sabes?"
                         : (warm
-                            ? `¿Así que ya tocaste el Altar de Pactos? Activar ${count} ${count === 1 ? "modificador" : "modificadores"} de calor sube las recompensas, sí... pero no me hagas recoger tus restos.`
-                            : `Alerta de protocolo: el Altar de Pactos registra ${count} ${count === 1 ? "pacto activo" : "pactos activos"}. La resistencia hostil y el retorno de recursos escalarán en proporción.`),
+                            ? "¿Así que ya tocaste el Altar de Pactos? Activar modificadores de calor sube las recompensas, sí... pero no me hagas recoger tus restos."
+                            : "Alerta de protocolo: el Altar de Pactos registra actividad en tu descenso. La resistencia hostil y el retorno de recursos escalarán en proporción."),
                     choices: [
                         {
                             label: "«Vale la pena el riesgo por más Oro y Flores.»",
@@ -272,6 +306,10 @@ export const WORLD_REACTION_EVENTS = [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: close ? "excited" : (warm ? "smug" : "neutral"),
+                    voiceSrc: close ? "assets/audio/voice/story/ev_breach_close.mp3" : (warm ? "assets/audio/voice/story/ev_breach_warm.mp3" : "assets/audio/voice/story/ev_breach_cold.mp3"),
+                    voiceDurationSec: close ? 9.90 : (warm ? 7.09 : 7.96),
+                    voiceVol: 1.12,
+                    radioStatic: false,
                     text: close
                         ? "¡Estuve aguantando la respiración mientras cruzabas esa Brecha de Vuelo! Esquivaste los pilares y recogiste los orbes como si llevaras alas de verdad."
                         : (warm

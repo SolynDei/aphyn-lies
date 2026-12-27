@@ -12,6 +12,8 @@ La clave se guarda **únicamente** en `c:\Projectos\aphyn-lies\.env` (archivo ya
 FISH_API_KEY=tu_clave_aqui
 FISH_VOICE_SAPHY_ES=43c78b77c7684c8e844d892e3e579446
 FISH_VOICE_SAPHY_JP=0089dce5fefb4c6ba9b9f2f0debe1ddc
+FISH_VOICE_DEUX_ES=7bec75f9c8854170a42e37d19cfbac05
+FISH_VOICE_APHYN_ES=355b19676a8f467383cfa297b781ec57
 ```
 
 - **Nunca** pegues ni imprimas `FISH_API_KEY` dentro de archivos `.js`, `.md`, commits ni capturas.
@@ -35,8 +37,10 @@ FISH_VOICE_SAPHY_JP=0089dce5fefb4c6ba9b9f2f0debe1ddc
     "mp3_bitrate": 128
   }
   ```
-- **Voces registradas:**
-  - **Español LATAM (activa):** **`Kindred Lamb`** (`43c78b77c7684c8e844d892e3e579446`, `ES`, Femenina, Joven).
+- **Español LATAM (activas):**
+  - **Saphyniel:** **`Kindred Lamb`** (`43c78b77c7684c8e844d892e3e579446`, `ES`, Femenina, Joven — siempre serena, suave y contenida).
+  - **Deux (`MK-02`):** **`Meliodas · Renzo`** (`7bec75f9c8854170a42e37d19cfbac05`, `ES`, Masculina, grave y serena).
+  - **Aphyn (Instancia 01):** **`momo ayase · Gabs`** (`355b19676a8f467383cfa297b781ec57`, `ES`, Femenina, serena y profunda).
   - **Japonés (referencia/pruebas):** **`落ち着いた女性`** (`0089dce5fefb4c6ba9b9f2f0debe1ddc`, `JA`, Femenina, Joven).
 - **Buscar nuevas voces:** `GET https://api.fish.audio/model?title=<nombre>` con `Authorization: Bearer <FISH_API_KEY>`.
 
@@ -76,7 +80,12 @@ loudnorm=I=-13.2:TP=-1.5:LRA=10,
 alimiter=limit=0.92
 ```
 Salida recomendada: **`-ac 1 -ar 44100 -b:a 96k`** (mono `96 kbps`, ultra ligero).
-- *Variante urgente (`s3_abort`, `rescue_signal`):* sube la ganancia media en `1450 Hz` a **`g=4.8`** y `highpass=f=340,lowpass=f=3000`.
+- **Regla global de mezcla (v4.3):** **todas** las voces (`squad/`, `prologue/`, `story/`, `deux/`) llevan **`volume=0.90` (-10%)** y una **entrada suave progresiva** al inicio (`volume='min(1,0.22+0.78*(t/0.65))':eval=frame`, o `0.55 s` en Deux/eco seco) para evitar ataques bruscos.
+- **Saphyniel por pantalla / radio:** filtro de radio del prólogo (`highpass=280`, `lowpass=3600`, `1450 Hz +2.6 dB`) + **aire angelical** (`3150 Hz +2.3 dB`) + **eco leve** (`aecho=0.86:0.74:125|265:0.18|0.10`, sin `asoftclip` áspero).
+- **Saphyniel en persona (`first_pasillo`, `chess_aftermath_intro`):** ancho completo cálido (`120–8800 Hz`) + aire angelical (`5200 Hz +2.1 dB`) + eco leve (`aecho=0.88:0.76:130|280:0.16|0.09`).
+- **Deux (`Meliodas · Renzo`):** **robótico profundo y pesado** — pitch `0.87×` (compensado con `atempo=1.1494` para mantener duración), `tremolo=f=48:d=0.14`, cuerpo grave (`125 Hz +4.2 dB`, `240 Hz +2.6 dB`), presencia metálica (`1900 Hz +3.2 dB`), `acompressor 4.8:1` + `asoftclip=tanh`, eco metálico + espacial (`18|36|165|320 ms`), estática rosa filtrada (`950–3200 Hz`, `0.032`) y `loudnorm -11.8` con entrada suave (`0.40 s`).
+- **Aphyn (`momo ayase · Gabs`):** **núcleo lunar etéreo** — pitch sutil `0.955×` (compensado con `atempo=1.0471`), cuerpo cálido (`240 Hz +2.4 dB`), aire cristalino (`4200 Hz +1.6 dB`), eco de cúpula (`165|360 ms`, `0.22|0.12`), sin estática de radio, `-10%` (`volume=0.90`) y entrada suave (`0.60 s`).
+- *Variante urgente (`s3_abort`, `rescue_signal`):* mantener suavidad serena (sin saturación agresiva).
 
 ### B) Voz Seca para Eco Etéreo (`capsule_wakeup_echo.mp3`)
 **NO** quemes eco ni reverb en el MP3: la reverb (`ConvolverNode` de `2.4 s`) y el delay suave (`0.38 s`) se aplican en tiempo real con **Web Audio API** para mantener las sílabas limpias.

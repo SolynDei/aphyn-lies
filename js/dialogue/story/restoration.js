@@ -52,12 +52,22 @@ export function getSaphyPowerWakeupDialogue(onPanToMonitoring, onPanBack) {
             portrait: "audio_only",
             silhouettePortrait: "neutral",
             meta: "SAPHYNIEL // SOLO AUDIO",
+            voiceSrc: "assets/audio/voice/story/rest_wakeup_intro_a.mp3",
+            voiceDurationSec: 11.24,
+            voiceVol: 1.12,
+            voiceLock: true,
+            radioStatic: false,
             text: "Soy Saphyniel, operadora de la Base Lunar Relicario. Te vi bajar dos veces y volver de entre los restos… ya desvié energía auxiliar suficiente para sostener este salón."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "audio_only",
             silhouettePortrait: "serious",
+            voiceSrc: "assets/audio/voice/story/rest_wakeup_intro_b.mp3",
+            voiceDurationSec: 11.04,
+            voiceVol: 1.12,
+            voiceLock: true,
+            radioStatic: false,
             text: "No tienes que memorizarlo todo ahora. Arriba dejé el registro de piezas pendientes; cuando te acerques a la consola del oeste te explico con calma cómo devolverle la luz a la estación.",
             onShow: () => onPanBack?.()
         }
@@ -98,6 +108,22 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             speaker: "SAPHYNIEL",
             portrait: portrait("serious"),
             meta: hasVideo ? "MONITOREO // RESTAURACIÓN" : "SOLO AUDIO // RESTAURACIÓN",
+            ...(hasVideo && !hasMic ? {
+                voiceSrc: "assets/audio/voice/story/rest_briefing_video_only.mp3",
+                voiceDurationSec: 10.49,
+                voiceVol: 1.12,
+                radioStatic: false
+            } : (!hasVideo && hasMic ? {
+                voiceSrc: "assets/audio/voice/story/rest_briefing_mic_only.mp3",
+                voiceDurationSec: 6.80,
+                voiceVol: 1.12,
+                radioStatic: false
+            } : (!hasVideo && !hasMic ? {
+                voiceSrc: "assets/audio/voice/story/rest_briefing_none.mp3",
+                voiceDurationSec: 16.35,
+                voiceVol: 1.12,
+                radioStatic: false
+            } : {}))),
             text: intro
         },
         {
@@ -113,12 +139,20 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             speaker: "SAPHYNIEL",
             portrait: portrait("neutral"),
             meta: "COMPUERTA SUR // DESBLOQUEO REMOTO",
+            voiceSrc: "assets/audio/voice/story/rest_lounge_door_1.mp3",
+            voiceDurationSec: 8.75,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "La compuerta de la Zona de Descanso al sur sigue cerrada. Esa no requiere Flores; déjame liberar su cierre magnético ahora mismo...",
             onShow: () => onPanToLoungeDoor?.()
         });
         lines.push({
             speaker: "SAPHYNIEL",
             portrait: portrait("serious"),
+            voiceSrc: "assets/audio/voice/story/rest_lounge_door_2.mp3",
+            voiceDurationSec: 6.10,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Listo, la compuerta sur ya está abierta. Entra por allí para recoger el micrófono cuando puedas.",
             onShow: () => onPanBack?.()
         });
@@ -145,6 +179,10 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
         lines.push({
             speaker: "SAPHYNIEL",
             portrait: portrait("neutral"),
+            voiceSrc: "assets/audio/voice/story/rest_lounge_idle_hint.mp3",
+            voiceDurationSec: 11.81,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Mientras tanto, la Escotilla de Flores ya funciona para reforzar tu chasis. El orden en que repares el monitor o el micrófono no importa, pero el cable de energía es indispensable."
         });
     }
@@ -158,12 +196,16 @@ export function getCableInstalledDialogue(save) {
             speaker: "SAPHYNIEL",
             portrait: p,
             meta: "ENERGÍA // RESTABLECIDA AL 100%",
+            voiceSrc: "assets/audio/voice/story/rest_cable_ok.mp3",
+            voiceDurationSec: 16.68,
+            voiceVol: 1.12,
+            radioStatic: false,
+            voiceReplaceSegments: true,
+            voiceSegments: [
+                { t: 0.00, end: 8.70, text: "Cable de energía conectado... ¡Por fin! Los generadores del Refugio y las cámaras de vigilancia acaban de estabilizarse al cien por ciento." },
+                { t: 8.85, end: 16.30, text: "A partir de ahora la estación tiene potencia estable. Completa lo que falte de video o micrófono para abrir el enlace completo." }
+            ],
             text: "Cable de energía conectado... ¡Por fin! Los generadores del Refugio y las cámaras de vigilancia acaban de estabilizarse al cien por ciento."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: p === "audio_only" ? "audio_only" : "serious",
-            text: "A partir de ahora la estación tiene potencia estable. Completa lo que falte de video o micrófono para abrir el enlace completo."
         }
     ];
 }
@@ -175,11 +217,21 @@ export function getTvRepairedDialogue(save) {
             speaker: "SAPHYNIEL",
             portrait: "surprised",
             meta: "MONITOR LED // VIDEO EN LÍNEA",
+            voiceSrc: "assets/audio/voice/story/rest_tv_ok.mp3",
+            voiceDurationSec: 6.87,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "*fzzzt...* ¿Ya dio imagen el panel LED? ...Bien, al fin puedes verme en el monitor y no solo escuchar estática."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
+            voiceSrc: hasMic
+                ? "assets/audio/voice/story/rest_tv_ok_2_mic.mp3"
+                : "assets/audio/voice/story/rest_tv_ok_2_nomic.mp3",
+            voiceDurationSec: hasMic ? 5.27 : 5.35,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: hasMic
                 ? "Video y micrófono operativos. Ya no tenemos excusas técnicas para fallar."
                 : "Todavía falta el micrófono de la Zona de Descanso si quieres que pueda escucharte responder."
@@ -195,6 +247,10 @@ export function getMicInstalledDialogue(save) {
             speaker: "SAPHYNIEL",
             portrait: p("surprised"),
             meta: "MICRÓFONO // AUDIO BIDIRECCIONAL",
+            voiceSrc: "assets/audio/voice/story/rest_mic_ok.mp3",
+            voiceDurationSec: 5.53,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Probando canal de retorno... Sí, ahora te recibo con claridad, unidad.",
             choices: [
                 {
@@ -219,17 +275,17 @@ export function getLocatorGrantedDialogue() {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
             meta: "RESTAURACIÓN COMPLETA // LOCALIZADOR",
-            text: "Energía al máximo, panel LED operativo y canal de voz estable. Hiciste un trabajo sorprendentemente limpio para ser una unidad recién activada."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "serious",
-            text: "Toma esto por la escotilla: un Localizador de Nivel. Sin él, yo no puedo rastrear en qué habitación segura o de tienda te encuentras allá abajo."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "neutral",
-            text: "A partir de tu próximo descenso, nos encontraremos en persona en las habitaciones de tienda de cada nivel para supervisar la purga.",
+            voiceSrc: "assets/audio/voice/story/rest_locator.mp3",
+            voiceDurationSec: 27.25,
+            voiceVol: 1.12,
+            radioStatic: false,
+            voiceReplaceSegments: true,
+            voiceSegments: [
+                { t: 0.00,  end: 9.85,  portrait: "neutral", text: "Energía al máximo, panel LED operativo y canal de voz estable. Hiciste un trabajo sorprendentemente limpio para ser una unidad recién activada." },
+                { t: 10.10, end: 19.10, portrait: "serious", text: "Toma esto por la escotilla: un Localizador de Nivel. Sin él, yo no puedo rastrear en qué habitación segura o de tienda te encuentras allá abajo." },
+                { t: 19.45, end: 26.85, portrait: "neutral", text: "A partir de tu próximo descenso, nos encontraremos en persona en las habitaciones de tienda de cada nivel para supervisar la purga." }
+            ],
+            text: "Energía al máximo, panel LED operativo y canal de voz estable.",
             choices: [
                 {
                     label: "«Localizador recibido. Iniciando protocolo completo.»",

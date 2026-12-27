@@ -61,7 +61,7 @@ export function updateDeuxIntro(g, d, boss, rawDt) {
     d.introT += rawDt;
     if (boss && boss.bowTimer > 0) boss.bowTimer = Math.max(0, boss.bowTimer - rawDt);
 
-    // Shot 2: Glide down onto scarred MK-00 chassis + turn + respectful knight bow!
+    // Shot 2: Glide down onto scarred MK-02 chassis + turn + respectful knight bow!
     if (d.introStage === 0 && d.introT >= DEUX_TIMINGS.introWallPanSec) {
         d.introStage = 1;
         if (boss) {
@@ -95,7 +95,7 @@ export function updateDeuxIntro(g, d, boss, rawDt) {
             onInstability: (pts) => g.notifyInstability?.(pts)
         });
         if (g.ui?.showVN) {
-            g.ui.showVN(lines, "PLAZA 04:17 // MODELO MK-00", () => finishDeuxIntro(g, d, boss));
+            g.ui.showVN(lines, "PLAZA 04:17 // MODELO MK-02", () => finishDeuxIntro(g, d, boss));
         } else {
             finishDeuxIntro(g, d, boss);
         }
@@ -112,7 +112,7 @@ export function triggerDeuxCrackBeat(g, d, boss) {
     g.r2d?.addShake?.(16);
     g.audio?.playSfx?.("glass");
     const rl = DEUX_RADIO_LINES.p1_50;
-    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.2);
+    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.2, g.audio, rl.voiceSrc);
 }
 
 export function triggerDeuxSpaceAscent(g, d, boss) {
@@ -195,7 +195,7 @@ function finishDeuxSpaceAscent(g, d, boss) {
         sub: "FASE FINAL · ECOS DEL NÚCLEO"
     });
     const rl = DEUX_RADIO_LINES.orbit_breach;
-    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.5);
+    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.5, g.audio, rl.voiceSrc);
     g.ui?.toast?.("¡ÓRBITA PROFUNDA! SIN GRAVEDAD");
 }
 
@@ -393,7 +393,7 @@ export function updateDeuxDefeat(g, d, rawDt) {
         if (d.deathStageT >= 2.6) {
             d.deathStage = 1;
             d.deathStageT = 0;
-            if (boss) boss.coronated = false; // Reverts to scarred MK-00!
+            if (boss) boss.coronated = false; // Reverts to scarred MK-02!
             d.driftingWeapon = {
                 x: (boss?.x ?? 135) - 24,
                 y: (boss?.y ?? -32) + 12,
@@ -430,7 +430,7 @@ export function updateDeuxDefeat(g, d, rawDt) {
         const lines = getDeuxDeathTime3Lines((dimVal) => {
             if (boss) boss.visorDim = dimVal;
         });
-        if (g.ui?.showVN) g.ui.showVN(lines, "ÓRBITA PROFUNDA // MK-00", onFinishT3);
+        if (g.ui?.showVN) g.ui.showVN(lines, "ÓRBITA PROFUNDA // MK-02", onFinishT3);
         else onFinishT3();
         return;
     }

@@ -19,13 +19,16 @@ export function getChessAftermathIntroLines() {
             speaker: "SAPHYNIEL",
             portrait: "saphy_surprised",
             meta: "ENLACE LOCAL // PRESENCIA",
+            voiceSrc: "assets/audio/voice/story/chess_aftermath_intro.mp3",
+            voiceDurationSec: 14.40,
+            voiceVol: 1.12,
+            radioStatic: false,
+            voiceReplaceSegments: true,
+            voiceSegments: [
+                { t: 0.00, end: 7.80,  portrait: "saphy_surprised", text: "…¿Oyes eso? No es el búnker. Es… música lejana. Como si alguien llevara años esperando detrás de esa pared." },
+                { t: 8.58, end: 14.00, portrait: "saphy_neutral",   text: "Quédate un momento si quieres respirar. Cuando estés listo, la puerta del fondo está abierta." }
+            ],
             text: "…¿Oyes eso? No es el búnker. Es… música lejana. Como si alguien llevara años esperando detrás de esa pared."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "saphy_neutral",
-            meta: "ENLACE LOCAL // SIN PRISA",
-            text: "Quédate un momento si quieres respirar. Cuando estés listo, la puerta del fondo está abierta."
         }
     ];
 }
@@ -37,12 +40,20 @@ export function getChessAftermathSaphyDialogue(save = null, talked = false) {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_neutral",
                 meta: "EL TABLERO // TRAS EL DUELO",
+                voiceSrc: "assets/audio/voice/story/chess_aftermath_talk_1.mp3",
+                voiceDurationSec: 11.56,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "Todavía me tiembla un poco el pulso cuando recuerdo cómo se partió ese peón. En los mapas viejos decía que la Zona 1 terminaba en un sello… no en un telón de teatro."
             },
             {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_happy",
                 meta: "EL TABLERO // RESPIRO",
+                voiceSrc: "assets/audio/voice/story/chess_aftermath_talk_2.mp3",
+                voiceDurationSec: 7.44,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "Pero lo hiciste muy bien. De verdad. Nunca nadie había cruzado tan lejos con tanta calma.",
                 choices: [
                     {
@@ -118,12 +129,20 @@ export function getTheaterAftermathIntroLines(firstClear = true) {
             speaker: "SAPHYNIEL",
             portrait: "saphy_sad",
             meta: "CAMERINO // EN VOZ BAJA",
+            voiceSrc: "assets/audio/voice/story/theater_aftermath_intro_1.mp3",
+            voiceDurationSec: 6.60,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "…Al menos esta vez sí hubo alguien en la sala cuando cayó el telón. Gracias por no apurarte."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "saphy_neutral",
             meta: "CAMERINO // PUERTA ABIERTA",
+            voiceSrc: "assets/audio/voice/story/theater_aftermath_intro_2.mp3",
+            voiceDurationSec: 9.10,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Cuando quieras dejar el camerino, la puerta del fondo lleva a la Zona 3. También dejé un acceso directo al Refugio por si prefieres guardar tus Flores."
         }
     ];
@@ -136,12 +155,20 @@ export function getTheaterAftermathSaphyDialogue(save = null, talked = false) {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_sad",
                 meta: "EL GRAN TEATRO // TRAS EL TELÓN",
+                voiceSrc: "assets/audio/voice/story/theater_aftermath_talk_1.mp3",
+                voiceDurationSec: 9.35,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "Qué extraño se siente un teatro cuando nadie finge que está lleno… Es triste, sí, pero también da un poco de paz."
             },
             {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_confused",
                 meta: "EL GRAN TEATRO // GRIETA",
+                voiceSrc: "assets/audio/voice/story/theater_aftermath_talk_2.mp3",
+                voiceDurationSec: 10.19,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "Aún me quedo pensando en ese portal nuevo. Ya no parece un decorado ni una sala del búnker… brilla como si proyectara otro cielo encima de nosotros.",
                 choices: [
                     {
@@ -209,12 +236,20 @@ export function getDeuxAftermathIntroLines() {
             speaker: "SAPHYNIEL",
             portrait: "saphy_surprised",
             meta: "PLAZA 04:17 // CIELO ABIERTO",
+            voiceSrc: "assets/audio/voice/story/deux_aftermath_intro_1.mp3",
+            voiceDurationSec: 9.60,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "…Mira hacia arriba. Se fue el techo entero. Toda esta vida encerrada bajo vidrio… y el cielo estaba ahí todo el tiempo."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "saphy_sad",
             meta: "PLAZA 04:17 // EL ÚLTIMO",
+            voiceSrc: "assets/audio/voice/story/deux_aftermath_intro_2.mp3",
+            voiceDurationSec: 10.36,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Deux dejó libre el umbral del fondo antes de apagarse. Acércate cuando te sientas listo… o quédate un rato conmigo mirando las estrellas."
         }
     ];
@@ -227,13 +262,21 @@ export function getDeuxAftermathSaphyDialogue(save = null, talked = false) {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_sad",
                 meta: "PLAZA 04:17 // BAJO LAS ESTRELLAS",
-                text: "Él no me odiaba… ni te odiaba a ti. Solo se cansó de mirar a la nada y eligió la única forma que conocía de proteger lo que amaba."
+                voiceSrc: "assets/audio/voice/story/deux_aftermath_talk_1.mp3",
+                voiceDurationSec: 11.25,
+                voiceVol: 1.12,
+                radioStatic: false,
+                text: "Él no me odiaba… ni te odiaba a ti. Solo vio que Aphyn quería cerrar el telón y juró que nadie volvería a usar su silencio para empezar otro ciclo."
             },
             {
                 speaker: "SAPHYNIEL",
                 portrait: "saphy_confused",
                 meta: "PLAZA 04:17 // UMBRAL",
-                text: "A veces me pregunto si yo habría tenido su mismo valor. Pero… no tienes que cargar con esa pregunta solo. La puerta hacia Aphyn está abierta justo al norte.",
+                voiceSrc: "assets/audio/voice/story/deux_aftermath_talk_2.mp3",
+                voiceDurationSec: 10.44,
+                voiceVol: 1.12,
+                radioStatic: false,
+                text: "Quizá yo tampoco fui la única que perdió a 02 ese día. La puerta hacia Aphyn está abierta justo al norte… y esta vez no quiero seguir posponiéndolo.",
                 choices: [
                     {
                         label: "Hicimos lo que pudimos por él.",
@@ -287,13 +330,13 @@ export function getDeuxRelicLines() {
         {
             speaker: "OBSERVACIÓN",
             portrait: "none",
-            meta: "CHASIS MK-00 // SILENCIO",
-            text: "La coraza de Deux descansa enfriándose entre el polvo lunar. Sobre la placa rayada del pecho solo queda grabado un número gastado: «#0416»."
+            meta: "CHASIS MK-02 // SILENCIO",
+            text: "La coraza de Deux descansa enfriándose entre el polvo lunar. Sobre la placa rayada del pecho solo queda grabado un número gastado: «#0416», y en su ala derecha permanece una marca térmica de tres grietas."
         },
         {
             speaker: "OBSERVACIÓN",
             portrait: "none",
-            meta: "CHASIS MK-00 // PÉTALO",
+            meta: "CHASIS MK-02 // PÉTALO",
             text: "Junto al visor apagado reposa un único pétalo pálido, intacto bajo la luz real de la Tierra."
         }
     ];
@@ -323,12 +366,20 @@ export function getAphylMemeEndingDialogue() {
             speaker: "SAPHYNIEL",
             portrait: "saphy_surprised",
             meta: "ENLACE // CONFUSIÓN TOTAL",
+            voiceSrc: "assets/audio/voice/story/aphyn_meme_saphy_1.mp3",
+            voiceDurationSec: 7.83,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "¿QUÉ—? ¿¿Cómo que ya se acabó?? ¡Si ni siquiera me dio tiempo de decir mi discurso épico! ¿Qué le hiciste mientras no miraba?"
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "saphy_happy",
             meta: "ENLACE // PLACEHOLDER",
+            voiceSrc: "assets/audio/voice/story/aphyn_meme_saphy_2.mp3",
+            voiceDurationSec: 8.58,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "…Bueno, oye, una victoria es una victoria. Supongo que te toca volver al Refugio hasta que de verdad terminen de programar su pelea."
         }
     ];

@@ -253,7 +253,7 @@ function drawPhase1PlazaFloor(ctx, state, nowSec) {
         moonWash.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = moonWash;
         ctx.fillRect(-arenaW, DEUX_NORTH_WALL_Y, arenaW * 2, arenaH - DEUX_NORTH_WALL_Y);
-        // Gentle drifting starlight dust & single pale petal beside MK-00 memorial
+        // Gentle drifting starlight dust & single pale petal beside MK-02 memorial
         for (let m = 0; m < 10; m++) {
             const mx = -360 + m * 82 + Math.sin(nowSec * 0.7 + m * 1.9) * 18;
             const my = DEUX_NORTH_WALL_Y + 30 + ((nowSec * 12 + m * 47) % (arenaH - DEUX_NORTH_WALL_Y - 40));

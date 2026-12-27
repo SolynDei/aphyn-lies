@@ -238,6 +238,7 @@ export class UIController {
         }
         this.vnVoiceHandle = null;
         this.vnVoiceLocked = false;
+        this.vnVoiceReplaceBuilt = null;
         this.vnOverlay?.classList.remove("vn-voice-locked");
     }
 
@@ -286,6 +287,7 @@ export class UIController {
         const fullText = this.vnFullText;
         const replaceMode = Boolean(cur.voiceReplaceSegments && Array.isArray(cur.voiceSegments) && cur.voiceSegments.length);
         const built = this._buildVoiceSegments(fullText, cur.voiceSegments, replaceMode);
+        this.vnVoiceReplaceBuilt = replaceMode ? built : null;
         const fallbackDur = Math.max(0.5, Number(cur.voiceDurationSec) || 5.0);
         this.vnTyping = true;
         this.vnVoiceLocked = Boolean(cur.voiceLock);
@@ -317,7 +319,7 @@ export class UIController {
         const handle = this.audio?.playVoiceClip?.(cur.voiceSrc, {
             volMult: cur.voiceVol ?? 1.0,
             fallbackDurSec: fallbackDur,
-            radioStatic: true,
+            radioStatic: cur.radioStatic !== false,
             onEnded: finishSync
         });
         this.vnVoiceHandle = handle || null;
@@ -590,9 +592,14 @@ export class UIController {
 
     finishTypingNow() {
         if (this.vnVoiceLocked || !this.vnTyping) return;
-        this.stopTypewriter(false);
-        this.vnCharIndex = this.vnFullText.length;
-        this.vnText.textContent = this.vnFullText;
+        const hadVoice = Boolean(this.vnVoiceHandle || this.vnCurrentLine?.voiceSrc);
+        const joinedSegText = Array.isArray(this.vnVoiceReplaceBuilt) && this.vnVoiceReplaceBuilt.length
+            ? this.vnVoiceReplaceBuilt.map((s) => s.text).filter(Boolean).join(" ")
+            : null;
+        this.stopTypewriter(hadVoice);
+        const finalTxt = joinedSegText || this.vnFullText;
+        this.vnCharIndex = finalTxt.length;
+        this.vnText.textContent = finalTxt;
         this.onLineTypingComplete();
     }
 
@@ -628,9 +635,12 @@ export class UIController {
                 this.vnChoicesWrap?.classList.add("hidden");
                 if (ch.onPick) ch.onPick();
 
-                // Support both multi-line inline branches (`ch.lines`) and single replies (`ch.reply`)
-                if (Array.isArray(ch.lines) && ch.lines.length) {
-                    this.vnQueue.unshift(...ch.lines);
+                // Support multi-line inline branches (`ch.lines` or legacy `ch.next`) and single replies (`ch.reply`)
+                const branchLines = (Array.isArray(ch.lines) && ch.lines.length)
+                    ? ch.lines
+                    : ((Array.isArray(ch.next) && ch.next.length) ? ch.next : null);
+                if (branchLines) {
+                    this.vnQueue.unshift(...branchLines);
                 } else if (ch.reply) {
                     this.vnQueue.unshift({
                         speaker: ch.replySpeaker || cur.speaker || "SAPHYNIEL",

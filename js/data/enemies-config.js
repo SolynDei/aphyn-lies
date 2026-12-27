@@ -32,7 +32,7 @@ export const ENEMY_REGISTRY = {
     pilot_blade:         { name: "INTERCEPTADOR",                   radius: 18, hpMult: 0.96 },
     pilot_pod:           { name: "ECO DE POD",                      radius: 16, hpMult: 0.78 },
     deux_boss:           { name: "DEUX",                            radius: 28, hpMult: 1.0  },
-    aphyl:               { name: "APHYL",                           radius: 35, hpMult: 1.0  }
+    aphyl:               { name: "APHYN",                           radius: 35, hpMult: 1.0  }
 };
 
 export function getEnemyPoolForRoom(floor, room) {

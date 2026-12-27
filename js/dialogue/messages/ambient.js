@@ -23,7 +23,7 @@ const MID_GREETINGS = [
 
 const WARM_GREETINGS = [
     { portrait: "happy",     text: "Me alegra verte entero en el Refugio, piloto. ¿Bajamos otro intento o charlamos un momento?" },
-    { portrait: "flustered", text: "V-vaya, otra vez por aquí... Digo, no es que estuviera esperándote ni nada. ¿Qué necesitas?" },
+    { portrait: "happy",     text: "Qué calma verte de regreso en el Refugio, piloto. ¿Descansamos un momento o bajamos otro intento?" },
     { portrait: "excited",   text: "¿Escuché el sonido de Flores en la escotilla o solo pasabas a saludar? ¡Dime!" },
     { portrait: "neutral",   text: "Canal abierto. Tómate el tiempo que necesites aquí arriba antes de volver a bajar." }
 ];
@@ -34,6 +34,20 @@ export function getRefugioHubGreeting(save) {
     const pick = pool[greetCursor % pool.length];
     greetCursor++;
     return pick;
+}
+
+export function getRefugioBribeDialogue(status = "accepted") {
+    if (status === "active") {
+        return [{ speaker: "SAPHYNIEL", portrait: "smug", text: "Ya tenemos un trato activo para tu próximo descenso. No seas impaciente." }];
+    }
+    if (status === "no_flowers") {
+        return [{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "¿Sin 3 Flores? Cultiva algunas en el Invernadero o tráemelas del Búnker primero." }];
+    }
+    return [{ speaker: "SAPHYNIEL", portrait: "excited", text: "Hmm... qué aroma tan dulce tienen estas Flores. Trato hecho: empezarás tu siguiente descenso con +25% de daño." }];
+}
+
+export function getRefugioNoGiftsDialogue() {
+    return [{ speaker: "SAPHYNIEL", portrait: "confused", text: "¿Con las manos vacías? Si encuentras alguna reliquia en el Búnker, vuelve a llamarme." }];
 }
 
 export function getAmbientRefugioBanter(save, onInstability = null) {
@@ -148,8 +162,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "angry",
-                    text: "Ese robot de Objetos Perdidos —UNIDAD-M3R— no para de vender cachivaches en los pasillos sin pedirme permiso.",
+                    portrait: "deadpan",
+                    text: "Ese robot de Objetos Perdidos —UNIDAD-M3R— sigue vendiendo reliquias en los pasillos sin pedirme permiso.",
                     choices: [
                         {
                             label: "«A mí me cae bien. Siempre es muy educado.»",
@@ -173,8 +187,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     choices: [
                         {
                             label: "«Te sobresaltaste de verdad, ¿eh?»",
-                            replyPortrait: "flustered",
-                            reply: "¡N-no me asusté! Solo estaba calibrando reflejos. ¡Deja de flotar así de burlón!"
+                            replyPortrait: "deadpan",
+                            reply: "Solo estaba recalibrando el audio. No saques conclusiones tan rápido."
                         },
                         {
                             label: "«Revisaré las escaleras por ti.»",
@@ -192,8 +206,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     choices: [
                         {
                             label: "«¿Eso fue un cumplido?»",
-                            replyPortrait: "flustered",
-                            reply: "T-tómalo como una nota técnica favorable y no se te suba a la cabeza."
+                            replyPortrait: "smug",
+                            reply: "Tómalo como una nota técnica favorable. No más que eso."
                         }
                     ]
                 }
@@ -212,8 +226,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         {
                             label: "«¿Cuál te gusta más ver en acción?»",
                             onPick: () => { addInstability(save, 5); onInstability?.(5); },
-                            replyPortrait: "flustered",
-                            reply: "E-eh, la Lanza se ve elegante desde las cámaras... digo, ¡todas cumplen con su ficha técnica!"
+                            replyPortrait: "neutral",
+                            reply: "La Lanza tiene un trazo muy limpio desde las cámaras. Aunque todas cumplen bien su función."
                         }
                     ]
                 }
@@ -340,7 +354,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                 choices: [
                     {
                         label: "«Nos cubren la espalda cuando más importa.»",
-                        replyPortrait: "flustered",
+                        replyPortrait: "happy",
                         reply: "Exacto... y mientras pueda ajustar los sistemas desde aquí, nunca vas a bajar sin respaldo."
                     }
                 ]
@@ -368,8 +382,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                 choices: [
                     {
                         label: "«Con tu guía del enlace es más fácil.»",
-                        replyPortrait: "flustered",
-                        reply: "¡P-para nada, tú haces todo el trabajo! Pero... gracias por decirlo."
+                        replyPortrait: "happy",
+                        reply: "Tú haces la parte difícil allá abajo. Pero... gracias por decirlo."
                     }
                 ]
             }

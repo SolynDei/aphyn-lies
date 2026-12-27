@@ -75,7 +75,7 @@ test("computeBossBarModel applies miniboss theme and splits subtitles while pres
         "queen"
     );
     assert.equal(
-        computeBossBarModel({ kind: "deux_boss", phase: 1, hp: 100, maxHp: 100, bossTitle: "DEUX // MK-00" }).theme,
+        computeBossBarModel({ kind: "deux_boss", phase: 1, hp: 100, maxHp: 100, bossTitle: "DEUX // MK-02" }).theme,
         "deux"
     );
     assert.equal(

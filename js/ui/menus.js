@@ -3,7 +3,7 @@
 import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
 import { createBaseRunStats } from "../data/catalog.js";
 import { unlockNewAchievements } from "../data/achievements.js";
-import { getNormalEndingResetDialogue } from "../dialogue/endings.js";
+import { getNormalEndingResetDialogue, getEndingADialogue, getEndingBDialogue } from "../dialogue/endings.js";
 import { pickEmergencyRecallLine } from "../dialogue/reactions/deaths.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
@@ -64,8 +64,8 @@ export function runSceneTransition(midAction) {
 // Full-Screen Black Stage Title Card for 3 Zonas -> 5 Niveles (1-1..3-5) & Jefes de Zona!
 const FLOOR_NAMES = {
     1: "ZONA 1 // EL TABLERO",
-    2: "ZONA 2 // LAS CADENAS",
-    3: "ZONA 3 // EL NÚCLEO"
+    2: "ZONA 2 // EL GRAN TEATRO",
+    3: "ZONA 3 // LA REALIDAD"
 };
 const ROOM_NAMES = {
     1: [
@@ -80,7 +80,7 @@ const ROOM_NAMES = {
         "NIVEL 2 · CORREDOR DE SOMBRAS",
         "NIVEL 3 · DEPÓSITO DE ECOS",
         "NIVEL 4 · CÁMARA DE HIERRO",
-        "NIVEL 5 · UMBRAL DE LAS CADENAS"
+        "NIVEL 5 · TELÓN DEL ESTRENO"
     ],
     3: [
         "NIVEL 1 · MEMORIA FRAGMENTADA",
@@ -100,7 +100,7 @@ const REWARD_SUBTITLES = {
 export function getRoomCardInfo(floor, room, isBoss = false, isMinigame = false) {
     const kicker = FLOOR_NAMES[floor] || `ZONA ${floor} // BÚNKER`;
     if (isBoss) {
-        const bossNames = { 1: "EL PEÓN DEL TABLERO", 2: "LA ALCAIDE DE ESLABONES", 3: "TRONO DE APHYL" };
+        const bossNames = { 1: "EL PEÓN DEL TABLERO", 2: "LA PRINCESA MALVADA", 3: "TRONO DE APHYN" };
         return {
             kicker,
             code: `ZONA ${floor} · JEFE`,
@@ -836,18 +836,43 @@ export function triggerVictory(g, endingType = "normal") {
         g.save.stats.endingsSeen.push(endingType);
     }
 
-    let kicker = "ZONA 1 COMPLETADA // EL TABLERO";
-    let title = "CORONACIÓN DETENIDA";
-    let cause = "ZONA 1 · 3 NIVELES Y EL PEÓN DEL TABLERO SUPERADOS";
-    let desc = "Derrotaste al Peón Jefe de la Zona 1 tras abrirte paso por sus 3 niveles y habitaciones. Por ahora aquí concluye el acceso actual al Búnker; tus Flores, mejoras, habilidades y piezas regresan intactas al Refugio Lunar.";
-    let quote = "«Superaste los tres niveles del Tablero y frenaste la coronación del Peón... Buen trabajo, piloto. Regresa al Refugio por ahora.» — SAPHYNIEL";
+    let kicker = "FINAL NORMAL // 04:17 AM";
+    let title = "EL MISMO MAÑANA";
+    let cause = "LA ANTENA DEL NÚCLEO · CICLO REINICIADO";
+    let desc = "Seguiste la directiva y apagaste a Aphyn sin conocer la historia completa. La estación se fundió en blanco y volviste a abrir los ojos en U-02 sin recuerdos. Conservas tus mejoras y registros para buscar la verdad.";
+    let quote = "«…¡Oh, vaya! Al fin llega un piloto nuevo desde la Tierra. Bienvenido a la Base Relicario. Me alegra tanto volver a verte.» — SAPHYNIEL";
     let flowerReward = 5;
+    let sectorTag = "04:17";
+    let vnLines = getNormalEndingResetDialogue();
+    let vnTitle = "FINAL // EL MISMO MAÑANA";
+
+    if (endingType === "ending_a_rest") {
+        kicker = "FINAL SECRETO A // 04:18 AM";
+        title = "EL ÚLTIMO DESCANSO";
+        cause = "PROTOCOLO A.P.H.Y.N. COMPLETADO EN PAZ";
+        desc = "Ambas mitades se reconciliaron y cerraron la Base Relicario juntas. Las cuatro cámaras se apagaron una por una, M3R bajó su persiana tras 180 años y el reloj avanzó por fin a las 04:18 AM.";
+        quote = "«Gracias por quedarte hasta el último crédito. Por primera vez… no tengo miedo de apagar la luz. Buenas noches, #418.» — SAPHYNIEL + APHYN";
+        flowerReward = 10;
+        sectorTag = "04:18";
+        vnLines = getEndingADialogue();
+        vnTitle = "FINAL A // EL ÚLTIMO DESCANSO";
+    } else if (endingType === "ending_b_home") {
+        kicker = "FINAL SECRETO B // 04:18 AM";
+        title = "REGRESO A CASA";
+        cause = "RECONCILIACIÓN COMPLETA · SEÑAL TERRESTRE DETECTADA";
+        desc = "Saphyniel y Aphyn cancelaron A.P.H.Y.N. y se unieron para abordar U-02 contigo rumbo a la Tierra. Al cruzar las nubes reales a las 04:18 AM, por primera vez en 180 años, la radio respondió.";
+        quote = "«…¿Hola? Repetidor lunar… ¿hay alguien todavía allá arriba?» — FRECUENCIA TERRESTRE";
+        flowerReward = 12;
+        sectorTag = "04:18";
+        vnLines = getEndingBDialogue();
+        vnTitle = "FINAL B // REGRESO A CASA";
+    }
 
     g.audio.playBgm("victory");
     g.save.flores += flowerReward;
     unlockNewAchievements(g.save, g.run, g.events);
     persistSave(g.save);
-    g.events.emit("onRunVictory", { endingType: "normal", flowerReward });
+    g.events.emit("onRunVictory", { endingType, flowerReward });
     g.clearActiveRun();
     g.syncCrtVisibility();
 
@@ -859,7 +884,7 @@ export function triggerVictory(g, endingType = "normal") {
         }
         document.getElementById("result-kicker").textContent = kicker;
         const sectorEl = document.getElementById("result-sector");
-        if (sectorEl) sectorEl.textContent = "3-JEFE";
+        if (sectorEl) sectorEl.textContent = sectorTag;
         decryptText(document.getElementById("result-title"), title, 360);
         const causeEl = document.getElementById("result-cause");
         if (causeEl) causeEl.textContent = cause;
@@ -872,9 +897,9 @@ export function triggerVictory(g, endingType = "normal") {
                 </div>
             </div>
             <div class="result-tel-card">
-                <div class="result-tel-head">CICLOS COMPLETADOS</div>
+                <div class="result-tel-head">FINALES VISTOS</div>
                 <div class="result-tel-chips">
-                    <span class="hud-chip strong">CLEARS: ${g.save.clears}</span>
+                    <span class="hud-chip strong">CLEARS: ${g.save.clears} · ${g.save.stats.endingsSeen.length}/3</span>
                 </div>
             </div>
         `;
@@ -885,5 +910,5 @@ export function triggerVictory(g, endingType = "normal") {
         document.getElementById("result-screen").classList.remove("hidden");
     };
 
-    g.ui.showVN(getNormalEndingResetDialogue(), "FINAL // EL MISMO MAÑANA", showCard);
+    g.ui.showVN(vnLines, vnTitle, showCard);
 }

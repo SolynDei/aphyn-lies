@@ -8,9 +8,12 @@
 import { DEUX_W, DEUX_H, DEUX_WALL_PAD, DEUX_NORTH_WALL_Y, DEUX_DMG, DEUX_CLASH_CFG } from "./constants.js";
 import { hitDeuxCover, breakCoversAlongLaser } from "./arena.js";
 
-export function setDeuxRadioLine(d, speaker, text, color = "#9ce6f2", dur = 4.2) {
+export function setDeuxRadioLine(d, speaker, text, color = "#9ce6f2", dur = 4.2, audio = null, voiceSrc = null) {
     if (!d) return;
     d.radioLine = { speaker, text, color, t: 0, maxT: dur };
+    if (voiceSrc && audio?.playVoiceClip) {
+        audio.playVoiceClip(voiceSrc, { volMult: 1.05, fallbackDurSec: dur, radioStatic: false });
+    }
 }
 
 export function shootDeux(g, x, y, vx, vy, big = false, dmg = DEUX_DMG.bullet, echo = false) {

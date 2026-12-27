@@ -1144,8 +1144,14 @@ class AphynLiesGame {
     }
 
     loop(now) {
-        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        const rawFrameDt = Math.min(0.05, (now - this.lastTime) / 1000);
         this.lastTime = now;
+        if (rawFrameDt > 0.001) {
+            const instFps = 1 / rawFrameDt;
+            this.fpsSmoothed = this.fpsSmoothed ? (this.fpsSmoothed * 0.9 + instFps * 0.1) : instFps;
+        }
+        const timeScale = Math.max(0.25, Math.min(3, Number(this.debug?.flags?.timeScale) || 1));
+        const dt = rawFrameDt * timeScale;
         const nowSec = now / 1000;
         this.update(dt, nowSec);
         this.syncAdaptiveMusic();

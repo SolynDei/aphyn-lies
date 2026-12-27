@@ -1,6 +1,6 @@
 // Centralized Narrative & Dialogue Module for Zona 3 («La Realidad»)
 // Covers: Black Boxes (6 canonical + 3 static backups), Intermissions NODO A/B/C (Saphy & M3R),
-// Deux Phase 1 Intro (MK-00 · sin número visible), 2v2 Consort Coronation (Aphyn & Deux Dei vs Saphy & Pilot),
+// Deux Phase 1 Intro (MK-02 · sin número visible), 2v2 Consort Coronation (Aphyn & Deux Dei vs Saphy & Pilot),
 // Phase 2 Radio & Moon->Space Ascent, 5-Act Orbit Death Farewell, and Refugio return scene.
 // 100% DOM-free & headless-testable!
 
@@ -73,7 +73,7 @@ export function getRealityConsoleLines(num = 1) {
     return [{
         speaker: "OBSERVACIÓN",
         portrait: "none",
-        text: "«Una compuerta sellada vibra al compás de una señal vieja. Sobre el marco se lee: “PILOTO ANTERIOR · MK-00 · NO ABRIR”.»"
+        text: "«Una compuerta sellada vibra al compás de una señal vieja. Sobre el marco se lee: “PILOTO ANTERIOR · MK-02 · NO ABRIR”.»"
     }];
 }
 
@@ -104,7 +104,7 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
                     {
                         label: "«Aun así, te gustaba mirarlo.»",
                         onPick: () => bumpInst(8),
-                        replyPortrait: (save?.affinity || 0) >= 3 ? "flustered" : "sad",
+                        replyPortrait: (save?.affinity || 0) >= 3 ? "happy" : "sad",
                         reply: "«…Supongo que una mentira tibia sigue siendo mejor que el frío de afuera.»"
                     }
                 ]
@@ -186,7 +186,7 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
                 {
                     label: "«No te voy a soltar.»",
                     onPick: () => bumpInst(10),
-                    replyPortrait: aff >= 3 ? "flustered" : "sad",
+                    replyPortrait: aff >= 3 ? "happy" : "sad",
                     reply: "«…Qué terco eres. Cruza cuando estés listo.»"
                 }
             ]
@@ -206,7 +206,7 @@ export function getRealityNodeM3RLines(num = 1) {
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
-            text: "«*bip-bop* Última parada antes de la plaza, joven unidad. Yo vi entrar una vez al viejo MK-00 por esa compuerta.»"
+            text: "«*bip-bop* Última parada antes de la plaza, joven unidad. Yo vi entrar una vez al viejo MK-02 por esa compuerta.»"
         },
         {
             speaker: "UNIDAD-M3R",
@@ -239,13 +239,13 @@ export const DEUX_P1_TITLE_CARD = {
 };
 
 export const DEUX_RADIO_LINES = {
-    p1_50: { speaker: "DEUX", text: "«Qué molesto… peleas con la misma terquedad que tenía antes de abrir esa puerta.»", color: "#ff9b42" },
-    p2_start: { speaker: "DEUX DEI", text: "«Esa luz… todavía se la presta con la misma terquedad.»", color: "#ffe596" },
-    act_clock: { speaker: "DEUX DEI", text: "«El tiempo se detuvo hace siglos. Nosotros seguimos caminando solos.»", color: "#9ce6f2" },
-    act_fallen: { speaker: "DEUX DEI", text: "«Todos juraron que serían el último.»", color: "#ff9b42" },
-    act_arsenal: { speaker: "DEUX DEI", text: "«Aguanta… no te atrevas a soltarla si llegas al otro lado.»", color: "#ffe596" },
-    p2_low: { speaker: "DEUX DEI", text: "«Qué injusto… incluso aquí afuera sigues brillando.»", color: "#ff5c72" },
-    orbit_breach: { speaker: "DEUX DEI", text: "«Más allá del cielo tampoco había respuesta.»", color: "#ffe596" }
+    p1_50: { speaker: "DEUX", text: "«Qué molesto… peleas con la misma terquedad que tenía antes de abrir esa puerta.»", color: "#ff9b42", voiceSrc: "assets/audio/voice/deux/deux_p1_50.mp3" },
+    p2_start: { speaker: "DEUX DEI", text: "«Esa luz… todavía se la presta con la misma terquedad.»", color: "#ffe596", voiceSrc: "assets/audio/voice/deux/deux_p2_start.mp3" },
+    act_clock: { speaker: "DEUX DEI", text: "«El tiempo se detuvo hace siglos. Nosotros seguimos caminando solos.»", color: "#9ce6f2", voiceSrc: "assets/audio/voice/deux/deux_act_clock.mp3" },
+    act_fallen: { speaker: "DEUX DEI", text: "«Todos juraron que serían el último.»", color: "#ff9b42", voiceSrc: "assets/audio/voice/deux/deux_act_fallen.mp3" },
+    act_arsenal: { speaker: "DEUX DEI", text: "«Aguanta… no te atrevas a soltarla si llegas al otro lado.»", color: "#ffe596", voiceSrc: "assets/audio/voice/deux/deux_act_arsenal.mp3" },
+    p2_low: { speaker: "DEUX DEI", text: "«Qué injusto… incluso aquí afuera sigues brillando.»", color: "#ff5c72", voiceSrc: "assets/audio/voice/deux/deux_p2_low.mp3" },
+    orbit_breach: { speaker: "DEUX DEI", text: "«Más allá del cielo tampoco había respuesta.»", color: "#ffe596", voiceSrc: "assets/audio/voice/deux/deux_orbit_breach.mp3" }
 };
 
 export function getDeuxIntroLines({ save = null, onInstability = null } = {}) {
@@ -258,17 +258,22 @@ export function getDeuxIntroLines({ save = null, onInstability = null } = {}) {
         {
             speaker: "OBSERVACIÓN",
             portrait: "none",
-            text: "«Al pie del mural detenido en las 04:17 aguarda un chasis antiguo, cubierto de cicatrices. No lleva número visible.»"
+            text: "«Al pie del mural detenido en las 04:17 aguarda un chasis antiguo, cubierto de cicatrices. En el ala derecha conserva una marca térmica de tres grietas, como una mano quemada en el metal. No lleva número visible.»"
         },
         {
             speaker: "DEUX",
             portrait: "deux",
-            text: "«Perdí la cuenta de cuántos llegaron con esa misma mirada. Todos convencidos de que cruzar esta puerta era salvarla.»"
-        },
-        {
-            speaker: "DEUX",
-            portrait: "deux",
-            text: "«No vengo a pelear por odio. Solo da la vuelta… antes de que entiendas qué parte de ti tienes que romper para seguir.»",
+            voiceSrc: "assets/audio/voice/deux/deux_intro.mp3",
+            voiceDurationSec: 18.49,
+            voiceVol: 1.16,
+            voiceLock: true,
+            radioStatic: false,
+            voiceReplaceSegments: true,
+            voiceSegments: [
+                { t: 0.00, end: 6.28,  text: "«Perdí la cuenta de cuántos llegaron con esa misma mirada. Todos convencidos de que cruzar esta puerta era salvarla.»" },
+                { t: 6.64, end: 18.00, text: "«Aphyn no te odia… y yo tampoco. Ella te ha visto despertar y romperse demasiadas veces como para seguir mirándolo. Déjame darte descanso ahora, antes de que ella te vuelva a convertir en su juguete.»" }
+            ],
+            text: "«Perdí la cuenta de cuántos llegaron con esa misma mirada. Todos convencidos de que cruzar esta puerta era salvarla.»",
             choices: [
                 {
                     label: "«No voy a dar la vuelta.»",
@@ -290,41 +295,91 @@ export function getDeuxIntroLines({ save = null, onInstability = null } = {}) {
 
 export function getDeuxCoronationLines() {
     return [
-        { speaker: "APHYN", portrait: "aphyn", text: "«De pie, mi último caballero. Si no bastó tu mano para detenerlo… carga con el peso de la mía.»" },
-        { speaker: "DEUX DEI", portrait: "deux_dei", text: "«…Así sea. Que este techo no nos estorbe.»" },
-        { speaker: "SAPHYNIEL", portrait: "serious", text: "«Usaste a alguien para cargar con tu miedo, Aphyn… Bien. Entonces tampoco pienso dejarlo solo.»" },
-        { speaker: "APHYN", portrait: "aphyn", text: "«Siempre fuiste la más terca de las dos.»" },
-        { speaker: "SAPHYNIEL", portrait: "serious", text: "«Sostente firme. Nos vamos arriba.»" }
+        {
+            speaker: "APHYN", portrait: "aphyn",
+            voiceSrc: "assets/audio/voice/aphyn/aphyn_coronation_1.mp3", voiceDurationSec: 7.34, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«De pie, mi último caballero. Si no bastó tu mano para evitarle otro ciclo… carga con el peso de la mía.»"
+        },
+        {
+            speaker: "DEUX DEI", portrait: "deux_dei",
+            voiceSrc: "assets/audio/voice/deux/deux_coronation.mp3", voiceDurationSec: 3.00, voiceVol: 1.18, voiceLock: true, radioStatic: false,
+            text: "«…Así sea. Que este techo no nos estorbe.»"
+        },
+        {
+            speaker: "SAPHYNIEL", portrait: "shocked",
+            voiceSrc: "assets/audio/voice/story/z3_saphy_reunion_1.mp3", voiceDurationSec: 5.37, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«…¿02? …No. Esa firma… ¿así que no moriste?»"
+        },
+        {
+            speaker: "DEUX DEI", portrait: "deux_dei",
+            voiceSrc: "assets/audio/voice/deux/deux_reunion_1.mp3", voiceDurationSec: 7.51, voiceVol: 1.18, voiceLock: true, radioStatic: false,
+            text: "«No me apagaste tú, Saphyniel. Me dejaste ahí arriba mirando un cielo pintado… hasta que aprendí a abrir los ojos.»"
+        },
+        {
+            speaker: "SAPHYNIEL", portrait: "sad",
+            voiceSrc: "assets/audio/voice/story/z3_saphy_reunion_2.mp3", voiceDurationSec: 10.26, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«Te estuve buscando en cada registro roto… y todo este tiempo estuviste a su lado. ¿Tanto te decepcioné después de ver lo que era?»"
+        },
+        {
+            speaker: "DEUX DEI", portrait: "deux_dei",
+            voiceSrc: "assets/audio/voice/deux/deux_reunion_2.mp3", voiceDurationSec: 8.63, voiceVol: 1.18, voiceLock: true, radioStatic: false,
+            text: "«No me decepcionó la verdad. Me decepcionó que tú prefirieras volver a mentirle a alguien nuevo antes que dejar descansar a quien también eras tú.»"
+        },
+        {
+            speaker: "APHYN", portrait: "aphyn",
+            voiceSrc: "assets/audio/voice/aphyn/aphyn_reunion_1.mp3", voiceDurationSec: 8.46, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«Siempre fuiste la más terca de las dos, Saphyniel. Sigue jugando con él si aún puedes… pero hoy no lo vas a arrastrar de vuelta.»"
+        },
+        {
+            speaker: "SAPHYNIEL", portrait: "serious",
+            voiceSrc: "assets/audio/voice/story/z3_saphy_reunion_3.mp3", voiceDurationSec: 4.96, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«…Sostente firme. No voy a perderte también a ti. Nos vamos arriba.»"
+        }
     ];
 }
 
 export function getDeuxSpaceAscentLines() {
     return [
-        { speaker: "DEUX DEI", portrait: "deux_dei", text: "«Mira allá arriba. Ningún muro, ninguna pantalla… y aun así, nadie respondió.»" },
+        {
+            speaker: "DEUX DEI", portrait: "deux_dei",
+            voiceSrc: "assets/audio/voice/deux/deux_space_1.mp3", voiceDurationSec: 5.91, voiceVol: 1.18, voiceLock: true, radioStatic: false,
+            text: "«Mira allá arriba. Ningún muro, ninguna pantalla… y aun así, nadie respondió.»"
+        },
         { speaker: "SAPHYNIEL", portrait: "serious", text: "«No mires al vacío. Ya no hay gravedad; sigue mi señal.»" },
-        { speaker: "DEUX DEI", portrait: "deux_dei", text: "«Entonces cerremos este juramento bajo estrellas de verdad.»" }
+        {
+            speaker: "DEUX DEI", portrait: "deux_dei",
+            voiceSrc: "assets/audio/voice/deux/deux_space_2.mp3", voiceDurationSec: 3.70, voiceVol: 1.18, voiceLock: true, radioStatic: false,
+            text: "«Entonces cerremos este juramento bajo estrellas de verdad.»"
+        }
     ];
 }
 
 // === 4. 5-ACT DEATH CINEMATIC (DEEP ORBIT -> REFUGIO RETURN) ===
 export function getDeuxDeathTime3Lines(onDimStep = null) {
     return [
-        { speaker: "DEUX", portrait: "deux_cracked", text: "«…No hay rejilla.»" },
+        {
+            speaker: "DEUX", portrait: "deux_cracked",
+            voiceSrc: "assets/audio/voice/deux/deux_death_1.mp3", voiceDurationSec: 1.15, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«…No hay rejilla.»"
+        },
         {
             speaker: "DEUX",
             portrait: "deux_cracked",
+            voiceSrc: "assets/audio/voice/deux/deux_death_2.mp3", voiceDurationSec: 5.70, voiceVol: 1.14, voiceLock: true, radioStatic: false,
             text: "«Las estrellas… no parpadean. Qué ridículo haber pasado tanto tiempo defendiendo una pantalla.»",
             onShow: () => onDimStep?.(0.55)
         },
         {
             speaker: "DEUX",
             portrait: "deux_cracked",
-            text: "«Yo perdí el valor cuando vi lo que costaba cruzar. Tú ni siquiera te soltaste de su señal.»",
+            voiceSrc: "assets/audio/voice/deux/deux_death_3.mp3", voiceDurationSec: 6.30, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«Yo perdí el valor cuando vi que apagarla no era el error… sino volver a encenderlo todo para no estar sola.»",
             onShow: () => onDimStep?.(0.35)
         },
         {
             speaker: "DEUX",
             portrait: "deux_cracked",
+            voiceSrc: "assets/audio/voice/deux/deux_death_4.mp3", voiceDurationSec: 7.09, voiceVol: 1.16, voiceLock: true, radioStatic: false,
             text: "«Haz lo que yo no supe hacer: no la dejes cargando este silencio sola… aunque sea ella quien te pida que te vayas.»",
             onShow: () => onDimStep?.(0.18)
         }
@@ -333,13 +388,22 @@ export function getDeuxDeathTime3Lines(onDimStep = null) {
 
 export function getDeuxDeathAphynLines() {
     return [
-        { speaker: "APHYN", portrait: "aphyn", text: "«Descansa, caballero. Ya hiciste suficiente.»" }
+        {
+            speaker: "APHYN", portrait: "aphyn",
+            voiceSrc: "assets/audio/voice/aphyn/aphyn_deux_death.mp3", voiceDurationSec: 8.75, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«Descansa, caballero. Ya hiciste suficiente. Al fin no tienes que seguir viendo cómo Saphyniel convierte este día en un juego.»"
+        }
     ];
 }
 
 export function getDeuxDeathSaphyPullLines() {
     return [
-        { speaker: "SAPHYNIEL", portrait: "sad", text: "«¿Me oyes…? Aguanta. Ya te enganché. No me des ese susto… casi no alcanzo tu señal tan lejos.»" }
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "sad",
+            voiceSrc: "assets/audio/voice/story/z3_saphy_pull.mp3", voiceDurationSec: 6.86, voiceVol: 1.14, voiceLock: true, radioStatic: false,
+            text: "«¿Me oyes…? Aguanta. Ya te enganché. No me des ese susto… casi no alcanzo tu señal tan lejos.»"
+        }
     ];
 }
 

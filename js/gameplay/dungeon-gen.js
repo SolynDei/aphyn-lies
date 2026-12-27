@@ -632,7 +632,7 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
             const bossTitles = {
                 1: "ESCALERAS AL JEFE // EL PEÓN",
                 2: "ESCALERAS AL JEFE // LA ALCAIDE",
-                3: "ESCALERAS AL JEFE // APHYL"
+                3: "ESCALERAS AL JEFE // APHYN"
             };
             g.stations.push({
                 id: "dng_stairs", roomId: rm.id,

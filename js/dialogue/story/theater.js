@@ -175,7 +175,7 @@ export function getCamerinoSaphyDialogue(intermissionNum = 1, save = {}) {
     return [
         { speaker: "SAPHYNIEL", portrait: "neutral", text: "El narrador dijo que nadie viene a ver a una princesa sola..." },
         { speaker: "SAPHYNIEL", portrait: "sad", text: "«...pero siempre suben al escenario si les das una villana a quien detener»." },
-        { speaker: "SAPHYNIEL", portrait: "flustered", text: "...Eh. Bah, es un cuento muy obvio. Cualquiera adivina la frase. Ve a cerrar el telón, ¿sí?" }
+        { speaker: "SAPHYNIEL", portrait: "deadpan", text: "...Es un cuento muy obvio. Cualquiera adivina la frase. Ve a cerrar el telón." }
     ];
 }
 

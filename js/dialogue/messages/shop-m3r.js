@@ -30,6 +30,10 @@ export function getFirstShopMeetingLines(save = null) {
         {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
+            voiceSrc: "assets/audio/voice/story/first_shop_saphy.mp3",
+            voiceDurationSec: 6.38,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "Ignora su discurso, unidad. Solo cambia tus Fichas de Turno por módulos útiles y sigue adelante.",
             choices: [
                 {

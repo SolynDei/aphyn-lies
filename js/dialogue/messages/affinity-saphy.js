@@ -12,44 +12,67 @@ export function getFirstInvernaderoDialogue(save) {
             speaker: "SAPHYNIEL",
             portrait: warm ? "happy" : "neutral",
             meta: "INVERNADERO // PRIMERA VISITA",
+            ...(warm ? {
+                voiceSrc: "assets/audio/voice/story/first_invernadero_warm_1.mp3",
+                voiceDurationSec: 8.31,
+                voiceVol: 1.12,
+                radioStatic: false
+            } : {
+                voiceSrc: "assets/audio/voice/story/first_invernadero_cold.mp3",
+                voiceDurationSec: 22.26,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 10.10, portrait: "neutral", text: "Sector 00-G: Invernadero Lunar. Puedes usar estas macetas para cultivar las Semillas recuperadas del Búnker y obtener Flores permanentes." },
+                    { t: 10.62, end: 21.85, portrait: "serious", text: "Si subes al ventanal norte verás el horizonte lunar y la Tierra. No pierdas demasiado tiempo contemplándola; riega las macetas antes de bajar para acelerar su crecimiento." }
+                ]
+            }),
             text: warm
                 ? "Así que entraste a la cúpula del Invernadero Lunar. Aquí es donde crecen las Flores si plantas las Semillas que encuentres abajo."
-                : "Sector 00-G: Invernadero Lunar. Puedes usar estas macetas para cultivar las Semillas recuperadas del Búnker y obtener Flores permanentes."
+                : "Sector 00-G: Invernadero Lunar. Puedes usar estas macetas para cultivar las Semillas recuperadas del Búnker y obtener Flores permanentes.",
+            ...(warm ? {} : {
+                choices: [
+                    {
+                        label: "«Recibido. Cultivaré las semillas entre turnos.»",
+                        replyPortrait: "neutral",
+                        reply: "Bien. Las flores regadas rinden el doble tras cada descenso."
+                    },
+                    {
+                        label: "«¿Tú nunca puedes venir a mirar la Tierra desde aquí?»",
+                        onPick: () => { if (save) addInstability(save, 8); },
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "sad", text: "...No. Los sellos me dejan fuera de esta cúpula. Solo puedo verla a través de tus cámaras." },
+                            { speaker: "SAPHYNIEL", portrait: "serious", text: "No es relevante para la misión. Continúa con tus preparativos." }
+                        ]
+                    }
+                ]
+            })
         },
-        {
+        ...(warm ? [{
             speaker: "SAPHYNIEL",
-            portrait: warm ? "sad" : "serious",
-            text: warm
-                ? "Si acercas tu nave al ventanal de arriba del todo... se ve la Tierra entera flotando. A veces me pregunto si allá abajo todavía llueve."
-                : "Si subes al ventanal norte verás el horizonte lunar y la Tierra. No pierdas demasiado tiempo contemplándola; riega las macetas antes de bajar para acelerar su crecimiento.",
+            portrait: "sad",
+            voiceSrc: "assets/audio/voice/story/first_invernadero_warm_2.mp3",
+            voiceDurationSec: 10.40,
+            voiceVol: 1.12,
+            radioStatic: false,
+            text: "Si acercas tu nave al ventanal de arriba del todo... se ve la Tierra entera flotando. A veces me pregunto si allá abajo todavía llueve.",
             choices: [
                 {
                     label: "«Recibido. Cultivaré las semillas entre turnos.»",
-                    replyPortrait: warm ? "happy" : "neutral",
-                    reply: warm
-                        ? "Gracias, piloto. Ver brotar algo vivo aquí arriba ayuda más de lo que imaginas."
-                        : "Bien. Las flores regadas rinden el doble tras cada descenso."
+                    replyPortrait: "happy",
+                    reply: "Gracias, piloto. Ver brotar algo vivo aquí arriba ayuda más de lo que imaginas."
                 },
                 {
                     label: "«¿Tú nunca puedes venir a mirar la Tierra desde aquí?»",
                     onPick: () => { if (save) addInstability(save, 8); },
                     lines: [
-                        {
-                            speaker: "SAPHYNIEL",
-                            portrait: "sad",
-                            text: "...No. Los sellos me dejan fuera de esta cúpula. Solo puedo verla a través de tus cámaras."
-                        },
-                        {
-                            speaker: "SAPHYNIEL",
-                            portrait: warm ? "flustered" : "serious",
-                            text: warm
-                                ? "Por eso me gusta cuando pasas por aquí de vez en cuando. Cuida bien esas macetas, ¿vale?"
-                                : "No es relevante para la misión. Continúa con tus preparativos."
-                        }
+                        { speaker: "SAPHYNIEL", portrait: "sad", text: "...No. Los sellos me dejan fuera de esta cúpula. Solo puedo verla a través de tus cámaras." },
+                        { speaker: "SAPHYNIEL", portrait: "happy", text: "Por eso agradezco cuando pasas por aquí de vez en cuando. Cuida bien esas macetas." }
                     ]
                 }
             ]
-        }
+        }] : [])
     ];
 }
 
@@ -63,18 +86,26 @@ export const AFFINITY_MESSAGE_EVENTS = [
         when: ({ save, isDirectChat }) => isDirectChat && (save.attempts || 0) >= 1 && (save.stats?.sealLoreStage || 0) === 0,
         onConsume: ({ save }) => { save.stats.sealLoreStage = 1; },
         lines: ({ save, onInstability }) => [
-            { speaker: "SAPHYNIEL", portrait: "serious", text: "Por si tu escáner detecta campos residuales en la puerta del Refugio: son los sellos de aislamiento que bloquean mi acceso físico." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "neutral",
-                text: "Aphyn cerró este sector para impedir que supervise tu mantenimiento de cerca. Por eso solo podemos vernos en persona en los pasillos del Búnker.",
+                portrait: "serious",
+                voiceSrc: "assets/audio/voice/story/msg_seals_1.mp3",
+                voiceDurationSec: 16.69,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00, end: 7.75,  portrait: "serious", text: "Por si tu escáner detecta campos residuales en la puerta del Refugio: son los sellos de aislamiento que bloquean mi acceso físico." },
+                    { t: 8.32, end: 16.30, portrait: "neutral", text: "Aphyn cerró este sector para impedir que supervise tu mantenimiento de cerca. Por eso solo podemos vernos en persona en los pasillos del Búnker." }
+                ],
+                text: "Por si tu escáner detecta campos residuales en la puerta del Refugio: son los sellos de aislamiento que bloquean mi acceso físico.",
                 choices: [
                     {
                         label: "«¿Y por qué la escotilla de Flores sí atraviesa esos sellos?»",
                         onPick: () => { addInstability(save, 8); onInstability?.(8); },
                         lines: [
                             { speaker: "SAPHYNIEL", portrait: "confused", text: "Porque la escotilla... tiene un filtro botánico de presión mínima. Solo deja pasar materia orgánica pequeña." },
-                            { speaker: "SAPHYNIEL", portrait: "flustered", text: "Sí, filtro botánico lunar. No cuestiones la ingeniería del Relicario." }
+                            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Filtro botánico lunar. Funciona mejor de lo que suena; no cuestiones la ingeniería del Relicario." }
                         ]
                     },
                     {
@@ -96,26 +127,34 @@ export const AFFINITY_MESSAGE_EVENTS = [
         when: ({ save, isDirectChat }) => isDirectChat && !save.stats?.flowerSecretSeen && ((save.stats?.flowersGiven || 0) >= 6 || ((save.affinity || 0) >= 2 && (save.stats?.flowersGiven || 0) >= 3)),
         onConsume: ({ save }) => { save.stats.flowerSecretSeen = true; },
         lines: ({ save, onInstability }) => [
-            { speaker: "SAPHYNIEL", portrait: "excited", text: "*crunch... crunch...* Mmm~ estas últimas Flores Lunares tienen un sabor mucho más dulce que las anteriores..." },
-            { speaker: "SAPHYNIEL", portrait: "shocked", text: "—¡¿EH?! ¡¿CUÁNTO TIEMPO LLEVAS PARADO FRENTE AL MONITOR?! ¡EL CANAL ESTABA ABIERTO!" },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "flustered",
-                text: "¡N-no es lo que parece! ¡Te dije que eran para recalibrar reactores y... bueno, tal vez probé un pétalo! ¡Saben demasiado bien y me ayudan a mantenerme despierta, ¿vale?!",
+                portrait: "sleepy",
+                voiceSrc: "assets/audio/voice/story/msg_flower_secret.mp3",
+                voiceDurationSec: 20.86,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 5.65,  portrait: "sleepy",    text: "Mm… estas últimas Flores Lunares tienen un sabor mucho más dulce que las anteriores." },
+                    { t: 6.10,  end: 10.95, portrait: "surprised", text: "…Ah. El canal de audio seguía abierto. Cuánto tiempo llevas frente al monitor." },
+                    { t: 11.40, end: 20.45, portrait: "deadpan",   text: "No es lo que parece. Te dije que servían para recalibrar reactores y… bueno, tal vez probé un pétalo. Me ayudan a mantenerme despierta durante el turno." }
+                ],
+                text: "Mm… estas últimas Flores Lunares tienen un sabor mucho más dulce que las anteriores.",
                 choices: [
                     {
                         label: "«Tienes un pétalo en la comisura del labio.»",
                         onPick: () => { addInstability(save, 10); onInstability?.(10); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "shocked", text: "¡¿D-DÓNDE?! ¡Deja de mirarme!" },
-                            { speaker: "SAPHYNIEL", portrait: "flustered", text: "...Qué vergüenza. Si no dices una palabra de esto, fingiré que nunca pasó y seguiré mejorando tu nave." }
+                            { speaker: "SAPHYNIEL", portrait: "confused", text: "…No hacía falta señalarlo tan tranquilo." },
+                            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Si guardas silencio sobre esto, seguiré mejorando tu nave como si nunca lo hubieras oído." }
                         ]
                     },
                     {
                         label: "«Te traeré más del Invernadero.»",
                         onPick: () => { addInstability(save, 8); onInstability?.(8); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "happy", text: "¿D-de verdad? Ehm... quiero decir, ¡excelente iniciativa para la eficiencia del Relicario! Gracias, piloto." }
+                            { speaker: "SAPHYNIEL", portrait: "happy", text: "…Me parece una iniciativa razonable para el mantenimiento del Relicario. Gracias, piloto." }
                         ]
                     }
                 ]
@@ -132,11 +171,19 @@ export const AFFINITY_MESSAGE_EVENTS = [
         when: ({ save, isDirectChat }) => isDirectChat && (save.affinity || 0) >= 2,
         onConsume: ({ save, onInstability }) => { addInstability(save, 8); onInstability?.(8); },
         lines: [
-            { speaker: "SAPHYNIEL", portrait: "sleepy", text: "Oye, piloto... perdona si al principio fui un poco cortante contigo." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "neutral",
-                text: "Cuando llevas tanto tiempo vigilando pantallas vacías, cuesta recordar cómo hablar con alguien sin sonar como un manual de instrucciones.",
+                portrait: "sleepy",
+                voiceSrc: "assets/audio/voice/story/msg_aff2_thaw.mp3",
+                voiceDurationSec: 13.29,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00, end: 4.45,  portrait: "sleepy",  text: "Oye, piloto... perdona si al principio fui un poco cortante contigo." },
+                    { t: 5.05, end: 12.90, portrait: "neutral", text: "Cuando llevas tanto tiempo vigilando pantallas vacías, cuesta recordar cómo hablar con alguien sin sonar como un manual de instrucciones." }
+                ],
+                text: "Oye, piloto... perdona si al principio fui un poco cortante contigo.",
                 choices: [
                     {
                         label: "«No hace falta disculparse. Me alegra verte más tranquila.»",
@@ -162,15 +209,23 @@ export const AFFINITY_MESSAGE_EVENTS = [
         when: ({ save, isDirectChat }) => isDirectChat && (save.affinity || 0) >= 3,
         onConsume: ({ save, onInstability }) => { save.stats.sealLoreStage = Math.max(save.stats.sealLoreStage || 0, 2); addInstability(save, 10); onInstability?.(10); },
         lines: [
-            { speaker: "SAPHYNIEL", portrait: "sad", text: "Piloto... ¿alguna vez te has preguntado cómo sonaba la lluvia en la Tierra? En los archivos de audio solo queda estática parecida a la de mi monitor." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "worried",
-                text: "Los sellos del Refugio son molestos, sí... pero prefiero verte tras este vidrio a que algo del Núcleo pueda lastimarte mientras descansas.",
+                portrait: "sad",
+                voiceSrc: "assets/audio/voice/story/msg_aff3_rain.mp3",
+                voiceDurationSec: 19.16,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 9.95,  portrait: "sad",     text: "Piloto... ¿alguna vez te has preguntado cómo sonaba la lluvia en la Tierra? En los archivos de audio solo queda estática parecida a la de mi monitor." },
+                    { t: 10.40, end: 18.75, portrait: "worried", text: "Los sellos del Refugio son molestos, sí... pero prefiero verte tras este vidrio a que algo del Núcleo pueda lastimarte mientras descansas." }
+                ],
+                text: "Piloto... ¿alguna vez te has preguntado cómo sonaba la lluvia en la Tierra?",
                 choices: [
                     {
                         label: "«¿Por qué suenas como si los sellos los hubieras puesto tú?»",
-                        replyPortrait: "flustered",
+                        replyPortrait: "sad",
                         reply: "...Solo estoy cansada hoy. No le des demasiadas vueltas, piloto."
                     },
                     {
@@ -192,16 +247,24 @@ export const AFFINITY_MESSAGE_EVENTS = [
         when: ({ save, isDirectChat }) => isDirectChat && (save.affinity || 0) >= 4,
         onConsume: ({ save, onInstability }) => { save.stats.sealLoreStage = 3; addInstability(save, 12); onInstability?.(12); },
         lines: [
-            { speaker: "SAPHYNIEL", portrait: "sad", text: "¿Recuerdas cuando me atrapaste comiendo Flores Lunares y fingí que era solo un antojo?" },
-            { speaker: "SAPHYNIEL", portrait: "worried", text: "...Son lo único vivo que queda de la Tierra. Cuando mi red empieza a doler por llevar tantos años encendida, su sabor es lo único que frena el ruido." },
             {
                 speaker: "SAPHYNIEL",
-                portrait: "happy",
-                text: "Eso... y escucharte volver al Refugio después de cada turno. Por favor, no tardes mucho en regresar cuando bajes hoy.",
+                portrait: "sad",
+                voiceSrc: "assets/audio/voice/story/msg_aff4_flowers.mp3",
+                voiceDurationSec: 26.59,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 6.00,  portrait: "sad",     text: "¿Recuerdas cuando me atrapaste comiendo Flores Lunares y fingí que era solo un antojo?" },
+                    { t: 6.90,  end: 17.10, portrait: "worried", text: "...Son lo único vivo que queda de la Tierra. Cuando mi red empieza a doler por llevar tantos años encendida, su sabor es lo único que frena el ruido." },
+                    { t: 17.75, end: 26.20, portrait: "happy",   text: "Eso... y escucharte volver al Refugio después de cada turno. Por favor, no tardes mucho en regresar cuando bajes hoy." }
+                ],
+                text: "¿Recuerdas cuando me atrapaste comiendo Flores Lunares y fingí que era solo un antojo?",
                 choices: [
                     {
                         label: "«Siempre volveré al Refugio contigo, Saphyniel.»",
-                        replyPortrait: "flustered",
+                        replyPortrait: "happy",
                         reply: "...Guarda esa promesa. Aunque algún día olvides haberla hecho, yo la recordaré por los dos."
                     }
                 ]

@@ -1,6 +1,6 @@
 // Zona 3 — «Deux / Deux Dei» High-Craft Pixel-Art Rival Boss Sprite
 // Same lineage as the player's porcelain-ivory 9S spearhead chassis, scaled up as a scarred,
-// dual-delta commander prototype (MK-00 · #0416) -> Porcelain-Gold Seraph w/ Shattered LED Wings!
+// dual-delta commander prototype (MK-02 · #0416) -> Porcelain-Gold Seraph w/ Shattered LED Wings!
 
 import { pRect, pEllipse, pCable, hash2 } from "../../floors/reality/helpers.js";
 

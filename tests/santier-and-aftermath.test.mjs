@@ -172,34 +172,36 @@ test("interactStation routes all 3 post-boss doors cleanly without reality_ hija
     assert.equal(g2.arenaMode, "reality");
     assert.equal(g2.reality?.part, 1);
 
-    // 3. After Deux -> aftermath_door_aphyl triggers meme ending and calls runStageTransition/enterRefugio EXACTLY ONCE
+    // 3. After Deux -> aftermath_door_aphyl enters real Punto #5 La Antena del Núcleo finale!
     const g3 = makeStubGame();
-    let stageCalls = 0;
-    let refugioCalls = 0;
-    g3.runStageTransition = (_card, cb) => { stageCalls++; cb?.(); };
-    g3.enterRefugio = () => { refugioCalls++; };
     enterDeuxAftermath(g3, { playIntro: false });
     const aphylDoor = g3.stations.find((s) => s.id === "aftermath_door_aphyl");
     assert.ok(aphylDoor);
     interactStation(g3, aphylDoor);
-    assert.equal(stageCalls, 1);
-    assert.equal(refugioCalls, 1);
-    assert.ok(g3.save.stats.endingsSeen.includes("meme_aphyl"));
+    assert.ok(g3.vnCalls.some((v) => /antena del n[uú]cleo/i.test(v.title)));
+    assert.equal(g3.aftermath.doorBusy, true);
 
     // 4. Re-entering aftermath_door_aphyl before VN completes must not double-trigger
     const g4 = makeStubGame();
-    let pendingDone = null;
-    let refugioCalls4 = 0;
-    g4.ui.showVN = (_lines, _title, onDone) => { pendingDone = onDone; };
-    g4.runStageTransition = (_card, cb) => { cb?.(); };
-    g4.enterRefugio = () => { refugioCalls4++; };
+    let vnCount4 = 0;
+    g4.ui.showVN = () => { vnCount4++; };
     enterDeuxAftermath(g4, { playIntro: false });
     const door4 = g4.stations.find((s) => s.id === "aftermath_door_aphyl");
     interactStation(g4, door4);
     interactStation(g4, door4);
-    assert.equal(g4.save.clears, 1);
-    pendingDone?.();
-    assert.equal(refugioCalls4, 1);
+    assert.equal(vnCount4, 1);
+
+    // 5. Debug meme ending remains intact and calls runStageTransition/enterRefugio EXACTLY ONCE
+    const g5 = makeStubGame();
+    let stageCalls5 = 0;
+    let refugioCalls5 = 0;
+    g5.runStageTransition = (_card, cb) => { stageCalls5++; cb?.(); };
+    g5.enterRefugio = () => { refugioCalls5++; };
+    enterDeuxAftermath(g5, { playIntro: false });
+    triggerAphylMemeEnding(g5);
+    assert.equal(stageCalls5, 1);
+    assert.equal(refugioCalls5, 1);
+    assert.ok(g5.save.stats.endingsSeen.includes("meme_aphyl"));
 });
 
 test("boss-aftermaths portraits exist on disk and aftermath modules stay DOM-free", () => {

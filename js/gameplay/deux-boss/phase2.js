@@ -145,7 +145,7 @@ export function finishDeuxPhase2Transition(g, boss) {
     g.ship.x = -210; g.ship.y = 40;
 
     boss.bossTitle = "DEUX DEI // ELEGIDO DEL NÚCLEO";
-    boss.model = "DEI-00";
+    boss.model = "DEI-02";
     d.impactFrame = 0.30;
     g.r2d?.addFlash?.(0.65, "230, 248, 255");
     g.r2d?.addShake?.(22);
@@ -159,17 +159,17 @@ export function finishDeuxPhase2Transition(g, boss) {
         sub: "ECOS DEL NÚCLEO · RESONANCIA ACTIVA"
     });
     const rl = DEUX_RADIO_LINES.p2_start;
-    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.4);
+    setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.4, g.audio, rl.voiceSrc);
     g.syncHUD?.(false);
 }
 
-function switchPhase2Act(d, nextAct) {
+function switchPhase2Act(d, nextAct, audio = null) {
     d.act = nextAct;
     d.actTimer = 0;
     d.actStep = 0;
     const key = nextAct === "clock" ? "act_clock" : (nextAct === "fallen" ? "act_fallen" : "act_arsenal");
     const rl = DEUX_RADIO_LINES[key];
-    if (rl) setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.0);
+    if (rl) setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.0, audio, rl.voiceSrc);
 }
 
 export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
@@ -183,7 +183,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
     if (pct <= 0.2 && !d.p2Hit20) {
         d.p2Hit20 = true;
         const rl = DEUX_RADIO_LINES.p2_low;
-        setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.5);
+        setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.5, g.audio, rl.voiceSrc);
     }
 
     d.actTimer += dt;
@@ -230,7 +230,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
         }
         if (d.actTimer >= DEUX_TIMINGS.clockActSec) {
             d.clockBeams = [];
-            switchPhase2Act(d, "fallen");
+            switchPhase2Act(d, "fallen", g.audio);
         }
     } else if (d.act === "fallen") {
         // Act B — Coro de los Caídos: 360° seraphic sweep + Squadron Waves + Mirage Triangle + Orbital Debris!
@@ -264,7 +264,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
             d.actStep += 1;
         }
         if (d.actTimer >= DEUX_TIMINGS.fallenActSec) {
-            switchPhase2Act(d, "arsenal");
+            switchPhase2Act(d, "arsenal", g.audio);
         }
     } else if (d.act === "arsenal") {
         // Act C1 — Arsenal Sobrecargado: 6-Lance Mass Perimeter Return + Spiral Orbital Bombardment!
@@ -295,7 +295,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
             startDeuxClash(g, boss, { isFinal: false });
         } else if (!d.clash && d.actTimer > DEUX_TIMINGS.clashCooldownSec) {
             d.cycleCount += 1;
-            switchPhase2Act(d, "clock");
+            switchPhase2Act(d, "clock", g.audio);
         }
     }
 }

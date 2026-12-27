@@ -12,10 +12,10 @@ test("computeBossBarModel hides bar when no boss is active", () => {
 test("computeBossBarModel splits title/sub, themes and phase ticks", () => {
     const d1 = computeBossBarModel({
         kind: "deux_boss", phase: 1, hp: 6750, maxHp: 13500,
-        bossTitle: "DEUX // MODELO MK-00 · SIN NÚMERO VISIBLE"
+        bossTitle: "DEUX // MODELO MK-02 · SIN NÚMERO VISIBLE"
     });
     assert.equal(d1.name, "DEUX");
-    assert.equal(d1.sub, "MODELO MK-00 · SIN NÚMERO VISIBLE");
+    assert.equal(d1.sub, "MODELO MK-02 · SIN NÚMERO VISIBLE");
     assert.equal(d1.theme, "deux");
     assert.deepEqual(d1.ticks, [25, 50]);
     assert.equal(Math.round(d1.hpPct), 50);
@@ -36,7 +36,7 @@ test("computeBossBarModel splits title/sub, themes and phase ticks", () => {
 });
 
 test("computeBossBarModel delayed white ghost bar lags down on hits and snaps on boss/phase change", () => {
-    const b1 = { kind: "deux_boss", phase: 1, hp: 100, maxHp: 100, bossTitle: "DEUX // MK-00" };
+    const b1 = { kind: "deux_boss", phase: 1, hp: 100, maxHp: 100, bossTitle: "DEUX // MK-02" };
     const s0 = computeBossBarModel(b1, [], null);
     assert.equal(s0.ghostPct, 100);
 

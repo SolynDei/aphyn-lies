@@ -10,7 +10,7 @@ export const LORE_LOGS = [
         id: "lore_1",
         title: "ARCHIVO LUNAR #01 // REGISTRO DE TURNO",
         lines: [
-            { speaker: "ARCHIVO LUNAR", portrait: "neutral", text: "[REGISTRO #01 — BASE RELICARIO]: El último transbordador de evacuación hacia la Tierra fue cancelado hace 64,200 días. La antena principal registra silencio absoluto en todas las frecuencias." },
+            { speaker: "ARCHIVO LUNAR", portrait: "neutral", text: "[REGISTRO #01 — BASE RELICARIO]: El último transbordador de evacuación hacia la Tierra fue cancelado el año 2420 a las 04:17 AM (hace 65,745 días · 180 años). La antena principal registra silencio absoluto en todas las frecuencias." },
             { speaker: "ARCHIVO LUNAR", portrait: "serious", text: "[NOTA DE MANTENIMIENTO]: Las divisiones del Tablero siguen ejecutando simulacros esperando órdenes de comandantes que jamás regresaron." }
         ]
     },
@@ -24,10 +24,10 @@ export const LORE_LOGS = [
     },
     {
         id: "lore_3",
-        title: "ARCHIVO LUNAR #03 // PROTOCOLO A.P.H.Y.L.",
+        title: "ARCHIVO LUNAR #03 // PROTOCOLO A.P.H.Y.N.",
         lines: [
-            { speaker: "ARCHIVO LUNAR", portrait: "serious", text: "[REGISTRO #03 — NÚCLEO]: Protocolo de Apagado Perpetuo de Hábitat y Letargo (A.P.H.Y.L.) bifurcado en dos instancias. Instancia 01: Aceptación y cierre. Instancia 02: Preservación de enlace." },
-            { speaker: "ARCHIVO LUNAR", portrait: "sad", text: "[ADVERTENCIA DE SISTEMA]: Bóveda de Chasis en ciclo #418. Anomalía detectada: la unidad reconstruida muestra patrones de apego recurrentes." }
+            { speaker: "ARCHIVO LUNAR", portrait: "serious", text: "[REGISTRO #03 — NÚCLEO]: Protocolo de Apagado Perpetuo de Hábitat y Núcleo (A.P.H.Y.N.) bifurcado en dos instancias. Instancia 01: Aceptación y descanso definitivo. Instancia 02: Preservación de enlace y reinicio." },
+            { speaker: "ARCHIVO LUNAR", portrait: "sad", text: "[ADVERTENCIA DE SISTEMA]: Bóveda de Chasis en ciclo #418 (Año 2600). Anomalía detectada: la unidad reconstruida muestra patrones de apego recurrentes." }
         ]
     }
 ];
@@ -45,17 +45,17 @@ export const STORY_CHAPTERS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "neutral",
-                text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "serious",
-                text: "Las Fichas de Turno que recogiste se quedaron abajo, pero las Flores Lunares y cualquier objeto de tu compartimento regresan contigo. Las piezas del Piso 1 ya se están replicando de nuevo."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "neutral",
-                text: "Usa la escotilla si necesitas reforzar tu casco antes de bajar otra vez. Mantener los niveles estables es tu única prioridad.",
+                voiceSrc: "assets/audio/voice/story/ch1_return.mp3",
+                voiceDurationSec: 27.27,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 6.60,  portrait: "neutral", text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables." },
+                    { t: 7.05,  end: 18.70, portrait: "serious", text: "Las Fichas de Turno que recogiste se quedaron abajo, pero las Flores Lunares y cualquier objeto de tu compartimento regresan contigo. Las piezas del Piso 1 ya se están replicando de nuevo." },
+                    { t: 19.25, end: 26.85, portrait: "neutral", text: "Usa la escotilla si necesitas reforzar tu casco antes de bajar otra vez. Mantener los niveles estables es tu única prioridad." }
+                ],
+                text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables.",
                 choices: [
                     {
                         label: "«Entendido. Volveré a descender para purgar el sector.»",
@@ -75,7 +75,7 @@ export const STORY_CHAPTERS = [
         ]
     },
 
-    // CAPÍTULO 2: Alcanzar el Piso 2 (Las Cadenas — grietas en la fachada fría)
+    // CAPÍTULO 2: Alcanzar el Piso 2 (El Gran Teatro — grietas en la fachada fría)
     {
         id: "story_ch2_floor2_echoes",
         channel: CHANNELS.STORY,
@@ -87,17 +87,17 @@ export const STORY_CHAPTERS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "serious",
-                text: "Llegaste al Piso 2... Las Cadenas. No esperaba que limpiaras el Tablero tan rápido."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "worried",
-                text: "Escucha: en ese depósito hay restos de chasis antiguos y unidades defectuosas. Si ves drones parecidos a tu modelo... ignóralos. Son piezas de repuesto dañadas."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "neutral",
-                text: "Concéntrate en estabilizar el nivel y no te detengas a escanear chatarra vieja.",
+                voiceSrc: "assets/audio/voice/story/ch2_theater.mp3",
+                voiceDurationSec: 23.12,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 5.85,  portrait: "serious", text: "Llegaste a la Zona 2... El Gran Teatro. No esperaba que limpiaras el Tablero tan rápido." },
+                    { t: 6.18,  end: 17.90, portrait: "worried", text: "Escucha: detrás de las cortinas de ese escenario hay extras descartados y chasis antiguos. Si ves figuras parecidas a tu modelo... ignóralas. Son utilería vieja que se quedó sin papel." },
+                    { t: 18.30, end: 22.75, portrait: "neutral", text: "Concéntrate en estabilizar el nivel y no te detengas a escanear chatarra vieja." }
+                ],
+                text: "Llegaste a la Zona 2... El Gran Teatro. No esperaba que limpiaras el Tablero tan rápido.",
                 choices: [
                     {
                         label: "«Afirmativo. Ignoraré los chasis inactivos.»",
@@ -129,24 +129,24 @@ export const STORY_CHAPTERS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "worried",
-                text: "Ya cruzaste hacia el Piso 3... la Antena del Núcleo."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "sad",
-                text: "Escúchame un segundo, piloto. Ahí abajo el sistema repite ecos viejos y registros rotos sobre la Tierra. Si tu escáner lee cifras imposibles sobre días sin respuesta... es corrupción de Aphyn."
-            },
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "serious",
-                text: "¿No prefieres quedarte hoy arriba un rato? El Invernadero está tranquilo y los niveles del Piso 1 ya bastan por ahora...",
+                voiceSrc: "assets/audio/voice/story/ch3_reality.mp3",
+                voiceDurationSec: 30.49,
+                voiceVol: 1.12,
+                radioStatic: false,
+                voiceReplaceSegments: true,
+                voiceSegments: [
+                    { t: 0.00,  end: 5.65,  portrait: "worried", text: "Ya cruzaste hacia la Zona 3... La Realidad, camino a la Antena del Núcleo." },
+                    { t: 6.10,  end: 22.40, portrait: "sad",     text: "Escúchame un segundo, piloto. Ahí abajo el cielo es una proyección y los registros repiten ecos del año 2420. Si tu escáner lee cifras imposibles sobre días sin respuesta... ignóralo. Es interferencia de Aphyn." },
+                    { t: 23.05, end: 30.10, portrait: "serious", text: "¿No prefieres quedarte hoy arriba un rato? El Invernadero está tranquilo y los niveles del Piso 1 ya bastan por ahora..." }
+                ],
+                text: "Ya cruzaste hacia la Zona 3... La Realidad, camino a la Antena del Núcleo.",
                 choices: [
                     {
                         label: "«¿Tienes miedo de lo que hay en la antena?»",
                         onPick: () => { addInstability(save, 15); onInstability?.(15); },
                         lines: [
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "...No es miedo a la antena. Es miedo a lo que pasa siempre después de que llegas al final." },
-                            { speaker: "SAPHYNIEL", portrait: "flustered", text: "Olvida lo que dije. Haz lo que debas hacer." }
+                            { speaker: "SAPHYNIEL", portrait: "serious", text: "Olvida lo que dije. Haz lo que debas hacer." }
                         ]
                     },
                     {
@@ -173,6 +173,10 @@ export function getNormalEndingResetDialogue() {
             speaker: "SAPHYNIEL",
             portrait: "happy",
             meta: "REFUGIO // EL MISMO MAÑANA",
+            voiceSrc: "assets/audio/voice/story/ending_normal_saphy.mp3",
+            voiceDurationSec: 9.49,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "...¡Oh, vaya! Al fin llega un piloto nuevo desde la Tierra. Bienvenido a la Base Relicario. Me alegra tanto volver a verte."
         }
     ];

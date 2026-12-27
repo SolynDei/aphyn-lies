@@ -84,7 +84,7 @@ export function startDeuxBoss(g, { startPhase = 1, skipIntro = false } = {}) {
         g.events?.emit?.("boss:presentation", {
             kicker: phase === 2 ? "SUPERFICIE LUNAR // ELEGIDO DE APHYN" : "ZONA 3 // EL ÚLTIMO ANTES DE TI",
             name: phase === 2 ? "DEUX DEI" : "DEUX",
-            sub: phase === 2 ? "ECOS #0001–#0416 · RESONANCIA ACTIVA" : "MODELO MK-00 · PILOTO #0416"
+            sub: phase === 2 ? "ECOS #0001–#0416 · RESONANCIA ACTIVA" : "MODELO MK-02 · PILOTO #0416"
         });
         if (phase === 2) {
             setDeuxRadioLine(g.deux, "SAPHYNIEL", "«Resonancia lista... ¡tienes toda mi señal contigo!»", "#9ce6f2", 4.0);

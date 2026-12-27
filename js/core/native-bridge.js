@@ -158,7 +158,7 @@ export function buildDiscordPresenceState(g) {
         const fl = g.roomState.floor || 1;
         const rm = g.roomState.room || 1;
         if (g.roomState.isBossRoom) {
-            const bNames = { 1: "Contra el Peón del Tablero", 2: "Contra el Jefe de Zona 2", 3: "Contra Aphyl" };
+            const bNames = { 1: "Contra el Peón del Tablero", 2: "Contra la Princesa del Teatro", 3: "Contra Aphyn" };
             return { details: `Zona ${fl}`, state: bNames[fl] || "Combate de Jefe", smallImageKey: "boss" };
         }
         return { details: fl === 1 ? "Zona 1 · El Tablero" : `Zona ${fl}`, state: `Sector ${fl}-${rm}`, smallImageKey: "combat" };

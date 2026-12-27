@@ -8,7 +8,10 @@ import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
-import { getRefugioHubGreeting, resolveRefugioDialogue, getRefugioNotification } from "../../dialogue/refugio.js";
+import {
+    getRefugioHubGreeting, getRefugioBribeDialogue, getRefugioNoGiftsDialogue,
+    resolveRefugioDialogue, getRefugioNotification
+} from "../../dialogue/refugio.js";
 import { getGiftReactionScene } from "../../dialogue/reactions/gifts.js";
 import {
     getFirstShopMeetingLines, getShopIntroLines, getShopReturnLines,
@@ -42,24 +45,24 @@ export function openSaphynielPanel(g) {
                 label: bribeText,
                 onPick: () => {
                     if (g.save.bribeActive) {
-                        setTimeout(() => g.ui.showVN([{ speaker: "SAPHYNIEL", portrait: "smug", text: "Ya tenemos un trato activo para tu próximo descenso. No seas impaciente." }], "SOBORNO ACTIVO"), 10);
+                        setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("active"), "SOBORNO ACTIVO"), 10);
                         return;
                     }
                     if (g.save.flores < 3) {
-                        setTimeout(() => g.ui.showVN([{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "¿Sin 3 Flores? Cultiva algunas en el Invernadero o tráemelas del Búnker primero." }], "FLORES INSUFICIENTES"), 10);
+                        setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("no_flowers"), "FLORES INSUFICIENTES"), 10);
                         return;
                     }
                     g.save.flores -= 3; g.save.bribeActive = true;
                     g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + 3;
                     persistSave(g.save); g.syncHUD(); g.audio.playSfx("crystal");
-                    setTimeout(() => g.ui.showVN([{ speaker: "SAPHYNIEL", portrait: "excited", text: "Hmm... qué aroma tan dulce tienen estas Flores. Trato hecho: empezarás tu siguiente descenso con +25% de daño." }], "SOBORNO ACEPTADO", () => refreshRefugioNotif(g)), 10);
+                    setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("accepted"), "SOBORNO ACEPTADO", () => refreshRefugioNotif(g)), 10);
                 }
             },
             {
                 label: `Regalar un Obsequio (${giftCount})`,
                 onPick: () => {
                     if (giftCount <= 0) {
-                        setTimeout(() => g.ui.showVN([{ speaker: "SAPHYNIEL", portrait: "confused", text: "¿Con las manos vacías? Si encuentras alguna reliquia en el Búnker, vuelve a llamarme." }], "SIN OBSEQUIOS"), 10);
+                        setTimeout(() => g.ui.showVN(getRefugioNoGiftsDialogue(), "SIN OBSEQUIOS"), 10);
                     } else setTimeout(() => openGiftPickerPanel(g), 10);
                 }
             },

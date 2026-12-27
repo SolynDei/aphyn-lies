@@ -5,9 +5,11 @@ import { STORY_CHAPTERS } from "./story/chapters.js";
 import { DEATH_REACTION_EVENTS } from "./reactions/deaths.js";
 import { WORLD_REACTION_EVENTS } from "./reactions/world-events.js";
 import { AFFINITY_MESSAGE_EVENTS, getFirstInvernaderoDialogue } from "./messages/affinity-saphy.js";
-import { getRefugioHubGreeting, getAmbientRefugioBanter } from "./messages/ambient.js";
+import {
+    getRefugioHubGreeting, getRefugioBribeDialogue, getRefugioNoGiftsDialogue, getAmbientRefugioBanter
+} from "./messages/ambient.js";
 
-export { getFirstInvernaderoDialogue, getRefugioHubGreeting };
+export { getFirstInvernaderoDialogue, getRefugioHubGreeting, getRefugioBribeDialogue, getRefugioNoGiftsDialogue };
 
 // Master ordered 3-Channel pool evaluated by the Narrative Director
 export const ALL_REFUGIO_EVENTS = [

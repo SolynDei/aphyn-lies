@@ -1,6 +1,6 @@
 // Enemy AI Behaviors (Floor 1 Chess Bestiary, Bunker Entities, Chess Boss & Secret Route Aphyl/Saphyniel)
 
-import { getSecretRevealDialogue } from "../dialogue/endings.js";
+import { getSecretRevealDialogue, SAPHY_FINALE_PHASE_LINES } from "../dialogue/endings.js";
 import { updateChessBoss } from "./chess-boss.js";
 import { updateTheaterEnemy } from "./theater-mode.js";
 import { updatePilotEnemy } from "./reality-enemies.js";
@@ -261,28 +261,30 @@ export function updateEnemies(g, dt, nowSec) {
             if (e.secretTruth) {
                 if (e.secretPhase === 0 && hpPct <= 0.78) {
                     e.secretPhase = 1;
-                    e.bossTitle = "SAPHYNIEL // CADENAS ROTAS"; e.displayName = e.bossTitle;
+                    e.bossTitle = "SAPHYNIEL // MURO DE PANTALLAS"; e.displayName = e.bossTitle;
                     g.bullets = [];
                     g.r2d.addFlash(0.35, "255, 255, 255"); g.r2d.addChroma(9);
                     g.audio.playSfx("seal");
                     g.audio.playSpecialTrack("assets/audio/bgm/boss-music-fase1.mp3", 0.52);
-                    g.ui.showVN(getSecretRevealDialogue(), "VERDAD REVELADA // FASE 1", null, { inPerson: true });
+                    g.ui.showVN(getSecretRevealDialogue(), "LA ANTENA // EL REFUGIO INVERTIDO", null, { inPerson: true });
                     return;
                 }
                 if (e.secretPhase === 1 && hpPct <= 0.45) {
                     e.secretPhase = 2;
-                    e.bossTitle = "SAPHYNIEL // TORMENTA LUNAR"; e.displayName = e.bossTitle;
+                    e.bossTitle = "SAPHYNIEL // LA VOZ ROTA"; e.displayName = e.bossTitle;
                     g.r2d.addShake(11); g.r2d.addChroma(8);
                     g.audio.playSfx("alarm");
                     g.audio.playSpecialTrack("assets/audio/bgm/boss-music-fase2.mp3", 0.55);
-                    g.ui.toast("FASE 2 // CADENAS DESATADAS");
+                    g.ui.toast("FASE 2 // LA VOZ ROTA");
+                    g.ui.showVN([SAPHY_FINALE_PHASE_LINES.p2], "LA ANTENA // LA VOZ ROTA", null, { inPerson: true });
                 } else if (e.secretPhase === 2 && hpPct <= 0.20) {
                     e.secretPhase = 3;
-                    e.bossTitle = "SAPHYNIEL // ÚLTIMO LATIDO"; e.displayName = e.bossTitle;
+                    e.bossTitle = "SAPHYNIEL // SIN SELLOS"; e.displayName = e.bossTitle;
                     g.r2d.addShake(13); g.r2d.addFlash(0.28, "255, 52, 68");
                     g.audio.playSfx("thunder");
                     g.audio.playSpecialTrack("assets/audio/bgm/boss-music-fase3.mp3", 0.58);
-                    g.ui.toast("FASE FINAL // ÚLTIMO LATIDO");
+                    g.ui.toast("FASE FINAL // SIN SELLOS");
+                    g.ui.showVN([SAPHY_FINALE_PHASE_LINES.p3], "LA ANTENA // SIN SELLOS", null, { inPerson: true });
                 }
             }
             const ph = e.secretPhase || 0;
