@@ -1,42 +1,45 @@
-// CHANNEL 1 — PROLOGUE SCRIPTS (Canon: El Relicario Silencioso)
-// Zero 4th-wall breaks at second 1. Saphyniel begins COLD, STRICT & DISTANT (Affinity 0).
+// CHANNEL 1 — PROLOGUE PARTE 2 SCRIPTS (Almacén 00-B, Cuna M-01, Sector 1-1 & Refugio Lunar)
+// Canonical Option B («El Eco» estilo Breath of the Wild):
+// Saphyniel KNOWS you are waking down in 00-B (one of many attempts) and whispers through the frost.
+// ZERO SPOILERS before the Refugio: never display Saphyniel, Aphyn or Deux in 00-B, M-01, 1-1 or the rescue!
+// 100% DOM-free.
 
 import { addInstability, persistSave } from "../../core/save.js";
 
-// Stage 0-1: Waking up alone in the Cold Chassis Vault (no Saphyniel yet!)
-export function getVaultBootDialogue() {
-    return [
-        {
-            speaker: "SISTEMA",
-            portrait: "neutral",
-            meta: "ALMACÉN 00-B // ARRANQUE EN FRÍO",
-            text: "[SECUENCIA DE DESPERTAR COMPLETA. CÁPSULA U-02 ABIERTA EN ALMACÉN 00-B.]"
-        },
-        {
-            speaker: "SISTEMA",
-            portrait: "neutral",
-            text: "[MÓDULO DE PULSO Y PROPULSOR DASH DISPONIBLES EN CUNA M-01. COMPUERTA ESTE SELLADA HASTA EQUIPARSE.]"
-        }
-    ];
+// Easy-to-toggle canonical constants
+export const PLAYER_POD_LABEL = "U-02";
+export const USE_AMBIGUOUS_WAKE_ECHO = false; // false -> "«...Otra vez... despierta.»" | true -> "«...Despierta.»"
+
+export const PROLOGUE_VOICES = {
+    wakeupEcho: "assets/audio/voice/prologue/capsule_wakeup_echo.mp3",
+    rescueSignal: "assets/audio/voice/prologue/rescue_signal.mp3",
+    refugioFirstLine: "assets/audio/voice/prologue/refugio_first_line.mp3"
+};
+
+export function getVaultWakeEchoSubtitle() {
+    return USE_AMBIGUOUS_WAKE_ECHO ? "«…Despierta.»" : "«…Otra vez… despierta.»";
 }
 
-// Inspection logs for Almacén 00-B cryo capsules & broken Zona 3 pilot chassis
+// Optional 3rd-person OBSERVACIÓN logs in Almacén 00-B (zero portraits, non-blocking)
 export function getVaultInspectionLines(stationId, closedSerials = ["#482", "#619", "#734", "#805"]) {
     const map = {
+        vault_pod_02: [
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Aún suelta vapor frío. El indicador exterior no marca fecha ni número de intento; solo tres guiones apagados." }
+        ],
         vault_pod_00: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Cápsula antigua abierta hace años. En el interior solo queda escarcha gris y polvo mineral." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Marco más grueso que los demás. Los seguros fueron forzados desde adentro... como si alguien no hubiera querido esperar a que abrieran." }
         ],
         vault_pod_01: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "CÁPSULA U-01 // Escotilla abierta desde adentro. El sello térmico está roto y el cable de enlace cuelga suelto." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Abierta hace mucho. El arnés interior está flojo y limpio de polvo reciente." }
         ],
         vault_pod_03: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "CÁPSULA U-03 // Sin unidad en el interior. Un arañazo sobre el metal repite dos cifras gastadas: «04:17»." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Tapa vencida, visor interno partido. Ninguna señal de extracción registrada." }
         ],
         vault_pod_04: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "CÁPSULA U-04 // La compuerta fue forzada en plena emergencia. Queda aceite congelado en el borde." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Marcas leves de quemadura en la junta. Vacía desde antes de que empezara el silencio." }
         ],
         vault_closed_0: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: `CÁPSULA ${closedSerials[0]} // Sellada en estasis profunda. Alguien dejó una pequeña muesca dorada junto al cierre.` }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: `Sello activo (${closedSerials[0]}). Una muesca dorada recién pulida junto al pestillo. El cristal está demasiado empañado para ver qué hay dentro.` }
         ],
         vault_closed_1: [
             { speaker: "OBSERVACIÓN", portrait: "none", text: `CÁPSULA ${closedSerials[1]} // Cristal empañado. Lectura de energía en modo latente.` }
@@ -48,61 +51,85 @@ export function getVaultInspectionLines(stationId, closedSerials = ["#482", "#61
             { speaker: "OBSERVACIÓN", portrait: "none", text: `CÁPSULA ${closedSerials[3]} // Reserva silenciosa. Las luces de espera apenas parpadean.` }
         ],
         vault_wreck_assault: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Chasis de asalto muy parecido al tuyo, apagado y quemado. El cableado de cobre asoma bajo el blindaje roto." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Restos de modelos distintos al tuyo. El blindaje está doblado en ángulos que no encajan con una caída." }
         ],
         vault_wreck_bastion: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Unidad pesada sin energía. Su proyector frontal está agrietado y no responde al diagnóstico." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Restos de modelos distintos al tuyo. Su proyector frontal está agrietado y cubierto de escarcha." }
         ],
         vault_wreck_sniper: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Armazón de largo alcance con el riel partido por la mitad. Lleva marcas de impacto de alta temperatura." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Restos de modelos distintos al tuyo. El riel está partido limpio por alta temperatura." }
         ],
         vault_wreck_pod: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Dron de reparación averiado. Una luz roja parpadea una vez cada pocos segundos sin emitir señal." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Restos de modelos distintos al tuyo. Una luz roja parpadea una vez cada pocos segundos sin emitir señal." }
         ],
         vault_wreck_blade: [
-            { speaker: "OBSERVACIÓN", portrait: "none", text: "Interceptor ligero incrustado en las losas. Su ala roja está doblada y cubierta de escarcha." }
+            { speaker: "OBSERVACIÓN", portrait: "none", text: "Restos de modelos distintos al tuyo. El blindaje está doblado en ángulos que no encajan con una caída." }
         ]
     };
     return map[stationId] || null;
 }
 
-// Stage 0-2: Entering Sector 1-1 armed with Pulse + Dash
-export function getPrologueDescentDialogue() {
+export function getCradleObserveLine() {
     return [
         {
-            speaker: "SISTEMA",
-            portrait: "neutral",
-            meta: "SECTOR 1-1 // PROTOCOLO DE DEFENSA",
-            text: "[ALERTA: UNIDADES HOSTILES EN EL TABLERO. PULSO Y DASH EN LÍNEA. DESPEJE LA SALA.]"
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "CUNA M-01 // EQUIPAMIENTO",
+            text: "Cuna M-01. Módulo de pulso calibrado e impulso lateral. La bandeja está limpia... como si alguien lo hubiera dejado listo para ti."
         }
     ];
 }
 
-// Stage 0-3: Instant before destruction or crushing walls — mysterious crystalline rescue extraction!
+export function getDeadMonitorObserveLine() {
+    return [
+        {
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "MONITOR OESTE // SIN SEÑAL",
+            text: "Un monitor antiguo en la pared oeste. Sigue tibio, aunque la estación parece muerta."
+        }
+    ];
+}
+
+// Stage 0-3: Instant before destruction or crushing walls — Option B: calm, soft, comforting ethereal whisper!
+// Played via PrologueAudioFx.playEchoVoice (2.4 s ConvolverNode reverb + 0.38 s delay) to match 00-B's wake-up echo.
 export function getRescueTransmissionDialogue() {
     return [
         {
             speaker: "???",
-            portrait: "serious",
-            meta: "SEÑAL CIFRADA // EXTRACCIÓN",
-            text: "...Espera. ¿Una señal encendida todavía ahí abajo...? Tch— no te muevas. Te saco de esa sala antes de que se cierre."
+            portrait: "audio_only",
+            silhouettePortrait: "neutral",
+            radioLabel: "SIN SEÑAL DE VIDEO",
+            meta: "SOLO AUDIO // EXTRACCIÓN DE EMERGENCIA",
+            silentVoice: true,
+            voiceLock: true,
+            speedMs: 58,
+            text: "«No te asustes… ya te tengo.»"
         }
     ];
 }
 
-// Stage 0-4: Empty Refugio before calibrating the link beacon
-export function getEmptyRefugioDialogue() {
+// Legacy compatibility helper (kept minimal & clean)
+export function getVaultBootDialogue() {
+    return getCradleObserveLine();
+}
+
+export function getPrologueDescentDialogue() {
     return [
         {
-            speaker: "SISTEMA",
-            portrait: "neutral",
-            meta: "SECTOR 00 // REFUGIO LUNAR",
-            text: "[EXTRACCIÓN COMPLETADA. INTEGRIDAD DEL CHASIS RESTAURADA. SINCRONICE LA BALIZA CENTRAL.]"
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "SECTOR 1-1",
+            text: "Mármol negro y blanco. El silencio pesa más que allá abajo."
         }
     ];
 }
 
-// Stage 0-5: First Contact with Saphyniel (COLD, STRICT, DISTANT — zero 4th wall, half-truth purge mission!)
+export function getEmptyRefugioDialogue() {
+    return getDeadMonitorObserveLine();
+}
+
+// Canonical First Contact (COLD, STRICT, DISTANT — Affinity 0, unified Aphyn, Option B echo crack!)
 export function getIntroDialogue(save = null, onInstability = null) {
     const bump = (pts) => {
         if (!save) return;
@@ -116,42 +143,36 @@ export function getIntroDialogue(save = null, onInstability = null) {
             speaker: "SAPHYNIEL",
             portrait: "serious",
             meta: "REFUGIO // ENLACE OPERATIVO",
-            text: "...Por fin calibras el enlace. Hubiera sido una lástima rescatarte del Sector 1 solo para verte apagarte sobre la alfombra."
+            voiceSrc: PROLOGUE_VOICES.refugioFirstLine,
+            voiceLock: true,
+            voiceVol: 1.18,
+            voiceDurationSec: 5.40,
+            voiceSegments: [{ t: 0.00, end: 5.30, text: "...Al fin dejas de temblar. Por poco no alcanzo a sacarte de esa sala." }],
+            text: "...Al fin dejas de temblar. Por poco no alcanzo a sacarte de esa sala."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
-            text: "Escucha bien, unidad. Estás en el Refugio de la Base Lunar Relicario. Yo soy Saphyniel, operadora de enlace del sector.",
+            text: "Soy Saphyniel, operadora de la Base Lunar Relicario. Las cámaras confirmaron tu extracción; el resto fue no perder un chasis útil antes de empezar.",
             choices: [
                 {
-                    label: "«Recibido. Solicito parámetros de misión.»",
+                    label: "«Recibido. A la espera de directiva.»",
                     lines: [
                         {
                             speaker: "SAPHYNIEL",
                             portrait: "neutral",
-                            text: "Obediencia intacta… qué alivio. Al menos alguien en esta estación sigue funcionando como debería."
+                            text: "Bien. Al menos tu protocolo de obediencia sigue intacto."
                         }
                     ]
                 },
                 {
-                    label: "«¿Quién disparó el teletransporte desde el Tablero?»",
-                    onPick: () => bump(5),
-                    lines: [
-                        {
-                            speaker: "SAPHYNIEL",
-                            portrait: "neutral",
-                            text: "Yo. Y no te hagas ideas raras: simplemente me cansé de ver cómo ese piso trituraba chasis útiles en silencio."
-                        }
-                    ]
-                },
-                {
-                    label: "«¿Por qué se giraron las cuatro cámaras hacia mí?»",
+                    label: "«Escuché tu voz antes de llegar aquí... incluso al abrirse mi cápsula.»",
                     onPick: () => bump(8),
                     lines: [
                         {
                             speaker: "SAPHYNIEL",
                             portrait: "serious",
-                            text: "Porque es mi trabajo no perder de vista lo único que todavía se mueve aquí arriba. No le busques otro sentido."
+                            text: "...Interferencia residual del enlace. No confundas un eco de la estación con una conversación."
                         }
                     ]
                 }
@@ -160,41 +181,31 @@ export function getIntroDialogue(save = null, onInstability = null) {
         {
             speaker: "SAPHYNIEL",
             portrait: "serious",
-            text: "Tu tarea es simple, aunque nadie la haga durar demasiado: baja al Búnker por el acceso del norte. Las unidades de los tres pisos siguen despertando y saturando los niveles."
+            text: "Los sellos me impiden cruzar la puerta de este Refugio, así que nos coordinaremos por esta pantalla... y abajo, en los pasillos seguros del Búnker."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
-            text: "Limpia cada sector, mantén la estación en calma… y llega hasta el fondo para desconectar a Aphyn. Ella es quien mantiene cortada nuestra señal con la Tierra."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "neutral",
-            text: "Los sellos me atan a este monitor, pero en los pasillos intermedios del Búnker podremos hablar cara a cara.",
+            text: "Tu directiva es simple: baja por las escaleras del norte, purga los tres sectores y alcanza el Núcleo para desconectar a Aphyn. Ella mantiene bloqueada nuestra antena hacia la Tierra.",
             choices: [
                 {
-                    label: "«Comprendido. Iniciando protocolo de purga.»",
+                    label: "«Entendido. Iniciando descenso.»",
                     lines: [
                         {
                             speaker: "SAPHYNIEL",
                             portrait: "neutral",
-                            text: "Así me gusta. Si encuentras Flores Lunares o Semillas, úsalas en el Invernadero o en la escotilla de refuerzos. Y… procura no volver hecho pedazos."
+                            text: "Usa el equipo de la sala si necesitas prepararte. Muévete."
                         }
                     ]
                 },
                 {
-                    label: "«¿Cuánto tiempo lleva bloqueada la señal de la Tierra?»",
-                    onPick: () => bump(8),
+                    label: "«¿Por qué se giraron las cuatro cámaras hacia mí?»",
+                    onPick: () => bump(6),
                     lines: [
                         {
                             speaker: "SAPHYNIEL",
                             portrait: "serious",
-                            text: "...Lo suficiente para olvidar cuándo fue la última vez que escuché una voz que no saliera de un altavoz roto."
-                        },
-                        {
-                            speaker: "SAPHYNIEL",
-                            portrait: "neutral",
-                            text: "Baja cuando estés listo. La escotilla y el Invernadero seguirán aquí cuando regreses."
+                            text: "Costumbre de turno. Nada se mueve aquí adentro sin vigilancia."
                         }
                     ]
                 }

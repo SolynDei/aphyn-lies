@@ -1,10 +1,10 @@
 {
-  "version": "4.17",
-  "tag": "v4.17",
-  "title": "Versión 4.17 — Antes de Todo",
+  "version": "4.2",
+  "tag": "v4.2",
+  "title": "Versión 4.2 — El Eco",
   "exeAsset": "APHYN-LIES-Windows.exe",
   "apkAsset": "APHYN-LIES-Android.apk",
   "repo": "SolynDei/aphyn-lies",
   "pagesUrl": "https://solyndei.github.io/aphyn-lies/",
-  "notes": "Nuevo prólogo cinematográfico «Escuadrón 04:17» con doblaje continuo en español LATAM, escape a 4x hipervelocidad, título APHYN LIES monocromático, Almacén 00-B rediseñado con Dash inicial y rework visual de las Zonas 1 y 2."
+  "notes": "Rework cinematográfico de la Parte 2 del prólogo (Almacén 00-B, Cuna M-01, Sector 1-1 y Refugio Lunar) con voces serenas, despertar progresivo en 2 intentos, compuerta oeste sellada, panel de misión oculto en combate y nueva portada de notas de parche."
 }

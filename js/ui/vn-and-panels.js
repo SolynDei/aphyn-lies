@@ -545,7 +545,9 @@ export class UIController {
             this.vnCharIndex += 1;
             this.vnText.textContent = this.vnFullText.slice(0, this.vnCharIndex);
 
-            if (cur.neutralRadioVoice) {
+            if (cur.silentVoice) {
+                // Voice MP3 is playing through a dedicated external FX bus (e.g. ethereal ConvolverNode echo!)
+            } else if (cur.neutralRadioVoice) {
                 if (speaker.toUpperCase().includes("UNIDAD") && typeof this.audio?.playDroneBlip === "function") {
                     this.audio.playDroneBlip(ch, speaker, {
                         index: this.vnCharIndex - 1,

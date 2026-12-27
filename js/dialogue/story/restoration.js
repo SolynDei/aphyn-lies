@@ -1,5 +1,13 @@
 // CHANNEL 1 — REFUGIO RESTORATION & CINEMATIC POWER AWAKENING QUESTLINE
 // Order-independent comms restoration (TV LEDs -> Video, Mic -> 2-Way Voice) + Mandatory Power Cable -> Pasillo Locator!
+// Canonical Saphyniel voice direction: calm, serene, soft, unhurried — even when opening the station.
+
+export const REFUGIO_VOICES = {
+    attempt1Echo: "assets/audio/voice/prologue/attempt1_echo.mp3",
+    monitoringWakeup: "assets/audio/voice/prologue/monitoring_wakeup_calm.mp3"
+};
+
+export const ATTEMPT1_ECHO_TEXT = "«…Un descenso más. Ya casi abro el canal.»";
 
 export function getEscotillaUnpoweredCuriosity() {
     return [
@@ -17,31 +25,40 @@ export function getEscotillaUnpoweredCuriosity() {
     ];
 }
 
-// Cinematic Awakening on Attempt 2+: Audio-only static signal + Camera Pan to West Monitoring Room!
+// Cinematic Awakening on Attempt 2+ (or defeating Zona 1 boss):
+// Serene audio-only signal + West Monitoring Door unlocks + live Camera Pan into the room!
 export function getSaphyPowerWakeupDialogue(onPanToMonitoring, onPanBack) {
     return [
         {
             speaker: "???",
             portrait: "audio_only",
+            silhouettePortrait: "neutral",
+            radioLabel: "SIN SEÑAL DE VIDEO",
             meta: "SEÑAL ENTRANTE // SOLO AUDIO",
-            text: "*kzzzt...* ¿Hola? ¿Me copias? Unidad... por fin logré desviar energía auxiliar al Salón Central."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "audio_only",
-            meta: "SAPHYNIEL // SOLO AUDIO",
-            text: "Soy Saphyniel, operadora del Relicario. La señal de video y el canal de retorno están muertos, así que por ahora solo puedes escucharme."
-        },
-        {
-            speaker: "SAPHYNIEL",
-            portrait: "audio_only",
-            text: "Ven por aquí... acércate a la sala de monitoreo que está al oeste. Necesito que revises la consola principal cuanto antes.",
+            voiceSrc: REFUGIO_VOICES.monitoringWakeup,
+            voiceLock: true,
+            voiceVol: 1.15,
+            voiceDurationSec: 5.87,
+            voiceSegments: [
+                { t: 0.00, end: 2.05, text: "Ya logré abrir la compuerta oeste." },
+                { t: 2.15, end: 3.65, text: " Acércate a la consola." },
+                { t: 3.75, end: 5.78, text: " Quiero hablar contigo con calma." }
+            ],
+            text: "Ya logré abrir la compuerta oeste. Acércate a la consola. Quiero hablar contigo con calma.",
             onShow: () => onPanToMonitoring?.()
         },
         {
             speaker: "SAPHYNIEL",
             portrait: "audio_only",
-            text: "La energía sigue inestable y la escotilla acaba de reactivarse a media potencia. Acércate al monitor del oeste para recibir instrucciones.",
+            silhouettePortrait: "neutral",
+            meta: "SAPHYNIEL // SOLO AUDIO",
+            text: "Soy Saphyniel, operadora de la Base Lunar Relicario. Te vi bajar dos veces y volver de entre los restos… ya desvié energía auxiliar suficiente para sostener este salón."
+        },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "audio_only",
+            silhouettePortrait: "serious",
+            text: "No tienes que memorizarlo todo ahora. Arriba dejé el registro de piezas pendientes; cuando te acerques a la consola del oeste te explico con calma cómo devolverle la luz a la estación.",
             onShow: () => onPanBack?.()
         }
     ];
@@ -71,10 +88,10 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
     }
 
     const intro = !hasVideo && !hasMic
-        ? "Aún no tengo video ni micrófono de retorno, así que solo puedes escucharme. Para restablecer la energía completa del Relicario necesito tres componentes:"
+        ? "Qué bueno que bajaste hasta aquí. Los sellos del Relicario me impiden cruzar este umbral, y sin video ni micrófono apenas alcanzas a oírme. Si quieres que volvamos a hablar bien —y no dejar a la estación en penumbra— necesitamos tres piezas:"
         : (hasVideo && !hasMic
-            ? "Al menos el video del monitor ya funciona... pero sin el micrófono de la Zona de Descanso no puedo escucharte responder."
-            : "Ya puedo escucharte gracias al micrófono, pero el monitor sigue a oscuras sin las piezas LED.");
+            ? "Ya al menos tengo imagen de nuevo… se siente menos vacío este lado del cristal. Todavía nos falta el micrófono de la Zona de Descanso para que pueda escucharte."
+            : "Ya recibo tu voz con claridad, aunque el panel siga a oscuras sin las piezas LED. No falta mucho.");
 
     const lines = [
         {
@@ -114,9 +131,14 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
                 reply: "Bien. En cuanto tengamos la energía con cable y las comunicaciones listas, podré coordinarte también en los pasillos del Búnker."
             },
             {
-                label: "«¿Por qué es indispensable el cable de energía?»",
+                label: "«Escuché tu voz antes de llegar aquí... incluso al abrirse mi cápsula.»",
                 replyPortrait: portrait("serious"),
-                reply: "La energía auxiliar apenas sostiene las luces. Sin ese cable del primer pasillo no puedo calibrar la consola ni estabilizar las compuertas."
+                reply: "...Interferencia residual del enlace. No confundas un eco de la estación con una conversación."
+            },
+            {
+                label: "«¿Por qué se giraron las cuatro cámaras hacia mí?»",
+                replyPortrait: portrait("serious"),
+                reply: "Costumbre de turno. Nada se mueve aquí adentro sin vigilancia."
             }
         ];
     } else {

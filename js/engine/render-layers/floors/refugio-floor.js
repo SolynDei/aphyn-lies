@@ -133,6 +133,34 @@ export function drawRefugioFloor(ctx, state, nowSec) {
         ctx.strokeRect(dx, dy, dw, dh);
     }
 
+    // Diegetic LED floor guides (Attempt 0 -> ZONA 1 left door; Attempt 1 -> sparking west door; Awake -> glowing west conduit!)
+    const attempts = Number(state.refugioAttempts) || 0;
+    const locatorGiven = Boolean(state.refugioLocatorGiven);
+    if (!powered && attempts === 0) {
+        for (let i = 0; i < 6; i++) {
+            const gx = -40 - i * 28;
+            const gy = -36 - i * 28;
+            const pulse = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(nowSec * 3.0 - i * 0.5)), 2);
+            ctx.fillStyle = `rgba(244, 242, 234, ${(0.18 + pulse * 0.62).toFixed(2)})`;
+            ctx.fillRect(gx - 3, gy - 3, 6, 6);
+        }
+    } else if (!powered && attempts >= 1) {
+        const spk = Math.floor(nowSec * 7) % 11 === 0;
+        ctx.fillStyle = spk ? "rgba(156, 230, 242, 0.85)" : "rgba(156, 230, 242, 0.28)";
+        ctx.fillRect(-394, -46, 5, 92);
+        if (spk) {
+            ctx.fillStyle = "#eefcff";
+            ctx.fillRect(-398, -6 + Math.sin(nowSec * 40) * 18, 12, 4);
+        }
+    } else if (powered && !locatorGiven) {
+        for (let i = 0; i < 9; i++) {
+            const gx = -90 - i * 54;
+            const pulse = 0.30 + 0.70 * Math.pow(Math.max(0, Math.sin(nowSec * 3.4 - i * 0.45)), 2);
+            ctx.fillStyle = `rgba(110, 231, 255, ${(0.20 + pulse * 0.65).toFixed(2)})`;
+            ctx.fillRect(gx - 4, -4, 8, 8);
+        }
+    }
+
     // Flat reinforced North Portal Gallery bulkhead & gilded dado trim
     ctx.fillStyle = "#1c1f2a";
     ctx.fillRect(-310, -334, 620, 48);

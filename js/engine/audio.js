@@ -16,6 +16,7 @@ import {
     seekTimelineTrack, getTimelineTime, stopTimelineTrack,
     preloadVoiceClips, stopVoiceClip, playRadioClick, playVoiceClip
 } from "./audio/media-playback.js";
+import { PrologueAudioFx } from "./audio/prologue-fx.js";
 
 const UNIQUE_BGM = {
     menu_calm:    { src: "assets/audio/bgm/unique/menu_calm.mp3",    startAt: 6,  gain: 0.72, fadeSec: 0.9 },
@@ -639,6 +640,10 @@ export class GameAudio {
     stopVoiceClip() { stopVoiceClip(this); }
     _playRadioClick(isOpen = true) { playRadioClick(this, isOpen); }
     playVoiceClip(src, opts = {}) { return playVoiceClip(this, src, opts); }
+    get prologueFx() {
+        if (!this._prologueFx) this._prologueFx = new PrologueAudioFx(this);
+        return this._prologueFx;
+    }
 
     playDroneBlip(char, speaker = "UNIDAD 02", info = {}) {
         if (!this.enabled || !char) return;

@@ -171,6 +171,19 @@ export function interactStation(g, st) {
         openFlowersPanel(g);
         return;
     }
+    if (st.id === "gate_monitoring") {
+        g.audio?.playSfx?.("door_lock");
+        const att = g.save?.attempts || 0;
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "COMPUERTA OESTE // SELLADA",
+            text: att >= 1
+                ? "La compuerta sigue bloqueada, pero ahora vibra con un pulso eléctrico tenue del otro lado. Parece que alguien intenta abrirla."
+                : "Compuerta hermética hacia la sala de monitoreo. Está completamente muerta sin energía."
+        }], "OBSERVACIÓN // COMPUERTA OESTE");
+        return;
+    }
     if (st.id === "gate_lounge") {
         if (!g.save.metIntro) {
             g.ui.showVN([{

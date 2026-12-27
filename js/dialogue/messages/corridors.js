@@ -73,7 +73,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
             ];
         }
         return [
-            { speaker: "SAPHYNIEL", portrait: aff >= 3 ? "sad" : "serious", text: aff >= 3 ? "...Llegaste hasta el último pasillo antes de Aphyl. No esperaba verte aquí tan pronto." : "Último pasillo antes de la Antena del Núcleo. Aphyl espera detrás de esa puerta." },
+            { speaker: "SAPHYNIEL", portrait: aff >= 3 ? "sad" : "serious", text: aff >= 3 ? "...Llegaste hasta el último pasillo antes de Aphyn. No esperaba verte aquí tan pronto." : "Último pasillo antes de la Antena del Núcleo. Aphyn espera detrás de esa puerta." },
             { speaker: "SAPHYNIEL", portrait: "worried", text: "Procura no parpadear ahí dentro... el Piso 3 no perdona ni un segundo." }
         ];
     }

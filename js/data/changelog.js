@@ -3,12 +3,27 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v4.2",
+        date: "DIC 2026",
+        title: "Versión 4.2 — El Eco",
+        tagline: "Rework cinematográfico del despertar en Almacén 00-B, Sector 1-1 y Refugio Lunar con voces serenas, despertar en 2 intentos y nueva portada.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Despertar cinematográfico en Almacén 00-B: plano continuo con diafragma óptico, eco etéreo en tiempo real («…Otra vez… despierta.»), vapor, linterna y las 7 inspecciones opcionales." },
+            { tag: "NUEVO", text: "Sector 1-1 renovado: calma falsa en silencio, baño carmesí del Protocolo de Invasión, paredes a golpes rítmicos y rescate suave en cámara lenta («No te asustes… ya te tengo.»)." },
+            { tag: "NUEVO", text: "Refugio Lunar progresivo: 4 cámaras despertando en sentido horario, compuerta oeste sellada hasta el despertar de Saphyniel, chispa y eco tras la 1ª muerte y apertura completa tras el 2º intento (o al vencer al jefe de Zona 1)." },
+            { tag: "MEJORA", text: "Nueva franja superior de misión (se oculta automáticamente en combate), guías LED en el suelo del Refugio y Cuna M-01 con 2 notas de piano y traba con chispas." },
+            { tag: "MEJORA", text: "Nuevas voces serenas en español LATAM generadas con Fish Audio y documentación completa en FISH_AUDIO_GUIDE.md." },
+            { tag: "MEJORA", text: "Nueva portada de notas de parche, unificación de Aphyn en textos visibles y nuevos botones de prueba en Debug [T]." }
+        ]
+    },
+    {
         version: "v4.17",
         date: "DIC 2026",
         title: "Versión 4.17 — Antes de Todo",
         tagline: "Nuevo prólogo cinematográfico «Escuadrón 04:17» con doblaje continuo en español LATAM, Almacén 00-B renovado y rework visual de las Zonas 1 y 2.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Prólogo cinematográfico «Escuadrón 04:17» sincronizado con música real, 3 tutoriales interactivos, escape a 4x hipervelocidad, secuencia PEM orbital y título APHYN LIES monocromático." },
             { tag: "NUEVO", text: "Doblaje continuo en español LATAM con filtro de radio lunar y caja de texto persistente estilo visual novel (primera tanda a velocidad natural 1.0x)." },

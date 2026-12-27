@@ -92,10 +92,12 @@ test("Almacén 00-B runs capsule wake-up, locks door until Pulso+Dash pickup, pa
     const lockedDoor = g.stations.find((s) => s.id === "vault_exit");
     assert.equal(lockedDoor.unlocked, false);
 
-    // Run capsule opening animation
-    for (let i = 0; i < 60 && !g.prologue.capsuleDone; i++) updatePrologueTick(g, 0.05, 0.05, i * 0.05);
+    // Run merged 7.5 s optical shutter + echo + steam + descend wake-up animation
+    for (let i = 0; i < 170 && !g.prologue.capsuleDone; i++) updatePrologueTick(g, 0.05, 0.05, i * 0.05);
     assert.equal(g.prologue.capsuleDone, true);
     assert.equal(g.prologue.capsuleOpenFrac, 1);
+    assert.equal(g.prologue.echoFired, true, "Ethereal capsule echo must fire before clamp opens");
+    assert.equal(g.stations.some((s) => s.id === "vault_pod_02"), true, "Player pod U-02 must be inspectable");
 
     // Clicking locked door before collecting module stays inside vault
     interactPrologueStation(g, lockedDoor);
@@ -111,7 +113,7 @@ test("Almacén 00-B runs capsule wake-up, locks door until Pulso+Dash pickup, pa
     assert.equal(g.stations.find((s) => s.id === "vault_exit").unlocked, true);
 
     let maxCamX = -999;
-    for (let i = 0; i < 70 && g.prologue.doorSeqActive; i++) {
+    for (let i = 0; i < 95 && g.prologue.doorSeqActive; i++) {
         updatePrologueTick(g, 0.05, 0.05, i * 0.05);
         maxCamX = Math.max(maxCamX, g.prologue.cam.x);
     }
@@ -146,13 +148,14 @@ test("Prologue 1-1 plays 2 armed waves, activates crushing walls on survival, an
     updatePrologueTick(g, 0.05, 0.05, 2);
     assert.equal(g.prologue.stage, "crush");
 
-    // Advance walls and confirm player is clamped inward & rescued at the last second
+    // Advance 1.6 s false calm + stepped hydraulic walls and confirm clamp inward & slow-mo rescue
     g.ship.x = 560;
-    for (let i = 0; i < 130 && g.prologue.stage === "crush"; i++) {
+    for (let i = 0; i < 200 && g.prologue.stage === "crush"; i++) {
         updatePrologueTick(g, 0.05, 0.05, 2 + i * 0.05);
     }
     assert.equal(g.prologue.stage, "rescue");
     assert.equal(g.prologue.rescueReason, "crush");
+    assert.equal(g.prologue.invasionLit, true);
     assert.ok(g.ship.x < 120, `Player should be clamped inward by crushing walls, got x=${g.ship.x}`);
 
     // Verify death during combat also triggers silent rescue!

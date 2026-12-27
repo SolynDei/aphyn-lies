@@ -1,35 +1,37 @@
 // Room Fixtures Render Layer: Corner Cameras, Wall Lamps, Doors, Chests, Dungeon Gates, Traps & Barrels
 
-export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camerasAwake = true) {
+export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camerasAwake = true, camWakeCount = -1) {
     const cInset = (arenaW >= 360 && arenaMode !== "refugio") ? 74 : 46;
     const cams = arenaMode === "refugio"
         ? (arenaW > 700
             ? [
                 [-294, -272], [294, -272],
+                [306, 516],   [-306, 516],
                 [-956, -262], [-956, 202],
-                [-306, 516],  [306, 516],
                 [488, -482],  [968, -86],
                 [488, 504],   [968, 92]
             ]
-            : [[-516, -256], [516, -256], [-516, 256], [516, 256]])
+            : [[-516, -256], [516, -256], [516, 256], [-516, 256]])
         : [
             [-arenaW + cInset, -arenaH + cInset], [arenaW - cInset, -arenaH + cInset],
-            [-arenaW + cInset, arenaH - cInset],  [arenaW - cInset, arenaH - cInset]
+            [arenaW - cInset, arenaH - cInset],   [-arenaW + cInset, arenaH - cInset]
         ];
     const isCombat = arenaMode === "combat" || arenaMode === "chess";
-    for (const [cx, cy] of cams) {
-        const ang = camerasAwake ? Math.atan2(ship.y - cy, ship.x - cx) : (cx < 0 ? 0.85 : Math.PI - 0.85);
+    for (let idx = 0; idx < cams.length; idx++) {
+        const [cx, cy] = cams[idx];
+        const thisAwake = camWakeCount >= 0 ? (idx < camWakeCount) : Boolean(camerasAwake);
+        const ang = thisAwake ? Math.atan2(ship.y - cy, ship.x - cx) : (cx < 0 ? 0.85 : Math.PI - 0.85);
         ctx.save();
         ctx.translate(cx, cy);
         ctx.fillStyle = "#1a1b24";
         ctx.fillRect(-10, -10, 20, 20);
-        ctx.strokeStyle = camerasAwake ? "rgba(220, 214, 194, 0.35)" : "rgba(120, 124, 138, 0.22)";
+        ctx.strokeStyle = thisAwake ? "rgba(220, 214, 194, 0.35)" : "rgba(120, 124, 138, 0.22)";
         ctx.lineWidth = 1.2;
         ctx.strokeRect(-10, -10, 20, 20);
         ctx.save();
         ctx.rotate(ang);
-        if (camerasAwake) {
-            ctx.fillStyle = isCombat ? "rgba(232, 72, 88, 0.045)" : "rgba(232, 72, 88, 0.055)";
+        if (thisAwake) {
+            ctx.fillStyle = isCombat ? "rgba(232, 72, 88, 0.045)" : "rgba(232, 72, 88, 0.062)";
             ctx.beginPath();
             ctx.moveTo(8, 0);
             ctx.lineTo(isCombat ? 155 : 135, -32);
@@ -37,14 +39,14 @@ export function drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, 
             ctx.closePath();
             ctx.fill();
         }
-        ctx.fillStyle = camerasAwake ? "#262834" : "#181a22";
-        ctx.strokeStyle = camerasAwake ? "#dcd6c2" : "#5e6270";
+        ctx.fillStyle = thisAwake ? "#262834" : "#181a22";
+        ctx.strokeStyle = thisAwake ? "#dcd6c2" : "#5e6270";
         ctx.lineWidth = 1.6;
         ctx.fillRect(-8, -6, 18, 12);
         ctx.strokeRect(-8, -6, 18, 12);
         ctx.fillStyle = "#08090c";
         ctx.fillRect(8, -4, 4, 8);
-        if (camerasAwake && Math.floor(nowSec * 2.5 + cx) % 2 === 0) {
+        if (thisAwake && (camWakeCount >= 0 || Math.floor(nowSec * 2.5 + cx) % 2 === 0)) {
             ctx.fillStyle = "#ff4455";
             ctx.fillRect(3, -3, 3, 3);
         }

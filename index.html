@@ -141,6 +141,16 @@
                 <div class="sq-vault-veil-sub">CÁPSULA U-02 · SECUENCIA DE DESPERTAR</div>
             </div>
         </div>
+        <!-- PROLOGUE PART 2 UNFILTERED CINEMATIC FX (Optical Aperture, Echo Sub, Invasion Strip & Rescue Black) -->
+        <div id="prologue-fx-layer" class="prologue-fx-layer hidden" aria-hidden="true">
+            <div id="pr-shutter" class="pr-shutter hidden"><div id="pr-shutter-slit" class="pr-shutter-slit"></div></div>
+            <div id="pr-echo-sub" class="pr-echo-sub hidden"></div>
+            <div id="pr-invasion-banner" class="pr-invasion-banner hidden">
+                <span class="pr-inv-dot"></span>
+                <span>PROTOCOLO DE INVASIÓN // CONTENCIÓN ACTIVA</span>
+            </div>
+            <div id="pr-rescue-black" class="pr-rescue-black hidden"></div>
+        </div>
         <!-- TELONES ROJOS PIXEL-ART CURVOS (ZONA 2 // EL GRAN TEATRO) -->
         <div id="curtain-transition" class="curtain-transition hidden" aria-hidden="true">
             <canvas id="curtain-canvas" class="curtain-canvas" width="320" height="180"></canvas>
@@ -194,6 +204,10 @@
                     <div class="hud-chip heart" id="hud-hp-top" title="Vida"><span data-ico="heart"></span><span class="hp-x">×</span><span id="hud-hp-num">4</span></div>
                     <div class="hud-chip pact hidden" id="hud-pact-chip" title="Pactos de Descenso"><span data-ico="crown"></span><span id="hud-pact-val">PACTO ×0</span></div>
                     <div class="hud-chip hidden" id="hud-skill-chip"><span id="hud-skill-ico" data-ico="railgun"></span><span id="hud-skill-name">RAILGUN</span></div>
+                </div>
+                <div class="hud-quest-strip hud-peace-only hidden" id="hud-quest-strip" aria-live="polite">
+                    <span class="hqs-kicker" id="hqs-kicker">MISIÓN</span>
+                    <div class="hqs-items" id="hqs-items"></div>
                 </div>
                 <div class="hud-right-cluster">
                     <div class="hud-chip gold hud-peace-only hidden" id="hud-gold-chip" title="Oro"><span data-ico="gold"></span><span id="hud-gold">0</span></div>
@@ -475,7 +489,7 @@
                         <img id="menu-news-img" src="assets/img/patchnotes_banner.jpg" alt="Actualización">
                     </div>
                     <div class="menu-news-info">
-                        <span class="menu-news-badge" id="menu-news-ver">v4.17</span>
+                        <span class="menu-news-badge" id="menu-news-ver">v4.2</span>
                         <strong class="menu-news-title" id="menu-news-title">Notas del Parche</strong>
                     </div>
                 </button>
@@ -493,12 +507,12 @@
                     <img class="changelog-hero-img" id="changelog-hero-img" src="assets/img/patchnotes_banner.jpg" alt="Notas del Parche">
                     <div class="changelog-hero-shade"></div>
                     <div class="changelog-hero-top">
-                        <span class="changelog-ver-pill" id="changelog-hero-ver">v4.17 · ACTUAL</span>
+                        <span class="changelog-ver-pill" id="changelog-hero-ver">v4.2 · ACTUAL</span>
                         <button type="button" class="hud-btn" id="changelog-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>
                     <div class="changelog-hero-bottom">
                         <div class="changelog-hero-kicker">LAMPYRIS GAMES // REGISTRO DE VERSIONES</div>
-                        <h2 id="changelog-hero-title">VERSIÓN 4.17</h2>
+                        <h2 id="changelog-hero-title">VERSIÓN 4.2</h2>
                         <p id="changelog-hero-sub"></p>
                     </div>
                 </div>
@@ -664,7 +678,7 @@
                     <div class="setting-row hidden" id="set-update-row">
                         <div>
                             <strong>Actualizaciones</strong>
-                            <small id="set-update-ver">Versión actual: v4.17</small>
+                            <small id="set-update-ver">Versión actual: v4.2</small>
                         </div>
                         <button type="button" class="hud-btn" id="set-update-btn">BUSCAR</button>
                     </div>

@@ -97,6 +97,7 @@ export const DEFAULT_SAVE = {
     theaterCleared: false,
     deuxCleared: false,
     metIntro: false,
+    attempt1EchoSeen: false,
     squadPrologueDone: false,
     prologueDone: false,
     storyChapter: 0,           // Channel 1: Linear Main Story chapter progression
@@ -365,6 +366,7 @@ export function loadSave() {
             deuxCleared: Boolean(parsed.deuxCleared),
             lastDeath: rawLastDeath,
             metIntro: Boolean(parsed.metIntro),
+            attempt1EchoSeen: Boolean(parsed.attempt1EchoSeen),
             squadPrologueDone: Boolean(parsed.squadPrologueDone),
             prologueDone: Boolean(parsed.prologueDone),
             storyChapter: toNonNegInt(parsed.storyChapter, 0),

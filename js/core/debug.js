@@ -5,6 +5,7 @@
 import { persistSave, addInstability } from "./save.js";
 import { GIFT_IDS, SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
+import { startPlayablePrologue, enterPrologueDescent, beginPrologueCrushProtocol, enterPrologueEmptyRefugio } from "../gameplay/prologue-mode.js";
 import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
 import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
 import { getFirstShopMeetingLines } from "../dialogue/shop.js";
@@ -251,6 +252,10 @@ export class DebugController {
                     <button class="dbg-btn ${this.selectedFloor === 1 ? "on" : ""}" data-act="sel_f1">ZONA 1</button>
                     <button class="dbg-btn ${this.selectedFloor === 3 ? "on" : ""}" data-act="sel_f3">ZONA 3</button>
                     <button class="dbg-btn" data-act="tp_prologue">PRÓLOGO</button>
+                    <button class="dbg-btn" data-act="dbg_pr_vault">00-B ECO</button>
+                    <button class="dbg-btn" data-act="dbg_pr_rescue">1-1 RESCATE</button>
+                    <button class="dbg-btn" data-act="dbg_pr_refugio">REFUGIO CÁMARAS</button>
+                    <button class="dbg-btn" data-act="dbg_att1_echo">1ª MUERTE (ECO)</button>
                     <button class="dbg-btn" data-act="tp_refugio">REFUGIO</button>
                     <button class="dbg-btn" data-act="tp_bestiary">BESTIARIO</button>
                     <button class="dbg-btn" data-act="bestiary_unlock_all">BESTIARIO: TODO</button>
@@ -419,6 +424,21 @@ export class DebugController {
             case "sel_f1": this.selectedFloor = 1; break;
             case "sel_f3": this.selectedFloor = 3; break;
             case "tp_prologue": this.ensureGameVisible(); this.closeModal(); g.startPrologue(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "dbg_pr_vault": this.ensureGameVisible(); this.closeModal(); startPlayablePrologue(g); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "dbg_pr_rescue":
+                this.ensureGameVisible(); this.closeModal();
+                startPlayablePrologue(g); enterPrologueDescent(g); beginPrologueCrushProtocol(g);
+                g.prologue.calmTimer = 1.55; g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "dbg_pr_refugio":
+                this.ensureGameVisible(); this.closeModal();
+                startPlayablePrologue(g); enterPrologueEmptyRefugio(g);
+                g.applyTouchVisibility(); g.syncCrtVisibility(); return;
+            case "dbg_att1_echo":
+                this.ensureGameVisible(); this.closeModal();
+                g.save.metIntro = false; g.save.attempt1EchoSeen = false;
+                g.save.attempts = 1; g.save.refugioPower = 0;
+                g.save.refugioQuest = { cableFound: false, cableInstalled: false, ledParts: 0, tvRepaired: false, micFound: false, micInstalled: false, locatorGiven: false };
+                persistSave(g.save); g.enterRefugio(true, false); return;
             case "tp_refugio": this.ensureGameVisible(); this.closeModal(); g.enterRefugio(false); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_inv": this.ensureGameVisible(); this.closeModal(); g.enterInvernadero(); g.applyTouchVisibility(); g.syncCrtVisibility(); return;
             case "tp_menu": this.closeModal(); g.returnToMainMenu(); return;
@@ -697,6 +717,8 @@ export class DebugController {
                 this.ensureGameVisible();
                 this.closeModal();
                 g.save.metIntro = false;
+                g.save.attempt1EchoSeen = true;
+                g.save.attempts = 2;
                 g.save.unlockedLounge = false;
                 g.save.refugioPower = 0;
                 g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };

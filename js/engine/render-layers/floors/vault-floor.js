@@ -291,11 +291,19 @@ export function drawVaultFloor(ctx, arenaW, arenaH, state = null, nowSec = 0) {
     };
     drawConduit(28);
     drawConduit(44);
-    // Faint conduit feeding cradle from player pod
+    // Faint conduit feeding cradle from player pod + diegetic breathing LED breadcrumbs toward Cuna M-01!
     px(ctx, -84, -135, 6, 175, "#0d121c");
     px(ctx, -82, -135, 2, 175, "#6ee7ff");
     px(ctx, -84, 34, 310, 6, "#0d121c");
     px(ctx, -84, 36, 310, 2, "rgba(110, 231, 255, 0.55)");
+    if (!pr?.weaponPicked) {
+        for (let i = 0; i < 8; i++) {
+            const lx = -62 + i * 34;
+            const wave = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(nowSec * 3.1 - i * 0.55)), 2);
+            px(ctx, lx, 33, 6, 8, `rgba(110, 231, 255, ${(0.18 + wave * 0.65).toFixed(3)})`);
+            px(ctx, lx + 1, 35, 4, 4, `rgba(235, 254, 255, ${(wave * 0.9).toFixed(3)})`);
+        }
+    }
 
     // 7. Calibration Cradle Floor Pad under Weapon+Dash pickup (x = 225, y = 36)
     ctx.save();
@@ -410,9 +418,9 @@ export function drawCrushingWalls(ctx, arenaW, arenaH, crushProgress, nowSec) {
     const wallY = Math.round(p * maxWallY * 0.85);
     const blink = Math.floor(nowSec * 14) % 2 === 0;
 
-    // Crimson room containment warning pulse overlay
+    // Exact 04:17 AM PEM crimson containment warning flood (#b80d2d / #ff2644)!
     ctx.save();
-    ctx.fillStyle = `rgba(180, 14, 34, ${(0.08 + p * 0.22 + (blink ? 0.05 : 0)).toFixed(3)})`;
+    ctx.fillStyle = `rgba(184, 13, 45, ${(0.12 + p * 0.26 + (blink ? 0.06 : 0)).toFixed(3)})`;
     ctx.fillRect(-arenaW, -arenaH, arenaW * 2, arenaH * 2);
 
     const drawSlab = (x, y, w, h, vertical) => {
@@ -435,13 +443,13 @@ export function drawCrushingWalls(ctx, arenaW, arenaH, crushProgress, nowSec) {
             for (let sy = y; sy < y + h; sy += 24) {
                 px(ctx, ex, sy, edge, 12, (Math.floor((sy + 1000) / 24) % 2 === 0) ? "#e5b642" : "#12151d");
             }
-            px(ctx, x < 0 ? x + w - 4 : x, y, 4, h, blink ? "#ff384c" : "#ff8c9a");
+            px(ctx, x < 0 ? x + w - 4 : x, y, 4, h, blink ? "#ff2644" : "#ffdbe0");
         } else {
             const ey = y < 0 ? y + h - edge : y;
             for (let sx = x; sx < x + w; sx += 24) {
                 px(ctx, sx, ey, 12, edge, (Math.floor((sx + 1000) / 24) % 2 === 0) ? "#e5b642" : "#12151d");
             }
-            px(ctx, x, y < 0 ? y + h - 4 : y, w, 4, blink ? "#ff384c" : "#ff8c9a");
+            px(ctx, x, y < 0 ? y + h - 4 : y, w, 4, blink ? "#ff2644" : "#ffdbe0");
         }
     };
 
@@ -459,8 +467,8 @@ export function drawCrushingWalls(ctx, arenaW, arenaH, crushProgress, nowSec) {
         px(ctx, arenaW - wallX - 4, sy, 6, 3, k % 2 === 0 ? "#ffe596" : "#ff5c72");
     }
 
-    // Crisp red laser threat frame closing around remaining space
-    ctx.strokeStyle = blink ? "#ff384c" : "rgba(255, 86, 108, 0.72)";
+    // Crisp PEM crimson laser threat frame closing around remaining space
+    ctx.strokeStyle = blink ? "#ff2644" : "rgba(255, 38, 68, 0.72)";
     ctx.lineWidth = 3;
     ctx.strokeRect(-arenaW + wallX, -arenaH + wallY, (arenaW - wallX) * 2, (arenaH - wallY) * 2);
     ctx.restore();

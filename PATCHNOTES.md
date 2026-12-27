@@ -4,7 +4,16 @@
 
 ---
 
-## Versión 4.17 — Antes de Todo *(Actual)*
+## Versión 4.2 — El Eco *(Actual)*
+- **NUEVO** **Almacén 00-B cinematográfico**: plano continuo desde el título con diafragma óptico, eco etéreo (`«…Otra vez… despierta.»`), vapor, linterna y 7 inspecciones opcionales.
+- **NUEVO** **Cuna M-01 y Sector 1-1 renovados**: 2 notas de piano/cristal, traba con chispas, calma falsa en silencio, baño carmesí `#b80d2d / #ff2644`, paredes por golpes rítmicos y rescate sereno en cámara lenta (`«No te asustes… ya te tengo.»`).
+- **NUEVO** **Despertar progresivo en el Refugio**: 4 cámaras girando en sentido horario, **compuerta oeste sellada** en Intento 0–1, chispa + eco suave tras la 1ª muerte y apertura completa tras la 2ª muerte (o al vencer al jefe de Zona 1).
+- **MEJORA** **Panel superior de misión** (auto-oculto en combate), guías LED en el suelo del Refugio y nueva portada de notas de parche.
+- **MEJORA** **Nuevas voces serenas en español LATAM**, guía oficial `FISH_AUDIO_GUIDE.md`, unificación de **Aphyn** en textos visibles y botones rápidos de prueba en Debug `[T]`.
+
+---
+
+## Versión 4.17 — Antes de Todo
 - **NUEVO** **Prólogo cinematográfico «Escuadrón 04:17»**: sincronizado con música real (`02:55.6`), 3 tutoriales interactivos, huida a `4×` hipervelocidad, onda PEM que alcanza al escuadrón uno por uno, vista orbital lunar y título **`APHYN LIES`** monocromático.
 - **NUEVO** **Doblaje continuo en español LATAM** con filtro de radio lunar y caja de diálogo persistente estilo visual novel (primera tanda a `1.0×`).
 - **NUEVO** **Almacén 00-B rediseñado**: despertar en cápsula `U-02`, cápsulas anteriores abiertas y selladas aleatorias, transición pausada desde el título, obtención de **Pulso + Dash** y emboscada de 2 oleadas con muros que se cierran.

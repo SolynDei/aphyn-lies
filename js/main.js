@@ -57,6 +57,7 @@ import { SquadPrologue, PROLOGUE_MUSIC_SRC } from "./gameplay/squad-prologue/ind
 import { GLOBAL_DASH_TUNING } from "./gameplay/squad-prologue/config.js";
 import { SQUAD_VOICE_CLIPS } from "./gameplay/squad-prologue/dialogue.js";
 import { bindSquadPrologueUi, renderSquadPrologueUi, hideSquadPrologueUi } from "./ui/squad-prologue-ui.js";
+import { renderPrologueFxUi, hidePrologueFxUi } from "./ui/prologue-cinematic-ui.js";
 
 const WAVE_TIMEOUT_SEC = 18;
 const SMALL_W = 575, SMALL_H = 315;
@@ -456,6 +457,8 @@ class AphynLiesGame {
     }
     damagePrologueShip(dmg = 1) { damagePrologueShip(this, dmg); }
     startSquadPrologue(startPhase = "opening_crt", { onDone = null } = {}) {
+        this.audio?.prologueFx?.dispose?.();
+        hidePrologueFxUi();
         this.stopSquadPrologue();
         this.isFiringPrimary = false;
         this.isHoldingSkill = false;
@@ -500,19 +503,11 @@ class AphynLiesGame {
                 }
             },
             onComplete: () => {
-                const veil = document.getElementById("sq-vault-veil");
                 const hud = document.getElementById("hud-layer");
                 this.squadPrologue = null;
                 this.squadDashPressed = false;
                 this.isFiringPrimary = false;
                 this.ui?.closeVN?.(true);
-
-                // Clamp opaque dark veil instantly over the glowing visor so Almacén 00-B never snaps in!
-                if (veil) {
-                    veil.classList.remove("is-reveal", "is-card");
-                    veil.classList.add("is-solid");
-                    void veil.offsetWidth;
-                }
                 hideSquadPrologueUi();
 
                 if (this.save) {
@@ -524,32 +519,16 @@ class AphynLiesGame {
                     this.refreshMenuButtons?.();
                 }
 
+                // Single continuous shot: Unit 02's lone cyan visor pixel flows straight into 00-B's optical shutter!
                 hud?.classList.add("hud-vault-fade");
                 hud?.classList.remove("hidden");
                 if (typeof onDone === "function") onDone();
                 else this.startPrologue();
-                // Hold the cryo-capsule sealed until the dark veil starts lifting so the player sees 100% of U-02 opening!
-                if (this.prologue && !this.prologue.capsuleDone) {
-                    this.prologue.capsuleDelay = 2.45;
-                }
                 this.applyTouchVisibility?.();
                 this.syncCrtVisibility?.();
-
-                // Slow, breathing title->vault handoff: quiet obsidian pause -> ALMACÉN 00-B card -> gentle 2.35s reveal
-                this._vaultVeilTimers = [];
-                this._vaultVeilTimers.push(setTimeout(() => veil?.classList.add("is-card"), 220));
-                this._vaultVeilTimers.push(setTimeout(() => {
-                    if (veil) {
-                        veil.classList.remove("is-solid");
-                        veil.classList.add("is-reveal");
-                    }
-                }, 2350));
-                this._vaultVeilTimers.push(setTimeout(() => {
-                    hud?.classList.remove("hud-vault-fade");
-                }, 3450));
-                this._vaultVeilTimers.push(setTimeout(() => {
-                    veil?.classList.remove("is-card", "is-reveal");
-                }, 4900));
+                this._vaultVeilTimers = [
+                    setTimeout(() => hud?.classList.remove("hud-vault-fade"), 6800)
+                ];
             }
         });
         this.squadPrologue.start({ startPhase });
@@ -1230,6 +1209,8 @@ class AphynLiesGame {
             reconstructSeq: this.reconstructSeq,
             prologue: this.prologue,
             refugioPower: this.prologue ? 0 : (this.save.refugioPower || 0),
+            refugioAttempts: this.save?.attempts || 0,
+            refugioLocatorGiven: Boolean(this.save?.refugioQuest?.locatorGiven),
             roomsSeen: this.save.refugioRoomsSeen || null,
             camPanHighlightMonitoring: Boolean(this.camPanHighlightMonitoring),
             powerFlickerAlpha: this.powerFlickerAlpha || 0,
@@ -1244,6 +1225,7 @@ class AphynLiesGame {
             renderMinimap(this, nowSec);
             syncDiscordPresence(this);
         }
+        renderPrologueFxUi(this);
         if (!this.isTouch) renderCustomCursor(this, dt, nowSec);
         requestAnimationFrame((t) => this.loop(t));
     }

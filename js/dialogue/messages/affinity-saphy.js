@@ -67,7 +67,7 @@ export const AFFINITY_MESSAGE_EVENTS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "neutral",
-                text: "Aphyl cerró este sector para impedir que supervise tu mantenimiento de cerca. Por eso solo podemos vernos en persona en los pasillos del Búnker.",
+                text: "Aphyn cerró este sector para impedir que supervise tu mantenimiento de cerca. Por eso solo podemos vernos en persona en los pasillos del Búnker.",
                 choices: [
                     {
                         label: "«¿Y por qué la escotilla de Flores sí atraviesa esos sellos?»",

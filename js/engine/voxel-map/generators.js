@@ -307,7 +307,7 @@ export function generateOpenRoom(map, withWallLamps = false, theme = "bunker") {
     map.rebuildCanvas();
 }
 
-export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false) {
+export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false, unlockedMonitoring = true) {
     map.grid.fill(CELL_BORDER);
     map.hp.fill(255);
     map.explored.fill(1);
@@ -348,7 +348,8 @@ export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArm
     carveShape(-382, -165, 382, 110, 24, 0);
 
     carveShape(-1018, -315, -432, 255, 76, 0);
-    carveShape(-450, -88, -340, 88, 0, 0);
+    if (unlockedMonitoring) carveShape(-450, -88, -340, 88, 0, 0);
+    else carveShape(-390, -88, -340, 88, 0, 0);
 
     carveShape(-355, 315, 355, 565, 64, 0);
     if (unlockedLounge) carveShape(-128, 240, 128, 332, 0, 0);

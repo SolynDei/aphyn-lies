@@ -5,7 +5,7 @@ import { persistSave } from "../../core/save.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../data/catalog.js";
 import { isPactsUnlocked, computePactProfile } from "../../data/pacts.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
-import { getSaphyPowerWakeupDialogue } from "../../dialogue/story/restoration.js";
+import { getSaphyPowerWakeupDialogue, REFUGIO_VOICES, ATTEMPT1_ECHO_TEXT } from "../../dialogue/story/restoration.js";
 import {
     resolveRefugioDialogue, getRefugioNotification, getFirstInvernaderoDialogue
 } from "../../dialogue/refugio.js";
@@ -46,7 +46,7 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     g.refugioZone = fromBestiary ? "armory" : "central";
 
     g.voxelMap = new VoxelMap(REFUGIO_W, REFUGIO_H, 10);
-    g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge));
+    g.voxelMap.generateRefugioRoom(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge), Boolean(g.save.metIntro));
     g.clearRoomObjects();
     g.audio.playBgm("refugio");
     g.pasilloState = null;
@@ -68,7 +68,13 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
         g.reconstructSeq = null;
     }
 
-    const shouldWakeSaphyNow = triggerDialogue && !g.save.metIntro && (g.save.attempts || 0) >= 2;
+    const shouldWakeSaphyNow = triggerDialogue && !g.save.metIntro && (
+        (g.save.attempts || 0) >= 2
+        || (g.save.clears || 0) >= 1
+        || Boolean(g.save.enemiesDefeated?.chess_boss)
+    );
+    const shouldSparkAttempt1 = triggerDialogue && !g.save.metIntro && !shouldWakeSaphyNow
+        && (g.save.attempts || 0) === 1 && !g.save.attempt1EchoSeen;
     if (!g.save.refugioRoomsSeen) g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
     g.save.refugioRoomsSeen.central = true;
     if (fromBestiary) g.save.refugioRoomsSeen.armory = true;
@@ -105,6 +111,8 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
         }
         if (shouldWakeSaphyNow) {
             startSaphyPowerWakeupCinematic(g);
+        } else if (shouldSparkAttempt1) {
+            startAttempt1DoorEcho(g);
         } else if (triggerDialogue && g.save.metIntro && g.save.refugioQuest?.locatorGiven) {
             const autoEv = resolveRefugioDialogue(g.save, false, (pts) => g.notifyInstability(pts));
             if (autoEv?.lines?.length) {
@@ -115,6 +123,25 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
 
     if (withReconstruct) setTimeout(startDialogue, 1120);
     else startDialogue();
+}
+
+export function startAttempt1DoorEcho(g) {
+    if (g.save) {
+        g.save.attempt1EchoSeen = true;
+        persistSave(g.save);
+    }
+    g.audio?.prologueFx?.playCrtSpark?.();
+    g.r2d?.spawnParticles?.(-394, 0, "#9ce6f2", 14, 130);
+    g.r2d?.spawnRing?.(-394, 0, "#9ce6f2", 68);
+    [0, 140, 280, 460].forEach((ms, i) => {
+        setTimeout(() => { g.powerFlickerAlpha = i % 2 === 0 ? 0.34 : 0.08; }, ms);
+    });
+    setTimeout(() => { g.powerFlickerAlpha = 0; }, 600);
+    setTimeout(() => {
+        if (g.mode !== "REFUGIO") return;
+        g.audio?.prologueFx?.playEchoVoice?.(REFUGIO_VOICES.attempt1Echo, 0.96);
+        g.ui?.toast?.(ATTEMPT1_ECHO_TEXT, 4200);
+    }, 340);
 }
 
 export function startSaphyPowerWakeupCinematic(g) {
@@ -133,6 +160,10 @@ export function startSaphyPowerWakeupCinematic(g) {
             g.powerFlickerAlpha = alpha;
             if (ms === 240) g.audio.playSfx("seal");
             if (ms === 660) {
+                g.voxelMap?.generateRefugioRoom?.(Boolean(g.save.unlockedGreenhouse), Boolean(g.save.unlockedWing), Boolean(g.save.unlockedLounge), true);
+                g.audio.playSfx("door_open");
+                g.r2d.spawnRing(-394, 0, "#6ee7ff", 104);
+                g.r2d.spawnParticles(-394, 0, "#9ce6f2", 20, 180);
                 g.r2d.addFlash(0.22, "210, 240, 255");
                 rebuildRefugioStations(g, true);
             }
@@ -255,7 +286,15 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             label: "EXAMINAR COMPUERTA SIN ENERGÍA"
         });
 
-    // 3. SEALED CORRIDOR GATES
+    // 3. SEALED CORRIDOR GATES (West Monitoring door stays locked until Saphy restores auxiliary power!)
+    if (!saphyAwake) {
+        list.push({
+            id: "gate_monitoring", propKind: "sealed_gate", icon: "lock", x: -394, y: 0,
+            color: (g.save?.attempts || 0) >= 1 ? "#9ce6f2" : "#6c7080",
+            shortLabel: "COMPUERTA OESTE · SELLADA",
+            label: (g.save?.attempts || 0) >= 1 ? "EMITE UN ZUMBIDO ELÉCTRICO DÉBIL" : "SIN ENERGÍA · ACCESO BLOQUEADO"
+        });
+    }
     if (!g.save.unlockedGreenhouse) {
         list.push({
             id: "gate_greenhouse", propKind: "sealed_gate", icon: "lock", x: 382, y: -170,

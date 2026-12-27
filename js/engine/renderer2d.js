@@ -372,7 +372,10 @@ export class Renderer2D {
                     ctx.restore();
                 }
             } else {
-                drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake);
+                const camWakeCount = (arenaMode === "refugio" && state.prologue?.stage === "empty_refugio")
+                    ? (state.prologue.camWakeCount ?? 0)
+                    : -1;
+                drawCornerCameras(ctx, ship, arenaW, arenaH, arenaMode, nowSec, camsAwake, camWakeCount);
             }
         }
         drawWallLamps(ctx, voxelMap?.lamps);

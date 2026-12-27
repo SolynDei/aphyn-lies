@@ -105,8 +105,8 @@ export class VoxelMap {
     openSecretAlcoveNow() { return gen.openSecretAlcoveNow(this); }
     placeWallMountedLamps(targetCount = 3) { return gen.placeWallMountedLamps(this, targetCount); }
     generateOpenRoom(withWallLamps = false, theme = "bunker") { return gen.generateOpenRoom(this, withWallLamps, theme); }
-    generateRefugioRoom(unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false) {
-        return gen.generateRefugioRoom(this, unlockedGreenhouse, unlockedArmory, unlockedLounge);
+    generateRefugioRoom(unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false, unlockedMonitoring = true) {
+        return gen.generateRefugioRoom(this, unlockedGreenhouse, unlockedArmory, unlockedLounge, unlockedMonitoring);
     }
     generateInvernaderoRoom() { return gen.generateInvernaderoRoom(this); }
 

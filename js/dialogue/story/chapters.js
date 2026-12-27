@@ -18,7 +18,7 @@ export const LORE_LOGS = [
         id: "lore_2",
         title: "ARCHIVO LUNAR #02 // SELLOS DEL REFUGIO",
         lines: [
-            { speaker: "ARCHIVO LUNAR", portrait: "neutral", text: "[REGISTRO #02 — SEGURIDAD]: Los sellos de aislamiento del Sector 00 no fueron instalados por Aphyl. La firma biométrica de autorización pertenece a la operadora SAPHYNIEL." },
+            { speaker: "ARCHIVO LUNAR", portrait: "neutral", text: "[REGISTRO #02 — SEGURIDAD]: Los sellos de aislamiento del Sector 00 no fueron instalados por Aphyn. La firma biométrica de autorización pertenece a la operadora SAPHYNIEL." },
             { speaker: "ARCHIVO LUNAR", portrait: "sad", text: "[ANEXO]: «Si desconecto el Refugio del Núcleo, mi otra mitad no podrá apagar la unidad mientras descansa. Aunque yo tampoco vuelva a cruzar esa puerta.»" }
         ]
     },
@@ -134,7 +134,7 @@ export const STORY_CHAPTERS = [
             {
                 speaker: "SAPHYNIEL",
                 portrait: "sad",
-                text: "Escúchame un segundo, piloto. Ahí abajo el sistema repite ecos viejos y registros rotos sobre la Tierra. Si tu escáner lee cifras imposibles sobre días sin respuesta... es corrupción de Aphyl."
+                text: "Escúchame un segundo, piloto. Ahí abajo el sistema repite ecos viejos y registros rotos sobre la Tierra. Si tu escáner lee cifras imposibles sobre días sin respuesta... es corrupción de Aphyn."
             },
             {
                 speaker: "SAPHYNIEL",

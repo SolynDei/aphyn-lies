@@ -243,6 +243,33 @@ export function syncHUD(g, animateTitle = false) {
     if (skIco && skCfg) skIco.innerHTML = ICONS[skCfg.icon] || "";
     if (skName && skCfg) skName.textContent = skCfg.shortName;
 
+    // Compact peace-only Mission Strip (auto-hidden during combat and silent prologue!)
+    const qStrip = document.getElementById("hud-quest-strip");
+    const qKicker = document.getElementById("hqs-kicker");
+    const qItems = document.getElementById("hqs-items");
+    if (qStrip && qKicker && qItems) {
+        const rq = g.save?.refugioQuest || {};
+        const showStrip = g.mode !== "PROLOGUE" && g.mode !== "TITLE" && !rq.locatorGiven;
+        qStrip.classList.toggle("hidden", !showStrip);
+        if (showStrip) {
+            if (!g.save?.metIntro) {
+                const att = g.save?.attempts || 0;
+                qKicker.textContent = "OBJETIVO";
+                qItems.innerHTML = `<span class="hqs-pill">${att === 0 ? "DESCIENDE A ZONA 1" : "UN DESCENSO MÁS · ZONA 1"}</span>`;
+            } else {
+                qKicker.textContent = "RESTAURAR";
+                const cCls = rq.cableInstalled ? "is-done" : (rq.cableFound ? "is-ready" : "");
+                const lCount = Math.min(3, rq.ledParts || 0);
+                const lCls = rq.tvRepaired ? "is-done" : (lCount >= 3 ? "is-ready" : "");
+                const mCls = rq.micInstalled ? "is-done" : (rq.micFound ? "is-ready" : "");
+                const cTxt = rq.cableInstalled ? "CABLE ✓" : (rq.cableFound ? "CABLE [INSTALAR]" : "CABLE");
+                const lTxt = rq.tvRepaired ? "LED ✓" : (lCount >= 3 ? "LED 3/3 [INSTALAR]" : `LED ${lCount}/3`);
+                const mTxt = rq.micInstalled ? "MIC ✓" : (rq.micFound ? "MIC [INSTALAR]" : "MIC");
+                qItems.innerHTML = `<span class="hqs-pill ${cCls}">${cTxt}</span><span class="hqs-pill ${lCls}">${lTxt}</span><span class="hqs-pill ${mCls}">${mTxt}</span>`;
+            }
+        }
+    }
+
     const boonTagClass = (b) => {
         const s = String(b || "");
         if (s.startsWith("✦")) return " is-syn";

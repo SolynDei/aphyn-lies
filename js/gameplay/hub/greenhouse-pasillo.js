@@ -111,7 +111,7 @@ export function enterPasillo(g, door, alreadyClaimed = false) {
     g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
     g.ship.angle = 0; g.ship.shieldTimer = 0;
 
-    const nextShort = door.isBoss ? (door.nextFloor < 3 ? "TABLERO DEL JEFE" : "TRONO DE APHYL") : `PISO ${door.nextFloor} · SALA ${door.nextRoom}/5`;
+    const nextShort = door.isBoss ? (door.nextFloor < 3 ? "TABLERO DEL JEFE" : "TRONO DE APHYN") : `PISO ${door.nextFloor} · SALA ${door.nextRoom}/5`;
     const nextSub = door.isBoss ? "ENCUENTRO DE JEFE" : "SIGUIENTE FASE";
 
     g.stations = [
