@@ -133,6 +133,18 @@ export function canUnlockWeaponInZone(weapon, save) {
 }
 
 export const SKILLS_REGISTRY = {
+    dash: {
+        id: "dash",
+        name: "Impulso Vectorial",
+        shortName: "DASH",
+        icon: "dash",
+        tag: "MOVILIDAD // PRINCIPAL",
+        cooldown: 1.65,
+        unlockMode: "starter",
+        zoneExclusive: 1,
+        unlockHint: "Habilidad principal equipada desde el inicio",
+        desc: "Propulsor rápido con breve invulnerabilidad para esquivar proyectiles y reposicionarte ([CLIC DER] / [SHIFT])."
+    },
     railgun: {
         id: "railgun",
         name: "Railgun Perforadora",

@@ -3,7 +3,7 @@
 
 import { LightingSystem } from "./lighting.js";
 import { drawCachedSpecimen } from "./holo-cache.js";
-import { drawArenaFloor, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay } from "./render-layers/floors.js";
+import { drawArenaFloor, drawCrushingWalls, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay } from "./render-layers/floors.js";
 import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
     drawCornerCameras, drawCombatCameraRecDots, drawWallLamps, drawDoors,
@@ -288,7 +288,11 @@ export class Renderer2D {
 
         const offX = VIEW_W / 2, offY = VIEW_H / 2;
         let viewScale = 1.05, camX = 0, camY = 0;
-        if (scrollCamera) {
+        if (arenaMode === "vault" && state.prologue?.cam) {
+            viewScale = state.prologue.cam.zoom || 1.06;
+            camX = state.prologue.cam.x || 0;
+            camY = state.prologue.cam.y || 0;
+        } else if (scrollCamera) {
             viewScale = state.dungeon ? 1.04 : 1.12;
             camX = cam.x; camY = cam.y;
         } else if (arenaMode === "invernadero") {
@@ -351,7 +355,7 @@ export class Renderer2D {
         if (state.dungeon) drawDungeonRoomInteriors(ctx, state.dungeon, cam, nowSec);
         if (roomProps.length) drawFloorInteractables(ctx, roomProps, nowSec);
 
-        if (voxelMap && arenaMode !== "reality" && arenaMode !== "reality_hub" && arenaMode !== "bestiary" && arenaMode !== "deux") {
+        if (voxelMap && arenaMode !== "vault" && arenaMode !== "reality" && arenaMode !== "reality_hub" && arenaMode !== "bestiary" && arenaMode !== "deux") {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(voxelMap.canvas, -arenaW, -arenaH, arenaW * 2, arenaH * 2);
         }
@@ -525,6 +529,9 @@ export class Renderer2D {
         }
         ctx.scale(scale, scale);
 
+        if (arenaMode === "chess" && (state.prologue?.crushProgress || 0) > 0.005) {
+            drawCrushingWalls(ctx, arenaW, arenaH, state.prologue.crushProgress, nowSec);
+        }
         if (arenaMode === "reality" && state.reality) {
             drawRealityOverlay(ctx, state, nowSec);
         }

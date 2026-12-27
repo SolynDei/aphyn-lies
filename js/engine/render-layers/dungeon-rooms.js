@@ -530,25 +530,25 @@ function drawLoreServersInterior(ctx, rm, nowSec) {
     drawRack(-206, 98, 5);
     drawRack(160, 98, 6);
 
-    // Central Dormant Archive Terminal Console + Operator Swivel Chair
-    drawWarmGlow(ctx, 0, -4, 96, "rgba(110, 231, 255, 0.14)");
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillRect(-52, -32, 108, 46);
-    fillBevelRect(ctx, -54, -36, 108, 44, 6, "#2c3344", "#10131c", 2);
-    fillBevelRect(ctx, -42, -30, 84, 22, 3, "#101722", "#6ee7ff", 1.3);
-    // Faint standby scanline on console screen
-    ctx.fillStyle = "rgba(110, 231, 255, 0.22)";
-    ctx.fillRect(-34, -22, 42, 3);
-    ctx.fillRect(-34, -15, 24, 2);
-    // Pixel keyboard
-    ctx.fillStyle = "#181c26"; ctx.fillRect(-24, -4, 48, 8);
-    // Swivel chair tucked south of terminal
-    ctx.fillStyle = "rgba(0,0,0,0.38)";
-    ctx.beginPath(); ctx.arc(2, 36, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#3a4154"; ctx.strokeStyle = "#10121a"; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(0, 34, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#525b73";
-    ctx.fillRect(-9, 39, 18, 6);
+    // Central illuminated Breach Terminal dais + hazard perimeter border
+    ctx.strokeStyle = "rgba(110, 231, 255, 0.34)"; ctx.lineWidth = 2;
+    ctx.strokeRect(-68, -52, 136, 86);
+    for (let sx = -64; sx < 64; sx += 16) {
+        ctx.fillStyle = (Math.floor((sx + 64) / 16) & 1) ? "rgba(229, 193, 88, 0.55)" : "#141822";
+        ctx.fillRect(sx, 34, 12, 4);
+    }
+    const pulseG = 0.16 + Math.sin(nowSec * 3.0) * 0.06;
+    drawWarmGlow(ctx, 0, -14, 112, `rgba(110, 231, 255, ${pulseG.toFixed(2)})`);
+    // Operator chair & desk shadow beneath the interactive server_terminal station!
+    ctx.fillStyle = "rgba(0,0,0,0.40)";
+    ctx.beginPath(); ctx.ellipse(2, 26, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2c3344"; ctx.strokeStyle = "#10131c"; ctx.lineWidth = 1.6;
+    ctx.fillRect(-44, -2, 88, 12); ctx.strokeRect(-44, -2, 88, 12);
+    // Subtle corner warning beacons
+    for (const [bx, by] of [[-216, -166], [216, -166], [-216, 166], [216, 166]]) {
+        ctx.fillStyle = Math.floor(nowSec * 2 + bx) % 2 === 0 ? "#6ee7ff" : "#2e5468";
+        ctx.fillRect(bx - 3, by - 3, 6, 6);
+    }
 }
 
 // 7. TREASURE CHAMBER (Inlaid Velvet Pedestal Carpet & Corner Braziers)

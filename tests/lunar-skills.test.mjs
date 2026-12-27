@@ -173,9 +173,10 @@ function makeIgnoredFoes(x = 20, y = -60) {
 test("RARITIES.lunar exists and SKILL_TREES covers all 6 SKILLS_REGISTRY entries with 2 branches each", () => {
     assert.ok(RARITIES.lunar && RARITIES.lunar.id === "lunar");
     const skillIds = Object.keys(SKILLS_REGISTRY);
-    assert.deepEqual(skillIds.sort(), ["chrono", "emp", "flare", "greatsword", "railgun", "shield"]);
+    assert.deepEqual(skillIds.sort(), ["chrono", "dash", "emp", "flare", "greatsword", "railgun", "shield"]);
 
     const expectedMods = {
+        dash: ["dash_afterimage", "dash_phase"],
         railgun: ["rail_wide", "rail_echo"],
         shield: ["shield_nova", "shield_reflect"],
         flare: ["flare_solar", "flare_double"],

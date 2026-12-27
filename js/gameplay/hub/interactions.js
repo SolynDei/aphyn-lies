@@ -86,12 +86,12 @@ export function interactStation(g, st) {
         );
         return;
     }
-    if (st.id && (st.id.startsWith("reality_") || st.propKind?.startsWith("reality_"))) {
-        interactRealityStation(g, st);
-        return;
-    }
     if (st.id && st.id.startsWith("aftermath_")) {
         interactAftermathStation(g, st);
+        return;
+    }
+    if (st.id && (st.id.startsWith("reality_") || st.propKind?.startsWith("reality_"))) {
+        interactRealityStation(g, st);
         return;
     }
     if (st.id && st.id.startsWith("bestiary_")) {
@@ -336,30 +336,41 @@ export function interactStation(g, st) {
         });
         return;
     }
+    if (st.id && st.id.startsWith("dng_server_minigame_")) {
+        if (st.claimed) {
+            g.ui?.toast?.("Simulación de este servidor ya completada");
+            return;
+        }
+        const snap = {
+            dungeon: g.dungeon,
+            voxelMap: g.voxelMap,
+            stations: g.stations,
+            doors: g.doors,
+            roomProps: g.roomProps,
+            roomState: { ...g.roomState, cleared: true },
+            arenaW: g.arenaW,
+            arenaH: g.arenaH,
+            arenaMode: g.arenaMode,
+            scrollCamera: g.scrollCamera,
+            returnPos: { x: st.x, y: st.y + 52 }
+        };
+        const cont = { mode: "server_return", snapshot: snap, stationId: st.id };
+        const launch = () => startMinigameRoom(g, g.roomState?.floor || 1, g.roomState?.room || 1, cont);
+        if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
+                { kicker: "SALA DE SERVIDORES", code: "BRECHA", name: "SIMULACIÓN DE VUELO", variant: "is-pasillo" },
+                launch
+            );
+        } else {
+            launch();
+        }
+        return;
+    }
     if (st.id === "dng_stairs") {
         const zn = g.roomState.floor || 1;
         const lv = g.roomState.room || 1;
         const goBoss = lv >= MAX_LEVELS_PER_ZONE;
         const nextLevel = goBoss ? MAX_LEVELS_PER_ZONE : lv + 1;
-        if (
-            zn >= 2
-            && !goBoss
-            && g.run
-            && !g.run.minigameDoneThisRun
-            && Math.random() < 0.35
-        ) {
-            g.runStageTransition(
-                getRoomCardInfo(zn, nextLevel, false, true),
-                () => startMinigameRoom(g, zn, nextLevel, {
-                    mode: "dungeon",
-                    nextFloor: zn,
-                    nextRoom: nextLevel,
-                    isBoss: false,
-                    reward: "boon"
-                })
-            );
-            return;
-        }
         g.runStageTransition(
             getRoomCardInfo(zn, nextLevel, goBoss),
             () => g.loadRoom(zn, nextLevel, goBoss)
@@ -368,6 +379,51 @@ export function interactStation(g, st) {
     }
     if (st.id === "minigame_exit") {
         const cont = st.continuation || g.minigame?.continuation || null;
+        if (cont?.mode === "server_return" && cont.snapshot) {
+            const snap = cont.snapshot;
+            const restore = () => {
+                g.clearRoomObjects?.();
+                g.mode = "COMBAT";
+                g.arenaMode = snap.arenaMode || "chess";
+                g.dungeon = snap.dungeon;
+                g.voxelMap = snap.voxelMap;
+                g.stations = snap.stations || [];
+                g.doors = snap.doors || [];
+                g.roomProps = snap.roomProps || [];
+                g.roomState = { ...snap.roomState, cleared: true };
+                g.arenaW = snap.arenaW;
+                g.arenaH = snap.arenaH;
+                g.scrollCamera = Boolean(snap.scrollCamera);
+                g.minigame = null;
+                const term = g.stations.find((s) => s.id === cont.stationId);
+                if (term) {
+                    term.claimed = true;
+                    term.color = "#6e7a8c";
+                    term.shortLabel = "BRECHA COMPLETADA";
+                    term.label = "DATOS EXTRAÍDOS";
+                }
+                g.ship.x = snap.returnPos?.x ?? 0;
+                g.ship.y = snap.returnPos?.y ?? 0;
+                g.ship.vx = 0; g.ship.vy = 0; g.ship.dashVx = 0; g.ship.dashVy = 0;
+                g.ship.angle = 0; g.ship.iFrames = 0.6;
+                g.cam.x = g.ship.x; g.cam.y = g.ship.y;
+                g.doorGraceTimer = 0.6;
+                g.syncMobileButtons?.();
+                g.syncHUD?.(true);
+                g.syncCrtVisibility?.();
+                if (typeof g.saveRunCheckpoint === "function") g.saveRunCheckpoint();
+                openBoonPicker(g);
+            };
+            if (typeof g.runStageTransition === "function") {
+                g.runStageTransition(
+                    { kicker: "BRECHA COMPLETADA", code: "MEJORA", name: "REGRESO A SERVIDORES", variant: "is-pasillo" },
+                    restore
+                );
+            } else {
+                restore();
+            }
+            return;
+        }
         if (cont?.mode === "theater") {
             goToTheaterActWithCurtain(g, cont.actNum || 2, { allowMinigame: false });
             return;

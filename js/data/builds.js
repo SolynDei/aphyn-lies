@@ -96,6 +96,28 @@ export const WEAPON_TREES = {
 };
 
 export const SKILL_TREES = {
+    dash: [
+        {
+            id: "dash_afterimage", skillId: "dash", branch: "A",
+            title: "Estela Criogénica",
+            tag: "LUNAR · DASH",
+            desc: "Al impulsarte liberas una onda criogénica que daña enemigos cercanos y reduce -20% el enfriamiento.",
+            apply(run) {
+                run.skillMod = "dash_afterimage";
+                run.offCdMult = (run.offCdMult || 1) * 0.80;
+            }
+        },
+        {
+            id: "dash_phase", skillId: "dash", branch: "B",
+            title: "Fase Deslizante",
+            tag: "LUNAR · DASH",
+            desc: "+0.20s de invulnerabilidad, impulso más largo y borras balas enemigas al atravesarlas.",
+            apply(run) {
+                run.skillMod = "dash_phase";
+                run.shieldDurBonus = (run.shieldDurBonus || 0) + 0.15;
+            }
+        }
+    ],
     railgun: [
         {
             id: "rail_wide", skillId: "railgun", branch: "A",

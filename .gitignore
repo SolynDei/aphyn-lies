@@ -6,6 +6,8 @@ __pycache__/
 /GUIA_MEJORAS_Y_BUILDS.md
 /.local-save.json
 /.local-save.json.tmp
+/.env
+/.env.*
 /LORE.md
 /DIALOGOS.md
 /ZONA3_CONTEXTO_Y_DIALOGOS.md

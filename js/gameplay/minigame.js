@@ -221,9 +221,10 @@ export function updateMinigame(g, dt, nowSec) {
         g.audio?.playSfx?.("minigame_clear");
         pushPickupPulse("flower", flowerAmt > 1 ? `${bundle.label} +${flowerAmt}` : `+${flowerAmt}`, "flower");
         pushPickupPulse("gold", `+${bonusGold}`, "gold");
+        const isServerRun = mg.continuation?.mode === "server_return";
         g.ui?.toast?.(mg.perfectRun
-            ? `¡BRECHA PERFECTA! +${flowerAmt} Flores y +${bonusGold} Oro`
-            : `¡BRECHA SUPERADA! +${flowerAmt} ${flowerAmt === 1 ? "Flor" : "Flores"} y +${bonusGold} Oro`);
+            ? `¡BRECHA PERFECTA! +${flowerAmt} Flores, +${bonusGold} Oro${isServerRun ? " y +1 MEJORA" : ""}`
+            : `¡BRECHA SUPERADA! +${flowerAmt} ${flowerAmt === 1 ? "Flor" : "Flores"}, +${bonusGold} Oro${isServerRun ? " y +1 MEJORA" : ""}`);
 
         g.slowMoTimer = 0.25;
         g.syncHUD?.(false);

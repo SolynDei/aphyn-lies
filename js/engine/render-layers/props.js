@@ -1,6 +1,7 @@
 // Props & Architecture Render Layer Dispatcher & Barrel (js/engine/render-layers/props.js)
 
 import { drawLowPolyCube } from "./entities.js";
+import { drawPilotEnemy } from "./entities/reality-entities.js";
 import { drawRewardChest } from "./props/fixtures.js";
 import {
     drawArmoryPedestalProp, drawWildForageProp, drawMonolithAltarProp, drawPactAltarProp
@@ -134,6 +135,110 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         return;
     }
 
+    if (kind === "vault_pod_marker") {
+        // Subtle cryo-pod inspection beacon beneath open/closed capsules
+        const pulse = 0.35 + Math.sin(nowSec * 3.1 + st.x * 0.04) * 0.2;
+        ctx.strokeStyle = st.goldHint
+            ? `rgba(229, 193, 88, ${(pulse + 0.1).toFixed(2)})`
+            : `rgba(156, 230, 242, ${(pulse * 0.65).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(-14, -4, 28, 8);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "vault_blast_door") {
+        // Diegetic lock/unlock ring anchored at the heavy East Blast Door
+        const unlocked = Boolean(st.unlocked);
+        const p = 0.55 + Math.sin(nowSec * (unlocked ? 3.8 : 7.0)) * 0.35;
+        ctx.strokeStyle = unlocked ? `rgba(110, 231, 255, ${p.toFixed(2)})` : `rgba(255, 76, 96, ${p.toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-18, -28, 36, 56);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "vault_wreck") {
+        // High-craft broken/powered-down Zona 3 pilot chassis reused directly from reality-entities.js!
+        ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+        ctx.beginPath(); ctx.ellipse(2, 12, 28, 12, 0.15, 0, Math.PI * 2); ctx.fill();
+        // Oil & scorched debris spill beneath the wreck
+        ctx.fillStyle = "rgba(18, 14, 16, 0.68)";
+        ctx.beginPath(); ctx.ellipse(-10, 10, 16, 7, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2b3242";
+        ctx.fillRect(16, 8, 6, 4); ctx.fillRect(-24, -4, 5, 5);
+        // Render real Zona 3 chassis sprite powered off!
+        ctx.save();
+        ctx.globalAlpha = 0.84;
+        drawPilotEnemy(ctx, {
+            kind: st.pilotKind || "pilot_assault",
+            x: 0, y: 0,
+            faceAng: st.faceAng ?? 0.6,
+            radius: 20,
+            hitFlash: 0,
+            sniperWindup: 0,
+            telegraph: 0,
+            healTarget: null,
+            museumDisplay: false
+        }, nowSec, { poweredOff: true });
+        // Dim matte dust veil + cracked hull slash + severed spark wire
+        ctx.fillStyle = "rgba(12, 16, 26, 0.28)";
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#080a0f"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(8, 7); ctx.stroke();
+        ctx.strokeStyle = "#b86b3a"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(14, -18); ctx.lineTo(19, -15); ctx.stroke();
+        // Intermittent failing short-circuit spark
+        const sparkTick = Math.floor(nowSec * 9 + st.x * 0.1) % 19;
+        if (sparkTick === 0 || sparkTick === 2) {
+            ctx.fillStyle = sparkTick === 0 ? "#ffe596" : "#ff5c72";
+            ctx.fillRect(16, -17, 5, 5);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(17.5, -15.5, 2, 2);
+        }
+        ctx.restore();
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "vault_weapon_cradle") {
+        // High-craft dual Armory Cradle holding Pulso Estándar + Propulsor Dash
+        const pulse = 0.55 + Math.sin(nowSec * 4.2) * 0.3;
+        const glow = ctx.createRadialGradient(0, -2, 4, 0, -2, 46);
+        glow.addColorStop(0, `rgba(110, 231, 255, ${(0.34 * pulse).toFixed(2)})`);
+        glow.addColorStop(0.55, `rgba(229, 193, 88, ${(0.18 * pulse).toFixed(2)})`);
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(0, -2, 46, 0, Math.PI * 2); ctx.fill();
+
+        // Pedestal clamp base
+        ctx.fillStyle = "#181e2c"; ctx.strokeStyle = "#e5c158"; ctx.lineWidth = 2;
+        ctx.fillRect(-26, -18, 52, 36); ctx.strokeRect(-26, -18, 52, 36);
+        ctx.fillStyle = "#0e131e"; ctx.fillRect(-20, -12, 40, 24);
+
+        // Orbiting pixel calibration motes
+        for (let i = 0; i < 4; i++) {
+            const a = nowSec * 2.2 + i * (Math.PI / 2);
+            ctx.fillStyle = i % 2 === 0 ? "#6ee7ff" : "#ffe596";
+            ctx.fillRect(Math.cos(a) * 28 - 1.5, Math.sin(a) * 18 - 1.5, 3, 3);
+        }
+
+        // Porcelain-ivory Pulse Carbine + glowing cyan Dash wing resting together
+        ctx.save();
+        ctx.translate(0, -2 + bob * 0.7);
+        ctx.fillStyle = "#f4f2ea"; ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.6;
+        ctx.fillRect(-14, -9, 24, 9); ctx.strokeRect(-14, -9, 24, 9);
+        ctx.fillStyle = "#6ee7ff"; ctx.fillRect(-6, -6, 12, 3);
+        ctx.fillStyle = "#e5c158"; ctx.fillRect(10, -8, 5, 7);
+        // Dash thruster wing chip underneath
+        ctx.fillStyle = "#1c2434"; ctx.fillRect(-10, 3, 20, 7); ctx.strokeRect(-10, 3, 20, 7);
+        ctx.fillStyle = "#6ee7ff";
+        ctx.beginPath(); ctx.moveTo(8, 6.5); ctx.lineTo(-4, 2); ctx.lineTo(-2, 6.5); ctx.lineTo(-4, 11); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.restore();
+        return;
+    }
+
     if (kind === "pulse_pickup") {
         const glow = 0.45 + Math.sin(nowSec * 4.2) * 0.25;
         ctx.fillStyle = `rgba(244, 242, 234, ${(glow * 0.35).toFixed(2)})`;
@@ -213,6 +318,39 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
 
     if (kind === "saphy") { drawSaphyStationProp(ctx, st, nowSec, bob, sprites); ctx.restore(); return; }
     if (kind === "wild_bloom" || kind === "wild_seed") { drawWildForageProp(ctx, st, nowSec, bob); ctx.restore(); return; }
+    if (kind === "server_terminal") {
+        // Retro glowing mainframe breach console for Zona 1 Sala de Servidores
+        const done = Boolean(st.claimed);
+        const pulse = done ? 0.25 : (0.62 + Math.sin(nowSec * 3.8) * 0.32);
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.fillRect(-34, 10, 68, 12);
+        ctx.fillStyle = "#1b2130"; ctx.strokeStyle = done ? "#525e70" : "#6ee7ff"; ctx.lineWidth = 2.2;
+        ctx.fillRect(-32, -26, 64, 38); ctx.strokeRect(-32, -26, 64, 38);
+        ctx.fillStyle = "#0b111c"; ctx.fillRect(-25, -20, 50, 22);
+        if (done) {
+            ctx.strokeStyle = "#98dbab"; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-2, -3); ctx.lineTo(9, -15); ctx.stroke();
+        } else {
+            // Animated vertical flight radar screen inside the terminal!
+            ctx.strokeStyle = `rgba(110, 231, 255, ${(0.25 + pulse * 0.25).toFixed(2)})`;
+            ctx.lineWidth = 1;
+            const scanX = -22 + ((nowSec * 36) % 44);
+            ctx.beginPath(); ctx.moveTo(scanX, -18); ctx.lineTo(scanX, 0); ctx.stroke();
+            const shipY = -9 + Math.sin(nowSec * 4.2) * 5;
+            ctx.fillStyle = "#ffe28a";
+            ctx.beginPath(); ctx.moveTo(-10, shipY - 4); ctx.lineTo(-2, shipY); ctx.lineTo(-10, shipY + 4); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ff5c72"; ctx.fillRect(10, -15, 6, 6); ctx.fillRect(14, -7, 6, 5);
+        }
+        // Indicator LED row
+        for (let i = 0; i < 4; i++) {
+            const lit = !done && Math.floor(nowSec * 5 + i) % 4 === i;
+            ctx.fillStyle = done ? "#3b4554" : (lit ? "#ffe28a" : "#2e5a6e");
+            ctx.fillRect(-20 + i * 12, 6, 6, 3);
+        }
+        ctx.restore();
+        return;
+    }
+
     if (kind === "monolith_altar") { drawMonolithAltarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "pact_altar") { drawPactAltarProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "reality_pillar") { drawRealityPillarProp(ctx, st, nowSec, bob); ctx.restore(); return; }

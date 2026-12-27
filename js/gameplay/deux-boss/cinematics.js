@@ -312,10 +312,14 @@ function awardAndReturnRefugio(g, d) {
     }
     if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
     pushPickupPulse("flower", "+3", "flower");
-    g.runStageTransition?.(
-        { kicker: "ZONA 3 COMPLETADA", code: "04:17", name: "BAJO EL CIELO REAL", variant: "is-pasillo" },
-        () => enterDeuxAftermath(g, { playIntro: true })
-    ) ?? enterDeuxAftermath(g, { playIntro: true });
+    if (typeof g.runStageTransition === "function") {
+        g.runStageTransition(
+            { kicker: "ZONA 3 COMPLETADA", code: "04:17", name: "BAJO EL CIELO REAL", variant: "is-pasillo" },
+            () => enterDeuxAftermath(g, { playIntro: true })
+        );
+    } else {
+        enterDeuxAftermath(g, { playIntro: true });
+    }
 }
 
 export function updateDeuxDefeat(g, d, rawDt) {

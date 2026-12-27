@@ -31,6 +31,7 @@ function clearCombatEntities(g) {
     g.activeFlares = [];
     g.delayedSlashes = [];
     g.chronoTimer = 0;
+    g.deathSeq = null;
     g.bossCam = null;
     g.events?.emit?.("boss:letterbox", { active: false });
     g.events?.emit?.("boss:presentationReset");
@@ -275,6 +276,17 @@ export function enterDeuxAftermath(g, { playIntro = true } = {}) {
         phase: 1,
         aftermath: true,
         roofBroken: true,
+        defeating: false,
+        p2Biome: null,
+        slowRainTimer: 0,
+        impactFrame: 0,
+        breakoutFlash: 0,
+        anchorPullAlpha: 0,
+        deathPetals: [],
+        finalPetal: null,
+        driftingWeapon: null,
+        clash: null,
+        radioLine: null,
         backdropStage: 2,
         scrollX: 0,
         scrollY: 0,
@@ -359,6 +371,11 @@ export function enterDeuxAftermath(g, { playIntro = true } = {}) {
 }
 
 export function triggerAphylMemeEnding(g) {
+    if (g.aftermath?.endingTriggered) return;
+    if (g.aftermath) {
+        g.aftermath.endingTriggered = true;
+        g.aftermath.doorBusy = true;
+    }
     if (g.save) {
         g.save.clears = (g.save.clears || 0) + 1;
         g.save.deuxCleared = true;
@@ -378,10 +395,14 @@ export function triggerAphylMemeEnding(g) {
 
     const finish = () => {
         g.aftermath = null;
-        g.runStageTransition?.(
-            { kicker: "FINAL TEMPORAL :v", code: "REFUGIO", name: "APHYN VENCIDA FUERA DE CÁMARA", variant: "is-pasillo" },
-            () => g.enterRefugio(false, true)
-        ) ?? g.enterRefugio?.(false, true);
+        if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
+                { kicker: "FINAL TEMPORAL :v", code: "REFUGIO", name: "APHYN VENCIDA FUERA DE CÁMARA", variant: "is-pasillo" },
+                () => g.enterRefugio(false, true)
+            );
+        } else {
+            g.enterRefugio?.(false, true);
+        }
     };
 
     if (g.ui?.showVN) {
@@ -415,33 +436,45 @@ export function interactAftermathStation(g, st) {
         return true;
     }
     if (st.id === "aftermath_door_z2") {
-        g.aftermath = null;
+        if (g.isTransitioningRoom || g.aftermath?.doorBusy) return false;
+        if (g.aftermath) g.aftermath.doorBusy = true;
         startTheaterZone(g, { directEntry: false, actNum: 1 });
         return true;
     }
     if (st.id === "aftermath_door_z3") {
-        g.aftermath = null;
+        if (g.isTransitioningRoom || g.aftermath?.doorBusy) return false;
+        if (g.aftermath) g.aftermath.doorBusy = true;
         runLedShutterTransition(
             g,
             { kicker: "ZONA 3 // LA REALIDAD", code: "3-1", name: "CAMPO DE FLORES", variant: "" },
-            () => startRealityZone(g, { directEntry: false, partNum: 1 })
+            () => {
+                g.aftermath = null;
+                startRealityZone(g, { directEntry: false, partNum: 1 });
+            }
         );
         return true;
     }
     if (st.id === "aftermath_door_aphyl") {
+        if (g.isTransitioningRoom || g.aftermath?.doorBusy) return false;
         triggerAphylMemeEnding(g);
         return true;
     }
     if (st.id === "aftermath_refugio") {
-        g.aftermath = null;
-        const returnFn = () => g.enterRefugio(false, true);
+        if (g.isTransitioningRoom || g.aftermath?.doorBusy) return false;
+        if (g.aftermath) g.aftermath.doorBusy = true;
+        const returnFn = () => {
+            g.aftermath = null;
+            g.enterRefugio(false, true);
+        };
         if (g.arenaMode === "theater" || g.arenaMode === "camerino") {
             runCurtainTransition(g, { kicker: "FUNCIÓN CERRADA", code: "REFUGIO", name: "EL REFUGIO LUNAR" }, returnFn);
-        } else {
-            g.runStageTransition?.(
+        } else if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
                 { kicker: "REGRESO", code: "REFUGIO", name: "EL REFUGIO LUNAR", variant: "is-pasillo" },
                 returnFn
-            ) ?? returnFn();
+            );
+        } else {
+            returnFn();
         }
         return true;
     }

@@ -58,8 +58,8 @@ test("getDivergenceTier maps instability ranges cleanly", () => {
 test("loadSave migrates legacy saves safely and preserves settings on reset", () => {
     const store = installMemoryStorage();
     const fresh = loadSave();
-    assert.deepEqual(fresh.unlockedSkills, []);
-    assert.equal(fresh.equippedSkill, null);
+    assert.deepEqual(fresh.unlockedSkills, ["dash"]);
+    assert.equal(fresh.equippedSkill, "dash");
     assert.equal(fresh.garden.length, 6);
     assert.equal(hasExistingSave(fresh), false);
 
@@ -75,17 +75,17 @@ test("loadSave migrates legacy saves safely and preserves settings on reset", ()
 
     const migrated = loadSave();
     assert.equal(migrated.skillProgV2, true);
-    assert.deepEqual(migrated.unlockedSkills, []);
-    assert.equal(migrated.equippedSkill, null);
+    assert.deepEqual(migrated.unlockedSkills, ["dash"]);
+    assert.equal(migrated.equippedSkill, "dash");
     assert.equal(migrated.upgradeSpentTotal, (5 + 8) + 4);
     assert.equal(migrated.settings.volume, 0.25);
     assert.equal(hasExistingSave(migrated), true);
 
-    migrated.unlockedSkills = ["railgun"];
+    migrated.unlockedSkills = ["dash", "railgun"];
     migrated.equippedSkill = "railgun";
     persistSave(migrated);
     const reloaded = loadSave();
-    assert.deepEqual(reloaded.unlockedSkills, ["railgun"]);
+    assert.deepEqual(reloaded.unlockedSkills, ["dash", "railgun"]);
     assert.equal(reloaded.equippedSkill, "railgun");
 
     const reset = resetSaveData(reloaded.settings);

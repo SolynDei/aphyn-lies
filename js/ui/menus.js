@@ -11,6 +11,7 @@ import { closeUpgradesMatrix } from "./upgrades-menu.js";
 import { closeBuildCodex } from "./build-codex.js";
 import { runBootLoaderAndIntroVN } from "./boot-sequence.js";
 import { isNativeApp, getNativeApi, APP_VERSION } from "../core/native-bridge.js";
+import { ENABLE_SQUAD_PROLOGUE } from "../gameplay/squad-prologue/config.js";
 
 // Stage 0: Boot Asset Preloader -> "???" Startup VN (Beta Disclaimer + HW Accel Check + Fullscreen) -> Lampyris Intro
 export function bootStartupSequence(g) {
@@ -401,20 +402,23 @@ export function initTitleEasterEgg(g) {
 
 export function refreshMenuButtons(g) {
     const hasSave = hasExistingSave(g.save);
+    const inVaultOnly = Boolean(g.save.squadPrologueDone && !g.save.prologueDone && !g.save.metIntro);
     const midRun = Boolean(g.save.activeRun);
     const inDungeon = midRun && g.save.lastSafeZone?.type === "dungeon_level" && g.save.lastSafeZone.door;
     const inPasillo = midRun && g.save.lastSafeZone?.type === "pasillo" && g.save.lastSafeZone.door;
 
     document.getElementById("btn-menu-continue").classList.toggle("hidden", !hasSave);
-    document.getElementById("btn-menu-refugio").classList.toggle("hidden", !hasSave);
+    document.getElementById("btn-menu-refugio").classList.toggle("hidden", !hasSave || inVaultOnly);
     document.getElementById("btn-menu-new").classList.toggle("hidden", !hasSave);
     document.getElementById("btn-menu-start").classList.toggle("hidden", hasSave);
 
     if (hasSave) {
         const d = g.save.lastSafeZone?.door;
-        document.getElementById("menu-continue-meta").textContent = inDungeon
-            ? (d.isBoss ? `ZONA ${d.zone} · JEFE` : `ZONA ${d.zone} · NIVEL ${d.level}`)
-            : (inPasillo ? `ZONA ${d.nextFloor} · DESCANSO` : "REFUGIO LUNAR");
+        document.getElementById("menu-continue-meta").textContent = inVaultOnly
+            ? "ALMACÉN 00-B"
+            : (inDungeon
+                ? (d.isBoss ? `ZONA ${d.zone} · JEFE` : `ZONA ${d.zone} · NIVEL ${d.level}`)
+                : (inPasillo ? `ZONA ${d.nextFloor} · DESCANSO` : "REFUGIO LUNAR"));
         document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INCURSIÓN" : "BASE SEGURA";
     }
 }
@@ -495,7 +499,8 @@ export function returnToMainMenu(g) {
     closeBuildCodex(g);
     g.closePauseMenu?.();
     g.closeChangelogModal?.();
-    g.ui.closeVN();
+    g.stopSquadPrologue?.();
+    g.ui.closeVN(true);
     g.ui.closePanel();
     g.events?.emit("boss:presentationReset");
     runSceneTransition(() => {
@@ -516,6 +521,13 @@ export function startFromMenu(g, forceRefugio = false) {
     const needsPrologue = !g.save.metIntro && !g.save.prologueDone;
     const launch = (playPrologue) => {
         const menu = document.getElementById("title-screen");
+        // Direct CRT Video-Loss handoff into Squad Prologue so piano 00:00 hits with ZERO delay!
+        if (playPrologue && ENABLE_SQUAD_PROLOGUE && !g.save.squadPrologueDone && typeof g.startSquadPrologue === "function") {
+            menu.classList.remove("visible");
+            menu.classList.add("hidden");
+            g.startSquadPrologue("opening_crt");
+            return;
+        }
         runSceneTransition(() => {
             menu.classList.remove("visible");
             menu.classList.add("hidden");
@@ -531,7 +543,11 @@ export function startFromMenu(g, forceRefugio = false) {
                 && g.save.lastSafeZone.door;
 
             if (playPrologue) {
-                g.startPrologue();
+                if (ENABLE_SQUAD_PROLOGUE && !g.save.squadPrologueDone && typeof g.startSquadPrologue === "function") {
+                    g.startSquadPrologue("opening_crt");
+                } else {
+                    g.startPrologue();
+                }
             } else if (canResumeDungeon) {
                 const d = g.save.lastSafeZone.door;
                 g.run = createBaseRunStats(g.save, { preserve: structuredClone(g.save.activeRun.run) });
@@ -551,17 +567,30 @@ export function startFromMenu(g, forceRefugio = false) {
         });
     };
 
-    // If the player ALREADY completed the playable prologue previously, let them skip it on New Game!
+    // Reaching Almacén 00-B is a saved checkpoint:
+    //  - CONTINUAR goes straight to 00-B (skipping Escuadrón 04:17)
+    //  - NUEVA PARTIDA resets save and ALWAYS plays Escuadrón 04:17 when choosing "JUGAR PRÓLOGO"
+    if (needsPrologue && !forceRefugio && g.save.squadPrologueDone) {
+        launch(true);
+        return;
+    }
+
+    // Swap buttons so JUGAR PRÓLOGO is the primary action!
     if (needsPrologue && hasCompletedPrologueGlobally()) {
         openConfirmModal(g, {
             kicker: "PRÓLOGO COMPLETADO ANTERIORMENTE",
-            title: "¿SALTAR EL PRÓLOGO?",
-            desc: "Ya superaste la Bóveda de Chasis antes. Puedes saltar directo al Refugio o volver a vivir el prólogo jugable.",
-            okLabel: "SALTAR AL REFUGIO",
-            cancelLabel: "JUGAR PRÓLOGO",
+            title: "¿VOLVER A VIVIR EL PRÓLOGO?",
+            desc: "Ya superaste la Bóveda de Chasis antes. Puedes jugar el prólogo cinematográfico completo o saltar directo al Refugio.",
+            okLabel: "JUGAR PRÓLOGO",
+            cancelLabel: "SALTAR AL REFUGIO",
             danger: false,
-            onCancel: () => launch(true),
             onConfirm: () => {
+                g.save.squadPrologueDone = false;
+                persistSave(g.save);
+                launch(true);
+            },
+            onCancel: () => {
+                g.save.squadPrologueDone = true;
                 g.save.prologueDone = true;
                 persistSave(g.save);
                 launch(false);

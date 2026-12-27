@@ -97,6 +97,7 @@ export const DEFAULT_SAVE = {
     theaterCleared: false,
     deuxCleared: false,
     metIntro: false,
+    squadPrologueDone: false,
     prologueDone: false,
     storyChapter: 0,           // Channel 1: Linear Main Story chapter progression
     highestFloor: 1,
@@ -110,15 +111,15 @@ export const DEFAULT_SAVE = {
     unlockedWing: false,       // Armory — Unlocked ONLY with Flowers (6 Flores) via Flower Chute!
     unlockedLounge: false,     // South Resting Lounge — NO Flowers needed! Opened remotely by Saphyniel during restoration briefing!
     unlockedWeapons: ["pulse"],// Hades II-style Armory physical weapon pedestals
-    skillProgV2: true,         // Progression v2: Start with NO Railgun; unlock advancing & via Zone-specific parts!
-    unlockedSkills: [],        // Empty at start! Railgun unlocks after Zona 1-1 Miniboss; others via skillParts
+    skillProgV2: true,         // Progression v2: Start with Dash primary skill; Railgun unlocks from Zona 1-1 Miniboss!
+    unlockedSkills: ["dash"],  // Dash unlocked from start; Railgun unlocks after Zona 1-1 Miniboss; others via skillParts
     skillParts: makeDefaultSkillParts(),
     refugioPower: 0,           // 0 = Dark/Unpowered (flashlight), 1 = Auxiliary power (Saphy woke), 2 = Full power (Cable installed)
     refugioRoomsSeen: makeDefaultRoomsSeen(),
     refugioQuest: makeDefaultRefugioQuest(),
     titleSecretFound: false,
     equippedWeapon: "pulse",   // Future-ready weapon registry slot ("pulse" | "shotgun" | "lance")
-    equippedSkill: null,       // Starts empty (null) until first skill is unlocked!
+    equippedSkill: "dash",     // Primary starter skill!
     seeds: 1,
     seedBag: { luna: 1, aurora: 0, eclipse: 0 },
     garden: makeEmptyGarden(),
@@ -218,13 +219,14 @@ export function loadSave() {
             : [];
 
         const isV2 = Boolean(parsed.skillProgV2);
-        const unlockedSkills = isV2 && Array.isArray(parsed.unlockedSkills)
+        const rawUnlocked = isV2 && Array.isArray(parsed.unlockedSkills)
             ? [...new Set(parsed.unlockedSkills.filter((s) => typeof s === "string" && s.length > 0))]
             : [];
+        const unlockedSkills = rawUnlocked.includes("dash") ? rawUnlocked : ["dash", ...rawUnlocked];
         const rawEquippedSkill = isV2 && typeof parsed.equippedSkill === "string" ? parsed.equippedSkill : null;
         const equippedSkill = (rawEquippedSkill && unlockedSkills.includes(rawEquippedSkill))
             ? rawEquippedSkill
-            : (unlockedSkills[0] || null);
+            : (unlockedSkills[0] || "dash");
 
         const defaultParts = makeDefaultSkillParts();
         const rawParts = isV2 ? toPlainObj(parsed.skillParts) : {};
@@ -363,6 +365,7 @@ export function loadSave() {
             deuxCleared: Boolean(parsed.deuxCleared),
             lastDeath: rawLastDeath,
             metIntro: Boolean(parsed.metIntro),
+            squadPrologueDone: Boolean(parsed.squadPrologueDone),
             prologueDone: Boolean(parsed.prologueDone),
             storyChapter: toNonNegInt(parsed.storyChapter, 0),
             highestFloor: Math.max(1, toNonNegInt(parsed.highestFloor, 1)),
@@ -408,7 +411,7 @@ export function loadSave() {
 }
 
 export function hasExistingSave(save) {
-    return Boolean(save && (save.metIntro || save.attempts > 0 || save.clears > 0 || save.affinity > 0));
+    return Boolean(save && (save.metIntro || save.squadPrologueDone || save.attempts > 0 || save.clears > 0 || save.affinity > 0));
 }
 
 export function resetSaveData(keepSettings = null) {

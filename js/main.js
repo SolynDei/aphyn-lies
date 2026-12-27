@@ -51,8 +51,12 @@ import {
 } from "./gameplay/hub-zones.js";
 import { isTheaterPortalUnlocked, isRealityPortalUnlocked } from "./gameplay/hub/refugio.js";
 import {
-    startPlayablePrologue, enterPrologueDescent, pickupPrologueWeapon, updatePrologueTick
+    startPlayablePrologue, interactPrologueStation, damagePrologueShip, updatePrologueTick
 } from "./gameplay/prologue-mode.js";
+import { SquadPrologue, PROLOGUE_MUSIC_SRC } from "./gameplay/squad-prologue/index.js";
+import { GLOBAL_DASH_TUNING } from "./gameplay/squad-prologue/config.js";
+import { SQUAD_VOICE_CLIPS } from "./gameplay/squad-prologue/dialogue.js";
+import { bindSquadPrologueUi, renderSquadPrologueUi, hideSquadPrologueUi } from "./ui/squad-prologue-ui.js";
 
 const WAVE_TIMEOUT_SEC = 18;
 const SMALL_W = 575, SMALL_H = 315;
@@ -155,6 +159,9 @@ class AphynLiesGame {
         this.recallSeq = null;
         this.reconstructSeq = null;
         this.prologue = null;
+        this.squadPrologue = null;
+        this.squadDashPressed = false;
+        this.globalDashCd = 0;
         this.refugioZone = "central";
         this.camPanTarget = null;
         this.camPanHighlightMonitoring = false;
@@ -398,7 +405,159 @@ class AphynLiesGame {
     enterDoor(door) {
         this.runStageTransition(getPasilloCardInfo(door), () => this.enterPasillo(door));
     }
-    startPrologue() { startPlayablePrologue(this); }
+    startPrologue() {
+        this.stopSquadPrologue();
+        startPlayablePrologue(this);
+    }
+    stopSquadPrologue() {
+        if (Array.isArray(this._vaultVeilTimers)) {
+            for (const id of this._vaultVeilTimers) clearTimeout(id);
+            this._vaultVeilTimers = [];
+        }
+        const veil = document.getElementById("sq-vault-veil");
+        veil?.classList.remove("is-solid", "is-card", "is-reveal");
+        document.getElementById("hud-layer")?.classList.remove("hud-vault-fade");
+        if (this.squadPrologue) {
+            this.squadPrologue.dispose();
+            this.squadPrologue = null;
+        }
+        this.squadDashPressed = false;
+        hideSquadPrologueUi();
+    }
+    tryGlobalDash() {
+        const inPrologueDash = this.mode === "PROLOGUE" && (
+            this.prologue?.stage === "descent"
+            || this.prologue?.stage === "crush"
+            || (this.prologue?.stage === "vault" && this.prologue?.weaponPicked && !this.prologue?.doorSeqActive)
+        );
+        if ((this.mode !== "COMBAT" && !inPrologueDash) || this.ship.dead || this.isTransitioningRoom) return false;
+        if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive || this.deux?.defeating)) return false;
+        // When Dash is the equipped primary skill, unify [SHIFT] with Right-Click skill!
+        if (this.getEquippedSkill() === "dash") {
+            if (this.ship.offCd > 0 && !this.debug?.flags?.instantCd) return false;
+            cancelDanceEmote(this);
+            fireEquippedSkill(this);
+            return true;
+        }
+        if ((this.globalDashCd || 0) > 0) return false;
+        const mv = this.getMoveVector();
+        const mLen = Math.hypot(mv.x, mv.y);
+        const dx = mLen > 0.08 ? mv.x / mLen : Math.sin(this.ship.angle);
+        const dy = mLen > 0.08 ? mv.y / mLen : -Math.cos(this.ship.angle);
+        this.ship.dashVx = dx * GLOBAL_DASH_TUNING.speed;
+        this.ship.dashVy = dy * GLOBAL_DASH_TUNING.speed;
+        this.ship.iFrames = Math.max(this.ship.iFrames || 0, GLOBAL_DASH_TUNING.iFrames);
+        this.ship.scaleX = 1.24; this.ship.scaleY = 0.78;
+        this.globalDashCd = GLOBAL_DASH_TUNING.cooldown;
+        this.r2d?.spawnRing?.(this.ship.x, this.ship.y, "#6ee7ff", 46);
+        this.r2d?.spawnParticles?.(this.ship.x, this.ship.y, "#9ce6f2", 7, 155);
+        this.audio?.beep?.(340, 0.06, "triangle", 0.025);
+        return true;
+    }
+    damagePrologueShip(dmg = 1) { damagePrologueShip(this, dmg); }
+    startSquadPrologue(startPhase = "opening_crt", { onDone = null } = {}) {
+        this.stopSquadPrologue();
+        this.isFiringPrimary = false;
+        this.isHoldingSkill = false;
+        this.deathSeq = null;
+        this.recallSeq = null;
+        this.reconstructSeq = null;
+        this.ui?.closeVN?.(true);
+        this.audio?.unlock?.();
+        this.audio?.preloadVoiceClips?.(SQUAD_VOICE_CLIPS);
+        this.audio?.preloadTimelineTrack?.(PROLOGUE_MUSIC_SRC);
+        this.audio?.stopSequencer?.();
+        this.audio?.stopUniqueBgm?.(0.2);
+        this.mode = "SQUAD_PROLOGUE";
+        this.clearRoomObjects?.();
+        if (this.scannerSvg) this.scannerSvg.innerHTML = "";
+        if (this.scannerCards) this.scannerCards.innerHTML = "";
+        document.getElementById("boss-bar-wrap")?.classList.add("hidden");
+        document.getElementById("title-screen")?.classList.add("hidden");
+        document.getElementById("title-screen")?.classList.remove("visible");
+        document.getElementById("hud-layer")?.classList.add("hidden");
+        bindSquadPrologueUi(this);
+        this.squadPrologue = new SquadPrologue({
+            createCanvas: (w, h) => document.createElement("canvas"),
+            gameAudio: this.audio,
+            isTouch: this.isTouch,
+            onStoryLine: (line, meta) => {
+                if (!line) {
+                    this.ui?.closeVN?.(true);
+                    return;
+                }
+                if (this.ui?.showVN) {
+                    this.isFiringPrimary = false;
+                    this.ui.showVN([line], meta, null, { seamless: true });
+                }
+            },
+            onStoryBeat: (lines, meta, onDoneBeat) => {
+                if (this.ui?.showVN) {
+                    this.isFiringPrimary = false;
+                    this.ui.showVN(lines, meta, onDoneBeat);
+                } else {
+                    onDoneBeat?.();
+                }
+            },
+            onComplete: () => {
+                const veil = document.getElementById("sq-vault-veil");
+                const hud = document.getElementById("hud-layer");
+                this.squadPrologue = null;
+                this.squadDashPressed = false;
+                this.isFiringPrimary = false;
+                this.ui?.closeVN?.(true);
+
+                // Clamp opaque dark veil instantly over the glowing visor so Almacén 00-B never snaps in!
+                if (veil) {
+                    veil.classList.remove("is-reveal", "is-card");
+                    veil.classList.add("is-solid");
+                    void veil.offsetWidth;
+                }
+                hideSquadPrologueUi();
+
+                if (this.save) {
+                    this.save.squadPrologueDone = true;
+                    if (!this.save.prologueDone && !this.save.metIntro) {
+                        this.save.lastSafeZone = { type: "vault", door: null, claimed: false };
+                    }
+                    persistSave(this.save);
+                    this.refreshMenuButtons?.();
+                }
+
+                hud?.classList.add("hud-vault-fade");
+                hud?.classList.remove("hidden");
+                if (typeof onDone === "function") onDone();
+                else this.startPrologue();
+                // Hold the cryo-capsule sealed until the dark veil starts lifting so the player sees 100% of U-02 opening!
+                if (this.prologue && !this.prologue.capsuleDone) {
+                    this.prologue.capsuleDelay = 2.45;
+                }
+                this.applyTouchVisibility?.();
+                this.syncCrtVisibility?.();
+
+                // Slow, breathing title->vault handoff: quiet obsidian pause -> ALMACÉN 00-B card -> gentle 2.35s reveal
+                this._vaultVeilTimers = [];
+                this._vaultVeilTimers.push(setTimeout(() => veil?.classList.add("is-card"), 220));
+                this._vaultVeilTimers.push(setTimeout(() => {
+                    if (veil) {
+                        veil.classList.remove("is-solid");
+                        veil.classList.add("is-reveal");
+                    }
+                }, 2350));
+                this._vaultVeilTimers.push(setTimeout(() => {
+                    hud?.classList.remove("hud-vault-fade");
+                }, 3450));
+                this._vaultVeilTimers.push(setTimeout(() => {
+                    veil?.classList.remove("is-card", "is-reveal");
+                }, 4900));
+            }
+        });
+        this.squadPrologue.start({ startPhase });
+        renderSquadPrologueUi(this.squadPrologue.getUiSnapshot());
+        this.applyTouchVisibility?.();
+        this.syncMobileButtons?.();
+        this.syncCrtVisibility?.();
+    }
     notifyInstability(delta = 8) {
         if (delta > 0) {
             this.ui.setBondTone(this.save?.affinity || 0);
@@ -445,16 +604,23 @@ class AphynLiesGame {
 
     handleLeftAction() {
         if (this.mode === "PROLOGUE") {
-            if (this.prologue?.stage === "vault" && this.nearestStation?.id === "vault_exit") {
-                this.runStageTransition(
-                    { kicker: "PRÓLOGO // ZONA 1", code: "0-1", name: "PRIMER DESCENSO (SIN ARMA)", variant: "" },
-                    () => enterPrologueDescent(this)
-                );
-            } else if (this.prologue?.stage === "empty_refugio" && this.nearestStation?.id === "prologue_weapon") {
-                pickupPrologueWeapon(this);
-            } else if (this.prologue?.unarmed) {
-                this.audio.beep(190, 0.05, "square", 0.025);
-                this.ui.toast("Módulo de armamento no instalado");
+            const pr = this.prologue;
+            if (pr?.stage === "vault" && (!pr.capsuleDone || pr.doorSeqActive)) return;
+            if (pr?.stage === "vault" || pr?.stage === "empty_refugio") {
+                const picked = this.nearestStation || this.pickHoveredStation?.(210);
+                if (picked) { interactPrologueStation(this, picked); return; }
+                if (pr.stage === "vault" && !pr.weaponPicked) {
+                    this.audio.beep(190, 0.05, "square", 0.025);
+                    this.ui.toast("Recoge el Módulo de Pulso + Dash en la Cuna M-01");
+                }
+                return;
+            }
+            if (pr?.stage === "descent" && !pr.unarmed && this.ship.fireTimer <= 0) {
+                const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
+                if (!wep.isLance) {
+                    firePrimaryWeapon(this);
+                    this.ship.fireTimer = (wep.fireInterval || 0.34) * getEffectiveFireRateMult(this);
+                }
             }
             return;
         }
@@ -503,7 +669,12 @@ class AphynLiesGame {
     }
 
     handleRightAction() {
-        if (this.mode !== "COMBAT") return;
+        const canPrologueSkill = this.mode === "PROLOGUE" && (
+            this.prologue?.stage === "descent"
+            || this.prologue?.stage === "crush"
+            || (this.prologue?.stage === "vault" && this.prologue?.weaponPicked && !this.prologue?.doorSeqActive)
+        );
+        if (this.mode !== "COMBAT" && !canPrologueSkill) return;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive)) return;
         if (!this.getEquippedSkill()) return;
         cancelDanceEmote(this);
@@ -582,6 +753,31 @@ class AphynLiesGame {
 
     update(rawDt, nowSec) {
         if (this.isFocusPaused) return;
+        if (this.mode === "SQUAD_PROLOGUE") {
+            if (!this.squadPrologue || this.debug?.isOpen() || this.isPauseMenuOpen() || this.isConfirmOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            const vnBusy = Boolean(this.ui?.isBusy?.());
+            const mv = vnBusy ? { x: 0, y: 0 } : this.getMoveVector();
+            const dashNow = !vnBusy && Boolean(this.squadDashPressed);
+            this.squadDashPressed = false;
+            const aimActive = !vnBusy && Boolean(this.aimStick.active || this.mouseView.active);
+            const aimViewX = this.aimStick.active
+                ? (this.squadPrologue.player?.x || 215) + Math.cos(this.aimStick.angle - Math.PI / 2) * 260
+                : this.mouseView.x;
+            const aimViewY = this.aimStick.active
+                ? (this.squadPrologue.player?.y || 360) + Math.sin(this.aimStick.angle - Math.PI / 2) * 260
+                : this.mouseView.y;
+            this.squadPrologue.update(rawDt, {
+                moveX: mv.x,
+                moveY: mv.y,
+                aimActive,
+                aimViewX,
+                aimViewY,
+                firing: !vnBusy && Boolean(this.isFiringPrimary),
+                dashPressed: dashNow,
+                skipHold: Boolean(this.keys["KeyX"]) && !this.ui?.isVoiceLocked?.()
+            });
+            return;
+        }
         if (this.mode === "DYING") {
             if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
             this.r2d.updateFx(rawDt * 0.14, null);
@@ -635,6 +831,7 @@ class AphynLiesGame {
             dt = rawDt * 0.28;
         }
         if (this.hpAlertTimer > 0) this.hpAlertTimer = Math.max(0, this.hpAlertTimer - rawDt);
+        if (this.globalDashCd > 0) this.globalDashCd = Math.max(0, this.globalDashCd - rawDt);
         if (this.skillReadyTimer > 0) this.skillReadyTimer = Math.max(0, this.skillReadyTimer - rawDt);
         if (this.skillReadyBlinkTimer > 0) this.skillReadyBlinkTimer = Math.max(0, this.skillReadyBlinkTimer - rawDt);
         if (this.doorGraceTimer > 0) this.doorGraceTimer = Math.max(0, this.doorGraceTimer - rawDt);
@@ -669,10 +866,11 @@ class AphynLiesGame {
             }
         }
 
-        const deuxLocked = this.arenaMode === "deux" && Boolean(
+        const vaultLocked = this.mode === "PROLOGUE" && this.prologue?.stage === "vault" && (!this.prologue.capsuleDone || this.prologue.doorSeqActive);
+        const deuxLocked = vaultLocked || (this.arenaMode === "deux" && Boolean(
             this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming
             || this.deux?.spaceAscentActive || this.deux?.defeating
-        );
+        ));
         const mv = deuxLocked ? { x: 0, y: 0 } : this.getMoveVector();
         const exploreMult = getExploreSpeedMult(this.save);
         const inActiveBestiaryDuel = this.arenaMode === "bestiary" && Boolean(this.bestiary?.activeKind);
@@ -730,7 +928,7 @@ class AphynLiesGame {
         // Orientation + PC Light Lock-On / Mobile Flashlight Aim-Assist
         const darkUnpoweredHub = (this.mode === "REFUGIO" && (this.save.refugioPower || 0) === 0)
             || (this.mode === "PROLOGUE" && this.prologue?.stage === "empty_refugio");
-        if ((this.mode === "PROLOGUE" && (this.prologue?.stage === "vault" || this.prologue?.stage === "descent")) || darkUnpoweredHub) {
+        if ((this.mode === "PROLOGUE" && (this.prologue?.stage === "vault" || this.prologue?.stage === "descent" || this.prologue?.stage === "crush")) || darkUnpoweredHub) {
             if (this.enemies.length > 0) this.updateEnemyVisibility();
             if (this.mouseView.active) {
                 const mw = this.r2d.viewportToWorld(this.mouseView.x, this.mouseView.y);
@@ -972,6 +1170,18 @@ class AphynLiesGame {
         const nowSec = now / 1000;
         this.update(dt, nowSec);
         this.syncAdaptiveMusic();
+        if (this.mode === "SQUAD_PROLOGUE") {
+            if (this.squadPrologue && this.r2d.ctx) {
+                this.squadPrologue.render(this.r2d.ctx);
+                renderSquadPrologueUi(this.squadPrologue.getUiSnapshot());
+            }
+            const ph = this.squadPrologue?.phase || "";
+            const showAimCursor = !this.isTouch && (ph === "sector_1" || ph === "sector_2" || ph === "sector_3" || ph === "trans_1_2" || ph === "trans_2_3");
+            if (showAimCursor) renderCustomCursor(this, dt, nowSec);
+            else this.cursorEl?.classList.add("hidden");
+            requestAnimationFrame((t) => this.loop(t));
+            return;
+        }
         if (this.mode === "TITLE") {
             const ctx = this.r2d.ctx;
             if (ctx) {

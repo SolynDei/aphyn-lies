@@ -228,7 +228,9 @@ export class LightingSystem {
 
         // Pure darkness cutout — ONLY removes darkness where the flashlight/lamps reach!
         const baseDark = optics.darkAlpha ?? 0.90;
-        const darkAlpha = state.arenaMode === "theater" ? Math.min(0.84, baseDark * 0.92) : baseDark;
+        const darkAlpha = state.arenaMode === "vault"
+            ? 0.56
+            : (state.arenaMode === "theater" ? Math.min(0.84, baseDark * 0.92) : baseDark);
         const dctx = this.dctx;
         dctx.clearRect(0, 0, this.bw, this.bh);
         dctx.globalCompositeOperation = "source-over";

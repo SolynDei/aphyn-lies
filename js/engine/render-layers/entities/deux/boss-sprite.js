@@ -19,16 +19,17 @@ function drawPlasmaPlume(ctx, x, y, len, w, outerCol, midCol, coreCol, flk) {
     pRect(ctx, x - Math.round(fl * 0.42), y - Math.max(1, Math.floor((w - 2) / 2)), Math.round(fl * 0.42), Math.max(2, w - 2), coreCol);
 }
 
-function drawCommanderChassis(ctx, flash, isP2, cracked, visorOn, flk, nowSec, boostMult = 1) {
-    // Palette directly echoes player's porcelain-ivory / obsidian / gold filigree / lunar-cyan!
+function drawCommanderChassis(ctx, flash, isP2, cracked, visorOn, flk, nowSec, boostMult = 1, squadBlue = false) {
+    // Palette directly echoes player's porcelain-ivory / obsidian / gold filigree / lunar-cyan
+    // (or clean uncorrupted steel-blue livery when drawn as Unit 02 in Escuadrón 04:17!)
     const out   = "#07080d";
-    const cHi   = flash ? "#ffffff" : (isP2 ? "#fffdf5" : "#eef2f8");
-    const cTop  = flash ? "#f5f5f5" : (isP2 ? "#f6f0de" : "#cfd5e2");
-    const cMid  = flash ? "#e4e4e4" : (isP2 ? "#d6cab0" : "#8f98ac");
-    const cShd  = flash ? "#c8c8c8" : (isP2 ? "#8f8368" : "#4c5468");
-    const cDark = "#141822";
+    const cHi   = flash ? "#ffffff" : (squadBlue ? "#e8f6ff" : (isP2 ? "#fffdf5" : "#eef2f8"));
+    const cTop  = flash ? "#f5f5f5" : (squadBlue ? "#b4d6f4" : (isP2 ? "#f6f0de" : "#cfd5e2"));
+    const cMid  = flash ? "#e4e4e4" : (squadBlue ? "#729ec8" : (isP2 ? "#d6cab0" : "#8f98ac"));
+    const cShd  = flash ? "#c8c8c8" : (squadBlue ? "#3b5d86" : (isP2 ? "#8f8368" : "#4c5468"));
+    const cDark = squadBlue ? "#16243a" : "#141822";
     const cTrim = !visorOn ? "#3b4256" : (isP2 ? "#e5c158" : (cracked ? "#ff5c72" : "#6ee7ff"));
-    const cGold = isP2 ? "#ffe596" : (cracked ? "#ff9b42" : "#e5c158");
+    const cGold = squadBlue ? "#84dfff" : (isP2 ? "#ffe596" : (cracked ? "#ff9b42" : "#e5c158"));
 
     // 1. Triple Heavy Thruster Plumes (center main vernier + twin outer bells!)
     if (visorOn) {
@@ -253,9 +254,11 @@ function drawSeraphMonitorWings(ctx, e, nowSec) {
     ctx.restore();
 }
 
-export function drawDeuxBoss(ctx, e, nowSec) {
+export function drawDeuxBoss(ctx, e, nowSec, opts = null) {
     if (!e || e.kind !== "deux_boss") return false;
     const isP2 = e.phase === 2 || Boolean(e.coronated);
+    const squadBlue = Boolean(opts?.squadBlue);
+    const chassisScale = Number(opts?.chassisScale) || 1;
     const flash = e.hitFlash > 0;
     const flk = (Math.sin(nowSec * 38) + 1) * 0.5;
     const bob = Math.sin(nowSec * (isP2 ? 5.2 : 3.2)) * (isP2 ? 4 : 2.5);
@@ -267,6 +270,7 @@ export function drawDeuxBoss(ctx, e, nowSec) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, deathAlpha));
     ctx.translate(Math.round(e.x), Math.round(e.y + bob + bowProg * 5));
+    if (chassisScale !== 1) ctx.scale(chassisScale, chassisScale);
     // Solemn crimson-gold farewell halo ring pulsing behind Deux once in Time 4!
     if ((fx?.aphynFarewellRing || 0) > 0.02) {
         const ra = Math.min(1, fx.aphynFarewellRing);
@@ -293,7 +297,7 @@ export function drawDeuxBoss(ctx, e, nowSec) {
     }
 
     ctx.rotate(e.faceAng ?? Math.PI);
-    drawCommanderChassis(ctx, flash, isP2, e.wingCracked, visorOn && (e.visorDim ?? 1) > 0.05, flk, nowSec, e.invuln && isP2 ? 1.55 : 1.0);
+    drawCommanderChassis(ctx, flash, isP2, e.wingCracked, visorOn && (e.visorDim ?? 1) > 0.05, flk, nowSec, e.invuln && isP2 ? 1.55 : 1.0, squadBlue);
 
     if (e.parryActive) {
         const pulse = 0.72 + Math.sin(nowSec * 24) * 0.28;

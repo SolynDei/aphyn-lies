@@ -294,15 +294,44 @@ export function drawTheaterFloor(ctx, state, nowSec) {
     // 2. Act-specific painted backdrop along the north wall
     drawStageBackdrop(ctx, arenaW, arenaH, act, nowSec, Boolean(state.theaterCleared));
 
-    // 3. Handcrafted polished oak stage planks
-    drawOakPlanks(ctx, -arenaW, stageTop, arenaW * 2, arenaH - stageTop, "#4c3224", "#442c20", "#261610", "rgba(255, 224, 178, 0.06)");
+    // 3. Handcrafted polished oak stage planks (SAME grand stage across ALL 3 Acts — only backdrop & props change!)
+    drawOakPlanks(ctx, -arenaW, stageTop, arenaW * 2, arenaH - stageTop, "#4c3224", "#422a1e", "#24140e", "rgba(255, 224, 178, 0.065)");
 
-    // Subtle warm golden floor wash from overhead stage lights
-    const wash = ctx.createRadialGradient(0, -20, 40, 0, -20, arenaW * 0.95);
-    wash.addColorStop(0, act === 3 ? "rgba(245, 198, 210, 0.14)" : "rgba(255, 224, 165, 0.16)");
-    wash.addColorStop(1, "rgba(18, 10, 12, 0.25)");
+    // Carved stage trapdoor seam + subtle inlaid brass compass medallion at center stage!
+    ctx.save();
+    ctx.strokeStyle = "rgba(22, 12, 8, 0.55)"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(-72, -16, 144, 96);
+    ctx.strokeStyle = "rgba(216, 180, 88, 0.24)"; ctx.lineWidth = 1.4;
+    ctx.strokeRect(-68, -12, 136, 88);
+    ctx.fillStyle = "#c9a658";
+    ctx.fillRect(-5, 28, 10, 4); // sunken brass pull ring
+    ctx.strokeStyle = "rgba(229, 193, 88, 0.16)"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(0, 32, 236, 142, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Subtle warm floor patina & ambient overhead stage light wash
+    const wash = ctx.createRadialGradient(0, -10, 40, 0, -10, arenaW * 0.96);
+    wash.addColorStop(0, act === 3 ? "rgba(245, 206, 198, 0.16)" : "rgba(255, 226, 168, 0.18)");
+    wash.addColorStop(0.7, "rgba(62, 34, 24, 0.06)");
+    wash.addColorStop(1, "rgba(14, 8, 10, 0.34)");
     ctx.fillStyle = wash;
     ctx.fillRect(-arenaW, stageTop, arenaW * 2, arenaH - stageTop);
+
+    // Ornate brass corner angle brackets marking the exact playable stage corners!
+    for (const [bx, by, sx, sy] of [
+        [-arenaW + 58, stageTop + 6, 1, 1],
+        [arenaW - 58, stageTop + 6, -1, 1],
+        [-arenaW + 58, arenaH - 18, 1, -1],
+        [arenaW - 58, arenaH - 18, -1, -1]
+    ]) {
+        ctx.strokeStyle = "rgba(216, 180, 88, 0.42)"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(bx + sx * 24, by); ctx.lineTo(bx, by); ctx.lineTo(bx, by + sy * 20); ctx.stroke();
+        ctx.fillStyle = "#e5c158"; ctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
+    }
+
+    // Crisp recessed stage-wall shadow separating backdrop wall from walkable floor!
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.fillRect(-arenaW, stageTop, arenaW * 2, 16);
 
     // Stage floor spike marks ("T" tape marks where actors stand!)
     ctx.fillStyle = "rgba(242, 232, 196, 0.35)";

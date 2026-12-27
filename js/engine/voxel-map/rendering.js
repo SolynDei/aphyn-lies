@@ -93,11 +93,17 @@ export function paintCell(map, c, r) {
                 return;
             }
             if (near1) {
-                ctx.fillStyle = map.theme === "chess" ? "#d8b458" : "#dad4bb";
+                ctx.fillStyle = map.theme === "chess" ? "#e5c158" : "#dad4bb";
                 ctx.fillRect(x, y, 2, 2);
+                if (map.theme === "chess" && ((c + r) & 3) === 0) {
+                    ctx.fillStyle = "#fff2c2";
+                    ctx.fillRect(x, y, 1, 1);
+                }
                 return;
             }
-            ctx.fillStyle = ((c + r) & 1) ? "#2b2f3d" : "#232734";
+            ctx.fillStyle = map.theme === "chess"
+                ? ((((c * 5 + r * 3) % 9) === 0) ? "#363c50" : (((c + r) & 1) ? "#252a38" : "#1e222e"))
+                : (((c + r) & 1) ? "#2b2f3d" : "#232734");
             ctx.fillRect(x, y, 2, 2);
             return;
         }
@@ -206,13 +212,28 @@ export function paintCell(map, c, r) {
     }
 
     if (map.theme === "chess") {
-        const vein = ((c * 5 + r * 3) % 11 === 0) || ((c * 2 - r * 7 + 99) % 13 === 0);
-        ctx.fillStyle = vein ? "#8f8c82" : (((c ^ r) & 1) ? "#b2aea2" : "#a6a296");
+        // Sculpted Royal Marble Columns & Walls w/ carved cornice, fluted shading & subtle veining
+        const nOpen = !map.isSolidCell(c, r - 1);
+        const sOpen = !map.isSolidCell(c, r + 1);
+        const wOpen = !map.isSolidCell(c - 1, r);
+        const eOpen = !map.isSolidCell(c + 1, r);
+        const vein = ((c * 7 + r * 11) % 19 === 0) || ((c * 3 - r * 5 + 99) % 23 === 0);
+        const flute = (c & 1) === 0;
+        ctx.fillStyle = vein ? "#7d7a72" : (flute ? "#c9c2b0" : "#b5ae9d");
         ctx.fillRect(x, y, 2, 2);
-        if (isExposedEdge) {
-            ctx.fillStyle = "#d8b458";
+        if (nOpen || wOpen) {
+            ctx.fillStyle = "#efe7d2";
+            if (nOpen) ctx.fillRect(x, y, 2, 1);
+            if (wOpen) ctx.fillRect(x, y, 1, 2);
+        }
+        if (sOpen || eOpen) {
+            ctx.fillStyle = "#5c574d";
+            if (sOpen) ctx.fillRect(x, y + 1, 2, 1);
+            if (eOpen) ctx.fillRect(x + 1, y, 1, 2);
+        }
+        if (isExposedEdge && ((c + r) & 3) === 0) {
+            ctx.fillStyle = "#e5c158";
             ctx.fillRect(x, y, 2, 1);
-            ctx.fillRect(x, y, 1, 2);
         }
         return;
     }

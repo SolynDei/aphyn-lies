@@ -1,7 +1,7 @@
 // Arena Floor Render Layer Dispatcher & Barrel (js/engine/render-layers/floors.js)
 
 import {
-    drawVaultFloor, drawChessFloor, drawPasilloFloor,
+    drawVaultFloor, drawCrushingWalls, drawChessFloor, drawPasilloFloor,
     drawMinigameFloor, drawBunkerFloor
 } from "./floors/dungeon-floors.js";
 import { drawStandaloneGreenhouseFloor, drawLunarSpaceVista } from "./floors/greenhouse-floor.js";
@@ -11,12 +11,12 @@ import { drawRealityFloor, drawRealityHubFloor, drawRealityObstacles, drawRealit
 import { drawDeuxFloor } from "./floors/deux-floor.js";
 import { drawBestiaryFloor } from "./floors/bestiary-floor.js";
 
-export { drawLunarSpaceVista, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay };
+export { drawLunarSpaceVista, drawCrushingWalls, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay };
 
 export function drawArenaFloor(ctx, state, nowSec) {
     const { arenaW, arenaH, arenaMode, minigame } = state;
 
-    if (arenaMode === "vault") { drawVaultFloor(ctx, arenaW, arenaH); return; }
+    if (arenaMode === "vault") { drawVaultFloor(ctx, arenaW, arenaH, state, nowSec); return; }
     if (arenaMode === "chess") { drawChessFloor(ctx, state); return; }
     if (arenaMode === "pasillo") { drawPasilloFloor(ctx, arenaW, arenaH); return; }
     if (arenaMode === "invernadero") { drawStandaloneGreenhouseFloor(ctx, arenaW, arenaH, nowSec); return; }

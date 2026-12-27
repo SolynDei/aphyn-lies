@@ -372,10 +372,14 @@ export function updateBullets(g, dt) {
             }
             if (!hitAlly) {
                 const dShip = Math.hypot(g.ship.x - b.x, g.ship.y - b.y);
-                if (g.ship.shieldTimer > 0 && dShip < 32) {
-                    dead = true; g.r2d.spawnParticles(b.x, b.y, "#e5c158", 5, 130); g.audio.playSfx("parry");
+                if (((g.ship.shieldTimer || 0) > 0 || (g.ship.dashPhaseTimer || 0) > 0) && dShip < 34) {
+                    dead = true;
+                    g.r2d?.spawnParticles?.(b.x, b.y, (g.ship.dashPhaseTimer || 0) > 0 ? "#6ee7ff" : "#e5c158", 5, 130);
+                    g.audio?.playSfx?.("parry");
                 } else if (dShip < 11 + b.radius) {
-                    dead = true; damagePlayer(g, b.heavy ? "Ataque pesado enemigo" : "Proyectil enemigo", b.dmg || 1);
+                    dead = true;
+                    if (g.mode === "PROLOGUE") g.damagePrologueShip?.(b.dmg || 1);
+                    else damagePlayer(g, b.heavy ? "Ataque pesado enemigo" : "Proyectil enemigo", b.dmg || 1);
                 }
             }
         }

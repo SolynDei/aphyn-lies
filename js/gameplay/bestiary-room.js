@@ -602,19 +602,27 @@ export function interactBestiaryStation(g, st) {
             g.ui?.toast?.("Desbloquea la Armería para acceder a la Sala del Bestiario");
             return true;
         }
-        g.runStageTransition?.(
-            { kicker: "ARMERÍA", code: "MUSEO", name: "ARCHIVO HOLOGRÁFICO", variant: "is-pasillo" },
-            () => enterBestiaryRoom(g)
-        ) ?? enterBestiaryRoom(g);
+        if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
+                { kicker: "ARMERÍA", code: "MUSEO", name: "ARCHIVO HOLOGRÁFICO", variant: "is-pasillo" },
+                () => enterBestiaryRoom(g)
+            );
+        } else {
+            enterBestiaryRoom(g);
+        }
         return true;
     }
     if (!g.bestiary) return false;
     if (st.id === "bestiary_exit") {
         stopBestiaryDuel(g, false);
-        g.runStageTransition?.(
-            { kicker: "BESTIARIO", code: "ARMERÍA", name: "REGRESO A LA ARMERÍA", variant: "is-pasillo" },
-            () => g.enterRefugio(false, false, { spawnAt: "armory_bestiary" })
-        ) ?? g.enterRefugio?.(false, false, { spawnAt: "armory_bestiary" });
+        if (typeof g.runStageTransition === "function") {
+            g.runStageTransition(
+                { kicker: "BESTIARIO", code: "ARMERÍA", name: "REGRESO A LA ARMERÍA", variant: "is-pasillo" },
+                () => g.enterRefugio(false, false, { spawnAt: "armory_bestiary" })
+            );
+        } else {
+            g.enterRefugio?.(false, false, { spawnAt: "armory_bestiary" });
+        }
         return true;
     }
     if (st.id === "bestiary_santier") {

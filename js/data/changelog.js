@@ -3,12 +3,27 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v4.17",
+        date: "DIC 2026",
+        title: "Versión 4.17 — Antes de Todo",
+        tagline: "Nuevo prólogo cinematográfico «Escuadrón 04:17» con doblaje continuo en español LATAM, Almacén 00-B renovado y rework visual de las Zonas 1 y 2.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Prólogo cinematográfico «Escuadrón 04:17» sincronizado con música real, 3 tutoriales interactivos, escape a 4x hipervelocidad, secuencia PEM orbital y título APHYN LIES monocromático." },
+            { tag: "NUEVO", text: "Doblaje continuo en español LATAM con filtro de radio lunar y caja de texto persistente estilo visual novel (primera tanda a velocidad natural 1.0x)." },
+            { tag: "NUEVO", text: "Almacén 00-B rediseñado: despertar desde cápsula U-02, cápsulas anteriores abiertas y selladas, transición suave desde el título y obtención de Pulso + Dash inicial." },
+            { tag: "MEJORA", text: "Dash pasa a ser la habilidad principal desde el inicio; la Railgun se conserva como desbloqueo tras el minijefe." },
+            { tag: "MEJORA", text: "Rework visual completo de la Zona 1 (incluyendo sala de servidores con minijuego vertical) y Zona 2 (títeres, escenarios del teatro y rediseño de la Princesa)." },
+            { tag: "FIX", text: "Arquitectura modularizada en archivos más manejables, correcciones de continuidad narrativa y mejoras de audio y radio." }
+        ]
+    },
+    {
         version: "v3.9.5",
         date: "DIC 2026",
         title: "Versión 3.9.5 — Galería del Refugio",
         tagline: "Portales simétricos en el Refugio, epílogos explorables entre zonas, selector de vida para SAN-TIER 67 y mejoras visuales.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "MEJORA", text: "Refugio renovado con pared norte plana y 3 puertas simétricas y animadas; las puertas de viaje rápido se abren al vencer al jefe de la zona anterior." },
             { tag: "NUEVO", text: "Epílogos entre zonas: tras vencer a cada jefe puedes caminar por la sala, hablar con Saphyniel y decidir cuándo avanzar." },

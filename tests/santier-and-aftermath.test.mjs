@@ -10,6 +10,8 @@ import {
     enterChessAftermath, enterTheaterAftermath, enterDeuxAftermath,
     interactAftermathStation, triggerAphylMemeEnding
 } from "../js/gameplay/boss-aftermath.js";
+import { drawDeuxSlowRain } from "../js/engine/render-layers/entities/deux/hazards-fx.js";
+import { interactStation } from "../js/gameplay/hub/interactions.js";
 import { DEUX_P1_HP } from "../js/gameplay/deux-boss/constants.js";
 import { makeDefaultSave } from "../js/core/save.js";
 
@@ -122,9 +124,25 @@ test("Post-boss aftermath arenas spawn Saphyniel, open next-zone doors, and Deux
     assert.equal(g.aftermath.kind, "deux");
     assert.equal(g.deux.aftermath, true);
     assert.equal(g.deux.roofBroken, true);
+    assert.equal(g.deux.slowRainTimer, 0);
+    assert.equal(g.deux.impactFrame, 0);
+    assert.equal(g.deux.breakoutFlash, 0);
+    assert.equal(g.deux.defeating, false);
     assert.ok(g.stations.some((s) => s.id === "aftermath_saphy"));
     assert.ok(g.stations.some((s) => s.id === "aftermath_door_aphyl"));
     assert.ok(g.stations.some((s) => s.id === "aftermath_deux_relic"));
+
+    // drawDeuxSlowRain must not paint black fillRect/text when slowRainTimer is undefined or 0
+    let drawCalls = 0;
+    const mockCtx = {
+        save() {}, restore() {},
+        fillRect() { drawCalls++; },
+        fillText() { drawCalls++; }
+    };
+    drawDeuxSlowRain(mockCtx, undefined, 680, 380, 1);
+    drawDeuxSlowRain(mockCtx, 0, 680, 380, 1);
+    drawDeuxSlowRain(mockCtx, NaN, 680, 380, 1);
+    assert.equal(drawCalls, 0);
 
     const prevFlores = g.save.flores;
     triggerAphylMemeEnding(g);
@@ -132,6 +150,56 @@ test("Post-boss aftermath arenas spawn Saphyniel, open next-zone doors, and Deux
     assert.ok(g.save.stats.endingsSeen.includes("meme_aphyl"));
     assert.equal(g.returnedRefugio, true);
     assert.ok(g.vnCalls.at(-1).lines.some((l) => /fuera de c[aá]mara/i.test(l.text)));
+});
+
+test("interactStation routes all 3 post-boss doors cleanly without reality_ hijack or double-transition", () => {
+    // 1. After Peon -> aftermath_door_z2 enters Theater Act I
+    const g1 = makeStubGame();
+    enterChessAftermath(g1, { playIntro: false });
+    const z2Door = g1.stations.find((s) => s.id === "aftermath_door_z2");
+    assert.ok(z2Door);
+    interactStation(g1, z2Door);
+    assert.equal(g1.arenaMode, "theater");
+    assert.equal(g1.theater?.act, 1);
+
+    // 2. After Princesa (Camerino Epilogue) -> aftermath_door_z3 MUST NOT be hijacked by propKind "reality_portal"
+    const g2 = makeStubGame();
+    enterTheaterAftermath(g2, { firstClear: true, playIntro: false });
+    const z3Door = g2.stations.find((s) => s.id === "aftermath_door_z3");
+    assert.ok(z3Door);
+    assert.equal(z3Door.propKind, "reality_portal");
+    interactStation(g2, z3Door);
+    assert.equal(g2.arenaMode, "reality");
+    assert.equal(g2.reality?.part, 1);
+
+    // 3. After Deux -> aftermath_door_aphyl triggers meme ending and calls runStageTransition/enterRefugio EXACTLY ONCE
+    const g3 = makeStubGame();
+    let stageCalls = 0;
+    let refugioCalls = 0;
+    g3.runStageTransition = (_card, cb) => { stageCalls++; cb?.(); };
+    g3.enterRefugio = () => { refugioCalls++; };
+    enterDeuxAftermath(g3, { playIntro: false });
+    const aphylDoor = g3.stations.find((s) => s.id === "aftermath_door_aphyl");
+    assert.ok(aphylDoor);
+    interactStation(g3, aphylDoor);
+    assert.equal(stageCalls, 1);
+    assert.equal(refugioCalls, 1);
+    assert.ok(g3.save.stats.endingsSeen.includes("meme_aphyl"));
+
+    // 4. Re-entering aftermath_door_aphyl before VN completes must not double-trigger
+    const g4 = makeStubGame();
+    let pendingDone = null;
+    let refugioCalls4 = 0;
+    g4.ui.showVN = (_lines, _title, onDone) => { pendingDone = onDone; };
+    g4.runStageTransition = (_card, cb) => { cb?.(); };
+    g4.enterRefugio = () => { refugioCalls4++; };
+    enterDeuxAftermath(g4, { playIntro: false });
+    const door4 = g4.stations.find((s) => s.id === "aftermath_door_aphyl");
+    interactStation(g4, door4);
+    interactStation(g4, door4);
+    assert.equal(g4.save.clears, 1);
+    pendingDone?.();
+    assert.equal(refugioCalls4, 1);
 });
 
 test("boss-aftermaths portraits exist on disk and aftermath modules stay DOM-free", () => {

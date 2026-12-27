@@ -419,6 +419,32 @@ export function drawArmoryPedestalProp(ctx, st, nowSec, bob) {
             ctx.fillRect(1 + gU * 22, 3.4 - gU * 0.6, 2.6, 2.6);
         }
         ctx.restore();
+    } else if (st.skillId === "dash") {
+        // Impulso Vectorial (Dash) — Winged porcelain-ivory & lunar-cyan thruster chevron emblem
+        ctx.save();
+        ctx.scale(1.14, 1.14);
+        // Trailing cyan thrust streaks
+        const dp = 0.65 + Math.sin(nowSec * 9) * 0.35;
+        if (unlocked) {
+            ctx.fillStyle = `rgba(110, 231, 255, ${(0.55 * dp).toFixed(2)})`;
+            ctx.fillRect(-19, -2.2, 11, 4.4);
+            ctx.fillRect(-16, -7.2, 7, 2.4);
+            ctx.fillRect(-16, 4.8, 7, 2.4);
+        }
+        // Main swept delta thruster wing housing
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#525566";
+        ctx.beginPath();
+        ctx.moveTo(15, 0); ctx.lineTo(-4, -12); ctx.lineTo(-9, -8); ctx.lineTo(-2, 0);
+        ctx.lineTo(-9, 8); ctx.lineTo(-4, 12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Gold center keel & nozzle collar
+        ctx.fillStyle = unlocked ? "#e5c158" : "#686c7c";
+        ctx.fillRect(-7, -2.5, 13, 5);
+        // Lunar-cyan forward tip energy lance
+        ctx.fillStyle = unlocked ? "#6ee7ff" : "#5e6270";
+        ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(6, -4.5); ctx.lineTo(8, 0); ctx.lineTo(6, 4.5); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
     } else if (st.skillId === "railgun") {
         // Cañón Railgun Perforador — Twin magnetic rails, copper induction coils & pulsing cyan plasma channel
         ctx.save();

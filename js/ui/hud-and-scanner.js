@@ -146,7 +146,13 @@ export function syncHUD(g, animateTitle = false) {
     };
     const dngSub = g.dungeon ? (roomTypeLabels[g.roomState.activeRoomType] || "EXPLORANDO") : "";
     const nextLoc = g.mode === "PROLOGUE"
-        ? (g.prologue?.stage === "vault" ? "BÓVEDA DE CHASIS" : (g.prologue?.stage === "empty_refugio" ? "REFUGIO LUNAR" : "ZONA 1"))
+        ? (g.prologue?.stage === "vault"
+            ? "ALMACÉN 00-B // ESTASIS"
+            : (g.prologue?.stage === "empty_refugio"
+                ? "REFUGIO LUNAR"
+                : (g.prologue?.stage === "crush"
+                    ? "SECTOR 1-1 // PROTOCOLO DE INVASIÓN"
+                    : `SECTOR 1-1 // OLEADA ${g.prologue?.wave || 1}/2`)))
         : (g.mode === "REFUGIO"
             ? (refugioWingNames[g.refugioZone] || "REFUGIO LUNAR")
             : (g.arenaMode === "camerino"
@@ -205,7 +211,7 @@ export function syncHUD(g, animateTitle = false) {
     const hpNum = document.getElementById("hud-hp-num");
     if (hpNum) hpNum.textContent = `${hp}/${maxHp}`;
 
-    const hasDamageWarning = Boolean(g.mode === "COMBAT" && g.run && g.run.tookDamage && hp < maxHp);
+    const hasDamageWarning = Boolean((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && g.run && g.run.tookDamage && hp < maxHp);
     const warnClass = hasDamageWarning
         ? (hp <= HP_PER_HEART ? "hp-warn-1" : (hp <= HP_PER_HEART * 2 ? "hp-warn-2" : (hp <= HP_PER_HEART * 3 ? "hp-warn-3" : "")))
         : "";

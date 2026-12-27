@@ -25,7 +25,7 @@ import android.widget.Toast;
 import java.io.File;
 
 public class MainActivity extends Activity {
-    private static final String APP_VERSION = "3.9.5";
+    private static final String APP_VERSION = "4.17";
     private static final String PAGES_URL = "https://solyndei.github.io/aphyn-lies/?native=android";
     private static final String PREFS = "aphyn_native_prefs";
     private static final String KEY_BETA = "beta_enabled";

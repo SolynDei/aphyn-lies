@@ -1,5 +1,5 @@
 // Zona 2 — El Gran Teatro: Per-Act Common Enemy AI (DOM-free)
-import { THEATER_W, THEATER_H } from "./config.js";
+import { THEATER_W, THEATER_H, THEATER_STAGE_TOP, THEATER_STAGE_BOT, THEATER_STAGE_X } from "./config.js";
 import { updateTheaterPrincess, updatePrincessLeftArm, updatePrincessRightArm, styledShoot } from "./princess.js";
 
 export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
@@ -323,8 +323,8 @@ export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
                 }
                 if (g.theater) {
                     g.theater.hazardSpots.push({
-                        x: Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x)),
-                        y: Math.max(-THEATER_H + 85, Math.min(THEATER_H - 75, g.ship.y)),
+                        x: Math.max(-THEATER_STAGE_X + 26, Math.min(THEATER_STAGE_X - 26, g.ship.x)),
+                        y: Math.max(THEATER_STAGE_TOP + 28, Math.min(THEATER_STAGE_BOT - 24, g.ship.y)),
                         r: 52, age: 0, dur: 1.25, triggered: false
                     });
                 }
@@ -343,6 +343,10 @@ export function updateTheaterEnemy(g, e, edt, nx, ny, shoot, nowSec) {
         return true;
     }
 
+    if (e.x < -THEATER_STAGE_X + 14) e.x = -THEATER_STAGE_X + 14;
+    if (e.x > THEATER_STAGE_X - 14) e.x = THEATER_STAGE_X - 14;
+    if (e.y < THEATER_STAGE_TOP + 8) e.y = THEATER_STAGE_TOP + 8;
+    if (e.y > THEATER_STAGE_BOT - 8) e.y = THEATER_STAGE_BOT - 8;
     return false;
 }
 

@@ -6,6 +6,10 @@ import { sayNarrator } from "../../ui/theater-ui.js";
 // Expanded theatrical stage (+~75% area) for the upcoming 3-piece Princess boss & obstacles!
 export const THEATER_W = 672;
 export const THEATER_H = 384;
+// Exact walkable oak stage bounds (strictly below the painted back wall & inside velvet side wings!)
+export const THEATER_STAGE_TOP = -THEATER_H + 146; // -238
+export const THEATER_STAGE_BOT = THEATER_H - 34;     // +350
+export const THEATER_STAGE_X = THEATER_W - 82;       // ±590
 export const CAMERINO_W = 480;
 export const CAMERINO_H = 272;
 

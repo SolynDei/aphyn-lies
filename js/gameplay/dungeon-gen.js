@@ -605,6 +605,17 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 forageKind: spotBIsFlower ? "flower" : "seed",
                 claimed: false
             });
+        } else if (rm.type === "lore_servers" && zone === 1) {
+            g.stations.push({
+                id: `dng_server_minigame_${rm.id}`, roomId: rm.id,
+                propKind: "server_terminal",
+                icon: "boon",
+                x: rm.cx, y: rm.cy - 14,
+                color: "#6ee7ff",
+                shortLabel: "TERMINAL DE BRECHA",
+                label: "SIMULACIÓN DE VUELO · RECOMPENSA: MEJORA",
+                claimed: false
+            });
         } else if (rm.type === "monolith") {
             g.stations.push({
                 id: `dng_monolith_${rm.id}`, roomId: rm.id,

@@ -168,6 +168,7 @@ export class DebugController {
         this.g.closeChangelogModal?.();
         this.g.closeSettingsModal();
         this.g.closeConfirmModal();
+        this.g.stopSquadPrologue?.();
     }
 
     ensureRunExists() {
@@ -308,6 +309,14 @@ export class DebugController {
                     <button class="dbg-btn" data-act="z3_deux_p1">JEFE: DEUX (F1)</button>
                     <button class="dbg-btn" data-act="z3_deux_p2">JEFE: DEUX DEI (F2)</button>
                     <button class="dbg-btn danger" data-act="z3_deux_death">MUERTE CINEMÁTICA DEUX</button>
+                </div>
+                <div class="dbg-sec-title" style="margin-top:10px; opacity:0.85;">PRÓLOGO ESCUADRÓN 04:17</div>
+                <div class="dbg-grid">
+                    <button class="dbg-btn" data-act="sq_s1">PRÓLOGO: SECTOR 1</button>
+                    <button class="dbg-btn" data-act="sq_s2">PRÓLOGO: SECTOR 2</button>
+                    <button class="dbg-btn danger" data-act="sq_pem">PRÓLOGO: PEM 04:17</button>
+                    <button class="dbg-btn" data-act="sq_orbit">PRÓLOGO: LUNA PEM → CIELO</button>
+                    <button class="dbg-btn" data-act="sq_sky">PRÓLOGO: ESPACIO / TÍTULO</button>
                 </div>
                 <div class="dbg-sec-title" style="margin-top:10px; opacity:0.85;">EPÍLOGOS POST-JEFE Y TRANSICIONES</div>
                 <div class="dbg-grid">
@@ -594,6 +603,11 @@ export class DebugController {
                 startDeuxBoss(g, { startPhase: 2, skipIntro: true });
                 if (g.enemies?.[0]) startDeuxDefeat(g, g.enemies[0]);
                 return;
+            case "sq_s1": this.ensureGameVisible(); this.closeModal(); g.startSquadPrologue?.("sector_1"); return;
+            case "sq_s2": this.ensureGameVisible(); this.closeModal(); g.startSquadPrologue?.("sector_2"); return;
+            case "sq_pem": this.ensureGameVisible(); this.closeModal(); g.startSquadPrologue?.("pem_flash"); return;
+            case "sq_orbit": this.ensureGameVisible(); this.closeModal(); g.startSquadPrologue?.("pem_orbit"); return;
+            case "sq_sky": this.ensureGameVisible(); this.closeModal(); g.startSquadPrologue?.("space_pan"); return;
             case "dbg_after_z1":
                 this.ensureGameVisible();
                 this.ensureRunExists();
@@ -745,6 +759,7 @@ export class DebugController {
             case "reset_seen":
                 g.save.seenDialogues = {};
                 g.save.metIntro = false;
+                g.save.squadPrologueDone = false;
                 g.save.prologueDone = false;
                 g.save.unlockedLounge = false;
                 g.save.refugioPower = 0;

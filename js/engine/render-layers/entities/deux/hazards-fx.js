@@ -251,7 +251,7 @@ export function drawDeuxLaserSweeps(ctx, laserSweeps, arenaW, arenaH, nowSec) {
 }
 
 export function drawDeuxSlowRain(ctx, slowRainTimer, arenaW, arenaH, nowSec) {
-    if (slowRainTimer <= 0) return;
+    if (!Number.isFinite(slowRainTimer) || slowRainTimer <= 0) return;
     const a = Math.min(1, slowRainTimer / 0.5);
     ctx.save();
     ctx.fillStyle = `rgba(112, 72, 200, ${(0.14 * a).toFixed(2)})`;
@@ -344,7 +344,9 @@ export function drawDeuxDeathFarewellFX(ctx, d, ship, nowSec) {
 }
 
 export function drawDeuxImpactFrame(ctx, impactFrame, breakoutFlash, arenaW, arenaH) {
-    const flashA = Math.max(impactFrame > 0.02 ? Math.min(0.45, impactFrame * 1.8) : 0, (breakoutFlash || 0) * 0.65);
+    const imp = Number.isFinite(impactFrame) ? impactFrame : 0;
+    const brk = Number.isFinite(breakoutFlash) ? breakoutFlash : 0;
+    const flashA = Math.max(imp > 0.02 ? Math.min(0.45, imp * 1.8) : 0, brk * 0.65);
     if (flashA <= 0.02) return;
     ctx.save();
     ctx.fillStyle = `rgba(255, 252, 240, ${flashA.toFixed(2)})`;

@@ -13,15 +13,17 @@ function drawExhaustPlume(ctx, x, y, len, w, colOuter, colInner, flicker) {
     if (flicker > 0.55) r(ctx, x - fl - 4, y - 1, 2, 2, colInner);
 }
 
-export function drawPilotEnemy(ctx, e, nowSec) {
+export function drawPilotEnemy(ctx, e, nowSec, opts = null) {
     if (!e?.kind?.startsWith("pilot_")) return false;
-    const flash = e.hitFlash > 0;
+    const poweredOff = Boolean(opts?.poweredOff);
+    const squadBlue = Boolean(opts?.squadBlue);
+    const flash = !poweredOff && e.hitFlash > 0;
     const ang = typeof e.faceAng === "number" ? e.faceAng : Math.atan2(e.aimY || 1, e.aimX || 0);
-    const flk = (Math.sin(nowSec * 36 + (e.x || 0) * 0.3) + 1) * 0.5;
-    const bob = e.museumDisplay ? Math.sin(nowSec * 2.6 + (e.x || 0) * 0.04) * 2.2 : 0;
+    const flk = poweredOff ? 0 : (Math.sin(nowSec * 36 + (e.x || 0) * 0.3) + 1) * 0.5;
+    const bob = (!poweredOff && e.museumDisplay) ? Math.sin(nowSec * 2.6 + (e.x || 0) * 0.04) * 2.2 : 0;
 
     // World-space telegraphs & tethers drawn BEFORE ship rotation
-    if (e.kind === "pilot_sniper" && e.sniperWindup > 0) {
+    if (!poweredOff && e.kind === "pilot_sniper" && e.sniperWindup > 0) {
         const a = e.sniperAng ?? ang;
         const locked = e.sniperWindup <= 0.35;
         ctx.save();
@@ -34,7 +36,7 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         ctx.stroke();
         ctx.restore();
     }
-    if (e.kind === "pilot_blade" && e.telegraph > 0) {
+    if (!poweredOff && e.kind === "pilot_blade" && e.telegraph > 0) {
         ctx.save();
         ctx.strokeStyle = Math.floor(nowSec * 22) % 2 === 0 ? "#ff5c72" : "#ffe28a";
         ctx.lineWidth = 2.6;
@@ -45,7 +47,7 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         ctx.stroke();
         ctx.restore();
     }
-    if (e.kind === "pilot_pod" && e.healTarget && e.healTarget.hp > 0) {
+    if (!poweredOff && e.kind === "pilot_pod" && e.healTarget && e.healTarget.hp > 0) {
         ctx.save();
         ctx.strokeStyle = `rgba(110, 231, 255, ${(0.55 + Math.sin(nowSec * 10) * 0.25).toFixed(2)})`;
         ctx.lineWidth = 3;
@@ -82,15 +84,24 @@ export function drawPilotEnemy(ctx, e, nowSec) {
     ctx.rotate(ang);
 
     const out = "#0a0c12";
-    const hi  = flash ? "#ffffff" : "#a8b2c4";
-    const mid = flash ? "#ffffff" : "#6c7484";
-    const shd = flash ? "#dcdcdc" : "#404654";
-    const drk = "#222734";
+    const hi  = flash ? "#ffffff" : (squadBlue ? "#dff2ff" : "#a8b2c4");
+    const mid = flash ? "#ffffff" : (squadBlue ? "#7ca7d0" : "#6c7484");
+    const shd = flash ? "#dcdcdc" : (squadBlue ? "#3f628c" : "#404654");
+    const drk = squadBlue ? "#1d2e47" : "#222734";
+    const trimWarn = squadBlue ? "#6ee7ff" : "#e58e40";
+    const trimTip  = squadBlue ? "#aef2ff" : "#ff9b42";
+    const eyeCol   = squadBlue ? "#6ee7ff" : "#ff4858";
+    const eyeHi    = squadBlue ? "#eefcff" : "#ffd0d6";
+    const visorMain = squadBlue ? "#6ee7ff" : "#f0b458";
+    const visorDim  = squadBlue ? "#2f7da4" : "#9c6828";
+    const capCol    = squadBlue ? "#72d8ff" : "#d8a83c";
 
     if (e.kind === "pilot_assault") {
         // === MK-II CHASIS DE ASALTO — Battered Slate Twin of the Player's Hero Ship ===
-        drawExhaustPlume(ctx, -16, -7, 13, 4, "#3b769c", "#9ce6f2", flk);
-        drawExhaustPlume(ctx, -16, 7, 13, 4, "#3b769c", "#9ce6f2", (flk + 0.3) % 1);
+        if (!poweredOff) {
+            drawExhaustPlume(ctx, -16, -7, 13, 4, "#3b769c", "#9ce6f2", flk);
+            drawExhaustPlume(ctx, -16, 7, 13, 4, "#3b769c", "#9ce6f2", (flk + 0.3) % 1);
+        }
 
         // Dark pixel outline base silhouette
         ctx.fillStyle = out;
@@ -112,22 +123,24 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         // Rear engine nozzles
         r(ctx, -18, -9, 6, 5, drk); r(ctx, -17, -8, 2, 3, "#606a7c");
         r(ctx, -18, 4, 6, 5, drk);  r(ctx, -17, 5, 2, 3, "#606a7c");
-        // Weathered battle scar + missing paint exposing warm copper wire on upper wing
+        // Weathered battle scar / hull stripe (clean cyan telemetry when in squadBlue mode!)
         r(ctx, -4, -13, 6, 4, drk);
-        r(ctx, -3, -12, 4, 2, "#e58e40");
+        r(ctx, -3, -12, 4, 2, trimWarn);
         // Wingtip gun pods
-        r(ctx, -10, -19, 8, 3, "#8a92a4"); r(ctx, -2, -19, 4, 2, "#ff9b42");
-        r(ctx, -10, 16, 8, 3, "#505868");  r(ctx, -2, 17, 4, 2, "#b86b2a");
-        // Recessed dim amber pilot visor
+        r(ctx, -10, -19, 8, 3, squadBlue ? "#94bee4" : "#8a92a4"); r(ctx, -2, -19, 4, 2, trimTip);
+        r(ctx, -10, 16, 8, 3, squadBlue ? "#4f749c" : "#505868");  r(ctx, -2, 17, 4, 2, squadBlue ? "#4eaad0" : "#b86b2a");
+        // Recessed pilot visor
         r(ctx, 2, -4, 10, 8, "#161922");
-        r(ctx, 4, -3, 7, 3, "#f0b458");
-        r(ctx, 5, 1, 5, 2, "#9c6828");
+        r(ctx, 4, -3, 7, 3, visorMain);
+        r(ctx, 5, 1, 5, 2, visorDim);
         // Spine rivet & panel seam ticks
         r(ctx, -6, -1, 2, 2, "#1c202a"); r(ctx, -1, -1, 2, 2, "#1c202a");
     } else if (e.kind === "pilot_bastion") {
         // === B-04 BASTIÓN BLINDADO — Heavy Square Siege Tank + Hexagonal Energy Shield ===
-        drawExhaustPlume(ctx, -22, -11, 10, 6, "#a84c2c", "#ffc468", flk);
-        drawExhaustPlume(ctx, -22, 11, 10, 6, "#a84c2c", "#ffc468", (flk + 0.4) % 1);
+        if (!poweredOff) {
+            drawExhaustPlume(ctx, -22, -11, 10, 6, "#a84c2c", "#ffc468", flk);
+            drawExhaustPlume(ctx, -22, 11, 10, 6, "#a84c2c", "#ffc468", (flk + 0.4) % 1);
+        }
 
         // Thick outer dark armor border
         r(ctx, -22, -24, 40, 48, out);
@@ -135,38 +148,40 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         r(ctx, -20, -22, 36, 10, mid); r(ctx, -20, -22, 36, 3, hi);
         r(ctx, -20, 12, 36, 10, shd);  r(ctx, -20, 19, 36, 3, drk);
         // Central armored core hull
-        r(ctx, -18, -12, 34, 24, "#545b6b");
-        r(ctx, -14, -9, 24, 18, "#353b48");
+        r(ctx, -18, -12, 34, 24, squadBlue ? "#5c84b0" : "#545b6b");
+        r(ctx, -14, -9, 24, 18, squadBlue ? "#334c6e" : "#353b48");
         r(ctx, -10, -5, 16, 10, "#1c202a");
-        // Rear radiator vent grill + hazard yellow corners
+        // Rear radiator vent grill + corner trim
         r(ctx, -22, -14, 5, 8, "#262c38"); r(ctx, -22, 6, 5, 8, "#262c38");
-        r(ctx, -19, -21, 5, 5, "#d8a83c"); r(ctx, -19, 16, 5, 5, "#d8a83c");
+        r(ctx, -19, -21, 5, 5, capCol); r(ctx, -19, 16, 5, 5, capCol);
         // Heavy armored rivets
         for (const [rx, ry] of [[-12, -18], [2, -18], [-12, 16], [2, 16]]) r(ctx, rx, ry, 3, 3, "#1a1e28");
         // Twin protruding heavy cannons
-        r(ctx, 14, -19, 12, 8, drk); r(ctx, 16, -18, 9, 3, hi); r(ctx, 24, -17, 3, 4, "#ff687a");
-        r(ctx, 14, 11, 12, 8, drk);  r(ctx, 16, 12, 9, 3, mid); r(ctx, 24, 13, 3, 4, "#ff687a");
-        // Glowing crimson core eye slit
-        r(ctx, -4, -3, 10, 6, "#ff4858"); r(ctx, 0, -2, 5, 2, "#ffd0d6");
+        r(ctx, 14, -19, 12, 8, drk); r(ctx, 16, -18, 9, 3, hi); r(ctx, 24, -17, 3, 4, squadBlue ? "#9ce6f2" : "#ff687a");
+        r(ctx, 14, 11, 12, 8, drk);  r(ctx, 16, 12, 9, 3, mid); r(ctx, 24, 13, 3, 4, squadBlue ? "#9ce6f2" : "#ff687a");
+        // Core eye slit (uncorrupted cyan in squadBlue mode!)
+        r(ctx, -4, -3, 10, 6, eyeCol); r(ctx, 0, -2, 5, 2, eyeHi);
 
         // Multi-layer curved hexagonal cyan frontal shield barrier!
-        ctx.save();
-        const shPulse = 0.72 + Math.sin(nowSec * 6) * 0.22;
-        ctx.strokeStyle = `rgba(110, 231, 255, ${(shPulse * 0.35).toFixed(2)})`;
-        ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.arc(2, 0, 30, -0.96, 0.96); ctx.stroke();
-        ctx.strokeStyle = "#6ee7ff";
-        ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(2, 0, 30, -0.96, 0.96); ctx.stroke();
-        ctx.strokeStyle = "#eafcff";
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath(); ctx.arc(2, 0, 27, -0.90, 0.90); ctx.stroke();
-        ctx.restore();
+        if (!poweredOff) {
+            ctx.save();
+            const shPulse = 0.72 + Math.sin(nowSec * 6) * 0.22;
+            ctx.strokeStyle = `rgba(110, 231, 255, ${(shPulse * 0.35).toFixed(2)})`;
+            ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.arc(2, 0, 30, -0.96, 0.96); ctx.stroke();
+            ctx.strokeStyle = "#6ee7ff";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(2, 0, 30, -0.96, 0.96); ctx.stroke();
+            ctx.strokeStyle = "#eafcff";
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath(); ctx.arc(2, 0, 27, -0.90, 0.90); ctx.stroke();
+            ctx.restore();
+        }
     } else if (e.kind === "pilot_sniper") {
         // === R-07 TIRADOR RAILGUN — Long Precision Twin-Rail Interceptor ===
-        drawExhaustPlume(ctx, -20, 0, 14, 4, "#246684", "#8ceeff", flk);
-        const charging = e.sniperWindup > 0;
+        if (!poweredOff) drawExhaustPlume(ctx, -20, 0, 14, 4, "#246684", "#8ceeff", flk);
+        const charging = !poweredOff && e.sniperWindup > 0;
 
         // Silhouette outline
         ctx.fillStyle = out;
@@ -180,10 +195,10 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         ctx.fillStyle = shd;
         ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(-9, 15); ctx.lineTo(-19, 10); ctx.lineTo(-13, 0); ctx.closePath(); ctx.fill();
 
-        // Central sleek chassis body + brass heat-vent spine
+        // Central sleek chassis body + capacitor coil
         r(ctx, -14, -6, 22, 12, mid);
         r(ctx, -12, -5, 18, 3, hi);
-        r(ctx, -10, -2, 6, 4, "#d8a83c"); // Brass capacitor coil
+        r(ctx, -10, -2, 6, 4, capCol);
         // Optical scope dome
         r(ctx, -2, -4, 8, 8, "#161a24"); r(ctx, 0, -3, 5, 3, "#6ee7ff");
 
@@ -204,8 +219,10 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         }
     } else if (e.kind === "pilot_mortar") {
         // === M-12 ARTILLERÍA MORTERO — Heavy Hexagonal Siege Battery ===
-        drawExhaustPlume(ctx, -24, -8, 8, 5, "#8c3b20", "#ffae54", flk);
-        drawExhaustPlume(ctx, -24, 8, 8, 5, "#8c3b20", "#ffae54", (flk + 0.5) % 1);
+        if (!poweredOff) {
+            drawExhaustPlume(ctx, -24, -8, 8, 5, "#8c3b20", "#ffae54", flk);
+            drawExhaustPlume(ctx, -24, 8, 8, 5, "#8c3b20", "#ffae54", (flk + 0.5) % 1);
+        }
 
         // Thick hex chassis outline
         ctx.fillStyle = out;
@@ -235,8 +252,10 @@ export function drawPilotEnemy(ctx, e, nowSec) {
         r(ctx, -1, -1, 3, 3, "#fff0c4");
     } else if (e.kind === "pilot_blade") {
         // === K-05 INTERCEPTADOR — Sleek Swept Katana-Wing Assassin ===
-        drawExhaustPlume(ctx, -16, -6, 17, 4, "#a8243c", "#ff90a2", flk);
-        drawExhaustPlume(ctx, -16, 6, 17, 4, "#a8243c", "#ff90a2", (flk + 0.35) % 1);
+        if (!poweredOff) {
+            drawExhaustPlume(ctx, -16, -6, 17, 4, "#a8243c", "#ff90a2", flk);
+            drawExhaustPlume(ctx, -16, 6, 17, 4, "#a8243c", "#ff90a2", (flk + 0.35) % 1);
+        }
 
         // Sharp outer crimson-edged blade wing outline
         ctx.fillStyle = out;

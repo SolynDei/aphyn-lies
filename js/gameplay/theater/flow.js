@@ -13,7 +13,8 @@ import {
 import { runCurtainTransition, sayNarrator, hideNarrator } from "../../ui/theater-ui.js";
 import { startMinigameRoom } from "../minigame.js";
 import {
-    THEATER_W, THEATER_H, CAMERINO_W, CAMERINO_H, THEATER_ACTS,
+    THEATER_W, THEATER_H, THEATER_STAGE_TOP, THEATER_STAGE_BOT, THEATER_STAGE_X,
+    CAMERINO_W, CAMERINO_H, THEATER_ACTS,
     buildTheaterObstacles, createTheaterState, spawnTheaterEnemy,
     playRealApplause, playBrokenApplauseBurst, triggerTheaterChoreo
 } from "./config.js";
@@ -402,26 +403,8 @@ export function goToCamerinoWithCurtain(g, intermissionNum = 1) {
     });
 }
 
-export function goToTheaterActWithCurtain(g, actNum = 2, { allowMinigame = true } = {}) {
+export function goToTheaterActWithCurtain(g, actNum = 2) {
     const nextAct = Math.max(1, Math.min(3, actNum || 2));
-    if (
-        allowMinigame
-        && (nextAct === 2 || nextAct === 3)
-        && g?.run
-        && !g.run.minigameDoneThisRun
-        && typeof g.getEquippedSkill === "function"
-        && Math.random() < 0.35
-    ) {
-        const card = {
-            kicker: "ZONA 2 // BRECHA DE VUELO",
-            code: `2-${nextAct}`,
-            name: "INTERFERENCIA EN BAMBALINAS"
-        };
-        runCurtainTransition(g, card, () => {
-            startMinigameRoom(g, 2, nextAct, { mode: "theater", actNum: nextAct });
-        });
-        return;
-    }
     const card = THEATER_ACT_CARDS[nextAct] || THEATER_ACT_CARDS[2];
     runCurtainTransition(g, card, () => {
         enterTheaterAct(g, nextAct, { directEntry: false });
@@ -601,8 +584,8 @@ export function updateTheaterTick(g, dt, rawDt, nowSec) {
         th.hazardTimer -= dt;
         if (th.hazardTimer <= 0) {
             th.hazardTimer = th.act === 3 ? 3.8 : 4.6;
-            const hx = Math.max(-THEATER_W + 90, Math.min(THEATER_W - 90, g.ship.x + (Math.random() - 0.5) * 160));
-            const hy = Math.max(-THEATER_H + 80, Math.min(THEATER_H - 70, g.ship.y + (Math.random() - 0.5) * 110));
+            const hx = Math.max(-THEATER_STAGE_X + 26, Math.min(THEATER_STAGE_X - 26, g.ship.x + (Math.random() - 0.5) * 160));
+            const hy = Math.max(THEATER_STAGE_TOP + 28, Math.min(THEATER_STAGE_BOT - 24, g.ship.y + (Math.random() - 0.5) * 110));
             th.hazardSpots.push({ x: hx, y: hy, r: 54, age: 0, dur: 1.35, triggered: false });
         }
     }
@@ -629,13 +612,11 @@ export function updateTheaterTick(g, dt, rawDt, nowSec) {
         sayNarrator(g, pickNarratorLine("boss_low_hp"), 3800);
     }
 
-    // Keep ship nicely inside the theatrical stage boundaries & resolve intact obstacles
-    const marginX = THEATER_W - 28;
-    const marginY = THEATER_H - 32;
-    if (g.ship.x < -marginX) g.ship.x = -marginX;
-    if (g.ship.x > marginX) g.ship.x = marginX;
-    if (g.ship.y < -marginY + 46) g.ship.y = -marginY + 46;
-    if (g.ship.y > marginY) g.ship.y = marginY;
+    // Keep ship strictly on the playable oak stage (never on painted back wall or inside side curtains!)
+    if (g.ship.x < -THEATER_STAGE_X) g.ship.x = -THEATER_STAGE_X;
+    if (g.ship.x > THEATER_STAGE_X) g.ship.x = THEATER_STAGE_X;
+    if (g.ship.y < THEATER_STAGE_TOP) g.ship.y = THEATER_STAGE_TOP;
+    if (g.ship.y > THEATER_STAGE_BOT) g.ship.y = THEATER_STAGE_BOT;
 
     for (const obs of (th.obstacles || [])) {
         if (obs.hitFlash > 0) obs.hitFlash = Math.max(0, obs.hitFlash - rawDt);

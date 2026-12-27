@@ -4,7 +4,17 @@
 
 ---
 
-## Versión 3.9.5 — Galería del Refugio *(Actual)*
+## Versión 4.17 — Antes de Todo *(Actual)*
+- **NUEVO** **Prólogo cinematográfico «Escuadrón 04:17»**: sincronizado con música real (`02:55.6`), 3 tutoriales interactivos, huida a `4×` hipervelocidad, onda PEM que alcanza al escuadrón uno por uno, vista orbital lunar y título **`APHYN LIES`** monocromático.
+- **NUEVO** **Doblaje continuo en español LATAM** con filtro de radio lunar y caja de diálogo persistente estilo visual novel (primera tanda a `1.0×`).
+- **NUEVO** **Almacén 00-B rediseñado**: despertar en cápsula `U-02`, cápsulas anteriores abiertas y selladas aleatorias, transición pausada desde el título, obtención de **Pulso + Dash** y emboscada de 2 oleadas con muros que se cierran.
+- **MEJORA** **Dash inicial**: ahora el **Dash** es la habilidad equipada desde el arranque; la Railgun sigue desbloqueándose con el minijefe.
+- **MEJORA** **Rework visual de Zona 1 y Zona 2**: sala de servidores con minijuego vertical, títeres y escenarios del teatro renovados, y rediseño completo de la Princesa.
+- **CORRECCIÓN** Modularización de archivos grandes, continuidad narrativa unificada y mejoras de audio/radio.
+
+---
+
+## Versión 3.9.5 — Galería del Refugio
 - **MEJORA** **Refugio renovado**: pared norte plana con las 3 puertas simétricas y animadas; las puertas de viaje rápido se abren al vencer al jefe de la zona anterior.
 - **NUEVO** **Epílogos entre zonas**: tras vencer a cada jefe puedes recorrer la sala en calma, hablar con Saphyniel y decidir cuándo cruzar a la siguiente zona.
 - **NUEVO** **Camerino de descanso** añadido antes del duelo final de la Zona 2, y el epílogo de esa zona ahora ocurre dentro del camerino.

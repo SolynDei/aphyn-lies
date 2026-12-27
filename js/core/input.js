@@ -84,11 +84,19 @@ export function bindInputs(g) {
     g.canvas.addEventListener("mousedown", (e) => {
         g.audio.unlock();
         if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "SQUAD_PROLOGUE") {
+            if (e.button === 0) {
+                g.isFiringPrimary = true;
+            } else if (e.button === 2) {
+                g.squadDashPressed = true;
+            }
+            return;
+        }
         if (e.button === 0) {
-            if (g.mode === "COMBAT") g.isFiringPrimary = true;
+            if (g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed)) g.isFiringPrimary = true;
             g.handleLeftAction();
         } else if (e.button === 2) {
-            if (g.mode === "COMBAT" && (e.buttons & 1)) g.isFiringPrimary = true;
+            if ((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && (e.buttons & 1)) g.isFiringPrimary = true;
             if (g.mode === "COMBAT") g.isHoldingSkill = true;
             g.handleRightAction();
         }
@@ -97,10 +105,16 @@ export function bindInputs(g) {
         if (e.pointerType !== "touch") return;
         g.audio.unlock();
         if (g.mode === "TITLE" || g.mode === "RESULT" || g.mode === "DYING" || g.mode === "RECALLING" || g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (g.mode === "SQUAD_PROLOGUE") {
+            return;
+        }
         g.handleLeftAction();
     });
     window.addEventListener("mouseup", (e) => {
-        if (e.button === 0 || (e.buttons & 1) === 0) g.isFiringPrimary = false;
+        if (e.button === 0 || (e.buttons & 1) === 0) {
+            g.isFiringPrimary = false;
+            g.squadPrologue?.handlePointerUp?.();
+        }
         if (e.button === 2 || (e.buttons & 2) === 0) {
             g.isHoldingSkill = false;
             g.handleRightRelease?.();
@@ -118,6 +132,23 @@ export function bindInputs(g) {
         if (e.repeat) return;
         const activeWorldModes = new Set(["COMBAT", "REFUGIO", "PASILLO", "INVERNADERO", "PROLOGUE"]);
 
+        if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+            if (g.mode === "SQUAD_PROLOGUE") {
+                e.preventDefault();
+                g.squadDashPressed = true;
+                return;
+            }
+            const canPrologueDash = g.mode === "PROLOGUE" && (
+                g.prologue?.stage === "descent"
+                || g.prologue?.stage === "crush"
+                || (g.prologue?.stage === "vault" && g.prologue?.weaponPicked && !g.prologue?.doorSeqActive)
+            );
+            if ((g.mode === "COMBAT" || canPrologueDash) && !g.ui.isBusy() && !g.debug?.isOpen() && !g.isPauseMenuOpen()) {
+                e.preventDefault();
+                g.tryGlobalDash?.();
+                return;
+            }
+        }
         if (e.code === "Escape") {
             if (isEmoteWheelOpen()) {
                 e.preventDefault(); closeEmoteWheel(); return;
@@ -157,7 +188,7 @@ export function bindInputs(g) {
         }
         if (e.code === "KeyE" && !e.repeat && !e.ctrlKey && !e.metaKey) {
             if (g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
-            if (g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO" || (g.mode === "COMBAT" && g.roomState?.cleared)) {
+            if (g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO" || (g.mode === "PROLOGUE" && (g.prologue?.stage === "vault" || g.prologue?.stage === "empty_refugio")) || (g.mode === "COMBAT" && g.roomState?.cleared)) {
                 if (g.nearestStation) {
                     e.preventDefault();
                     g.handleLeftAction();
@@ -372,7 +403,10 @@ export function bindMobileTouch(g) {
             g.aimStick.x = dx / d;
             g.aimStick.y = dy / d;
             g.aimStick.angle = Math.atan2(dy, dx) + Math.PI / 2;
-            if (g.mode === "COMBAT" && !g.ui.isBusy()) {
+            if ((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && !g.ui.isBusy()) {
+                g.isFiringPrimary = true;
+                aimRing?.classList.add("firing");
+            } else if (g.mode === "SQUAD_PROLOGUE" && !g.ui.isBusy()) {
                 g.isFiringPrimary = true;
                 aimRing?.classList.add("firing");
             }
@@ -439,8 +473,12 @@ export function bindMobileTouch(g) {
         e.stopPropagation();
         g.audio.unlock();
         if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
-        if (g.mode === "COMBAT") {
-            if (g.roomState.cleared && g.nearestStation) g.handleLeftAction();
+        if (g.mode === "SQUAD_PROLOGUE") {
+            g.squadDashPressed = true;
+            return;
+        }
+        if (g.mode === "COMBAT" || (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush"))) {
+            if (g.roomState.cleared && g.nearestStation && g.mode === "COMBAT") g.handleLeftAction();
             else {
                 g.isHoldingSkill = true;
                 g.handleRightAction();
@@ -467,7 +505,15 @@ export function syncMobileButtons(g) {
     const actIco = document.getElementById("mob-action-ico");
     const aimZone = document.getElementById("aim-pad-zone");
     if (aimZone) aimZone.classList.toggle("hidden", g.mode === "TITLE" || g.mode === "RESULT");
-    if (isCombat) {
+    if (g.mode === "SQUAD_PROLOGUE") {
+        actBtn?.classList.remove("hidden");
+        if (actLbl) actLbl.textContent = "IMPULSO";
+        if (actIco) actIco.innerHTML = ICONS.shield || ICONS.play || "";
+    } else if (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush")) {
+        actBtn?.classList.remove("hidden");
+        if (actLbl) actLbl.textContent = "DASH";
+        if (actIco) actIco.innerHTML = ICONS.dash || ICONS.shield || "";
+    } else if (isCombat) {
         if (g.roomState?.cleared && g.nearestStation) {
             actBtn?.classList.remove("hidden");
             if (actLbl) actLbl.textContent = "INTERACTUAR";

@@ -347,12 +347,13 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];
     const partsMap = g.save.skillParts || {};
     const skLayout = [
-        ["railgun", 495, 395],
-        ["shield", 585, 395],
-        ["flare", 675, 395],
-        ["greatsword", 765, 395],
-        ["emp", 855, 395],
-        ["chrono", 945, 395]
+        ["dash", 480, 395],
+        ["railgun", 560, 395],
+        ["shield", 640, 395],
+        ["flare", 720, 395],
+        ["greatsword", 800, 395],
+        ["emp", 880, 395],
+        ["chrono", 960, 395]
     ];
     skLayout.forEach(([sId, sx, sy]) => {
         const sk = SKILLS_REGISTRY[sId];

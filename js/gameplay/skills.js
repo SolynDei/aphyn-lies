@@ -25,6 +25,7 @@ export function getCurrentRoomKey(g) {
 export function fireEquippedSkill(g) {
     const sk = g.getEquippedSkill();
     if (!sk) return;
+    if (sk === "dash") { fireDashSkill(g); return; }
     if (sk === "greatsword") { beginGreatswordCharge(g); return; }
     if (sk === "shield") { fireDefensiveSkill(g); return; }
     if (sk === "flare") { fireFlareSkill(g); return; }
@@ -269,6 +270,55 @@ export function updateGreatswordSkill(g, dt, rawDt) {
             g.r2d.addChroma(7);
             g.r2d.addFlash(0.24, "255, 245, 215");
             g.audio.playSfx("greatsword_detonate");
+        }
+    }
+}
+
+export function fireDashSkill(g) {
+    if (g.ship.offCd > 0 && !g.debug?.flags?.instantCd) {
+        g.ship.offBuffer = 0.14;
+        return;
+    }
+    g.ship.offBuffer = 0;
+    const sMod = g.run?.skillMod || null;
+    const isCryo = sMod === "dash_afterimage";
+    const isPhase = sMod === "dash_phase";
+    const cdBase = SKILL_COOLDOWNS.dash || 1.65;
+    g.ship.offCd = g.debug?.flags?.instantCd ? 0 : (cdBase * (g.run?.defCdMult || g.run?.offCdMult || 1));
+
+    const mv = g.getMoveVector();
+    const mLen = Math.hypot(mv.x, mv.y);
+    const dx = mLen > 0.08 ? mv.x / mLen : Math.sin(g.ship.angle);
+    const dy = mLen > 0.08 ? mv.y / mLen : -Math.cos(g.ship.angle);
+    const startX = g.ship.x, startY = g.ship.y;
+
+    const speed = isPhase ? 840 : 710;
+    g.ship.dashVx = dx * speed;
+    g.ship.dashVy = dy * speed;
+    const iDur = (isPhase ? 0.44 : 0.24) + (g.run?.shieldDurBonus || 0) * 0.25;
+    g.ship.iFrames = Math.max(g.ship.iFrames || 0, iDur);
+    if (isPhase) g.ship.dashPhaseTimer = 0.26;
+    g.ship.scaleX = 1.32;
+    g.ship.scaleY = 0.72;
+    g.r2d?.addCameraPunch?.(dx, dy, 4.2);
+    g.r2d?.spawnRing?.(startX, startY, isCryo ? "#9ce6f2" : "#6ee7ff", isCryo ? 96 : 52);
+    g.r2d?.spawnParticles?.(startX, startY, isCryo ? "#d8f8ff" : "#9ce6f2", isCryo ? 14 : 9, 185);
+    for (let k = 0; k < 4; k++) {
+        g.r2d?.spawnShipPixelShard?.(startX, startY, -dx * 120, -dy * 120, true);
+    }
+    g.audio?.beep?.(isPhase ? 460 : 340, 0.075, "triangle", 0.032);
+
+    if (isCryo) {
+        const cryoR = 112;
+        const dmg = Math.round(1.65 * HP_PER_HEART * (g.run?.damageMult || 1));
+        for (const e of (g.enemies || [])) {
+            if (!isValidSkillTarget(e)) continue;
+            const ex = e.x - startX, ey = e.y - startY;
+            const d = Math.hypot(ex, ey);
+            if (d <= cryoR + (e.radius || 16)) {
+                const len = d || 1;
+                damageEnemy(g, e, dmg, false, ex / len, ey / len);
+            }
         }
     }
 }

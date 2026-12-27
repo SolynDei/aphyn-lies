@@ -10,7 +10,12 @@ import {
     playPianoAt, playStringsAt, playCelestaAt, playPizzicatoAt,
     playChoirPadAt, playAcousticBassAt, playViolinLeadAt, playPercAt
 } from "./audio/instruments.js";
-import { playActionSfx, playFormantVoiceBlip } from "./audio/sfx.js";
+import { playActionSfx, playFormantVoiceBlip, playDroneSpeechBlip } from "./audio/sfx.js";
+import {
+    syncTimelineVolume, setTimelineDuck, preloadTimelineTrack, playTimelineTrack,
+    seekTimelineTrack, getTimelineTime, stopTimelineTrack,
+    preloadVoiceClips, stopVoiceClip, playRadioClick, playVoiceClip
+} from "./audio/media-playback.js";
 
 const UNIQUE_BGM = {
     menu_calm:    { src: "assets/audio/bgm/unique/menu_calm.mp3",    startAt: 6,  gain: 0.72, fadeSec: 0.9 },
@@ -62,8 +67,16 @@ export class GameAudio {
         this.bgmAudio = null;
         this.bgmTrackGain = 0.7;
         this.specialAudio = null;
+        this.timelineAudio = null;
+        this.timelineBaseVol = 0.85;
+        this.timelineDuckMult = 1.0;
+        this.timelineDuckTarget = 1.0;
+        this._timelineDuckTimer = null;
+        this._timelinePreload = null;
         this.fadeIntervals = new Set();
         this._lastVoiceMs = 0;
+        this._voiceCache = new Map();
+        this._activeVoice = null;
         this._pickupCombo = 0;
         this._lastPickupMs = 0;
     }
@@ -97,6 +110,7 @@ export class GameAudio {
         if (this.specialAudio) {
             this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * 0.85));
         }
+        this._syncTimelineVolume();
     }
 
     setUniqueBgm(enabled, applyImmediately = true) {
@@ -225,11 +239,21 @@ export class GameAudio {
         }
     }
 
-    setVoiceDucking(active) {
-        if (!this.ctx || !this.musicBus) return;
-        const target = active ? 0.62 : 0.80;
-        this.musicBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.12);
+    setVoiceDucking(active, strong = false) {
+        if (this.ctx && this.musicBus) {
+            const target = active ? (strong ? 0.34 : 0.62) : 0.80;
+            this.musicBus.gain.setTargetAtTime(target, this.ctx.currentTime, active && strong ? 0.08 : 0.12);
+        }
+        this._setTimelineDuck(active ? (strong ? 0.44 : 0.68) : 1.0);
     }
+
+    _syncTimelineVolume() { syncTimelineVolume(this); }
+    _setTimelineDuck(target) { setTimelineDuck(this, target); }
+    preloadTimelineTrack(src) { preloadTimelineTrack(this, src); }
+    playTimelineTrack(src, opts = {}) { playTimelineTrack(this, src, opts); }
+    seekTimelineTrack(sec) { seekTimelineTrack(this, sec); }
+    getTimelineTime() { return getTimelineTime(this); }
+    stopTimelineTrack(fadeSec = 0.25) { stopTimelineTrack(this, fadeSec); }
 
     setMenuIntensity(intense, rampSec = 0.35) {
         const changed = this.menuIntense !== Boolean(intense);
@@ -258,6 +282,10 @@ export class GameAudio {
                 this.specialAudio.pause();
             }
             if (this.bgmAudio && !this.bgmAudio.paused) this.bgmAudio.pause();
+            if (this.timelineAudio && !this.timelineAudio.paused) {
+                this._timelinePausedByFocus = true;
+                this.timelineAudio.pause();
+            }
             if (this.ctx) {
                 if (this.masterGain) this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
                 if (this.ctx.state === "running") this.ctx.suspend().catch(() => {});
@@ -268,7 +296,11 @@ export class GameAudio {
                 if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.04);
             }
             if (!this.enabled) return;
-            if (this._specialPausedByFocus && this.specialAudio) {
+            if (this._timelinePausedByFocus && this.timelineAudio && !this.timelineAudio._fadingOut) {
+                this._timelinePausedByFocus = false;
+                this._syncTimelineVolume();
+                this.timelineAudio.play().catch(() => {});
+            } else if (this._specialPausedByFocus && this.specialAudio) {
                 this._specialPausedByFocus = false;
                 this.specialAudio.play().catch(() => {});
             } else if (this.uniqueBgmEnabled && this.bgmAudio && !this.bgmAudio._fadingOut) {
@@ -285,9 +317,13 @@ export class GameAudio {
             this.stopSequencer();
             if (this.specialAudio) this.specialAudio.pause();
             if (this.bgmAudio) this.bgmAudio.pause();
+            if (this.timelineAudio) this.timelineAudio.pause();
         } else {
             this.unlock();
-            if (this.uniqueBgmEnabled) {
+            if (this.timelineAudio && !this.timelineAudio._fadingOut) {
+                this._syncTimelineVolume();
+                this.timelineAudio.play().catch(() => {});
+            } else if (this.uniqueBgmEnabled) {
                 if (this.bgmAudio) this.bgmAudio.play().catch(() => {});
                 else if (this.currentKey) {
                     const k = this.currentKey;
@@ -597,6 +633,22 @@ export class GameAudio {
     beep(freq = 620, dur = 0.045, wave = "triangle", vol = 0.035) {
         this.unlock();
         this.tone(freq, dur, wave, vol);
+    }
+
+    preloadVoiceClips(srcs = []) { preloadVoiceClips(this, srcs); }
+    stopVoiceClip() { stopVoiceClip(this); }
+    _playRadioClick(isOpen = true) { playRadioClick(this, isOpen); }
+    playVoiceClip(src, opts = {}) { return playVoiceClip(this, src, opts); }
+
+    playDroneBlip(char, speaker = "UNIDAD 02", info = {}) {
+        if (!this.enabled || !char) return;
+        const isPunct = "?!¿¡.,;:…—".includes(char);
+        const nowMs = performance.now();
+        if (!isPunct && this._lastVoiceMs && nowMs - this._lastVoiceMs < 40) return;
+        this.unlock();
+        if (!this.ctx || !this.voiceBus) return;
+        this._lastVoiceMs = nowMs;
+        playDroneSpeechBlip(this, char, speaker, info);
     }
 
     playVoiceBlip(char, speaker = "SAPHYNIEL", portrait = "neutral", info = {}) {
