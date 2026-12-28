@@ -2,9 +2,76 @@
 
 import { sanitizeActivePacts } from "../data/pacts.js";
 import { ACHIEVEMENTS_REGISTRY } from "../data/achievements.js";
+import { sanitizeDifficulty, getDifficultySpec } from "../data/difficulty.js";
 
 const SAVE_KEY = "aphyn_lies_save_v1";
+const META_KEY = "aphyn_lies_meta_v1";
 const PROLOGUE_FLAG_KEY = "aphyn_lies_prologue_cleared_v1";
+export const SAVE_SLOT_COUNT = 4; // 0..2 main slots + 3 (LAB)
+export const SAVE_SLOT_LABELS = ["01", "02", "03", "LAB"];
+
+export function getSlotStorageKey(slotIdx = 0) {
+    const idx = clampSlotIndex(slotIdx);
+    return idx === 0 ? SAVE_KEY : `aphyn_lies_save_slot_${idx}`;
+}
+
+export function clampSlotIndex(slotIdx) {
+    const n = Math.floor(Number(slotIdx));
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(SAVE_SLOT_COUNT - 1, n));
+}
+
+export function getSlotLabel(slotIdx = 0) {
+    const idx = clampSlotIndex(slotIdx);
+    return idx === 3 ? "RANURA LAB" : `RANURA ${SAVE_SLOT_LABELS[idx]}`;
+}
+
+export function loadMeta() {
+    try {
+        const raw = localStorage.getItem(META_KEY);
+        if (!raw) return { activeSlot: 0, settings: null, titleSecretFound: false };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            return { activeSlot: 0, settings: null, titleSecretFound: false };
+        }
+        return {
+            activeSlot: clampSlotIndex(parsed.activeSlot),
+            settings: (parsed.settings && typeof parsed.settings === "object" && !Array.isArray(parsed.settings))
+                ? { ...parsed.settings }
+                : null,
+            titleSecretFound: Boolean(parsed.titleSecretFound)
+        };
+    } catch {
+        return { activeSlot: 0, settings: null, titleSecretFound: false };
+    }
+}
+
+export function saveMeta(meta) {
+    try {
+        const safe = {
+            activeSlot: clampSlotIndex(meta?.activeSlot),
+            settings: (meta?.settings && typeof meta.settings === "object" && !Array.isArray(meta.settings))
+                ? { ...meta.settings }
+                : null,
+            titleSecretFound: Boolean(meta?.titleSecretFound)
+        };
+        localStorage.setItem(META_KEY, JSON.stringify(safe));
+        return safe;
+    } catch {
+        return { activeSlot: 0, settings: null, titleSecretFound: false };
+    }
+}
+
+export function getActiveSlot() {
+    return loadMeta().activeSlot;
+}
+
+export function setActiveSlot(slotIdx) {
+    const meta = loadMeta();
+    meta.activeSlot = clampSlotIndex(slotIdx);
+    saveMeta(meta);
+    return meta.activeSlot;
+}
 
 export function hasCompletedPrologueGlobally() {
     try { return localStorage.getItem(PROLOGUE_FLAG_KEY) === "1"; } catch { return false; }
@@ -94,6 +161,8 @@ export function makeDefaultStats() {
 export const DEFAULT_SAVE = {
     attempts: 0,
     clears: 0,
+    difficulty: "normal",      // "easy" | "normal" | "hard"
+    lastPlayedAt: 0,
     theaterCleared: false,
     deuxCleared: false,
     metIntro: false,
@@ -131,12 +200,25 @@ export const DEFAULT_SAVE = {
     enemiesDefeatedCount: {},  // Bestiary defeat counters per enemy kind (kind -> integer)
     achievements: {},          // Local feats / trophies (featId -> unlock timestamp)
     activePacts: [],           // Post-victory Descent Pact IDs
+    m3rTokens: 0,              // UNIDAD-M3R Gachapon tokens earned from purchases
+    m3rOutfits: ["default"],   // Unlocked M3R outfits (default, barista, taquero, gala, glitch0417)
+    m3rEquippedOutfit: "default",
+    m3rTaqueroSeen: false,
+    m3rRefugioCycle: -1,
+    m3rRefugioBought: {},
+    m3rCollectibles: [],
+    m3rCapsulesOpened: 0,
+    m3rLoyaltyClaimed: 0,
     activeRun: null,           // Persisted mid-run state for seamless Continue
     lastSafeZone: { type: "refugio", door: null, claimed: false },
     settings: {
         volume: 0.55,
+        musicVolume: 0.78,
+        sfxVolume: 0.88,
+        voiceVolume: 0.90,
         touchMode: "auto",
         crtEnabled: true,
+        classicVnBox: false,
         uniqueBgm: false
     },
     // Vampire Survivors-style Refund Token Pool (NOT shown in HUD currencies; ONLY spendable in Escotilla Upgrades!)
@@ -194,16 +276,14 @@ function sanitizeGardenPlot(plot) {
     };
 }
 
-export function loadSave() {
-    try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return makeDefaultSave();
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            return makeDefaultSave();
-        }
+function parseSavePayload(raw) {
+    if (!raw) return makeDefaultSave();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return makeDefaultSave();
+    }
 
-        const base = makeDefaultSave();
+    const base = makeDefaultSave();
         const defaultStats = makeDefaultStats();
         const rawStats = toPlainObj(parsed.stats);
         const mergedStats = { ...defaultStats };
@@ -284,8 +364,12 @@ export function loadSave() {
         const validTouchModes = new Set(["auto", "on", "off"]);
         const settings = {
             volume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.volume, base.settings.volume))),
+            musicVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.musicVolume, base.settings.musicVolume))),
+            sfxVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.sfxVolume, base.settings.sfxVolume))),
+            voiceVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.voiceVolume, base.settings.voiceVolume))),
             touchMode: validTouchModes.has(rawSettings.touchMode) ? rawSettings.touchMode : base.settings.touchMode,
             crtEnabled: rawSettings.crtEnabled === undefined ? base.settings.crtEnabled : Boolean(rawSettings.crtEnabled),
+            classicVnBox: Boolean(rawSettings.classicVnBox),
             uniqueBgm: Boolean(rawSettings.uniqueBgm)
         };
 
@@ -362,6 +446,8 @@ export function loadSave() {
             ...parsed,
             attempts: toNonNegInt(parsed.attempts, 0),
             clears: toNonNegInt(parsed.clears, 0),
+            difficulty: sanitizeDifficulty(parsed.difficulty),
+            lastPlayedAt: toNonNegInt(parsed.lastPlayedAt, 0),
             theaterCleared: Boolean(parsed.theaterCleared),
             deuxCleared: Boolean(parsed.deuxCleared),
             lastDeath: rawLastDeath,
@@ -395,6 +481,23 @@ export function loadSave() {
             enemiesDefeatedCount,
             achievements,
             activePacts: sanitizeActivePacts(parsed.activePacts),
+            m3rTokens: toNonNegInt(parsed.m3rTokens, 0),
+            m3rOutfits: (() => {
+                const allowed = new Set(["default", "barista", "taquero", "gala", "glitch0417"]);
+                const list = Array.isArray(parsed.m3rOutfits)
+                    ? [...new Set(parsed.m3rOutfits.filter((o) => typeof o === "string" && allowed.has(o)))]
+                    : [];
+                return list.includes("default") ? list : ["default", ...list];
+            })(),
+            m3rEquippedOutfit: typeof parsed.m3rEquippedOutfit === "string" ? parsed.m3rEquippedOutfit : "default",
+            m3rTaqueroSeen: Boolean(parsed.m3rTaqueroSeen),
+            m3rRefugioCycle: parsed.m3rRefugioCycle === undefined ? -1 : Math.floor(toFiniteNum(parsed.m3rRefugioCycle, -1)),
+            m3rRefugioBought: { ...toPlainObj(parsed.m3rRefugioBought) },
+            m3rCollectibles: Array.isArray(parsed.m3rCollectibles)
+                ? [...new Set(parsed.m3rCollectibles.filter((c) => typeof c === "string" && c.length > 0))]
+                : [],
+            m3rCapsulesOpened: toNonNegInt(parsed.m3rCapsulesOpened, 0),
+            m3rLoyaltyClaimed: toNonNegInt(parsed.m3rLoyaltyClaimed, 0),
             settings,
             upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),
             upgradeSpentTotal: toNonNegInt(upgradeSpentTotal, 0),
@@ -407,6 +510,19 @@ export function loadSave() {
                 ? parsed.garden.map(sanitizeGardenPlot)
                 : makeEmptyGarden()
         };
+}
+
+export function loadSave(slotIdx = null) {
+    const idx = slotIdx === null || slotIdx === undefined ? getActiveSlot() : clampSlotIndex(slotIdx);
+    try {
+        const raw = localStorage.getItem(getSlotStorageKey(idx));
+        const loaded = parseSavePayload(raw);
+        if (!raw) {
+            const meta = loadMeta();
+            if (meta.settings) loaded.settings = { ...loaded.settings, ...meta.settings };
+            if (meta.titleSecretFound) loaded.titleSecretFound = true;
+        }
+        return loaded;
     } catch {
         return makeDefaultSave();
     }
@@ -416,17 +532,146 @@ export function hasExistingSave(save) {
     return Boolean(save && (save.metIntro || save.squadPrologueDone || save.attempts > 0 || save.clears > 0 || save.affinity > 0));
 }
 
-export function resetSaveData(keepSettings = null) {
+export function resetSaveData(keepSettings = null, slotIdx = null, difficulty = "normal") {
+    const idx = slotIdx === null || slotIdx === undefined ? getActiveSlot() : clampSlotIndex(slotIdx);
     const fresh = makeDefaultSave();
+    fresh.difficulty = sanitizeDifficulty(difficulty);
     if (keepSettings && typeof keepSettings === "object" && !Array.isArray(keepSettings)) {
         fresh.settings = { ...fresh.settings, ...keepSettings };
     }
-    persistSave(fresh);
+    persistSave(fresh, idx);
     return fresh;
 }
 
-export function persistSave(state) {
+export function persistSave(state, slotIdx = null) {
+    const idx = slotIdx === null || slotIdx === undefined ? getActiveSlot() : clampSlotIndex(slotIdx);
     try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        if (state && typeof state === "object") {
+            state.difficulty = sanitizeDifficulty(state.difficulty);
+            state.lastPlayedAt = Date.now();
+        }
+        localStorage.setItem(getSlotStorageKey(idx), JSON.stringify(state));
+        if (state?.settings || state?.titleSecretFound) {
+            const meta = loadMeta();
+            if (state.settings && typeof state.settings === "object") {
+                meta.settings = { ...state.settings };
+            }
+            if (state.titleSecretFound) meta.titleSecretFound = true;
+            saveMeta(meta);
+        }
     } catch {}
+}
+
+export function deleteSaveSlot(slotIdx) {
+    const idx = clampSlotIndex(slotIdx);
+    try {
+        localStorage.removeItem(getSlotStorageKey(idx));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function duplicateSaveSlot(fromIdx, toIdx) {
+    const src = clampSlotIndex(fromIdx);
+    const dst = clampSlotIndex(toIdx);
+    if (src === dst) return null;
+    try {
+        const raw = localStorage.getItem(getSlotStorageKey(src));
+        if (!raw) return null;
+        const parsed = parseSavePayload(raw);
+        parsed.lastPlayedAt = Date.now();
+        localStorage.setItem(getSlotStorageKey(dst), JSON.stringify(parsed));
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+export function exportSaveSlotJson(slotIdx = null) {
+    const idx = slotIdx === null || slotIdx === undefined ? getActiveSlot() : clampSlotIndex(slotIdx);
+    const data = loadSave(idx);
+    return JSON.stringify({
+        format: "aphyn_lies_slot_export",
+        version: 1,
+        slotIndex: idx,
+        exportedAt: Date.now(),
+        data
+    }, null, 2);
+}
+
+export function importSaveSlotJson(slotIdx, rawJson) {
+    const idx = clampSlotIndex(slotIdx);
+    try {
+        const wrapper = JSON.parse(String(rawJson || ""));
+        if (!wrapper || typeof wrapper !== "object" || Array.isArray(wrapper)) {
+            return { ok: false, error: "Formato JSON inválido." };
+        }
+        const payload = (wrapper.format === "aphyn_lies_slot_export" && wrapper.data && typeof wrapper.data === "object")
+            ? wrapper.data
+            : wrapper;
+        const sanitized = parseSavePayload(JSON.stringify(payload));
+        sanitized.lastPlayedAt = Date.now();
+        localStorage.setItem(getSlotStorageKey(idx), JSON.stringify(sanitized));
+        if (sanitized.prologueDone || sanitized.metIntro) {
+            markPrologueCompletedGlobally();
+        }
+        return { ok: true, save: sanitized, slotIndex: idx };
+    } catch {
+        return { ok: false, error: "No se pudo leer el archivo JSON." };
+    }
+}
+
+export function getSlotLocationLabel(save) {
+    if (!save || !hasExistingSave(save)) return "SIN REGISTRO";
+    const inVaultOnly = Boolean(save.squadPrologueDone && !save.prologueDone && !save.metIntro);
+    if (inVaultOnly) return "ALMACÉN 00-B";
+    const midRun = Boolean(save.activeRun);
+    const d = save.lastSafeZone?.door;
+    if (midRun && save.lastSafeZone?.type === "dungeon_level" && d) {
+        return d.isBoss ? `ZONA ${d.zone || 1} · JEFE` : `ZONA ${d.zone || 1} · NIVEL ${d.level || 1}`;
+    }
+    if (midRun && save.lastSafeZone?.type === "pasillo" && d) {
+        return `ZONA ${d.nextFloor || 1} · DESCANSO`;
+    }
+    return "REFUGIO LUNAR";
+}
+
+export function getSlotSummary(slotIdx) {
+    const idx = clampSlotIndex(slotIdx);
+    let raw = null;
+    try { raw = localStorage.getItem(getSlotStorageKey(idx)); } catch {}
+    const save = raw ? (() => { try { return parseSavePayload(raw); } catch { return makeDefaultSave(); } })() : makeDefaultSave();
+    const occupied = Boolean(raw) && hasExistingSave(save);
+    const diff = getDifficultySpec(save.difficulty);
+    const bestiaryDefeated = Object.values(save.enemiesDefeated || {}).filter(Boolean).length;
+    return {
+        index: idx,
+        code: SAVE_SLOT_LABELS[idx],
+        label: getSlotLabel(idx),
+        isLab: idx === 3,
+        occupied,
+        difficulty: diff.id,
+        difficultyLabel: diff.label,
+        difficultyAccent: diff.accent,
+        location: getSlotLocationLabel(save),
+        attempts: save.attempts || 0,
+        clears: save.clears || 0,
+        flores: save.flores || 0,
+        highestFloor: save.highestFloor || 1,
+        bestiaryDefeated,
+        totalKills: save.stats?.totalKills || 0,
+        lastPlayedAt: save.lastPlayedAt || 0,
+        inRun: occupied && Boolean(save.activeRun),
+        theaterCleared: Boolean(save.theaterCleared),
+        deuxCleared: Boolean(save.deuxCleared)
+    };
+}
+
+export function listSaveSlots() {
+    const active = getActiveSlot();
+    return Array.from({ length: SAVE_SLOT_COUNT }, (_, idx) => ({
+        ...getSlotSummary(idx),
+        isActive: idx === active
+    }));
 }

@@ -1,4 +1,4 @@
-// Complete Debug Audio Test Catalog (123 voiced MP3 clips across all chapters!)
+// Complete Debug Audio Test Catalog (171 voiced MP3 clips across all chapters!)
 // Organized by chapter, speaker, profile, exact unlock requirement, transcript & playable sceneKey.
 // 100% DOM-free & headless-testable.
 
@@ -10,7 +10,8 @@ export const VOICE_TEST_CHAPTERS = [
     { id: "act2b_aftermaths", title: "ACTO II-B · EPÍLOGOS POST-JEFE", sub: "Zona 1, Camerino Zona 2, Plaza 04:17 y final meme" },
     { id: "act3_events", title: "ACTO III · EVENTOS ÚNICOS Y OBSEQUIOS", sub: "Invernadero, afinidad, Flores, 4 reliquias y reacciones únicas" },
     { id: "act5_deux", title: "ACTO V · DEUX (MELIODAS) Y REENCUENTRO", sub: "Intro, Coronación, radio de combate y muerte orbital" },
-    { id: "act6_finale", title: "ACTO VI · PUNTO #5 (LA ANTENA) Y FINALES", sub: "Traición, fases finales y 3 finales de Saphyniel" }
+    { id: "act6_finale", title: "ACTO VI · PUNTO #5 (LA ANTENA) Y FINALES", sub: "Traición, fases finales y 3 finales de Saphyniel" },
+    { id: "act_m3r", title: "UNIDAD-M3R · TIENDA, RECUERDOS Y TAQUERO", sub: "Verity spanish · Saludos, despedidas, easter egg y diálogos únicos" }
 ];
 
 const saphy = (id, chapter, title, durSec, profile, requirement, text, sceneKey, extra = {}) => ({
@@ -30,6 +31,12 @@ const aphyn = (id, chapter, title, durSec, requirement, text, sceneKey) => ({
     id, character: "APHYN", chapter, title,
     src: `assets/audio/voice/aphyn/${id}.mp3`,
     durSec, profile: "NÚCLEO LUNAR", requirement, text, sceneKey, liveEcho: false
+});
+
+const m3r = (id, title, durSec, requirement, text, sceneKey = "vn_shop") => ({
+    id: `m3r_${id}`, character: "M3R", chapter: "act_m3r", title,
+    src: `assets/audio/voice/m3r/${id}.mp3`,
+    durSec, profile: "ALTAVOZ CAFETERÍA", requirement, text, sceneKey, liveEcho: false
 });
 
 export const VOICE_TEST_ENTRIES = [
@@ -539,5 +546,56 @@ export const VOICE_TEST_ENTRIES = [
     saphy("ending_b_saphy", "act6_finale", "Final B · Regreso a Casa (04:18)", 6.62, "EN PERSONA",
         "Ruta Verdadera + Afinidad >= 4 + Lentes + Reloj + Reliquia Deux",
         "«¿Tienes miedo? …Yo también. Pero al menos esta vez no estoy mirando desde atrás de un cristal.»",
-        "ending_b_vn")
+        "ending_b_vn"),
+
+    // === UNIDAD-M3R (37) — Verity spanish · Angel Alvarez (robot 1.19x + bzzz intro) ===
+    m3r("hi_1", "Saludo 1 · Ventanilla tibia", 2.62, "Abrir tienda de M3R en el Búnker", "«¡Hola, piloto! Pásale, la ventanilla sigue tibia.»"),
+    m3r("hi_2", "Saludo 2 · Todo fresco", 2.10, "Abrir tienda de M3R en el Búnker", "«¿Qué te llevas hoy? Todo fresco del sector.»"),
+    m3r("hi_3", "Saludo 3 · Cliente activo", 2.82, "Abrir tienda de M3R en el Búnker", "«¡BEEP! Cliente en turno activo. Elige con calma.»"),
+    m3r("hi_4", "Saludo 4 · Corte de turno", 2.90, "Cliente frecuente (shopBuys >= 2 o attempts >= 2)", "«Llegaste justo antes del corte de turno… otra vez.»"),
+    m3r("hi_5", "Saludo 5 · Cápsula lista", 3.42, "Abrir tienda de M3R en el Búnker", "«Café cargado, módulos limpios y una cápsula esperando giro.»"),
+    m3r("hi_6", "Saludo 6 · Letrero rojo", 3.12, "Abrir tienda de M3R en el Búnker", "«¡Buenas! Mira el letrero rojo: hoy algo tiene descuento.»"),
+    m3r("z1_hi_1", "Zona 1 · Peones sin propina", 3.25, "Abrir tienda de M3R en Zona 1", "«Los peones del tablero no dejan propina, pero tú sí me caes bien.»"),
+    m3r("z1_hi_2", "Zona 1 · Mármol y polvo", 3.14, "Abrir tienda de M3R en Zona 1", "«Hueco seguro entre tanto mármol y polvo. ¿Qué te sirvo?»"),
+    m3r("z2_hi_1", "Zona 2 · Tras el telón", 3.52, "Abrir tienda de M3R en Zona 2", "«¡Shh! Que no nos oigan tras el telón. Pásale, hay ofertas frescas.»"),
+    m3r("z2_hi_2", "Zona 2 · Marioneta tiesa", 3.80, "Abrir tienda de M3R en Zona 2", "«Entre tanta marioneta tiesa, qué gusto ver un cliente con pulso propio.»"),
+    m3r("z3_hi_1", "Zona 3 · Bajo los foquitos", 4.03, "Abrir tienda de M3R en Zona 3", "«Se siente raro allá afuera, ¿verdad? Toma un respiro aquí bajo los foquitos.»"),
+    m3r("z3_hi_2", "Zona 3 · Madera sobre acero", 3.72, "Abrir tienda de M3R en Zona 3", "«Puse madera sobre el acero para que esto todavía parezca tienda. ¿Qué buscas?»"),
+    m3r("ref_1", "Refugio 1 · Pago en Flores", 2.98, "Abrir barra de M3R en Zona de Descanso", "«¡Aquí en la barra sí se acepta pago en Flores! ¿Algo especial?»"),
+    m3r("ref_2", "Refugio 2 · Recuerdos y semillas", 3.71, "Abrir barra de M3R en Zona de Descanso", "«Bienvenida a la Zona de Descanso. Traje recuerdos y semillas raras.»"),
+    m3r("ref_3", "Refugio 3 · Stock por intento", 3.08, "Abrir barra de M3R en Zona de Descanso", "«Hoy el stock está limitado por intento para no saturar el Invernadero.»"),
+    m3r("ref_4", "Refugio 4 · Café antes de bajar", 3.05, "Abrir barra de M3R en Zona de Descanso", "«¿Un café tranquilo antes de bajar? También puedes girar la maquinita.»"),
+    m3r("bye_1", "Despedida 1 · Vuelve pronto", 1.28, "Cerrar la ventanilla de M3R", "«¡Vuelve pronto, piloto!»"),
+    m3r("bye_2", "Despedida 2 · Jefe", 1.23, "Cerrar la ventanilla de M3R", "«Cuídate allá abajo, jefe.»"),
+    m3r("bye_3", "Despedida 3 · Los peones (Solo Z1)", 1.41, "Cerrar tienda de M3R solo en Zona 1", "«Ahí me saludas a los peones.»"),
+    m3r("bye_4", "Despedida 4 · Clientes", 2.32, "Cerrar la ventanilla de M3R", "«No te me rompas, que se me acaban los clientes.»"),
+    m3r("bye_5", "Despedida 5 · Buen turno", 1.92, "Cerrar la ventanilla de M3R", "«¡Buen turno! La ventanilla te espera.»"),
+    m3r("z2_bye_1", "Zona 2 · No jalen los hilos", 2.56, "Cerrar tienda de M3R en Zona 2", "«¡Suerte en el escenario! No te dejes jalar los hilos.»"),
+    m3r("z2_bye_2", "Zona 2 · Café de intermedio", 2.69, "Cerrar tienda de M3R en Zona 2", "«¡Buena función, piloto! Te guardo el café para el intermedio.»"),
+    m3r("z3_bye_1", "Zona 3 · Cielo parpadea", 4.04, "Cerrar tienda de M3R en Zona 3", "«Oye… si ves al cielo parpadear, no te detengas. Cuídate mucho.»"),
+    m3r("z3_bye_2", "Zona 3 · Otro lado del ruido", 1.79, "Cerrar tienda de M3R en Zona 3", "«Te espero del otro lado del ruido, piloto.»"),
+    m3r("ref_bye_1", "Refugio · Cafetera calientita", 3.14, "Cerrar barra de M3R en Zona de Descanso", "«¡Nos vemos cuando vuelvas a subir! La cafetera queda calientita.»"),
+    m3r("lamps_1", "Easter Egg Focos 1 · Mi bolsillo", 3.68, "Romper todos los focos de la tienda de Zona 1", "«¡Oye! Esos focos los pagué de mi bolsillo… bueno, de la chatarra.»"),
+    m3r("lamps_2", "Easter Egg Focos 2 · Modo penumbra", 3.77, "Romper todos los focos de la tienda de Zona 1", "«¡Bip! Modo penumbra activado. Si te tropiezas, no hay reembolso.»"),
+    m3r("lamps_3", "Easter Egg Focos 3 · Navideños", 3.34, "Romper todos los focos de la tienda de Zona 1", "«¿Ya acabaste con el alumbrado público? Al menos déjame los navideños.»"),
+    m3r("lamps_4", "Easter Egg Focos 4 · Sin velas", 4.34, "Romper todos los focos de la tienda de Zona 1", "«Muy romántica la vela… lástima que no tengo velas. Ahora quién barre los vidrios.»"),
+    m3r("lamps_5", "Easter Egg Focos 5 · Vandalismo", 3.46, "Romper todos los focos de la tienda de Zona 1", "«¡Qué puntería para el vandalismo! Y yo que te guardaba el descuento.»"),
+    m3r("taquero", "Easter Egg · Don M3R Taquero", 2.00, "Saludo raro (~7%) tras conocer a Saphyniel", "«¿Qué onda, güero? ¿Dónde dejaste a la güera?»"),
+    m3r("first_shop_1", "Único · Primer encuentro con M3R", 9.68, "Primera visita a la tienda del Búnker", "«¡BEEP! ¡Un cliente en turno activo! Soy UNIDAD-M3R…»", "vn_shop"),
+    m3r("first_shop_2", "Único · Objetos Perdidos", 6.34, "Preguntar qué objetos guardas (primer encuentro)", "«Pequeñas reliquias que alguien arrojó al Búnker hace tiempo…»", "vn_shop"),
+    m3r("node_a_1", "Único · Zona 3 Nodo A", 6.91, "Hablar con M3R en el Nodo A (Campo de Flores)", "«Aquí atrás casi nunca baja nadie. Paso a revisar que los cables no se enfríen…»"),
+    m3r("node_c_1", "Único · Zona 3 Nodo C (sin nombrar a Deux)", 6.48, "Hablar con M3R en el Nodo C antes de Deux", "«Última parada antes de la plaza, joven unidad. Antes que tú, ya vi cruzar esa compuerta…»"),
+    m3r("post_deux", "Único · Post-Deux en el Refugio", 5.89, "Hablar con M3R en el Refugio tras derrotar a Deux", "«…Por primera vez en mucho tiempo, dejó de vibrar el suelo allá abajo. Gracias por escucharlo…»"),
+    // === CRUCES SAPHYNIEL ↔ M3R (11) ===
+    saphy("shop_gift_1", "act_m3r", "Susurro Regalo 1 · «¿Piloto…?»", 1.07, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«¿Piloto…?»", "vn_shop"),
+    saphy("shop_gift_2", "act_m3r", "Susurro Regalo 2 · «¿Qué es eso?»", 1.32, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«¿Qué es eso?»", "vn_shop"),
+    saphy("shop_gift_3", "act_m3r", "Susurro Regalo 3 · «¿Un… regalo?»", 1.24, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«¿Un… regalo?»", "vn_shop"),
+    saphy("shop_gift_4", "act_m3r", "Susurro Regalo 4 · «¿Para qué compras eso…?»", 1.76, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«¿Para qué compras eso…?»", "vn_shop"),
+    saphy("shop_gift_5", "act_m3r", "Susurro Regalo 5 · «Hmm… qué discreto.»", 2.26, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«Hmm… qué discreto.»", "vn_shop"),
+    saphy("shop_gift_6", "act_m3r", "Susurro Regalo 6 · «¿No es para mí, verdad?»", 1.91, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«¿No es para mí, verdad?»", "vn_shop"),
+    saphy("shop_gift_7", "act_m3r", "Susurro Regalo 7 · «Guárdalo bien»", 1.94, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«Guárdalo bien, entonces.»", "vn_shop"),
+    saphy("shop_gift_8", "act_m3r", "Susurro Regalo 8 · «Qué curioso te pones ahí»", 2.01, "SUSURRO ANGELICAL", "Comprar un Obsequio con Saphyniel presente", "«Qué curioso te pones ahí.»", "vn_shop"),
+    saphy("saphy_node_c_tense", "act_m3r", "Cruce Nodo C · Tensión junto a la puerta", 7.45, "EN PERSONA", "M3R y Saphyniel comparten Nodo C (1 sola vez)", "«…No vuelvas a mencionar a nadie de antes frente a esa puerta, chatarra.»", "vn_shop"),
+    saphy("saphy_refugio_m3r", "act_m3r", "Cruce Refugio · Barra de cafetería", 7.44, "RADIO ANGELICAL", "Primera vez que hablas con M3R en el Refugio", "«Así que ahora esa chatarra ocupa la barra de descanso…»", "vn_shop"),
+    saphy("saphy_outfit_0417", "act_m3r", "Alerta · Atuendo 04:17 en M3R", 6.78, "RADIO ANGELICAL", "Equipar el atuendo glitch0417 a M3R (1 sola vez)", "«…Espera. ¿De dónde sacaste ese atuendo? Quítale esa hora de encima al robot.»", "vn_shop")
 ];

@@ -41,6 +41,32 @@ export function spawnWave(sq, sectorNum, waveIdx) {
     sq._spawnRing(940, 360, PALETTE.fault, 80);
 }
 
+export function updateSquadAimLock(sq, aimActive, aimViewX, aimViewY) {
+    if (!aimActive || !Number.isFinite(aimViewX) || !Number.isFinite(aimViewY) || !sq.enemies?.length) {
+        sq.lockedEnemy = null;
+        return null;
+    }
+    if (sq.lockedEnemy) {
+        const alive = sq.enemies.includes(sq.lockedEnemy) && sq.lockedEnemy.hp > 0;
+        const d = alive ? Math.hypot(sq.lockedEnemy.x - aimViewX, sq.lockedEnemy.y - aimViewY) : Infinity;
+        if (!alive || d > 76 + 20 * 0.4) sq.lockedEnemy = null;
+    }
+    if (!sq.lockedEnemy) {
+        let best = null;
+        let bestD = Infinity;
+        for (const e of sq.enemies) {
+            if (!e || e.hp <= 0) continue;
+            const d = Math.hypot(e.x - aimViewX, e.y - aimViewY);
+            if (d <= 50 + 20 * 0.4 && d < bestD) { bestD = d; best = e; }
+        }
+        if (best) {
+            sq.lockedEnemy = best;
+            sq.gameAudio?.beep?.(880, 0.025, "triangle", 0.02);
+        }
+    }
+    return sq.lockedEnemy;
+}
+
 export function updatePlayerControls(sq, dt, input, lockedRight = false) {
     const p = sq.player;
     if (!p) return { movedDist: 0, fired: false, dashed: false };
@@ -51,10 +77,13 @@ export function updatePlayerControls(sq, dt, input, lockedRight = false) {
     let dashed = false;
     let fired = false;
 
+    const prevDashCd = sq.dashCooldown;
     sq.dashCooldown = Math.max(0, sq.dashCooldown - dt);
+    if (prevDashCd > 0 && sq.dashCooldown <= 0) sq.dashReadyBlinkTimer = 0.56;
     if (input.dashPressed && sq.dashCooldown <= 0 && p.dashTimer <= 0) {
         dashed = true;
         sq.dashCooldown = SQUAD_TUNING.dashCd;
+        sq.dashReadyBlinkTimer = 0;
         p.dashTimer = SQUAD_TUNING.dashDur;
         const dLen = mLen > 0.15 ? mLen : 1;
         p.dashDx = mLen > 0.15 ? mx / dLen : 0;
@@ -84,11 +113,17 @@ export function updatePlayerControls(sq, dt, input, lockedRight = false) {
     p.y = Math.max(ARENA_BOUNDS.minY, Math.min(ARENA_BOUNDS.maxY, p.y));
 
     if (lockedRight) {
+        sq.lockedEnemy = null;
         p.angle += (0 - p.angle) * Math.min(1, dt * 10);
-    } else if (input.aimActive && Number.isFinite(input.aimViewX) && Number.isFinite(input.aimViewY)) {
-        p.angle = Math.atan2(input.aimViewY - p.y, input.aimViewX - p.x);
-    } else if (sq.enemies.length > 0) {
-        p.angle = Math.atan2(sq.enemies[0].y - p.y, sq.enemies[0].x - p.x);
+    } else {
+        const locked = updateSquadAimLock(sq, input.aimActive, input.aimViewX, input.aimViewY);
+        if (locked) {
+            p.angle = Math.atan2(locked.y - p.y, locked.x - p.x);
+        } else if (input.aimActive && Number.isFinite(input.aimViewX) && Number.isFinite(input.aimViewY)) {
+            p.angle = Math.atan2(input.aimViewY - p.y, input.aimViewX - p.x);
+        } else if (sq.enemies.length > 0) {
+            p.angle = Math.atan2(sq.enemies[0].y - p.y, sq.enemies[0].x - p.x);
+        }
     }
 
     sq.fireCooldown = Math.max(0, sq.fireCooldown - dt);

@@ -199,6 +199,10 @@ export function getRealityNodeM3RLines(num = 1) {
         return [{
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/node_a_1.mp3",
+            voiceDurationSec: 6.91,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "«*bip-bop* Aquí atrás casi nunca baja nadie. Paso a revisar que los cables no se enfríen; no sería justo que el prado se apague mientras alguien aún lo recuerda.»"
         }];
     }
@@ -206,12 +210,16 @@ export function getRealityNodeM3RLines(num = 1) {
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
-            text: "«*bip-bop* Última parada antes de la plaza, joven unidad. Yo vi entrar una vez al viejo MK-02 por esa compuerta.»"
+            voiceSrc: "assets/audio/voice/m3r/node_c_1.mp3",
+            voiceDurationSec: 6.48,
+            voiceVol: 0.86,
+            radioStatic: false,
+            text: "«*bip-bop* Última parada antes de la plaza, joven unidad. Antes que tú, ya vi cruzar esa compuerta a alguien con esa misma mirada terca.»"
         },
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
-            text: "«Nunca volvió a pasar por su café. Sea lo que sea que le vaya a decir… escúchelo antes de disparar.»"
+            text: "«Nunca volvió por su café. No te diré su nombre… pero antes de disparar, míralo un segundo.»"
         }
     ];
 }
@@ -306,7 +314,7 @@ export function getDeuxCoronationLines() {
             text: "«…Así sea. Que este techo no nos estorbe.»"
         },
         {
-            speaker: "SAPHYNIEL", portrait: "shocked",
+            speaker: "SAPHYNIEL", portrait: "sad",
             voiceSrc: "assets/audio/voice/story/z3_saphy_reunion_1.mp3", voiceDurationSec: 5.37, voiceVol: 1.14, voiceLock: true, radioStatic: false,
             text: "«…¿02? …No. Esa firma… ¿así que no moriste?»"
         },

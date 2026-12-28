@@ -207,7 +207,7 @@ export function launchStartupBriefingVN(g, onProceedToSplash, { forceHwWarn = fa
         let handled = false;
         showStartupVN([{
             speaker: "???",
-            portrait: spokeEarlier ? "excited" : "neutral",
+            portrait: spokeEarlier ? "happy" : "neutral",
             text: lead,
             choices: [
                 {

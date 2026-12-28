@@ -2,6 +2,7 @@
 
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { SKILLS_REGISTRY, WEAPONS_REGISTRY } from "../data/catalog.js";
+import { SQUAD_TUNING } from "../gameplay/squad-prologue/config.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { REALITY_WALL_TOP, FLOWER_POND } from "../gameplay/reality-mode.js";
 import { ICONS, iconHtml } from "./icons.js";
@@ -771,7 +772,9 @@ export function updateCombatLockOn(g) {
 export function renderCustomCursor(g, dt, nowSec) {
     if (!g.cursorEl || !g.cursorSvg || !g.mouseView.active) return;
     const uiOpen = g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen?.() || g.isChangelogOpen?.() || !document.getElementById("settings-modal").classList.contains("hidden");
-    const combatReticle = g.mode === "COMBAT" && !uiOpen;
+    const sqPh = g.squadPrologue?.phase || "";
+    const squadCombat = Boolean(g.mode === "SQUAD_PROLOGUE" && g.squadPrologue && (sqPh === "sector_1" || sqPh === "sector_2" || sqPh === "sector_3" || sqPh === "trans_1_2" || sqPh === "trans_2_3"));
+    const combatReticle = (g.mode === "COMBAT" || squadCombat) && !uiOpen;
 
     if (!combatReticle) {
         g.reticlePos.x = g.mouseView.x;
@@ -793,7 +796,15 @@ export function renderCustomCursor(g, dt, nowSec) {
     let targetRad = 18 + Math.sin(nowSec * 3.8) * 5;
     let locked = false;
 
-    if (g.lockedEnemy && g.lockedEnemy.visibleInLight && g.lockedEnemy.hp > 0) {
+    if (squadCombat) {
+        const sqLocked = g.squadPrologue?.lockedEnemy;
+        if (sqLocked && sqLocked.hp > 0 && g.squadPrologue.enemies?.includes(sqLocked)) {
+            targetX = sqLocked.x;
+            targetY = sqLocked.y;
+            targetRad = 10.5;
+            locked = true;
+        }
+    } else if (g.lockedEnemy && g.lockedEnemy.visibleInLight && g.lockedEnemy.hp > 0) {
         const ep = g.r2d.worldToViewport(g.lockedEnemy.x, g.lockedEnemy.y - (g.lockedEnemy.jumpOffset || 0));
         targetX = ep.x;
         targetY = ep.y;
@@ -813,9 +824,12 @@ export function renderCustomCursor(g, dt, nowSec) {
     const col = locked ? "#ff4858" : "#f4f2ea";
     const subCol = locked ? "#f4f2ea" : "#dcd6c2";
 
-    // Persistent hollow white cooldown circle beside the 3-vector triangle (ONLY when a skill is unlocked & equipped!)
-    const hasEquippedSkill = Boolean(g.getEquippedSkill());
-    const pct = Math.max(0, Math.min(1, g.ship.skillReadyPct ?? 1));
+    // Persistent hollow white cooldown circle beside the 3-vector triangle (matches real game & Squad Prologue Dash!)
+    const hasEquippedSkill = squadCombat || Boolean(g.getEquippedSkill());
+    const pct = squadCombat
+        ? Math.max(0, Math.min(1, 1 - (g.squadPrologue.dashCooldown || 0) / SQUAD_TUNING.dashCd))
+        : Math.max(0, Math.min(1, g.ship.skillReadyPct ?? 1));
+    const readyBlink = squadCombat ? (g.squadPrologue.dashReadyBlinkTimer || 0) : (g.skillReadyBlinkTimer || 0);
     const ringR = 7.5;
     const circ = 2 * Math.PI * ringR;
     const dashOff = circ * (1 - pct);
@@ -832,8 +846,8 @@ export function renderCustomCursor(g, dt, nowSec) {
                     transform="rotate(-90)"/>
             </g>
         `;
-    } else if (g.skillReadyBlinkTimer > 0) {
-        const blinkOn = Math.floor(g.skillReadyBlinkTimer / 0.14) % 2 === 1;
+    } else if (readyBlink > 0) {
+        const blinkOn = Math.floor(readyBlink / 0.14) % 2 === 1;
         ringSvg = `
             <g transform="translate(${cxOff}, ${cyOff})">
                 <circle cx="0" cy="0" r="${ringR}" fill="none" stroke="#ffffff" stroke-width="${blinkOn ? 2.6 : 1.6}" opacity="${blinkOn ? 1 : 0.28}"/>

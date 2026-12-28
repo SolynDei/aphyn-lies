@@ -8,6 +8,7 @@ import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
+import { openM3RShop } from "../../ui/m3r-shop-ui.js";
 import {
     getRefugioHubGreeting, getRefugioBribeDialogue, getRefugioNoGiftsDialogue,
     resolveRefugioDialogue, getRefugioNotification
@@ -18,7 +19,6 @@ import {
     getShopBrokeLines, getShopPurchaseLines
 } from "../../dialogue/shop.js";
 import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
-import { getRealityNodeAGiftBanter } from "../../dialogue/story/reality.js";
 
 export function openSaphynielPanel(g) {
     const giftCount = g.save.gifts.length;
@@ -235,60 +235,5 @@ export function openBoonPicker(g, onDone = null) {
 }
 
 export function openShopPanel(g, skipIntro = false) {
-    const ps = g.pasilloState;
-    if (!ps.shopStock) ps.shopStock = buildPasilloShopStock(g.run?.pactShopMult || 1);
-    const stock = ps.shopStock;
-    const goldNow = g.run?.gold || 0;
-    const hasRemaining = stock.some((it) => !it.sold);
-
-    const choices = stock.map((item) => ({
-        label: item.sold ? `${item.title} — [AGOTADO]` : `${item.title} (${item.cost} Oro)`,
-        onPick: () => {
-            if (item.sold) { setTimeout(() => openShopPanel(g, true), 10); return; }
-            if (g.run.gold < item.cost) {
-                const brokeLines = getShopBrokeLines(g.run.gold, item.cost, ps.shopBrokeCommented, g.save);
-                ps.shopBrokeCommented = true;
-                setTimeout(() => g.ui.showVN(brokeLines, `TIENDA // ${g.run.gold} ORO`, () => openShopPanel(g, true), { inPerson: true }), 10);
-                return;
-            }
-            g.run.gold -= item.cost; item.sold = true;
-            item.apply(g.run, g.save);
-            g.save.stats.shopBuys = (g.save.stats.shopBuys || 0) + 1;
-            g.saveRunCheckpoint(); persistSave(g.save);
-            g.audio.playSfx(item.isGift ? "seal" : "crystal");
-            g.syncHUD(false); g.ui.toast(`Comprado: ${item.title}`);
-
-            const anyLeft = stock.some((it) => !it.sold);
-            const purchaseLines = [...getShopPurchaseLines(item)];
-            if (item.isGift && ps.isRealityHub && ps.intermission === 1 && ps.hasSaphy) {
-                purchaseLines.push(...getRealityNodeAGiftBanter());
-            }
-            setTimeout(() => g.ui.showVN(
-                purchaseLines,
-                `COMPRA // ${g.run.gold} ORO`,
-                anyLeft ? () => openShopPanel(g, true) : null,
-                { inPerson: true }
-            ), 10);
-        }
-    }));
-    choices.push({ label: hasRemaining ? "Solo miraba, gracias..." : "Salir de la tienda", onPick: () => {} });
-
-    if (skipIntro || ps.shopGreeted) {
-        g.ui.showVN(getShopReturnLines(goldNow, hasRemaining, choices), `UNIDAD-M3R // ${goldNow} ORO`, null, { inPerson: true });
-        return;
-    }
-    ps.shopGreeted = true;
-    if (!g.save.seenDialogues) g.save.seenDialogues = {};
-    if (!g.save.seenDialogues.first_shop) {
-        g.save.seenDialogues.first_shop = true;
-        persistSave(g.save);
-        g.ui.showVN(
-            getFirstShopMeetingLines(g.save),
-            "TIENDA // PRIMER CONTACTO",
-            () => openShopPanel(g, true),
-            { inPerson: true }
-        );
-        return;
-    }
-    g.ui.showVN(getShopIntroLines(goldNow, choices, g.save), `UNIDAD-M3R // ${goldNow} ORO`, null, { inPerson: true });
+    openM3RShop(g, { mode: "bunker", skipIntro });
 }

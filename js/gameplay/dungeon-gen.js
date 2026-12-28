@@ -12,6 +12,7 @@
 
 import { VoxelMap, CELL_EMPTY, CELL_WALL, CELL_BORDER } from "../engine/voxel-map.js";
 import { buildPasilloShopStock } from "../data/catalog.js";
+import { REST_ROOM_LORE_ENTRIES } from "../dialogue/messages/rest-quarters.js";
 
 export const MAX_ZONES = 3;
 export const MAX_LEVELS_PER_ZONE = 5;
@@ -513,13 +514,13 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
             // Cozy, well-lit ambient lamps for Peaceful, Lore, Start & Stairs rooms so interiors shine!
             const cozyR = (rm.type === "shop" || rm.type === "saphy_room" || rm.type === "lore_rest" || rm.type === "lore_servers") ? 330 : 285;
             vm.lamps.push({
-                anchorC: 1, anchorR: 1, x: rm.cx, y: rm.cy, nx: 0, ny: 1,
+                anchorC: 1, anchorR: 1, roomId: rm.id, x: rm.cx, y: rm.cy, nx: 0, ny: 1,
                 radius: cozyR, flickerPhase: rm.id * 0.7, broken: false
             });
             if (rm.type === "shop" || rm.type === "lore_rest") {
                 vm.lamps.push(
-                    { anchorC: 1, anchorR: 1, x: rm.cx - 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 1.4, broken: false },
-                    { anchorC: 1, anchorR: 1, x: rm.cx + 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 2.8, broken: false }
+                    { anchorC: 1, anchorR: 1, roomId: rm.id, x: rm.cx - 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 1.4, broken: false },
+                    { anchorC: 1, anchorR: 1, roomId: rm.id, x: rm.cx + 140, y: rm.cy - 70, nx: 0, ny: 1, radius: 180, flickerPhase: 2.8, broken: false }
                 );
             }
         }
@@ -605,6 +606,35 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
                 forageKind: spotBIsFlower ? "flower" : "seed",
                 claimed: false
             });
+        } else if (rm.type === "lore_rest" && zone === 1) {
+            // Healing Station (Cuna / Corazón de Recuperación) + 6 canonical crew lore interactables!
+            g.stations.push({
+                id: `dng_rest_heal_${rm.id}`, roomId: rm.id,
+                propKind: "rest_heart",
+                icon: "heart",
+                x: rm.cx + 2, y: rm.cy + 104,
+                color: "#ff7890",
+                shortLabel: "NÚCLEO DE DESCANSO",
+                label: "RESTAURAR +32% VIDA MÁX. (1 USO)",
+                claimed: false
+            });
+            for (const entry of REST_ROOM_LORE_ENTRIES) {
+                g.stations.push({
+                    id: `dng_rest_lore_${rm.id}_${entry.id}`,
+                    roomId: rm.id,
+                    loreKey: entry.id,
+                    propKind: "rest_lore_note",
+                    icon: "scan",
+                    x: rm.cx + entry.dx,
+                    y: rm.cy + entry.dy,
+                    color: entry.color || "#dcd6c2",
+                    shortLabel: entry.shortLabel,
+                    label: entry.label,
+                    loreMeta: entry.meta,
+                    loreInstability: entry.instability || 4,
+                    loreLines: entry.lines
+                });
+            }
         } else if (rm.type === "lore_servers" && zone === 1) {
             g.stations.push({
                 id: `dng_server_minigame_${rm.id}`, roomId: rm.id,

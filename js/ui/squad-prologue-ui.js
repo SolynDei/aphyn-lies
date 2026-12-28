@@ -26,8 +26,10 @@ function getEls() {
         sectorBox: document.getElementById("sq-sector-box"),
         sectorTitle: document.getElementById("sq-sector-title"),
         waveTag: document.getElementById("sq-wave-tag"),
-        hpFill: document.getElementById("sq-hp-fill"),
-        dashFill: document.getElementById("sq-dash-fill"),
+        hpChip: document.getElementById("sq-hp-chip"),
+        hpNum: document.getElementById("sq-hp-num"),
+        dashChip: document.getElementById("sq-dash-chip"),
+        dashRingFill: document.getElementById("sq-dash-ring-fill"),
         clockBox: document.getElementById("sq-clock-box"),
         clockText: document.getElementById("sq-clock-text"),
         skipBtn: document.getElementById("sq-skip-btn"),
@@ -115,13 +117,24 @@ export function renderSquadPrologueUi(snap) {
     if (snap.showSurfaceHud) {
         if (e.sectorTitle) e.sectorTitle.textContent = snap.sectorLabel;
         if (e.waveTag) e.waveTag.textContent = snap.waveLabel;
-        if (e.hpFill) {
-            e.hpFill.style.width = `${Math.round(snap.hpPct * 100)}%`;
-            e.hpFill.classList.toggle("is-low", snap.hpPct < 0.35);
+        if (e.hpNum) e.hpNum.textContent = `${snap.hp ?? Math.round((snap.hpPct || 1) * 100)}/${snap.maxHp ?? 100}`;
+        if (e.hpChip) {
+            const pct = snap.hpPct ?? 1;
+            const warn = snap.tookDamage
+                ? (pct <= 0.3 ? "hp-warn-1" : (pct <= 0.55 ? "hp-warn-2" : (pct <= 0.8 ? "hp-warn-3" : "")))
+                : "";
+            e.hpChip.className = `hud-chip heart${warn ? ` ${warn}` : ""}`;
         }
-        if (e.dashFill) {
-            e.dashFill.style.width = `${Math.round(snap.dashPct * 100)}%`;
-            e.dashFill.classList.toggle("is-ready", snap.dashPct >= 0.99);
+        if (e.dashRingFill) {
+            const circ = 2 * Math.PI * 7.5;
+            const pct = Math.max(0, Math.min(1, snap.dashPct ?? 1));
+            e.dashRingFill.setAttribute("stroke-dashoffset", (circ * (1 - pct)).toFixed(2));
+            const blinkOn = (snap.dashReadyBlink || 0) > 0 && Math.floor(snap.dashReadyBlink / 0.14) % 2 === 1;
+            e.dashRingFill.setAttribute("stroke", pct >= 0.999 ? "#ffffff" : "rgba(210,206,196,0.52)");
+            e.dashRingFill.setAttribute("stroke-width", blinkOn ? "2.8" : (pct >= 0.999 ? "2.1" : "2"));
+        }
+        if (e.dashChip) {
+            e.dashChip.classList.toggle("is-recharging", (snap.dashPct ?? 1) < 0.999);
         }
     }
 

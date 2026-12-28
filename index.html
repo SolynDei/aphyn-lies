@@ -31,18 +31,18 @@
             <div id="sq-unit-labels" class="sq-unit-labels"></div>
 
             <div id="sq-sector-box" class="sq-sector-box hidden">
-                <div class="sq-sector-top">
+                <div class="hud-chip strong sq-loc-chip">
                     <span id="sq-sector-title">SECTOR 01 · PERÍMETRO EXTERIOR</span>
                     <span id="sq-wave-tag" class="sq-wave-tag">OLEADA 1/2</span>
                 </div>
-                <div class="sq-bars">
-                    <div class="sq-bar-wrap" title="Integridad">
-                        <span class="sq-bar-lbl">HULL</span>
-                        <div class="sq-bar-track"><div id="sq-hp-fill" class="sq-bar-fill hp"></div></div>
-                    </div>
-                    <div class="sq-bar-wrap" title="Impulso lateral [SHIFT]">
-                        <span class="sq-bar-lbl">SHIFT</span>
-                        <div class="sq-bar-track"><div id="sq-dash-fill" class="sq-bar-fill dash"></div></div>
+                <div class="sq-hud-chips">
+                    <div class="hud-chip heart" id="sq-hp-chip" title="Vida"><span data-ico="heart"></span><span class="hp-x">×</span><span id="sq-hp-num">100/100</span></div>
+                    <div class="hud-chip sq-dash-chip" id="sq-dash-chip" title="Impulso lateral [SHIFT]">
+                        <span data-ico="dash"></span><span>IMPULSO</span>
+                        <svg class="sq-dash-ring" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(185,180,168,0.18)" stroke-width="2"/>
+                            <circle id="sq-dash-ring-fill" cx="10" cy="10" r="7.5" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-dasharray="47.12" stroke-dashoffset="0" transform="rotate(-90 10 10)"/>
+                        </svg>
                     </div>
                 </div>
             </div>
@@ -293,8 +293,8 @@
         <!-- RUEDA DE EMOTES (3 CATEGORÍAS: EMOCIONES / BAILES / GESTOS) -->
         <div id="emote-wheel" class="emote-wheel hidden" aria-hidden="true"></div>
 
-        <!-- VISUAL NOVEL / DIÁLOGOS (ESTILO PERSONA 5 x RADIO/ESCÁNER NIER) -->
-        <div id="vn-overlay" class="vn-overlay hidden" aria-hidden="true">
+        <!-- VISUAL NOVEL / DIÁLOGOS (NIER x RELICARIO ANIMADO + MODO CLÁSICO EN AJUSTES) -->
+        <div id="vn-overlay" class="vn-overlay hidden" data-speaker-theme="saphy" aria-hidden="true">
             <div class="vn-stage">
                 <div class="vn-portrait-col">
                     <div class="vn-radio-bar">
@@ -303,6 +303,8 @@
                         <span class="vn-radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                     </div>
                     <div class="vn-portrait-frame">
+                        <div class="vn-portrait-halo" aria-hidden="true"></div>
+                        <div class="vn-portrait-sweep" aria-hidden="true"></div>
                         <img id="vn-portrait" class="vn-portrait" src="assets/img/portraits/saphy_neutral.png" alt="Saphyniel">
                         <div id="vn-unit-badge" class="vn-unit-badge hidden" aria-hidden="true">
                             <div id="vn-unit-badge-num" class="vn-unit-badge-num">01</div>
@@ -319,10 +321,11 @@
                 <div class="vn-right-col">
                     <div class="vn-choices-wrap hidden" id="vn-choices-wrap">
                         <div class="vn-choices-backdrop" aria-hidden="true"></div>
-                        <div class="vn-choices" id="vn-choices"></div>
+                        <div class="vn-choices" id="vn-choices" role="menu"></div>
                     </div>
                     <div class="vn-p5-box">
                         <div class="vn-nameplate">
+                            <span class="vn-speaker-dot" aria-hidden="true"></span>
                             <span class="vn-speaker" id="vn-speaker">SAPHYNIEL</span>
                             <span class="vn-meta" id="vn-meta">REFUGIO</span>
                         </div>
@@ -330,8 +333,19 @@
                             <button type="button" class="vn-tool-btn" id="vn-log-btn" title="Historial de diálogos"><span data-ico="log"></span><span>LOG</span></button>
                         </div>
                         <div class="vn-bubble-body">
+                            <div class="vn-top-beam" aria-hidden="true"></div>
+                            <i class="vn-corner tl" aria-hidden="true"></i>
+                            <i class="vn-corner tr" aria-hidden="true"></i>
+                            <i class="vn-corner bl" aria-hidden="true"></i>
+                            <i class="vn-corner br" aria-hidden="true"></i>
                             <div class="vn-jagged-tail" aria-hidden="true"></div>
                             <p class="vn-text" id="vn-text"></p>
+                            <div class="vn-foot-hints" id="vn-foot-hints" aria-hidden="true">
+                                <span id="vn-hint-primary"><kbd>ESPACIO</kbd> SIGUIENTE</span>
+                                <span class="vn-hint-sep">·</span>
+                                <span><kbd>L</kbd> LOG</span>
+                            </div>
+                            <div class="vn-voice-prog" id="vn-voice-prog" aria-hidden="true"><span id="vn-voice-prog-fill"></span></div>
                             <div class="vn-next-arrow" id="vn-next-arrow" aria-hidden="true"></div>
                         </div>
                     </div>
@@ -479,9 +493,11 @@
                     <button type="button" class="menu-btn primary rb-spotlight" id="btn-menu-start" style="--i:0"><span class="menu-cursor"></span><span data-ico="play"></span><span>INICIAR PARTIDA</span></button>
                     <button type="button" class="menu-btn rb-spotlight hidden" id="btn-menu-refugio" style="--i:1"><span class="menu-cursor"></span><span data-ico="portal"></span><span>REFUGIO</span><small id="menu-refugio-meta"></small></button>
                     <button type="button" class="menu-btn rb-spotlight hidden" id="btn-menu-new" style="--i:2"><span class="menu-cursor"></span><span data-ico="restart"></span><span>NUEVA PARTIDA</span></button>
-                    <button type="button" class="menu-btn rb-spotlight" id="btn-menu-settings" style="--i:3"><span class="menu-cursor"></span><span data-ico="settings"></span><span>AJUSTES</span></button>
-                    <button type="button" class="menu-btn danger rb-spotlight" id="btn-menu-exit" style="--i:4"><span class="menu-cursor"></span><span data-ico="exit"></span><span>SALIR</span></button>
+                    <button type="button" class="menu-btn rb-spotlight" id="btn-menu-slots" style="--i:2.6"><span class="menu-cursor"></span><span data-ico="log"></span><span>RANURAS</span><small id="menu-slots-meta">S01 · NORMAL</small></button>
+                    <button type="button" class="menu-btn rb-spotlight" id="btn-menu-settings" style="--i:3.2"><span class="menu-cursor"></span><span data-ico="settings"></span><span>AJUSTES</span></button>
+                    <button type="button" class="menu-btn danger rb-spotlight" id="btn-menu-exit" style="--i:3.8"><span class="menu-cursor"></span><span data-ico="exit"></span><span>SALIR</span></button>
                 </nav>
+                <div class="menu-status-strip menu-slot-strip" id="menu-active-slot-pill" data-diff="normal"></div>
 
                 <!-- ANUNCIO COMPACTO DE VERSIÓN EN ESQUINA SUPERIOR DERECHA -->
                 <button type="button" class="menu-news-card is-compact rb-spotlight" id="menu-news-card" aria-label="Ver Notas del Parche">
@@ -489,7 +505,7 @@
                         <img id="menu-news-img" src="assets/img/patchnotes_banner.jpg" alt="Actualización">
                     </div>
                     <div class="menu-news-info">
-                        <span class="menu-news-badge" id="menu-news-ver">v4.2</span>
+                        <span class="menu-news-badge" id="menu-news-ver">v4.3</span>
                         <strong class="menu-news-title" id="menu-news-title">Notas del Parche</strong>
                     </div>
                 </button>
@@ -507,7 +523,7 @@
                     <img class="changelog-hero-img" id="changelog-hero-img" src="assets/img/patchnotes_banner.jpg" alt="Notas del Parche">
                     <div class="changelog-hero-shade"></div>
                     <div class="changelog-hero-top">
-                        <span class="changelog-ver-pill" id="changelog-hero-ver">v4.2 · ACTUAL</span>
+                        <span class="changelog-ver-pill" id="changelog-hero-ver">v4.3 · ACTUAL</span>
                         <button type="button" class="hud-btn" id="changelog-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>
                     <div class="changelog-hero-bottom">
@@ -661,12 +677,40 @@
                         </div>
                         <input type="range" id="set-vol-range" min="0" max="100" step="5" value="55">
                     </div>
+                    <div class="setting-row setting-row-compact">
+                        <div>
+                            <strong>Música</strong>
+                            <small id="set-music-vol-label">78%</small>
+                        </div>
+                        <input type="range" id="set-music-vol-range" min="0" max="100" step="5" value="78">
+                    </div>
+                    <div class="setting-row setting-row-compact">
+                        <div>
+                            <strong>Efectos (SFX)</strong>
+                            <small id="set-sfx-vol-label">88%</small>
+                        </div>
+                        <input type="range" id="set-sfx-vol-range" min="0" max="100" step="5" value="88">
+                    </div>
+                    <div class="setting-row setting-row-compact">
+                        <div>
+                            <strong>Voces</strong>
+                            <small id="set-voice-vol-label">90%</small>
+                        </div>
+                        <input type="range" id="set-voice-vol-range" min="0" max="100" step="5" value="90">
+                    </div>
                     <div class="setting-row">
                         <div>
                             <strong>Controles en pantalla</strong>
                             <small>Visibilidad de controles táctiles.</small>
                         </div>
                         <button type="button" class="hud-btn" id="set-touch-mode">AUTO</button>
+                    </div>
+                    <div class="setting-row" id="set-difficulty-row">
+                        <div>
+                            <strong>Dificultad de partida</strong>
+                            <small id="set-difficulty-desc">Normal — Experiencia original de APHYN LIES.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-difficulty-btn">NORMAL</button>
                     </div>
                     <div class="setting-row">
                         <div>
@@ -675,10 +719,17 @@
                         </div>
                         <button type="button" class="hud-btn" id="set-crt-toggle">ACTIVO</button>
                     </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Caja de textos original</strong>
+                            <small>Usa el diseño inclinado clásico. En OFF se muestra la caja animada NieR × Relicario.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-vn-classic-toggle">OFF</button>
+                    </div>
                     <div class="setting-row hidden" id="set-update-row">
                         <div>
                             <strong>Actualizaciones</strong>
-                            <small id="set-update-ver">Versión actual: v4.2</small>
+                            <small id="set-update-ver">Versión actual: v4.3</small>
                         </div>
                         <button type="button" class="hud-btn" id="set-update-btn">BUSCAR</button>
                     </div>
@@ -728,6 +779,107 @@
                 <div class="result-telemetry" id="result-stats"></div>
                 <blockquote class="result-quote" id="result-quote"></blockquote>
                 <button type="button" class="cta-btn result-cta" id="btn-return-refugio"><span data-ico="play"></span><span id="result-cta-lbl">RECONSTRUIR EN EL REFUGIO</span></button>
+            </div>
+        </div>
+
+        <!-- VENTANILLA DE UNIDAD-M3R (DIORAMA PIXEL-ART ESTILO ZELDA OCARINA OF TIME) -->
+        <div id="m3r-shop-modal" class="panel-modal m3r-shop-modal hidden" aria-hidden="true">
+            <div class="m3r-shop-window" id="m3r-shop-window" data-theme="z1">
+                <!-- Escena interior pixel-art (paredes, estanterías, madera, foco colgando, chatarra y foquitos amarillos) -->
+                <div class="m3r-scene-bg" id="m3r-scene-bg" aria-hidden="true"></div>
+
+                <!-- Letrero de madera colgado (texto nítido encima de la tabla pixel-art) -->
+                <div class="m3r-hanging-sign-label">
+                    <strong id="m3r-sign-title">TIENDA M3R</strong>
+                    <small id="m3r-sign-sub">HALLAZGOS &amp; CAFÉ</small>
+                </div>
+
+                <!-- Divisas flotando discretas arriba a la derecha + Cerrar -->
+                <div class="m3r-top-hud">
+                    <span class="m3r-cur-chip is-gold"><span data-ico="gold"></span><b id="m3r-cur-gold">0</b></span>
+                    <span class="m3r-cur-chip is-flower"><span data-ico="flower"></span><b id="m3r-cur-flowers">0</b></span>
+                    <span class="m3r-cur-chip is-token"><span data-ico="token"></span><b id="m3r-cur-tokens">0</b></span>
+                    <button type="button" class="m3r-exit-btn" id="m3r-close-btn"><span data-ico="close"></span><span>SALIR</span></button>
+                </div>
+
+                <!-- Items físicos sobre la repisa superior y el mostrador delantero (slots 0..4) -->
+                <div class="m3r-shelf-layer" id="m3r-stall-grid"></div>
+
+                <!-- UNIDAD-M3R atendiendo detrás del mostrador derecho + timbre Reroll arriba + pines de atuendo -->
+                <div class="m3r-merchant-slot" id="m3r-merchant-slot">
+                    <div class="m3r-bell-wrap" id="m3r-bell-wrap"></div>
+                    <button type="button" class="m3r-bay6-portrait-btn" id="m3r-bay6-portrait-btn" title="Hablar con UNIDAD-M3R">
+                        <div class="m3r-bay6-portrait" id="m3r-bay6-portrait"></div>
+                    </button>
+                    <div class="m3r-outfit-row" id="m3r-outfit-row"></div>
+                </div>
+
+                <!-- Máquina Gachapon física parada sobre el cajón de madera derecho -->
+                <div class="m3r-gacha-pedestal" aria-label="Máquina de Cápsulas M3R">
+                    <div class="m3r-gacha-art" id="m3r-gacha-art"></div>
+                    <div class="m3r-gacha-prize hidden" id="m3r-gacha-prize"></div>
+                    <div class="m3r-gacha-actions">
+                        <button type="button" class="m3r-gacha-btn is-token" id="m3r-gacha-token-btn">FICHA (0)</button>
+                        <button type="button" class="m3r-gacha-btn is-pay" id="m3r-gacha-pay-btn">10 ORO</button>
+                    </div>
+                </div>
+
+                <!-- Franja inferior integrada: Inspección de etiqueta (al pasar el cursor) o diálogo de M3R -->
+                <div class="m3r-bottom-strip" id="m3r-bottom-strip">
+                    <div class="m3r-dialogue-block">
+                        <span class="m3r-banter-tag" id="m3r-banter-tag">M3R</span>
+                        <div class="m3r-banter-copy">
+                            <strong class="m3r-inspect-title hidden" id="m3r-inspect-title"></strong>
+                            <p id="m3r-banter-text">¡Hola, piloto! Pásale, la ventanilla sigue tibia.</p>
+                        </div>
+                    </div>
+                    <div class="m3r-bottom-meta">
+                        <span class="m3r-loyalty-txt" id="m3r-loyalty-txt">FIDELIDAD: 5 para +1 FICHA</span>
+                        <span class="m3r-kicker-tag" id="m3r-kicker">ZONA 1 // EL TABLERO</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL DE RANURAS DE GUARDADO (ESTILO MENÚ PRINCIPAL) -->
+        <div id="slots-modal" class="panel-modal slots-modal hidden" aria-hidden="true">
+            <div class="panel-box slots-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker">ARCHIVO LOCAL // MULTI-RANURA</div>
+                        <h2>RANURAS DE GUARDADO</h2>
+                    </div>
+                    <button type="button" class="hud-btn" id="slots-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
+                </div>
+                <p class="slots-sub" id="slots-sub-status">3 ranuras principales y 1 ranura LAB aislada para pruebas y dificultades.</p>
+                <div class="slots-grid" id="slots-grid"></div>
+                <div class="slots-footer">
+                    <span class="slots-footer-hint">Cada ranura conserva su propia dificultad, progreso, bestiario y afinidad.</span>
+                    <button type="button" class="hud-btn" id="slots-import-btn"><span>IMPORTAR JSON</span></button>
+                    <input type="file" id="slots-import-input" accept=".json,application/json" hidden>
+                </div>
+            </div>
+        </div>
+
+        <!-- SELECTOR DE DIFICULTAD (ICONOS PIXEL-ART SVG ANIMADOS) -->
+        <div id="difficulty-modal" class="panel-modal diff-modal hidden" aria-hidden="true">
+            <div class="panel-box diff-box rb-spotlight">
+                <div class="panel-head">
+                    <div>
+                        <div class="panel-kicker" id="diff-kicker">PROTOCOLO DE DESCENSO</div>
+                        <h2 id="diff-title">ELIGE TU DIFICULTAD</h2>
+                    </div>
+                    <span class="diff-slot-pill" id="diff-slot-pill">RANURA 01</span>
+                </div>
+                <p class="panel-desc diff-desc" id="diff-desc">Selecciona la intensidad para esta partida. Podrás ajustarla después desde Ajustes.</p>
+                <div class="diff-grid" id="diff-grid"></div>
+                <div class="diff-footer">
+                    <span class="diff-foot-note" id="diff-foot-note">FLOR LUNAR // EQUILIBRIO</span>
+                    <div class="confirm-actions">
+                        <button type="button" class="confirm-btn cancel" id="diff-cancel-btn">CANCELAR</button>
+                        <button type="button" class="confirm-btn ok diff-confirm-btn" id="diff-confirm-btn" data-diff="normal">CONFIRMAR · NORMAL</button>
+                    </div>
+                </div>
             </div>
         </div>
 

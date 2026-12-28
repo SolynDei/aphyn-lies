@@ -310,8 +310,8 @@ export function enterRealityIntermission(g, intermissionNum = 1) {
             shortLabel: isFinalThreshold ? "CRUZAR HACIA DEUX" : `SALIR A PARTE ${nextPart === 2 ? "II" : "III"}`, label: nextName
         },
         {
-            id: "reality_hub_heal", propKind: "reality_heal", claimed: false, icon: "heart", x: -244, y: 102,
-            color: "#98dbab", shortLabel: "ESTACIÓN DE MANTENIMIENTO", label: "RECUPERAR +25% DE VIDA"
+            id: "reality_hub_heal", propKind: "rest_heart", claimed: false, icon: "heart", x: -244, y: 102,
+            color: "#ff7890", shortLabel: "ESTACIÓN DE MANTENIMIENTO", label: "RECUPERAR +25% DE VIDA"
         },
         {
             id: "reality_hub_console", propKind: "reality_console", icon: "scan", x: 244, y: 102,
@@ -536,7 +536,7 @@ export function interactRealityStation(g, st) {
             g.ui?.toast?.(`+${heal} Vida restaurada`);
         }
         g.audio?.playSfx?.("crystal");
-        g.r2d?.spawnRing?.(st.x, st.y, "#98dbab", 72);
+        g.r2d?.spawnRing?.(st.x, st.y, "#ff7890", 72);
         g.syncHUD?.(false);
         return true;
     }

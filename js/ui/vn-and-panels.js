@@ -22,6 +22,14 @@ export class UIController {
         this.vnText = document.getElementById("vn-text");
         this.vnChoices = document.getElementById("vn-choices");
         this.vnChoicesWrap = document.getElementById("vn-choices-wrap");
+        this.vnVoiceProgFill = document.getElementById("vn-voice-prog-fill");
+        this.vnHintPrimary = document.getElementById("vn-hint-primary");
+        this.vnChoiceFocusIdx = 0;
+        this.vnChoiceButtons = [];
+        this.vnChoiceLocked = false;
+        this.vnChoiceTimer = null;
+        this.vnEnterTimer = null;
+        this.classicMode = false;
 
         this.vnLogBtn = document.getElementById("vn-log-btn");
         this.vnLogModal = document.getElementById("vn-log-modal");
@@ -89,7 +97,7 @@ export class UIController {
             }
         });
 
-        // Keyboard support for VN (Space/Enter advance, L toggles log, Escape closes log)
+        // Keyboard support for VN (Space/Enter advance, 1-4 / Arrows pick choices, L toggles log, Escape closes log)
         window.addEventListener("keydown", (e) => {
             if (this.isLogOpen()) {
                 if (e.code === "Escape" || e.code === "KeyL") {
@@ -102,6 +110,23 @@ export class UIController {
             if (e.code === "KeyL") {
                 e.preventDefault();
                 this.openLogModal();
+            } else if (this.vnWaitingChoice && !this.vnChoiceLocked && this.vnChoiceButtons.length) {
+                if (e.code === "ArrowDown" || e.code === "ArrowRight" || e.code === "KeyS" || e.code === "KeyD") {
+                    e.preventDefault();
+                    this._moveChoiceFocus(1);
+                } else if (e.code === "ArrowUp" || e.code === "ArrowLeft" || e.code === "KeyW" || e.code === "KeyA") {
+                    e.preventDefault();
+                    this._moveChoiceFocus(-1);
+                } else if (e.code === "Space" || e.code === "Enter") {
+                    e.preventDefault();
+                    this.vnChoiceButtons[this.vnChoiceFocusIdx]?.click();
+                } else if (e.key >= "1" && e.key <= "9") {
+                    const idx = Number(e.key) - 1;
+                    if (idx >= 0 && idx < this.vnChoiceButtons.length) {
+                        e.preventDefault();
+                        this.vnChoiceButtons[idx].click();
+                    }
+                }
             } else if (e.code === "Space" || e.code === "Enter") {
                 e.preventDefault();
                 this.advanceVN();
@@ -131,6 +156,7 @@ export class UIController {
             || !document.getElementById("upgrades-modal")?.classList.contains("hidden")
             || !document.getElementById("codex-modal")?.classList.contains("hidden")
             || !document.getElementById("bestiary-modal")?.classList.contains("hidden")
+            || !document.getElementById("m3r-shop-modal")?.classList.contains("hidden")
             || this.isLogOpen();
     }
 
@@ -152,6 +178,31 @@ export class UIController {
         this.detroitTimer = setTimeout(() => {
             this.detroitEl?.classList.remove("show");
         }, 2350);
+    }
+
+    setClassicMode(enabled) {
+        this.classicMode = Boolean(enabled);
+        this.vnOverlay?.classList.toggle("vn-classic-box", this.classicMode);
+    }
+
+    _updateFootHint() {
+        if (!this.vnHintPrimary) return;
+        if (this.vnVoiceLocked) {
+            this.vnHintPrimary.innerHTML = `<span class="vn-audio-hint-dot"></span>AUDIO EN CURSO`;
+        } else if (this.vnWaitingChoice) {
+            const maxK = Math.max(1, this.vnChoiceButtons.length);
+            this.vnHintPrimary.innerHTML = `<kbd>1–${maxK}</kbd> / <kbd>↑↓</kbd> ELEGIR`;
+        } else {
+            this.vnHintPrimary.innerHTML = `<kbd>ESPACIO</kbd> SIGUIENTE`;
+        }
+    }
+
+    _moveChoiceFocus(delta) {
+        const len = this.vnChoiceButtons.length;
+        if (!len) return;
+        this.vnChoiceFocusIdx = (this.vnChoiceFocusIdx + delta + len) % len;
+        this.vnChoiceButtons.forEach((btn, i) => btn.classList.toggle("is-focused", i === this.vnChoiceFocusIdx));
+        this.audio?.beep?.(660, 0.025, "triangle", 0.02);
     }
 
     setBondTone(affinity = 0) {
@@ -219,6 +270,11 @@ export class UIController {
             this.vnLastExpr = null;
             this.vnOverlay.classList.remove("hidden");
             this.vnOverlay.setAttribute("aria-hidden", "false");
+            this.vnOverlay.classList.remove("vn-enter");
+            void this.vnOverlay.offsetWidth;
+            this.vnOverlay.classList.add("vn-enter");
+            clearTimeout(this.vnEnterTimer);
+            this.vnEnterTimer = setTimeout(() => this.vnOverlay?.classList.remove("vn-enter"), 420);
         }
         this.renderNextVNLine({ seamless });
     }
@@ -239,7 +295,9 @@ export class UIController {
         this.vnVoiceHandle = null;
         this.vnVoiceLocked = false;
         this.vnVoiceReplaceBuilt = null;
+        if (this.vnVoiceProgFill) this.vnVoiceProgFill.style.width = "0%";
         this.vnOverlay?.classList.remove("vn-voice-locked");
+        this._updateFootHint();
     }
 
     stopTypewriter(stopAudio = false) {
@@ -332,6 +390,9 @@ export class UIController {
             if (finished) return;
             const t = handle ? handle.getTime() : 0;
             const dur = Math.max(0.5, handle?.getDuration?.() || fallbackDur);
+            if (this.vnVoiceProgFill) {
+                this.vnVoiceProgFill.style.width = `${Math.max(0, Math.min(100, (t / dur) * 100)).toFixed(1)}%`;
+            }
 
             if (replaceMode && built?.length) {
                 let idx = -1;
@@ -412,7 +473,7 @@ export class UIController {
     applyPortraitExpression(exprKey, { animate = true } = {}) {
         const key = exprKey || "neutral";
         this.vnPortrait.src = PORTRAITS[key] || PORTRAITS.neutral;
-        const isPixelPortrait = key === "robot" || key === "deux" || key === "deux_cracked" || key === "deux_dei" || key === "aphyn";
+        const isPixelPortrait = key === "robot" || key === "deux" || key === "deux_cracked" || key === "deux_dei" || key === "aphyn" || key === "santier67" || key === "santier67_mouse";
         if (!animate) {
             this.vnPortrait.className = isPixelPortrait ? "vn-portrait is-pixel-portrait" : "vn-portrait";
             return;
@@ -438,11 +499,26 @@ export class UIController {
         this.vnPortrait.classList.add(emoMap[key] || "pop");
     }
 
-    applySpeakerTheme(speaker, exprKey) {
+    applySpeakerTheme(speaker, exprKey, badge = null) {
         const up = String(speaker || "").toUpperCase();
         let theme = "saphy";
         let radio = "RADIO // 142.85";
-        if (exprKey === "aphyn" || up.includes("APHYN") || up.includes("APHYL") || up.includes("SEÑAL DEL NÚCLEO")) {
+        if (up.includes("SAPH") || up.includes("ENLACE CENTRAL") || up.includes("RELICARIO") || speaker === "???") {
+            theme = "saphy";
+            radio = "RADIO // 142.85";
+        } else if (badge) {
+            theme = "squad";
+            radio = "ENLACE // ESCUADRÓN";
+        } else if (exprKey === "none" || up.includes("OBSERVACIÓN") || up.includes("NARRADOR")) {
+            theme = "observation";
+            radio = "REGISTRO";
+        } else if (exprKey === "santier67_mouse") {
+            theme = "santier";
+            radio = "ARENA // MODO RATÓN";
+        } else if (exprKey === "santier67" || up.includes("SAN-TIER") || up.includes("SANTIER")) {
+            theme = "santier";
+            radio = "ARENA // SAN-TIER 67";
+        } else if (exprKey === "aphyn" || up.includes("APHYN") || up.includes("APHYL") || up.includes("SEÑAL DEL NÚCLEO")) {
             theme = "aphyn";
             radio = "SEÑAL // NÚCLEO";
         } else if (exprKey === "deux_dei" || up.includes("DEUX DEI")) {
@@ -453,8 +529,10 @@ export class UIController {
             radio = "SEÑAL // #0416";
         } else if (exprKey === "robot" || up.includes("M3R")) {
             theme = "robot";
-            radio = "TIENDA // M3R";
+            radio = "CAFETERÍA // M3R";
         }
+        this.vnOverlay?.setAttribute("data-speaker-theme", theme);
+        this.vnOverlay?.classList.toggle("vn-santier-mouse", exprKey === "santier67_mouse");
         if (this.vnRadioLabel) this.vnRadioLabel.textContent = radio;
     }
 
@@ -490,10 +568,11 @@ export class UIController {
         } else {
             this.vnUnitBadge?.classList.add("hidden");
         }
-        this.applySpeakerTheme(speaker, exprKey);
+        this.applySpeakerTheme(speaker, exprKey, badge);
         if (cur.radioLabel && this.vnRadioLabel) {
             this.vnRadioLabel.textContent = cur.radioLabel;
         }
+        this._updateFootHint();
         if (cur.meta) {
             this.vnCurrentMeta = cur.meta;
             this.vnMeta.textContent = cur.meta;
@@ -620,39 +699,68 @@ export class UIController {
         }
 
         this.vnWaitingChoice = true;
+        this.vnChoiceLocked = false;
+        this.vnChoiceFocusIdx = 0;
+        this.vnChoiceButtons = [];
         this.vnChoices.innerHTML = "";
-        cur.choices.forEach((ch) => {
+        this.vnChoices.classList.toggle("is-grid", cur.choices.length >= 3);
+        cur.choices.forEach((ch, idx) => {
             const b = document.createElement("button");
             b.type = "button";
-            b.className = "vn-choice-btn";
-            b.textContent = ch.label;
-            b.addEventListener("pointerenter", () => this.audio.beep(660, 0.025, "triangle", 0.02));
+            b.className = `vn-choice-btn${idx === 0 ? " is-focused" : ""}`;
+            const isBack = /^\s*(olv[ií]dalo|salir|cerrar|volver|cancelar|despu[eé]s)/i.test(String(ch.label || ""));
+            const hintTag = ch.hint || (isBack ? "VOLVER" : "");
+            b.innerHTML = `
+                <kbd class="vn-choice-key">${idx + 1}</kbd>
+                <span class="vn-choice-arrow" aria-hidden="true">▸</span>
+                <span class="vn-choice-lbl">${this.escapeHtml(ch.label)}</span>
+                ${hintTag ? `<span class="vn-choice-tag">${this.escapeHtml(hintTag)}</span>` : ""}
+            `;
+            b.addEventListener("pointerenter", () => {
+                if (this.vnChoiceLocked) return;
+                this.vnChoiceFocusIdx = idx;
+                this.vnChoiceButtons.forEach((btn, i) => btn.classList.toggle("is-focused", i === idx));
+                this.audio.beep(660, 0.025, "triangle", 0.02);
+            });
             b.addEventListener("click", (e) => {
                 e.stopPropagation();
+                if (this.vnChoiceLocked) return;
+                this.vnChoiceLocked = true;
                 this.audio.beep(780, 0.045, "triangle", 0.032);
-                this.pushLogEntry("PILOTO", ch.label, "RESPUESTA", true);
-                this.vnWaitingChoice = false;
-                this.vnChoicesWrap?.classList.add("hidden");
-                if (ch.onPick) ch.onPick();
+                b.classList.add("is-chosen");
+                this.vnChoiceButtons.forEach((btn, i) => {
+                    if (i !== idx) btn.classList.add("is-dimmed");
+                });
+                clearTimeout(this.vnChoiceTimer);
+                this.vnChoiceTimer = setTimeout(() => {
+                    this.pushLogEntry("PILOTO", ch.label, "RESPUESTA", true);
+                    this.vnWaitingChoice = false;
+                    this.vnChoiceLocked = false;
+                    this.vnChoiceButtons = [];
+                    this.vnChoicesWrap?.classList.add("hidden");
+                    if (ch.onPick) ch.onPick();
 
-                // Support multi-line inline branches (`ch.lines` or legacy `ch.next`) and single replies (`ch.reply`)
-                const branchLines = (Array.isArray(ch.lines) && ch.lines.length)
-                    ? ch.lines
-                    : ((Array.isArray(ch.next) && ch.next.length) ? ch.next : null);
-                if (branchLines) {
-                    this.vnQueue.unshift(...branchLines);
-                } else if (ch.reply) {
-                    this.vnQueue.unshift({
-                        speaker: ch.replySpeaker || cur.speaker || "SAPHYNIEL",
-                        portrait: ch.replyPortrait || cur.portrait || "neutral",
-                        text: ch.reply
-                    });
-                }
-                this.renderNextVNLine();
+                    // Support multi-line inline branches (`ch.lines` or legacy `ch.next`) and single replies (`ch.reply`)
+                    const branchLines = (Array.isArray(ch.lines) && ch.lines.length)
+                        ? ch.lines
+                        : ((Array.isArray(ch.next) && ch.next.length) ? ch.next : null);
+                    if (branchLines) {
+                        this.vnQueue.unshift(...branchLines);
+                    } else if (ch.reply) {
+                        this.vnQueue.unshift({
+                            speaker: ch.replySpeaker || cur.speaker || "SAPHYNIEL",
+                            portrait: ch.replyPortrait || cur.portrait || "neutral",
+                            text: ch.reply
+                        });
+                    }
+                    this.renderNextVNLine();
+                }, this.classicMode ? 30 : 165);
             });
             this.vnChoices.appendChild(b);
+            this.vnChoiceButtons.push(b);
         });
         this.vnChoicesWrap?.classList.remove("hidden");
+        this._updateFootHint();
     }
 
     advanceVN() {
@@ -670,7 +778,12 @@ export class UIController {
         this.stopTypewriter(true);
         this.closeLogModal();
         if (this.vnOverlay.classList.contains("hidden")) return;
-        this.vnOverlay.classList.remove("vn-narrative-only", "vn-audio-only", "vn-has-silhouette", "vn-sil-glitch", "vn-startup-mode", "vn-voice-locked");
+        clearTimeout(this.vnChoiceTimer);
+        clearTimeout(this.vnEnterTimer);
+        this.vnChoiceLocked = false;
+        this.vnChoiceButtons = [];
+        this.vnOverlay.classList.remove("vn-narrative-only", "vn-audio-only", "vn-has-silhouette", "vn-sil-glitch", "vn-startup-mode", "vn-voice-locked", "vn-enter", "vn-santier-mouse");
+        this.vnOverlay.setAttribute("data-speaker-theme", "saphy");
         this.vnForceAudioOnly = false;
         this.vnOverlay.classList.add("hidden");
         this.vnOverlay.setAttribute("aria-hidden", "true");

@@ -1,7 +1,17 @@
 import { ICONS, iconHtml } from "../ui/icons.js";
-import { persistSave, resetSaveData } from "../core/save.js";
+import { persistSave, resetSaveData, getActiveSlot, getSlotLabel } from "../core/save.js";
+import { getDifficultySpec } from "../data/difficulty.js";
+import {
+    initSlotsAndDifficultyUI,
+    openSlotsModal,
+    isSlotsModalOpen,
+    openDifficultyModal,
+    isDifficultyModalOpen,
+    updateMenuSlotBadge
+} from "../ui/slots-and-difficulty.js";
 import { SKILLS_REGISTRY } from "../data/catalog.js";
 import { isEmoteWheelOpen, closeEmoteWheel } from "../ui/emotes-ui.js";
+import { isM3RShopOpen } from "../ui/m3r-shop-ui.js";
 import { registerDeuxClashClick } from "../gameplay/deux-boss.js";
 
 export function initFixed16x9Viewport(g) {
@@ -153,6 +163,7 @@ export function bindInputs(g) {
             if (isEmoteWheelOpen()) {
                 e.preventDefault(); closeEmoteWheel(); return;
             }
+            if (isDifficultyModalOpen() || isSlotsModalOpen() || isM3RShopOpen()) return;
             if (g.isConfirmOpen()) {
                 e.preventDefault(); g.closeConfirmModal(); return;
             }
@@ -175,7 +186,7 @@ export function bindInputs(g) {
 
         if (e.code === "Space") {
             if (isEmoteWheelOpen()) { e.preventDefault(); closeEmoteWheel(); return; }
-            if (g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            if (g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || isSlotsModalOpen() || isDifficultyModalOpen() || isM3RShopOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
             if (g.isPauseMenuOpen()) {
                 e.preventDefault(); g.closePauseMenu(); return;
             }
@@ -187,7 +198,7 @@ export function bindInputs(g) {
             }
         }
         if (e.code === "KeyE" && !e.repeat && !e.ctrlKey && !e.metaKey) {
-            if (g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            if (g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || isSlotsModalOpen() || isDifficultyModalOpen() || isM3RShopOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
             if (g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO" || (g.mode === "PROLOGUE" && (g.prologue?.stage === "vault" || g.prologue?.stage === "empty_refugio")) || (g.mode === "COMBAT" && g.roomState?.cleared)) {
                 if (g.nearestStation) {
                     e.preventDefault();
@@ -213,9 +224,11 @@ export function bindInputs(g) {
         });
     });
 
+    initSlotsAndDifficultyUI(g);
     document.getElementById("btn-hud-menu").addEventListener("click", () => g.openPauseMenu());
     document.getElementById("btn-menu-continue").addEventListener("click", () => g.startFromMenu(false));
     document.getElementById("btn-menu-start").addEventListener("click", () => g.startFromMenu(true));
+    document.getElementById("btn-menu-slots")?.addEventListener("click", () => openSlotsModal(g));
     document.getElementById("btn-menu-refugio").addEventListener("click", () => {
         if (g.save.activeRun) {
             const lostGold = g.save.activeRun.run?.gold || 0;
@@ -237,17 +250,29 @@ export function bindInputs(g) {
         }
     });
     document.getElementById("btn-menu-new").addEventListener("click", () => {
+        const slotIdx = getActiveSlot();
+        const slotLbl = getSlotLabel(slotIdx);
         g.openConfirmModal({
-            kicker: "REINICIAR ARCHIVO",
+            kicker: `REINICIAR ${slotLbl}`,
             title: "¿EMPEZAR NUEVA PARTIDA?",
-            desc: "Se borrará tu progreso actual (Flores, Semillas, Obsequios, mejoras y afinidad) para iniciar desde cero.",
-            okLabel: "NUEVA PARTIDA",
+            desc: `Se borrará el progreso actual de ${slotLbl} (Flores, Semillas, Obsequios, mejoras y afinidad). Si quieres conservarlo, usa otra casilla en RANURAS.`,
+            okLabel: "CONTINUAR",
             danger: true,
             onConfirm: () => {
-                g.save = resetSaveData(g.save.settings);
-                g.run = null;
-                g.refreshMenuButtons();
-                g.startFromMenu(true);
+                openDifficultyModal(g, {
+                    initial: "normal",
+                    slotLabel: slotLbl,
+                    kicker: `${slotLbl} // NUEVA PARTIDA`,
+                    title: "ELIGE TU DIFICULTAD",
+                    desc: "Selecciona la intensidad para tu nueva partida antes de continuar.",
+                    onConfirm: (pickedDiff) => {
+                        g.save = resetSaveData(g.save.settings, slotIdx, pickedDiff);
+                        g.run = null;
+                        g.refreshMenuButtons();
+                        g.syncSettingsUI();
+                        g.startFromMenu(true, { skipDifficultyPrompt: true });
+                    }
+                });
             }
         });
     });
@@ -296,6 +321,19 @@ export function bindInputs(g) {
         document.getElementById("set-vol-label").textContent = `${e.target.value}%`;
         persistSave(g.save);
     });
+    const bindBusSlider = (id, lblId, key, setter) => {
+        document.getElementById(id)?.addEventListener("input", (e) => {
+            const v = Number(e.target.value) / 100;
+            g.save.settings[key] = v;
+            g.audio?.[setter]?.(v);
+            const lbl = document.getElementById(lblId);
+            if (lbl) lbl.textContent = `${e.target.value}%`;
+            persistSave(g.save);
+        });
+    };
+    bindBusSlider("set-music-vol-range", "set-music-vol-label", "musicVolume", "setMusicVolume");
+    bindBusSlider("set-sfx-vol-range", "set-sfx-vol-label", "sfxVolume", "setSfxVolume");
+    bindBusSlider("set-voice-vol-range", "set-voice-vol-label", "voiceVolume", "setVoiceVolume");
     document.getElementById("set-touch-mode").addEventListener("click", () => {
         const order = ["auto", "on", "off"];
         const cur = g.save.settings?.touchMode || "auto";
@@ -309,6 +347,37 @@ export function bindInputs(g) {
         persistSave(g.save);
         g.syncSettingsUI();
         g.syncCrtVisibility();
+    });
+    document.getElementById("set-vn-classic-toggle")?.addEventListener("click", () => {
+        g.save.settings.classicVnBox = !g.save.settings?.classicVnBox;
+        persistSave(g.save);
+        g.syncSettingsUI();
+        g.ui?.setClassicMode?.(Boolean(g.save.settings.classicVnBox));
+    });
+    document.getElementById("set-difficulty-btn")?.addEventListener("click", () => {
+        const slotLbl = getSlotLabel(getActiveSlot());
+        openDifficultyModal(g, {
+            initial: g.save?.difficulty || "normal",
+            slotLabel: slotLbl,
+            kicker: `${slotLbl} // AJUSTE EN CURSO`,
+            title: "CAMBIAR DIFICULTAD",
+            desc: "Ajusta la dificultad de la partida activa. Los nuevos valores de daño se aplican al instante y los enemigos de las próximas salas usarán la nueva escala.",
+            onConfirm: (pickedDiff) => {
+                g.save.difficulty = pickedDiff;
+                persistSave(g.save);
+                const spec = getDifficultySpec(pickedDiff);
+                if (g.run) {
+                    g.run.difficulty = spec.id;
+                    g.run.difficultyLabel = spec.label;
+                    g.run.playerDmgTakenMult = spec.playerDmgTakenMult;
+                    g.run.difficultyIFramesBonus = spec.iFramesBonus;
+                    g.run.difficultyHealDropBonus = spec.healDropBonus;
+                }
+                g.syncSettingsUI();
+                updateMenuSlotBadge(g);
+                g.ui.toast(`Dificultad actualizada: ${spec.label}`);
+            }
+        });
     });
     document.getElementById("set-return-menu-btn").addEventListener("click", () => g.returnToMainMenu());
 

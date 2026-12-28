@@ -4,7 +4,18 @@
 
 ---
 
-## Versión 4.2 — El Eco *(Actual)*
+## Versión 4.3 — El Ángel y la Chatarra *(Actual)*
+- **NUEVO** **Tienda UNIDAD-M3R (Diorama pixel art)**: mostrador y estantería de madera con foquitos navideños, foco colgante, sprites ampliados al ras, etiqueta `-30% OFERTA` plegada, máquina Gachapon animada con **Fichas M3R**, atuendos desbloqueables (incluyendo **Don M3R Taquero** y **`04:17`**) y barra de cafetería en el Refugio.
+- **NUEVO** **Interacciones compartidas Saphyniel y M3R**: cruces únicos en Zona 1, Camerino, Nodos A y C (sin nombrar directamente a Deux/MK-02), bienvenida en el Refugio, reacción al traje `04:17`, 8 susurros cortos doblados al comprar regalos, cierre post-Deux y easter egg al romper todos los focos de la tienda de Zona 1 (5 voces distintas).
+- **NUEVO** **Rework Visual Novel NieR × Relicario**: temas reales por personaje (Saphyniel siempre en azul y dorado, **SAN-TIER 67** con retícula, M3R, Deux, Aphyn), elecciones numeradas `1–4` en lista o rejilla `2×2`, barra de progreso de audio y opción **«Caja de textos original»** en Ajustes.
+- **NUEVO** **Dificultad y ranuras de guardado**: selector Fácil / Normal / Difícil con iconos pixel art animados, 4 ranuras independientes y volúmenes separados de Música, Efectos (SFX) y Voces.
+- **NUEVO** **171 voces registradas**: historia principal doblada (Saphyniel, Deux, Aphyn y 37 clips de M3R a `1.19×` con filtro robótico y `bzzz` inicial), sala `lore_rest` en Zona 1 con corazón de curación y 6 notas, y Consola Debug 2.0.
+- **MEJORA** **Prólogo cinemático y Zona 3**: aim assist clásico, retícula y HUD de vida/impulso idénticos al juego en el prólogo cinemático, corazón de curación en los nodos de descanso de Zona 3 y obsequios fuera de los cofres.
+- **CORRECCIÓN** Retiro del retrato en pánico de Saphyniel, limpieza de expresiones antiguas, `SOLO AUDIO` sobre la silueta, portraits no PNG contenidos en su marco, sprites sin saltos y degradado inferior de opacidad.
+
+---
+
+## Versión 4.2 — El Eco
 - **NUEVO** **Almacén 00-B cinematográfico**: plano continuo desde el título con diafragma óptico, eco etéreo (`«…Otra vez… despierta.»`), vapor, linterna y 7 inspecciones opcionales.
 - **NUEVO** **Cuna M-01 y Sector 1-1 renovados**: 2 notas de piano/cristal, traba con chispas, calma falsa en silencio, baño carmesí `#b80d2d / #ff2644`, paredes por golpes rítmicos y rescate sereno en cámara lenta (`«No te asustes… ya te tengo.»`).
 - **NUEVO** **Despertar progresivo en el Refugio**: 4 cámaras girando en sentido horario, **compuerta oeste sellada** en Intento 0–1, chispa + eco suave tras la 1ª muerte y apertura completa tras la 2ª muerte (o al vencer al jefe de Zona 1).

@@ -4,7 +4,7 @@
 export function syncTimelineVolume(audio) {
     if (!audio.timelineAudio || audio.timelineAudio._fadingOut) return;
     const effective = audio.enabled && !audio.focusMuted
-        ? audio.volume * audio.timelineBaseVol * audio.timelineDuckMult
+        ? audio.volume * (audio.musicVolume ?? 0.78) * audio.timelineBaseVol * audio.timelineDuckMult
         : 0;
     try {
         audio.timelineAudio.volume = Math.max(0, Math.min(1, effective));

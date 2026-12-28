@@ -12,6 +12,7 @@ import {
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getRefugioAfterDeuxDialogue } from "../../dialogue/story/reality.js";
 import { getBestiaryProgress, ARMORY_BESTIARY_DOOR, ARMORY_BESTIARY_RETURN } from "../bestiary-room.js";
+import { isM3RUnlockedInRefugio } from "../m3r-shop.js";
 
 export const REFUGIO_W = 1080;
 export const REFUGIO_H = 620;
@@ -326,6 +327,15 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             id: "quest_mic", propKind: "quest_mic", icon: "scan", x: 145, y: 505,
             color: "#e5c158", shortLabel: "MICRÓFONO DE ENLACE",
             label: "RECOGER Y LLEVAR A LA CONSOLA DE MONITOREO"
+        });
+    }
+
+    // 3C. UNIDAD-M3R Cafetería & Recuerdos Bar (South Resting Lounge counter!)
+    if (isM3RUnlockedInRefugio(g.save)) {
+        list.push({
+            id: "refugio_m3r", propKind: "shop", isRefugioShop: true, icon: "shop", x: 246, y: 336,
+            color: "#e5c97a", shortLabel: "VENTANILLA M3R · CAFETERÍA",
+            label: "RECUERDOS, SEMILLAS, ATUENDOS Y CÁPSULAS (FLORES)"
         });
     }
 

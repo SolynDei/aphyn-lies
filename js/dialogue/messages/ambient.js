@@ -16,15 +16,15 @@ const COLD_GREETINGS = [
 
 const MID_GREETINGS = [
     { portrait: "smug",      text: "¿Qué necesitas, piloto? Te escucho desde la pantalla... procura no entretenerme demasiado." },
-    { portrait: "sleepy",    text: "*bostezo...* ¿Ya regresaste tan pronto? Me quedé medio dormida esperando tu reporte." },
+    { portrait: "neutral",   text: "Volviste pronto. Qué calma verte de regreso sin tanto ruido en los sensores." },
     { portrait: "surprised", text: "¡Oh! Justo estaba ajustando las cámaras de la esquina. ¿Traes algo o solo vienes a charlar?" },
-    { portrait: "confused",  text: "Hmm... ¿por qué me miras así a través del monitor? ¿Tienes algo guardado?" }
+    { portrait: "deadpan",   text: "Hmm... ¿por qué me miras así a través del monitor? ¿Tienes algo guardado?" }
 ];
 
 const WARM_GREETINGS = [
     { portrait: "happy",     text: "Me alegra verte entero en el Refugio, piloto. ¿Bajamos otro intento o charlamos un momento?" },
     { portrait: "happy",     text: "Qué calma verte de regreso en el Refugio, piloto. ¿Descansamos un momento o bajamos otro intento?" },
-    { portrait: "excited",   text: "¿Escuché el sonido de Flores en la escotilla o solo pasabas a saludar? ¡Dime!" },
+    { portrait: "happy",     text: "¿Escuché el sonido de Flores en la escotilla o solo pasabas a saludar? Aquí estoy." },
     { portrait: "neutral",   text: "Canal abierto. Tómate el tiempo que necesites aquí arriba antes de volver a bajar." }
 ];
 
@@ -43,11 +43,11 @@ export function getRefugioBribeDialogue(status = "accepted") {
     if (status === "no_flowers") {
         return [{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "¿Sin 3 Flores? Cultiva algunas en el Invernadero o tráemelas del Búnker primero." }];
     }
-    return [{ speaker: "SAPHYNIEL", portrait: "excited", text: "Hmm... qué aroma tan dulce tienen estas Flores. Trato hecho: empezarás tu siguiente descenso con +25% de daño." }];
+    return [{ speaker: "SAPHYNIEL", portrait: "happy", text: "Hmm... qué aroma tan dulce tienen estas Flores. Trato hecho: empezarás tu siguiente descenso con +25% de daño." }];
 }
 
 export function getRefugioNoGiftsDialogue() {
-    return [{ speaker: "SAPHYNIEL", portrait: "confused", text: "¿Con las manos vacías? Si encuentras alguna reliquia en el Búnker, vuelve a llamarme." }];
+    return [{ speaker: "SAPHYNIEL", portrait: "neutral", text: "¿Con las manos vacías? Si encuentras alguna reliquia con M3R, vuelve a llamarme." }];
 }
 
 export function getAmbientRefugioBanter(save, onInstability = null) {
@@ -182,7 +182,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "shocked",
+                    portrait: "surprised",
                     text: "¡Espera! ¿Escuchaste ese crujido cerca de las escaleras del norte? Ah... no, era solo el filtro del Invernadero.",
                     choices: [
                         {
@@ -235,7 +235,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "confused",
+                    portrait: "neutral",
                     text: "Esas Habilidades Lunares que ensamblamos con piezas del Búnker tienen un brillo bastante particular... ¿sientes el cambio cuando activas una?",
                     choices: [
                         {
@@ -295,7 +295,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
         [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "sleepy",
+                portrait: "sad",
                 text: "A veces me pregunto si en la Tierra todavía hace calor en las tardes... Desde aquí arriba todo se siente tan silencioso.",
                 choices: [
                     {
@@ -306,8 +306,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     },
                     {
                         label: "«Vamos a regar el Invernadero antes de bajar.»",
-                        replyPortrait: "excited",
-                        reply: "¡Sí! Me encanta ver desde la cámara cuando se abren las Flores nuevas."
+                        replyPortrait: "happy",
+                        reply: "Me parece bien. Me gusta ver desde la cámara cuando se abren las Flores nuevas."
                     }
                 ]
             }
@@ -329,7 +329,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
         [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "excited",
+                portrait: "happy",
                 text: "Cuando pasas por los pedestales de la Armería y cambias de arma, el brillo de la sala hasta me anima el turno aquí arriba.",
                 choices: [
                     {
@@ -377,8 +377,8 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
         [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "excited",
-                text: "Cuando cruzas una Brecha de Vuelo entre sectores, tu trazado parece una estrella fugaz en mi radar. ¡Me encanta ver cómo despejas esos pilares!",
+                portrait: "happy",
+                text: "Cuando cruzas una Brecha de Vuelo entre sectores, tu trazado parece una estrella fugaz en mi radar. Qué limpio despejas esos pilares.",
                 choices: [
                     {
                         label: "«Con tu guía del enlace es más fácil.»",

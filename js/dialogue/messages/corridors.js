@@ -127,10 +127,10 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
         const warmMap = {
             shop: [
                 { portrait: "smug", text: "Ah, la chatarra ambulante instaló su puesto otra vez. Aprovecha para gastar tus Fichas antes de que se pierdan." },
-                { portrait: "confused", text: "...¿Por qué siempre te mira con tanta complicidad? Qué robot más raro." }
+                { portrait: "deadpan", text: "...¿Por qué siempre te mira con tanta complicidad? Qué robot más particular." }
             ],
             flower: [
-                { portrait: "excited", text: "¡Oh, Flores Lunares frescas en este pasillo! Guárdalas bien, esas sí vuelven contigo al Refugio..." },
+                { portrait: "happy", text: "Flores Lunares frescas en este pasillo. Guárdalas bien, esas sí vuelven contigo al Refugio." },
                 { portrait: "happy", text: "Se ven más sanas que las de ayer. Guárdalas bien." }
             ],
             boon: [
@@ -139,7 +139,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
             ],
             gold: [
                 { portrait: "smug", text: "Un cofre de Fichas de Turno abandonado. Nadie de la vieja estación vendrá a reclamarlas." },
-                { portrait: "sleepy", text: "Recógelas y sigue adelante, que esperar de pie aquí me da sueño." }
+                { portrait: "neutral", text: "Recógelas y sigue adelante; esperar aquí en silencio se hace largo." }
             ]
         };
         const pick = warmMap[rewardType];

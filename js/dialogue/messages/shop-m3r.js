@@ -9,6 +9,10 @@ export function getFirstShopMeetingLines(save = null) {
             {
                 speaker: "UNIDAD-M3R",
                 portrait: "robot",
+                voiceSrc: "assets/audio/voice/m3r/first_shop_1.mp3",
+                voiceDurationSec: 9.68,
+                voiceVol: 0.86,
+                radioStatic: false,
                 meta: "TIENDA // OBJETOS PERDIDOS Y CAFETERÍA",
                 text: "¡BEEP! ¡Un cliente en turno activo! Soy UNIDAD-M3R, encargado de Cafetería y Objetos Perdidos de la Base Relicario. Mi última orden fue no cerrar hasta que salga el último empleado.",
                 choices: [
@@ -24,6 +28,10 @@ export function getFirstShopMeetingLines(save = null) {
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/first_shop_1.mp3",
+            voiceDurationSec: 9.68,
+            voiceVol: 0.86,
+            radioStatic: false,
             meta: "TIENDA // OBJETOS PERDIDOS Y CAFETERÍA",
             text: "¡BEEP! ¡Un cliente en turno activo! Soy UNIDAD-M3R, encargado de Cafetería y Objetos Perdidos de la Base Relicario. Mi última orden fue no cerrar hasta que salga el último empleado."
         },
@@ -40,7 +48,15 @@ export function getFirstShopMeetingLines(save = null) {
                     label: "«¿Qué clase de objetos perdidos guardas aquí?»",
                     onPick: () => { if (save) addInstability(save, 8); },
                     lines: [
-                        { speaker: "UNIDAD-M3R", portrait: "robot", text: "Pequeñas reliquias que alguien arrojó al Búnker hace tiempo... Paquetes discretos, ideales para recordar cosas importantes." },
+                        {
+                            speaker: "UNIDAD-M3R",
+                            portrait: "robot",
+                            voiceSrc: "assets/audio/voice/m3r/first_shop_2.mp3",
+                            voiceDurationSec: 6.34,
+                            voiceVol: 0.86,
+                            radioStatic: false,
+                            text: "Pequeñas reliquias que alguien arrojó al Búnker hace tiempo... Paquetes discretos, ideales para recordar cosas importantes."
+                        },
                         { speaker: "SAPHYNIEL", portrait: "serious", text: "Suficiente charla, chatarra. Limítate a mostrar tu inventario." }
                     ]
                 },

@@ -16,9 +16,14 @@ import { getCorridorDialogue } from "../../dialogue/corridors.js";
 import { rebuildRefugioStations, refreshRefugioNotif, isTheaterPortalUnlocked } from "./refugio.js";
 import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
 import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicker, openShopPanel } from "./panels.js";
+import { openM3RShop } from "../../ui/m3r-shop-ui.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { startTheaterZone, goToTheaterActWithCurtain, goToTheaterPrincessWithCurtain, getCamerinoDialogues } from "../theater-mode.js";
-import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines } from "../../dialogue/story/reality.js";
+import { getRealityNodeSaphyDialogue, getRealityNodeM3RLines, getRealityNodeAGiftBanter } from "../../dialogue/story/reality.js";
+import {
+    getSharedShopIntroDialogue, getCamerinoSharedDialogue, getRealityNodeCSharedBanter,
+    getRefugioM3RWelcomeDialogue, getM3RPostDeuxDialogue
+} from "../../dialogue/messages/saphy-m3r.js";
 import { startRealityZone, goToRealityIntermission, interactRealityStation } from "../reality-mode.js";
 import { startMinigameRoom } from "../minigame.js";
 import { interactBestiaryStation } from "../bestiary-room.js";
@@ -41,6 +46,33 @@ export function interactStation(g, st) {
         startTheaterZone(g, { directEntry: true, actNum: 1 });
         return;
     }
+    if (st.id === "refugio_m3r") {
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        if (g.save.deuxCleared && !g.save.seenDialogues.m3r_post_deux) {
+            g.save.seenDialogues.m3r_post_deux = true;
+            persistSave(g.save);
+            g.ui.showVN(
+                getM3RPostDeuxDialogue(),
+                "REFUGIO // TRAS LA PLAZA",
+                () => openM3RShop(g, { mode: "refugio", skipIntro: true }),
+                { inPerson: true }
+            );
+            return;
+        }
+        if (g.save.metIntro && !g.save.seenDialogues.saphy_m3r_refugio) {
+            g.save.seenDialogues.saphy_m3r_refugio = true;
+            persistSave(g.save);
+            g.ui.showVN(
+                getRefugioM3RWelcomeDialogue(g.save),
+                "REFUGIO // CAFETERÍA M3R",
+                () => openM3RShop(g, { mode: "refugio", skipIntro: true }),
+                { affinity: g.save.affinity || 0 }
+            );
+            return;
+        }
+        openM3RShop(g, { mode: "refugio", skipIntro: true });
+        return;
+    }
     if (st.id === "pact_altar") {
         openPactAltarPanel(g);
         return;
@@ -50,8 +82,19 @@ export function interactStation(g, st) {
         const num = ps?.intermission || 1;
         if (!ps.shopGreeted && (num === 1 || num === 3)) {
             ps.shopGreeted = true;
+            if (!g.save.seenDialogues) g.save.seenDialogues = {};
+            const lines = [...getRealityNodeM3RLines(num)];
+            if (num === 1 && ps?.hasSaphy && !g.save.seenDialogues.saphy_m3r_node_a) {
+                g.save.seenDialogues.saphy_m3r_node_a = true;
+                persistSave(g.save);
+                lines.push(...getRealityNodeAGiftBanter());
+            } else if (num === 3 && ps?.hasSaphy && !g.save.seenDialogues.saphy_m3r_node_c) {
+                g.save.seenDialogues.saphy_m3r_node_c = true;
+                persistSave(g.save);
+                lines.push(...getRealityNodeCSharedBanter(g.save));
+            }
             g.ui.showVN(
-                getRealityNodeM3RLines(num),
+                lines,
                 `NODO ${num === 1 ? "A" : "C"} // UNIDAD-M3R`,
                 () => openShopPanel(g, true),
                 { inPerson: true }
@@ -109,6 +152,13 @@ export function interactStation(g, st) {
     }
     if (st.id === "cam_saphy") {
         const num = g.pasilloState?.intermission || 1;
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        if (g.pasilloState?.hasM3R && !g.save.seenDialogues.saphy_m3r_camerino) {
+            g.save.seenDialogues.saphy_m3r_camerino = true;
+            persistSave(g.save);
+            g.ui.showVN(getCamerinoSharedDialogue(num, g.save), "CAMERINO // SAPHYNIEL Y M3R", null, { inPerson: true, affinity: g.save.affinity || 0 });
+            return;
+        }
         const lines = getCamerinoDialogues(num, g.save).saphy;
         g.ui.showVN(lines, `CAMERINO // SAPHYNIEL`, null, { inPerson: true, affinity: g.save.affinity || 0 });
         return;
@@ -269,6 +319,18 @@ export function interactStation(g, st) {
     if (st.id === "dng_saphy") {
         const zn = g.roomState.floor || 1;
         const lv = g.roomState.room || 1;
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        if (!g.save.seenDialogues.saphy_m3r_shared_z1) {
+            g.save.seenDialogues.saphy_m3r_shared_z1 = true;
+            persistSave(g.save);
+            g.ui.showVN(
+                getSharedShopIntroDialogue(g.save),
+                `ZONA ${zn} · NIVEL ${lv} // TIENDA`,
+                null,
+                { inPerson: true, affinity: g.save.affinity || 0 }
+            );
+            return;
+        }
         g.ui.showVN(
             getCorridorDialogue(zn, lv + 1, "shop", lv >= MAX_LEVELS_PER_ZONE, g.save, g.run),
             `ZONA ${zn} · NIVEL ${lv} // TIENDA`,
@@ -347,6 +409,51 @@ export function interactStation(g, st) {
         openBoonPicker(g, () => {
             if (rm) startMonolithChallenge(g, rm);
         });
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_rest_heal_")) {
+        if (st.claimed) {
+            g.ui?.toast?.("El núcleo de descanso ya fue utilizado en esta sala.");
+            return;
+        }
+        if (g.run && g.run.hp >= g.run.maxHp) {
+            st.claimed = true;
+            st.label = "YA UTILIZADO";
+            g.run.gold = (g.run.gold || 0) + 12;
+            g.audio?.playSfx?.("crystal");
+            g.r2d?.spawnRing?.(st.x, st.y, "#98dbab", 78);
+            g.r2d?.spawnParticles?.(st.x, st.y, "#e5c97a", 14, 150);
+            pushPickupPulse("gold", "+12", "gold");
+            g.ui?.toast?.("Chasis al máximo · +12 Oro de reserva");
+            g.syncHUD?.(false);
+            return;
+        }
+        st.claimed = true;
+        st.label = "YA UTILIZADO";
+        const healAmt = Math.max(20, Math.round((g.run?.maxHp || 60) * 0.32));
+        if (g.run) g.run.hp = Math.min(g.run.maxHp, g.run.hp + healAmt);
+        g.audio?.playSfx?.("pickup_flower");
+        g.r2d?.spawnRing?.(st.x, st.y, "#ff7890", 96);
+        g.r2d?.spawnParticles?.(st.x, st.y, "#ffdbe0", 18, 175);
+        g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 26, `+${healAmt} ♥`, "#ff99aa", true);
+        g.ui?.toast?.(`Núcleo de descanso: +${healAmt} de vida restaurada`);
+        g.syncHUD?.(false);
+        return;
+    }
+    if (st.id && st.id.startsWith("dng_rest_lore_")) {
+        const seenKey = `rest_lore_${st.loreKey}`;
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        const firstRead = !g.save.seenDialogues[seenKey];
+        if (firstRead) {
+            g.save.seenDialogues[seenKey] = true;
+            if (!g.save.stats) g.save.stats = {};
+            g.save.stats.loreFound = (g.save.stats.loreFound || 0) + 1;
+            const delta = addInstability(g.save, st.loreInstability || 4);
+            persistSave(g.save);
+            if (delta > 0) g.notifyInstability?.(delta);
+        }
+        g.audio?.beep?.(520, 0.04, "triangle", 0.025);
+        g.ui?.showVN?.(st.loreLines || [], st.loreMeta || "OBSERVACIÓN // DESCANSO");
         return;
     }
     if (st.id && st.id.startsWith("dng_server_minigame_")) {

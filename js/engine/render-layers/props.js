@@ -60,17 +60,86 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         return;
     }
 
+    if (kind === "rest_heart") {
+        const active = !st.claimed;
+        const pulse = active ? (0.55 + Math.sin(nowSec * 3.8) * 0.25) : 0.15;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.beginPath(); ctx.ellipse(0, 12, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // Ornate brass pedestal base
+        ctx.fillStyle = "#1c1714";
+        ctx.strokeStyle = active ? "#d8b458" : "#5e564e";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-16, 2, 32, 12); ctx.strokeRect(-16, 2, 32, 12);
+        ctx.fillStyle = active ? "#e5c97a" : "#6c6a66";
+        ctx.fillRect(-18, 0, 36, 4);
+        if (active) {
+            ctx.fillStyle = `rgba(255, 110, 138, ${(pulse * 0.34).toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(0, -14 + bob * 0.6, 26, 0, Math.PI * 2); ctx.fill();
+            // Floating crisp pixel-art heart crystal
+            const hy = -22 + bob * 0.9;
+            ctx.fillStyle = "#ff4a6e";
+            ctx.fillRect(-9, hy + 2, 7, 7);
+            ctx.fillRect(2, hy + 2, 7, 7);
+            ctx.fillRect(-11, hy + 4, 22, 6);
+            ctx.fillRect(-8, hy + 10, 16, 4);
+            ctx.fillRect(-5, hy + 14, 10, 4);
+            ctx.fillRect(-2, hy + 18, 4, 3);
+            // Specular highlight glint
+            ctx.fillStyle = "#ffdbe0";
+            ctx.fillRect(-7, hy + 4, 3, 3);
+            ctx.fillRect(4, hy + 4, 2, 2);
+        } else {
+            ctx.fillStyle = "#3a3d46";
+            ctx.fillRect(-5, -10, 10, 10);
+        }
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "rest_lore_note") {
+        // Subtle warm twinkling inspection diamond/page glint
+        const p = 0.45 + Math.sin(nowSec * 3.2 + st.x * 0.05) * 0.25;
+        ctx.fillStyle = `rgba(229, 201, 122, ${(p * 0.28).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = st.color || "#e5c97a";
+        ctx.beginPath();
+        ctx.moveTo(0, -6); ctx.lineTo(5, 0); ctx.lineTo(0, 6); ctx.lineTo(-5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-1.5, -1.5, 3, 3);
+        ctx.restore();
+        return;
+    }
+
     if (kind === "shop") {
-        ctx.fillStyle = "#181a24";
-        ctx.strokeStyle = "#d8b458";
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(-28, 2, 56, 16);
-        ctx.strokeRect(-28, 2, 56, 16);
-        ctx.fillStyle = "#d8b458";
-        ctx.fillRect(-28, 0, 56, 4);
+        const isRef = Boolean(st.isRefugioShop);
+        // Subtle awning + warm counter sill behind UNIDAD-M3R
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        ctx.fillRect(-34, 14, 68, 8);
+        if (!isRef) {
+            ctx.fillStyle = "#181a24";
+            ctx.strokeStyle = "#d8b458";
+            ctx.lineWidth = 2.2;
+            ctx.fillRect(-32, 2, 64, 16);
+            ctx.strokeRect(-32, 2, 64, 16);
+            // Striped awning above stall
+            for (let i = 0; i < 6; i++) {
+                ctx.fillStyle = (i % 2 === 0) ? "#dfd8c5" : "#8f7545";
+                ctx.fillRect(-34 + i * 11.3, -46, 11.3, 8);
+            }
+            ctx.strokeStyle = "#14120e";
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(-34, -46, 68, 8);
+            ctx.fillStyle = "#d8b458";
+            ctx.fillRect(-32, 0, 64, 4);
+        }
+        // Small warm bulb glow
+        ctx.fillStyle = "rgba(255, 232, 168, 0.16)";
+        ctx.beginPath(); ctx.arc(0, -16, 36, 0, Math.PI * 2); ctx.fill();
         if (sprites.robot?.complete && sprites.robot.naturalWidth > 0) {
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(sprites.robot, -22, -38 + bob * 0.5, 44, 44);
+            ctx.drawImage(sprites.robot, -22, -40 + bob * 0.5, 44, 44);
         } else {
             ctx.fillStyle = "#f4f2ea";
             ctx.fillRect(-10, -24, 20, 22);

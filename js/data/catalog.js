@@ -2,6 +2,7 @@
 // Adding new weapons, skills, boons, gifts, upgrades or shop items requires ONLY adding a data entry here!
 
 import { computePactProfile } from "./pacts.js";
+import { getDifficultySpec } from "./difficulty.js";
 
 export const WEAPONS_REGISTRY = {
     pulse: {
@@ -250,13 +251,13 @@ export const PORTRAITS = {
     sad: "assets/img/portraits/saphy_sad.png",
     surprised: "assets/img/portraits/saphy_surprised.png",
     confused: "assets/img/portraits/saphy_confused.png",
-    shocked: "assets/img/portraits/saphy_shocked.png",
+    shocked: "assets/img/portraits/saphy_worried.png",
     sleepy: "assets/img/portraits/saphy_sleepy.png",
     serious: "assets/img/portraits/saphy_serious.png",
     worried: "assets/img/portraits/saphy_worried.png",
     flustered: "assets/img/portraits/saphy_flustered.png",
     actually: "assets/img/portraits/saphy_actually.png",
-    robot: "assets/img/portraits/robot_merchant.png",
+    robot: "assets/img/portraits/robot_merchant.svg",
     deux: "assets/img/portraits/deux.svg",
     deux_cracked: "assets/img/portraits/deux_cracked.svg",
     deux_dei: "assets/img/portraits/deux_dei.svg",
@@ -271,7 +272,7 @@ export const GIFT_CATALOG = {
         name: "Cinta Blanca",
         hearts: 1,
         instability: 8,
-        portrait: "flustered",
+        portrait: "neutral",
         desc: "Una cinta impecable rescatada del polvo del Búnker. Parece demasiado nueva para llevar siglos ahí.",
         reaction: "¿De dónde sacaste esto? ...No deberías recoger objetos personales de los sectores inferiores. Dámela."
     },
@@ -373,6 +374,7 @@ export function createBaseRunStats(save, opts = {}) {
     const hasNightVision = Boolean(forceNightVision) || (lightRank >= 4 && radarRank >= 4 && num(up.nightVision) >= 1);
     const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
     const pact = computePactProfile(safeSave);
+    const diff = getDifficultySpec(safeSave.difficulty);
     const baseHalo = lightHaloScale[lightRank] ?? 140;
     const baseDark = lightDarkScale[lightRank] ?? 0.90;
 
@@ -385,14 +387,19 @@ export function createBaseRunStats(save, opts = {}) {
         gold: startGold !== undefined ? num(startGold) : goldLvl * 15,
         goldGainMult: 1 + goldLvl * 0.12,
         minigameDoneThisRun: false,
+        difficulty: diff.id,
+        difficultyLabel: diff.label,
+        playerDmgTakenMult: diff.playerDmgTakenMult,
+        difficultyIFramesBonus: diff.iFramesBonus,
+        difficultyHealDropBonus: diff.healDropBonus,
         pactHeat: pact.heat,
         pactIds: [...pact.activeIds],
-        pactRewardMult: pact.rewardMult,
-        pactShopMult: pact.shopMult,
-        pactHpMult: pact.hpMult,
-        pactBossHpMult: pact.bossHpMult,
-        pactEnemyHaste: pact.enemyHaste,
-        pactExtraFoe: pact.extraFoe,
+        pactRewardMult: pact.rewardMult * diff.rewardMult,
+        pactShopMult: pact.shopMult * diff.shopMult,
+        pactHpMult: pact.hpMult * diff.hpMult,
+        pactBossHpMult: pact.bossHpMult * diff.bossHpMult,
+        pactEnemyHaste: pact.enemyHaste * diff.enemyHaste,
+        pactExtraFoe: pact.extraFoe + diff.extraFoe,
         damageMult: (1 + dmgLvl * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
         fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, fireRateLvl),
         moveSpeed: Math.round(baseMoveSpeed * (1 + moveSpdLvl * 0.085)),
@@ -413,9 +420,9 @@ export function createBaseRunStats(save, opts = {}) {
         armorRank: armorLvl,
         armorReduction: armorLvl * COMBAT_PERM_TUNING.armorPerLvl,
         lightRank,
-        lightHaloR: forceNightVision ? 420 : Math.round(baseHalo * pact.lightHaloMult),
+        lightHaloR: forceNightVision ? 420 : Math.round(baseHalo * pact.lightHaloMult * diff.lightHaloMult),
         lightOuterHalf: forceNightVision ? 1.0 : (lightConeScale[lightRank] ?? 0.47),
-        lightDarkAlpha: forceNightVision ? 0 : Math.min(0.96, baseDark + pact.darkBonus),
+        lightDarkAlpha: forceNightVision ? 0 : Math.max(0.55, Math.min(0.96, baseDark + pact.darkBonus + diff.darkBonus)),
         lightBoostAlpha: forceNightVision ? 0 : (0.16 + lightRank * 0.02),
         nightVision: hasNightVision,
         radarRank,
@@ -451,6 +458,14 @@ export function createBaseRunStats(save, opts = {}) {
         ];
         for (const k of anyNumKeys) {
             if (Number.isFinite(p[k])) out[k] = p[k];
+        }
+        // Difficulty live edits should always reflect the current save's difficulty cleanly
+        if (typeof safeSave.difficulty === "string") {
+            out.difficulty = diff.id;
+            out.difficultyLabel = diff.label;
+            out.playerDmgTakenMult = diff.playerDmgTakenMult;
+            out.difficultyIFramesBonus = diff.iFramesBonus;
+            out.difficultyHealDropBonus = diff.healDropBonus;
         }
         if (!Number.isFinite(p.hp)) out.hp = out.maxHp;
 
@@ -699,8 +714,8 @@ export const SHOP_TACTICAL_POOL = [
         title: "Flor Lunar Fresca (+1 Flor)",
         cost: 25,
         robotPitch: "Una Flor Lunar intacta. Permanece en tu inventario incluso si pierdes la conexión.",
-        saphyReact: "¡Oye! Esa Flor se ve fresquísima... digo, muy útil para tus mejoras en la escotilla.",
-        saphyPortrait: "excited",
+        saphyReact: "Esa Flor se ve en buen estado... muy útil para tus mejoras en la escotilla.",
+        saphyPortrait: "happy",
         apply(run, save) { save.flores += 1; }
     }
 ];
@@ -721,8 +736,8 @@ export function buildPasilloShopStock(shopMult = 1) {
             cost: Math.round(46 * mult),
             sold: false,
             robotPitch: "Psst... entrega discreta para tu compartimento oculto. Nadie aquí notará qué guardas.",
-            saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? Hmm... qué sospechoso.",
-            saphyPortrait: "confused",
+            saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? ...Qué discreto.",
+            saphyPortrait: "deadpan",
             apply(run, save) { save.gifts.push(giftId); }
         }
     ];

@@ -3,12 +3,28 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v4.3",
+        date: "DIC 2026",
+        title: "Versión 4.3 — El Ángel y la Chatarra",
+        tagline: "Rework completo de la tienda de UNIDAD-M3R estilo diorama con Gachapon, dificultad y ranuras de guardado, historia doblada de Saphyniel y M3R (171 voces) y nueva caja de Visual Novel NieR × Relicario.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Tienda UNIDAD-M3R rediseñada como diorama acogedor de madera con foquitos navideños, foco colgante, artículos más grandes sobre repisa y mostrador, etiqueta -30% OFERTA plegada, máquina Gachapon animada con Fichas M3R, atuendos (incluyendo Don M3R Taquero y 04:17) y barra en el Refugio." },
+            { tag: "NUEVO", text: "Interacciones compartidas y dobladas entre Saphyniel y UNIDAD-M3R: cruces únicos en Zona 1, Camerino, Nodos A y C (sin spoilers directos), bienvenida en el Refugio, reacción al traje 04:17, 8 susurros cortos al comprar regalos, cierre post-Deux y easter egg al romper los focos de la tienda en Zona 1." },
+            { tag: "NUEVO", text: "Rework completo de la caja de Visual Novel NieR × Relicario: temas por personaje (Saphyniel siempre en azul y dorado, SAN-TIER 67 con retícula, M3R, Deux, Aphyn), elecciones numeradas 1–4 en lista o rejilla 2×2, barra de progreso de audio y opción «Caja de textos original» en Ajustes." },
+            { tag: "NUEVO", text: "Selector de dificultad (Fácil, Normal y Difícil con iconos pixel art animados) y 4 ranuras de guardado independientes con volúmenes separados de Música, Efectos (SFX) y Voces." },
+            { tag: "NUEVO", text: "Historia principal completamente doblada con 171 clips de voz (Saphyniel, Deux, Aphyn y 37 líneas de UNIDAD-M3R a 1.19× con filtro robótico y bzzz inicial), sala de descanso lore_rest en Zona 1 con corazón de curación y 6 notas, y Consola Debug 2.0 con reproductor de audios." },
+            { tag: "MEJORA", text: "Aim assist clásico y retícula/HUD de vida e impulso idénticos al juego en el prólogo cinemático, corazón de curación unificado en los nodos de descanso de Zona 3 y obsequios movidos fuera de los cofres." },
+            { tag: "FIX", text: "Retiro del retrato en pánico de Saphyniel, limpieza de retratos antiguos, indicador SOLO AUDIO encima de la silueta, portraits no PNG contenidos dentro del marco, sprites sin saltos y degradado inferior de opacidad." }
+        ]
+    },
+    {
         version: "v4.2",
         date: "DIC 2026",
         title: "Versión 4.2 — El Eco",
         tagline: "Rework cinematográfico del despertar en Almacén 00-B, Sector 1-1 y Refugio Lunar con voces serenas, despertar en 2 intentos y nueva portada.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Despertar cinematográfico en Almacén 00-B: plano continuo con diafragma óptico, eco etéreo en tiempo real («…Otra vez… despierta.»), vapor, linterna y las 7 inspecciones opcionales." },
             { tag: "NUEVO", text: "Sector 1-1 renovado: calma falsa en silencio, baño carmesí del Protocolo de Invasión, paredes a golpes rítmicos y rescate suave en cámara lenta («No te asustes… ya te tengo.»)." },

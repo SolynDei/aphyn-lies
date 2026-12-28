@@ -108,7 +108,7 @@ export const STORY_CHAPTERS = [
                         label: "«Se parecían demasiado a los de la bóveda donde desperté.»",
                         onPick: () => { addInstability(save, 12); onInstability?.(12); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "shocked", text: "...Es fabricación en serie, unidad. Todos los drones de enlace salen del mismo molde." },
+                            { speaker: "SAPHYNIEL", portrait: "serious", text: "...Es fabricación en serie, unidad. Todos los drones de enlace salen del mismo molde." },
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "No empieces a imaginar cosas donde solo hay metal." }
                         ]
                     }

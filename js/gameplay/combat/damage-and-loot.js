@@ -2,7 +2,7 @@
 // 100% DOM-free.
 
 import { persistSave } from "../../core/save.js";
-import { SKILLS_REGISTRY, GIFT_CATALOG, GIFT_IDS } from "../../data/catalog.js";
+import { SKILLS_REGISTRY } from "../../data/catalog.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../../data/flowers.js";
 import { HP_PER_HEART, getZoneDamageMult } from "../../data/enemies-config.js";
 import { triggerChessBossPhase2 } from "../chess-boss.js";
@@ -99,13 +99,17 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     if (g.mode === "PROLOGUE") { g.damagePrologueShip?.(dmg); return; }
     if (g.debug?.flags?.godMode || g.ship.iFrames > 0 || g.mode !== "COMBAT") return;
     const zoneMult = getZoneDamageMult(g.roomState?.floor || 1, g.roomState?.room || 1);
+    const isBestiary = g.arenaMode === "bestiary";
+    const diffDmgMult = isBestiary ? 1 : (g.run?.playerDmgTakenMult || 1);
+    const diffIFrames = isBestiary ? 0 : (g.run?.difficultyIFramesBonus || 0);
     const rawScaled = dmg <= 4 ? Math.round(dmg * HP_PER_HEART * zoneMult) : Math.round(dmg);
-    const amount = Math.max(4, rawScaled - (g.run.armorReduction || 0));
-    const isHeavy = rawScaled >= 35;
+    const scaledByDiff = Math.max(1, Math.round(rawScaled * diffDmgMult));
+    const amount = Math.max(4, scaledByDiff - (g.run.armorReduction || 0));
+    const isHeavy = scaledByDiff >= 35;
 
     g.run.hp -= amount;
     g.run.tookDamage = true;
-    g.ship.iFrames = (isHeavy ? 1.2 : 1.05) + (g.run.bonusIFrames || 0);
+    g.ship.iFrames = Math.max(0.45, (isHeavy ? 1.2 : 1.05) + (g.run.bonusIFrames || 0) + diffIFrames);
     if ((g.run.armorRank || 0) > 0) {
         g.r2d.spawnRing(g.ship.x, g.ship.y, "#9ce6f2", 85 + g.run.armorRank * 20);
         for (const e of g.enemies) {
@@ -198,12 +202,13 @@ export function openRewardChest(g) {
     }
     maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, Boolean(g.chest.isSpecial));
 
-    const giftChance = g.chest.isSpecial ? 0.34 : 0.12;
-    if (Math.random() < giftChance) {
-        const gId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
-        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gift", "#e879f9", () => {
-            g.save.gifts.push(gId); persistSave(g.save);
-            g.audio.playSfx("crystal"); pushPickupPulse("gift", GIFT_CATALOG[gId].name, "gift"); g.syncHUD(false);
+    const healBonusChance = g.run?.difficultyHealDropBonus || 0;
+    if (healBonusChance > 0 && g.run.hp < g.run.maxHp && Math.random() < healBonusChance) {
+        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", "#98dbab", () => {
+            g.run.hp = Math.min(g.run.maxHp, g.run.hp + HP_PER_HEART);
+            g.audio.playSfx("pickup");
+            g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, `+${HP_PER_HEART} ♥`, "#98dbab", false);
+            g.syncHUD(false);
         });
     }
 }

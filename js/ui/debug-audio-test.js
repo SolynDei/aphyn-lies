@@ -290,6 +290,7 @@ export function mountDebugAudioTest(container, dbg) {
                     <button type="button" class="dbg-btn" data-char="SAPHYNIEL">SAPHYNIEL (${VOICE_TEST_ENTRIES.filter((e) => e.character === "SAPHYNIEL").length})</button>
                     <button type="button" class="dbg-btn" data-char="DEUX">DEUX (${VOICE_TEST_ENTRIES.filter((e) => e.character === "DEUX").length})</button>
                     <button type="button" class="dbg-btn" data-char="APHYN">APHYN (${VOICE_TEST_ENTRIES.filter((e) => e.character === "APHYN").length})</button>
+                    <button type="button" class="dbg-btn" data-char="M3R">M3R (${VOICE_TEST_ENTRIES.filter((e) => e.character === "M3R").length})</button>
                 </div>
                 <select class="aud-select" data-role="chap">
                     <option value="ALL">TODOS LOS CAPÍTULOS</option>
@@ -330,7 +331,7 @@ export function mountDebugAudioTest(container, dbg) {
                     </div>
                     <div class="aud-grid">
                         ${items.map((e) => `
-                            <div class="aud-card ${e.character === "DEUX" ? "is-deux" : (e.character === "APHYN" ? "is-aphyn" : "is-saphy")} ${activeId === e.id ? "is-playing" : ""}" data-id="${e.id}">
+                            <div class="aud-card ${e.character === "DEUX" ? "is-deux" : (e.character === "APHYN" ? "is-aphyn" : (e.character === "M3R" ? "is-m3r" : "is-saphy"))} ${activeId === e.id ? "is-playing" : ""}" data-id="${e.id}">
                                 <div class="aud-card-top">
                                     <span class="aud-badge">${e.character}</span>
                                     <span class="aud-prof">${e.profile}</span>

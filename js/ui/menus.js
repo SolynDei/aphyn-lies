@@ -1,6 +1,9 @@
 // Menus, Splash Intro, Easter Eggs, Modals, Scene Transitions & Victory/Death Screens
 
-import { persistSave, hasExistingSave, hasCompletedPrologueGlobally } from "../core/save.js";
+import { persistSave, hasExistingSave, hasCompletedPrologueGlobally, getActiveSlot, getSlotLabel } from "../core/save.js";
+import { getDifficultySpec } from "../data/difficulty.js";
+import { openDifficultyModal, closeDifficultyModal, closeSlotsModal, updateMenuSlotBadge } from "./slots-and-difficulty.js";
+import { closeM3RShop } from "./m3r-shop-ui.js";
 import { createBaseRunStats } from "../data/catalog.js";
 import { unlockNewAchievements } from "../data/achievements.js";
 import { getNormalEndingResetDialogue, getEndingADialogue, getEndingBDialogue } from "../dialogue/endings.js";
@@ -421,6 +424,7 @@ export function refreshMenuButtons(g) {
                 : (inPasillo ? `ZONA ${d.nextFloor} · DESCANSO` : "REFUGIO LUNAR"));
         document.getElementById("menu-refugio-meta").textContent = midRun ? "ABANDONAR INCURSIÓN" : "BASE SEGURA";
     }
+    updateMenuSlotBadge(g);
 }
 
 export function openConfirmModal(g, { kicker = "CONFIRMACIÓN", title = "¿CONTINUAR?", desc = "", okLabel = "ACEPTAR", cancelLabel = "CANCELAR", danger = false, onConfirm = null, onCancel = null }) {
@@ -457,6 +461,18 @@ export function syncSettingsUI(g) {
     const volPct = Math.round((g.save.settings?.volume ?? 0.55) * 100);
     document.getElementById("set-vol-range").value = String(volPct);
     document.getElementById("set-vol-label").textContent = `${volPct}%`;
+    const mPct = Math.round((g.save.settings?.musicVolume ?? 0.78) * 100);
+    const mR = document.getElementById("set-music-vol-range"), mL = document.getElementById("set-music-vol-label");
+    if (mR) mR.value = String(mPct);
+    if (mL) mL.textContent = `${mPct}%`;
+    const sPct = Math.round((g.save.settings?.sfxVolume ?? 0.88) * 100);
+    const sR = document.getElementById("set-sfx-vol-range"), sL = document.getElementById("set-sfx-vol-label");
+    if (sR) sR.value = String(sPct);
+    if (sL) sL.textContent = `${sPct}%`;
+    const vPct = Math.round((g.save.settings?.voiceVolume ?? 0.90) * 100);
+    const vR = document.getElementById("set-voice-vol-range"), vL = document.getElementById("set-voice-vol-label");
+    if (vR) vR.value = String(vPct);
+    if (vL) vL.textContent = `${vPct}%`;
     document.getElementById("set-audio-toggle").textContent = g.audio.enabled ? "ACTIVO" : "SILENCIADO";
     const bgmBtn = document.getElementById("set-bgm-toggle");
     if (bgmBtn) bgmBtn.textContent = (g.save.settings?.uniqueBgm === true) ? "MP3 ÚNICO" : "ORQUESTAL";
@@ -464,6 +480,18 @@ export function syncSettingsUI(g) {
     document.getElementById("set-touch-mode").textContent = tm === "on" ? "SIEMPRE" : (tm === "off" ? "OCULTO" : "AUTO");
     const crtBtn = document.getElementById("set-crt-toggle");
     if (crtBtn) crtBtn.textContent = (g.save.settings?.crtEnabled !== false) ? "ACTIVO" : "APAGADO";
+    const vnBtn = document.getElementById("set-vn-classic-toggle");
+    if (vnBtn) vnBtn.textContent = g.save.settings?.classicVnBox ? "ON" : "OFF";
+    const diffSpec = getDifficultySpec(g.save?.difficulty);
+    const diffBtn = document.getElementById("set-difficulty-btn");
+    const diffDesc = document.getElementById("set-difficulty-desc");
+    if (diffBtn) {
+        diffBtn.textContent = diffSpec.label;
+        diffBtn.dataset.diff = diffSpec.id;
+    }
+    if (diffDesc) {
+        diffDesc.textContent = `${diffSpec.label} — ${diffSpec.subtitle} · ${getSlotLabel(getActiveSlot())}`;
+    }
     const nativeApi = getNativeApi();
     const betaRow = document.getElementById("set-beta-row");
     const betaBtn = document.getElementById("set-beta-toggle");
@@ -495,6 +523,9 @@ export function returnToMainMenu(g) {
     if (g.run) g.saveRunCheckpoint();
     closeSettingsModal();
     closeConfirmModal(g);
+    closeDifficultyModal(g, false);
+    closeSlotsModal(g);
+    closeM3RShop(g);
     closeUpgradesMatrix();
     closeBuildCodex(g);
     g.closePauseMenu?.();
@@ -514,7 +545,7 @@ export function returnToMainMenu(g) {
     });
 }
 
-export function startFromMenu(g, forceRefugio = false) {
+export function startFromMenu(g, forceRefugio = false, opts = {}) {
     g.audio.unlock();
     g.audio.playSfx("seal");
 
@@ -572,6 +603,27 @@ export function startFromMenu(g, forceRefugio = false) {
     //  - NUEVA PARTIDA resets save and ALWAYS plays Escuadrón 04:17 when choosing "JUGAR PRÓLOGO"
     if (needsPrologue && !forceRefugio && g.save.squadPrologueDone) {
         launch(true);
+        return;
+    }
+
+    // Difficulty selector ALWAYS appears BEFORE the prologue question (and before starting prologue when never cleared!)
+    if (needsPrologue && !opts?.skipDifficultyPrompt) {
+        openDifficultyModal(g, {
+            initial: g.save?.difficulty || "normal",
+            slotLabel: getSlotLabel(getActiveSlot()),
+            kicker: `${getSlotLabel(getActiveSlot())} // NUEVA PARTIDA`,
+            title: "ELIGE TU DIFICULTAD",
+            desc: hasCompletedPrologueGlobally()
+                ? "Elige tu dificultad antes de decidir si revivir el prólogo o saltar al Refugio."
+                : "Elige tu dificultad antes de iniciar la secuencia de prólogo.",
+            onConfirm: (pickedDiff) => {
+                g.save.difficulty = pickedDiff;
+                persistSave(g.save);
+                updateMenuSlotBadge(g);
+                syncSettingsUI(g);
+                startFromMenu(g, forceRefugio, { skipDifficultyPrompt: true });
+            }
+        });
         return;
     }
 

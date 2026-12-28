@@ -31,7 +31,7 @@ export const WORLD_REACTION_EVENTS = [
                         label: "«El archivo decía que la Tierra lleva 180 años en silencio.»",
                         onPick: () => { addInstability(save, 14); onInstability?.(14); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "shocked", text: "...Es un error de sincronización de reloj. Te ordené purgar el sector, no leer basura vieja." },
+                            { speaker: "SAPHYNIEL", portrait: "serious", text: "...Es un error de sincronización de reloj. Te ordené purgar el sector, no leer basura vieja." },
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "Por favor... no sigas rompiendo paredes." }
                         ]
                     },
@@ -106,7 +106,7 @@ export const WORLD_REACTION_EVENTS = [
                         label: "««APHYN LIES» forma tu nombre al reordenarlo.»",
                         onPick: () => { addInstability(save, 18); onInstability?.(18); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "shocked", text: "...Silencio. Eso es solo una coincidencia de nomenclatura del protocolo." },
+                            { speaker: "SAPHYNIEL", portrait: "serious", text: "...Silencio. Eso es solo una coincidencia de nomenclatura del protocolo." },
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "No te acerques a esa puerta de memoria todavía, piloto." }
                         ]
                     },
@@ -163,7 +163,7 @@ export const WORLD_REACTION_EVENTS = [
             return [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: close ? "excited" : (warm ? "smug" : "serious"),
+                    portrait: close ? "happy" : (warm ? "smug" : "serious"),
                     voiceSrc: close ? "assets/audio/voice/story/ev_synergy_close.mp3" : (warm ? "assets/audio/voice/story/ev_synergy_warm.mp3" : "assets/audio/voice/story/ev_synergy_cold.mp3"),
                     voiceDurationSec: close ? 10.20 : (warm ? 8.22 : 9.21),
                     voiceVol: 1.12,
@@ -186,7 +186,7 @@ export const WORLD_REACTION_EVENTS = [
                         {
                             label: "«¿No figuraba esa sinergia en el manual del Relicario?»",
                             onPick: () => { addInstability(save, 6); onInstability?.(6); },
-                            replyPortrait: warm ? "confused" : "serious",
+                            replyPortrait: warm ? "neutral" : "serious",
                             reply: warm
                                 ? "El manual oficial es bastante aburrido, la verdad. Digamos que... improvisar siempre estuvo permitido si sobrevives."
                                 : "Los manuales contemplan variantes básicas. Tu capacidad de adaptación excede el protocolo estándar."
@@ -222,7 +222,7 @@ export const WORLD_REACTION_EVENTS = [
                     choices: [
                         {
                             label: "«Seguiré cultivando todas las cepas raras que encuentre.»",
-                            replyPortrait: close ? "excited" : (warm ? "happy" : "neutral"),
+                            replyPortrait: close ? "happy" : (warm ? "happy" : "neutral"),
                             reply: close
                                 ? "¡Por favor! Prometo no mirar demasiado... bueno, un poco sí, hacen que este lugar se sienta más vivo."
                                 : (warm
@@ -280,7 +280,7 @@ export const WORLD_REACTION_EVENTS = [
                         {
                             label: "«¿Quién instaló ese obelisco en el Salón Central?»",
                             onPick: () => { addInstability(save, 6); onInstability?.(6); },
-                            replyPortrait: close ? "serious" : (warm ? "confused" : "serious"),
+                            replyPortrait: close ? "serious" : (warm ? "neutral" : "serious"),
                             reply: close
                                 ? "Es un regulador antiguo del Relicario para turnos de alto riesgo. Mejor no buscarle más lecturas de las que tiene."
                                 : (warm
@@ -305,7 +305,7 @@ export const WORLD_REACTION_EVENTS = [
             return [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: close ? "excited" : (warm ? "smug" : "neutral"),
+                    portrait: close ? "happy" : (warm ? "smug" : "neutral"),
                     voiceSrc: close ? "assets/audio/voice/story/ev_breach_close.mp3" : (warm ? "assets/audio/voice/story/ev_breach_warm.mp3" : "assets/audio/voice/story/ev_breach_cold.mp3"),
                     voiceDurationSec: close ? 9.90 : (warm ? 7.09 : 7.96),
                     voiceVol: 1.12,

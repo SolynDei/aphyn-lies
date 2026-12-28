@@ -35,14 +35,14 @@ export function getGiftReactionScene(giftId, giftObj, save) {
             lines: [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "shocked",
+                    portrait: "worried",
                     voiceSrc: "assets/audio/voice/story/gift_reloj.mp3",
                     voiceDurationSec: 18.61,
                     voiceVol: 1.12,
                     radioStatic: false,
                     voiceReplaceSegments: true,
                     voiceSegments: [
-                        { t: 0.00,  end: 4.18,  portrait: "shocked", text: "Espera... ¿ese reloj marca las 04:17?" },
+                        { t: 0.00,  end: 4.18,  portrait: "worried", text: "Espera... ¿ese reloj marca las 04:17?" },
                         { t: 4.95,  end: 13.85, portrait: "sad",     text: "...Fue la hora exacta en la que la antena dejó de recibir respuesta. Creí que lo había arrojado lo bastante hondo bajo las tablas del Gran Teatro." },
                         { t: 14.50, end: 18.20, portrait: "worried", text: "Gracias por dármelo en lugar de quedártelo, piloto. ...De verdad." }
                     ],
@@ -58,14 +58,14 @@ export function getGiftReactionScene(giftId, giftObj, save) {
             lines: [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "confused",
+                    portrait: "neutral",
                     voiceSrc: "assets/audio/voice/story/gift_cinta.mp3",
                     voiceDurationSec: 12.01,
                     voiceVol: 1.12,
                     radioStatic: false,
                     voiceReplaceSegments: true,
                     voiceSegments: [
-                        { t: 0.00, end: 5.35,  portrait: "confused", text: "¿Una cinta blanca? No tiene ningún uso táctico para el chasis ni para el reactor..." },
+                        { t: 0.00, end: 5.35,  portrait: "neutral", text: "¿Una cinta blanca? No tiene ningún uso táctico para el chasis ni para el reactor..." },
                         { t: 5.92, end: 11.65, portrait: "happy",    text: "¿Me la trajiste solo porque pensaste que me gustaría? Qué gesto tan amable. ...Gracias." }
                     ],
                     text: "¿Una cinta blanca? No tiene ningún uso táctico para el chasis ni para el reactor..."

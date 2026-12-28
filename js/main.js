@@ -58,6 +58,9 @@ import { GLOBAL_DASH_TUNING } from "./gameplay/squad-prologue/config.js";
 import { SQUAD_VOICE_CLIPS } from "./gameplay/squad-prologue/dialogue.js";
 import { bindSquadPrologueUi, renderSquadPrologueUi, hideSquadPrologueUi } from "./ui/squad-prologue-ui.js";
 import { renderPrologueFxUi, hidePrologueFxUi } from "./ui/prologue-cinematic-ui.js";
+import { findRoomContainingPoint } from "./gameplay/dungeon-gen.js";
+import { pickM3RLampsLine } from "./dialogue/messages/m3r-lines.js";
+import { getSharedLampsScoldLines } from "./dialogue/messages/saphy-m3r.js";
 
 const WAVE_TIMEOUT_SEC = 18;
 const SMALL_W = 575, SMALL_H = 315;
@@ -189,6 +192,9 @@ class AphynLiesGame {
         initDisplayGuards(this);
         initReactBitsJuice();
         this.audio.setVolume(this.save.settings?.volume ?? 0.55);
+        this.audio.setMusicVolume(this.save.settings?.musicVolume ?? 0.78);
+        this.audio.setSfxVolume(this.save.settings?.sfxVolume ?? 0.88);
+        this.audio.setVoiceVolume(this.save.settings?.voiceVolume ?? 0.90);
         this.audio.setUniqueBgm(this.save.settings?.uniqueBgm === true, false);
         this.r2d.setPixelMode(this.save.settings?.crtEnabled !== false);
         initTitleEasterEgg(this);
@@ -310,6 +316,7 @@ class AphynLiesGame {
         if (crtEl) crtEl.classList.toggle("hidden", !enabled || this.mode === "TITLE");
         if (this.scannerLayer) this.scannerLayer.classList.toggle("hidden", this.mode === "TITLE" || this.mode === "RESULT");
         if (this.minimapWrap) this.minimapWrap.classList.toggle("hidden", this.mode !== "COMBAT" || this.arenaMode === "theater" || this.arenaMode === "bestiary");
+        this.ui?.setClassicMode?.(Boolean(this.save.settings?.classicVnBox));
     }
 
     clearRoomObjects() {
@@ -389,7 +396,7 @@ class AphynLiesGame {
         this.audio.setFocusMuted(false);
     }
     returnToMainMenu() { returnToMainMenu(this); }
-    startFromMenu(forceRefugio = false) { startFromMenu(this, forceRefugio); }
+    startFromMenu(forceRefugio = false, opts = {}) { startFromMenu(this, forceRefugio, opts); }
     runSceneTransition(fn) { runSceneTransition(fn); }
     runRoomGlitchTransition(fn) { runRoomGlitchTransition(this, fn); }
     runStageTransition(cardInfo, fn) { runStageTransition(this, cardInfo, fn); }
@@ -676,6 +683,49 @@ class AphynLiesGame {
             this.r2d.spawnRing(l.x, l.y, "#ffe596", 34);
         }
         this.events.emit("onLampsBroken", { count: lamps.length, total: this.save.stats.lampsBroken });
+
+        // Easter egg: breaking ALL lamps in UNIDAD-M3R's Zone 1 shop room triggers 1 of 5 voiced reactions!
+        if (this.mode === "COMBAT" && this.dungeon?.zone === 1 && this.dungeon?.rooms?.length && this.voxelMap?.lamps?.length) {
+            const checkedRoomIds = new Set();
+            for (const l of lamps) {
+                const rm = (Number.isInteger(l.roomId) ? this.dungeon.rooms.find((r) => r.id === l.roomId) : null)
+                    || findRoomContainingPoint(this.dungeon, l.x, l.y);
+                if (!rm || rm.type !== "shop" || rm.m3rLampsScolded || checkedRoomIds.has(rm.id)) continue;
+                checkedRoomIds.add(rm.id);
+                const roomLamps = this.voxelMap.lamps.filter((xl) => {
+                    if (Number.isInteger(xl.roomId)) return xl.roomId === rm.id;
+                    const own = findRoomContainingPoint(this.dungeon, xl.x, xl.y);
+                    return own?.id === rm.id;
+                });
+                if (roomLamps.length > 0 && roomLamps.every((xl) => xl.broken)) {
+                    rm.m3rLampsScolded = true;
+                    const react = pickM3RLampsLine();
+                    if (!react) break;
+                    if (this.ui && !this.ui.isBusy() && typeof this.ui.showVN === "function") {
+                        const vnLines = [{
+                            speaker: "UNIDAD-M3R",
+                            portrait: "robot",
+                            voiceSrc: react.voiceSrc,
+                            voiceDurationSec: react.durSec || 4.0,
+                            voiceVol: 0.84,
+                            radioStatic: false,
+                            meta: "TIENDA // ALUMBRADO",
+                            text: react.text
+                        }];
+                        if (rm.hasSaphy && this.save?.refugioQuest?.locatorGiven) {
+                            vnLines.push(...getSharedLampsScoldLines(this.save));
+                        }
+                        this.ui.showVN(vnLines, "TIENDA // ALUMBRADO");
+                    } else {
+                        if (react.voiceSrc && this.audio?.enabled && typeof this.audio.playVoiceClip === "function") {
+                            try { this.audio.playVoiceClip(react.voiceSrc, { volMult: 0.84, fallbackDurSec: react.durSec || 4.0, radioStatic: false }); } catch {}
+                        }
+                        this.ui?.toast?.(`M3R: ${react.text}`, 4200);
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     // ================= SPATIAL QUERIES & CORE UPDATE LOOP =================
@@ -802,7 +852,7 @@ class AphynLiesGame {
             this.cam.y += (Math.max(-maxCamY, Math.min(maxCamY, ty)) - this.cam.y) * panBlend;
         }
 
-        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || this.isPauseMenuOpen() || this.isChangelogOpen() || !document.getElementById("settings-modal").classList.contains("hidden")) return;
+        if (this.isTransitioningRoom || this.mode === "TITLE" || this.mode === "RESULT" || this.ui.isBusy() || this.debug?.isOpen() || isConfirmOpen() || isFullscreenPromptOpen() || this.isPauseMenuOpen() || this.isChangelogOpen() || !document.getElementById("slots-modal")?.classList.contains("hidden") || !document.getElementById("difficulty-modal")?.classList.contains("hidden") || !document.getElementById("settings-modal").classList.contains("hidden")) return;
 
         let dt = rawDt;
         if (this.slowMoTimer > 0) {
@@ -1162,8 +1212,10 @@ class AphynLiesGame {
             }
             const ph = this.squadPrologue?.phase || "";
             const showAimCursor = !this.isTouch && (ph === "sector_1" || ph === "sector_2" || ph === "sector_3" || ph === "trans_1_2" || ph === "trans_2_3");
-            if (showAimCursor) renderCustomCursor(this, dt, nowSec);
-            else this.cursorEl?.classList.add("hidden");
+            if (showAimCursor) {
+                this.cursorEl?.classList.remove("hidden");
+                renderCustomCursor(this, dt, nowSec);
+            } else this.cursorEl?.classList.add("hidden");
             requestAnimationFrame((t) => this.loop(t));
             return;
         }

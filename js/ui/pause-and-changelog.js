@@ -4,6 +4,8 @@ import { PATCH_NOTES, LATEST_PATCH } from "../data/changelog.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
 import { WEAPON_TREES, SKILL_TREES } from "../data/builds.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
+import { getDifficultySpec } from "../data/difficulty.js";
+import { getActiveSlot, getSlotLabel } from "../core/save.js";
 import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
 import { iconHtml } from "./icons.js";
 import { openBuildCodex } from "./build-codex.js";
@@ -309,11 +311,14 @@ export function openPauseMenu(g) {
     const radarRange = [0, 310, 460, 640, 860][Math.min(4, up.radar || 0)];
     const pactHeat = g.run?.pactHeat || 0;
     const pactBonusPct = Math.round(((g.run?.pactRewardMult || 1) - 1) * 100);
+    const diffSpec = getDifficultySpec(g.save?.difficulty);
+    const slotLbl = getSlotLabel(getActiveSlot());
 
     const statsEl = document.getElementById("pause-stats");
     if (statsEl) {
         const sRow = (lbl, val, cls = "") => `<div class="pause-stat-row"><span>${lbl}</span><b class="${cls}">${val}</b></div>`;
         statsEl.innerHTML = `
+            ${sRow("DIFICULTAD", `${diffSpec.label} · ${slotLbl.replace("RANURA ", "")}`, diffSpec.id === "hard" ? "pact" : (diffSpec.id === "easy" ? "cyan" : "hl"))}
             ${sRow("VIDA CHASIS", `${curHp} / ${maxHp} ♥`, curHp <= HP_PER_HEART ? "hl" : "")}
             ${sRow("BAJAS (KILLS)", `${runKills} (TOTAL ${totalKills})`, "hl")}
             ${sRow("SALAS LIMPIAS", clearedRooms, "cyan")}

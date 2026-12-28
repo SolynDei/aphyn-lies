@@ -87,7 +87,9 @@ export class SquadPrologue {
         this.skipHold = 0;
         this.skipPointerDown = false;
         this.dashCooldown = 0;
+        this.dashReadyBlinkTimer = 0;
         this.fireCooldown = 0;
+        this.lockedEnemy = null;
         this.hp = SQUAD_TUNING.playerMaxHp;
         this.maxHp = SQUAD_TUNING.playerMaxHp;
     }
@@ -99,7 +101,8 @@ export class SquadPrologue {
 
         this.active = true; this.disposed = false; this.storyPaused = false;
         this.hitStop = 0; this.shakeAmt = 0; this.skipHold = 0; this.skipPointerDown = false;
-        this.hp = SQUAD_TUNING.playerMaxHp; this.dashCooldown = 0; this.fireCooldown = 0;
+        this.hp = SQUAD_TUNING.playerMaxHp; this.dashCooldown = 0; this.dashReadyBlinkTimer = 0; this.fireCooldown = 0;
+        this.lockedEnemy = null;
         this.particles = []; this.rings = []; this.railBeams = []; this.bullets = [];
         this.hazards = []; this.rocks = []; this.lostAlerts = [];
         this.firedDialogueIds.clear(); this.activeDialogueId = null;
@@ -182,7 +185,7 @@ export class SquadPrologue {
     }
 
     enterPhase(phase) {
-        this.phase = phase; this.phaseT = 0; this.hazards = [];
+        this.phase = phase; this.phaseT = 0; this.hazards = []; this.lockedEnemy = null;
         this.debrisSpawned.clear(); this.waveIdx = 0; this.waveDelay = 0;
 
         if (phase === "opening_crt") {
@@ -286,6 +289,7 @@ export class SquadPrologue {
         this.disposed = true; this.active = false; this.storyPaused = false; this.activeChirp = null;
         this.gameAudio?.stopTimelineTrack?.(0.28);
         this.audio.dispose();
+        this.lockedEnemy = null;
         this.particles = []; this.rings = []; this.railBeams = []; this.bullets = []; this.enemies = [];
     }
 
@@ -333,6 +337,7 @@ export class SquadPrologue {
         this._advanceMasterSongClock(dt);
         this._syncDialogueAndChirps();
         this.phaseT += dt;
+        if (this.dashReadyBlinkTimer > 0) this.dashReadyBlinkTimer = Math.max(0, this.dashReadyBlinkTimer - dt);
         if (this.hitStop > 0) { this.hitStop = Math.max(0, this.hitStop - dt); return; }
 
         for (let i = this.particles.length - 1; i >= 0; i--) {

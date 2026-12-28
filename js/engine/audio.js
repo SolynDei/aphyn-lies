@@ -52,6 +52,10 @@ export class GameAudio {
         this.focusMuted = false;
         this._specialPausedByFocus = false;
         this.volume = 0.55;
+        this.musicVolume = 0.78;
+        this.sfxVolume = 0.88;
+        this.voiceVolume = 0.90;
+        this._musicDuckFactor = 1.0;
         this.uniqueBgmEnabled = false;
 
         this.currentKey = "";
@@ -106,12 +110,43 @@ export class GameAudio {
             this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
         }
         if (this.bgmAudio && !this.bgmAudio._fadingOut) {
-            this.bgmAudio.volume = Math.max(0, Math.min(1, this.volume * this.bgmTrackGain));
+            this.bgmAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * this.bgmTrackGain));
         }
         if (this.specialAudio) {
-            this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * 0.85));
+            this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * 0.85));
         }
         this._syncTimelineVolume();
+    }
+
+    setMusicVolume(val) {
+        const num = Number(val);
+        this.musicVolume = Math.max(0, Math.min(1, Number.isFinite(num) ? num : 0.78));
+        if (this.musicBus && this.ctx) {
+            this.musicBus.gain.setTargetAtTime(0.80 * this.musicVolume * (this._musicDuckFactor ?? 1), this.ctx.currentTime, 0.05);
+        }
+        if (this.bgmAudio && !this.bgmAudio._fadingOut) {
+            this.bgmAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * this.bgmTrackGain));
+        }
+        if (this.specialAudio) {
+            this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * 0.85));
+        }
+        this._syncTimelineVolume();
+    }
+
+    setSfxVolume(val) {
+        const num = Number(val);
+        this.sfxVolume = Math.max(0, Math.min(1, Number.isFinite(num) ? num : 0.88));
+        if (this.sfxBus && this.ctx) {
+            this.sfxBus.gain.setTargetAtTime(0.90 * this.sfxVolume, this.ctx.currentTime, 0.04);
+        }
+    }
+
+    setVoiceVolume(val) {
+        const num = Number(val);
+        this.voiceVolume = Math.max(0, Math.min(1, Number.isFinite(num) ? num : 0.90));
+        if (this.voiceBus && this.ctx) {
+            this.voiceBus.gain.setTargetAtTime(1.0 * this.voiceVolume, this.ctx.currentTime, 0.04);
+        }
     }
 
     setUniqueBgm(enabled, applyImmediately = true) {
@@ -176,11 +211,11 @@ export class GameAudio {
             this.masterGain.connect(this.ctx.destination);
 
             this.voiceBus = this.ctx.createGain();
-            this.voiceBus.gain.value = 1.0;
+            this.voiceBus.gain.value = 1.0 * this.voiceVolume;
             this.voiceBus.connect(this.compressor);
 
             this.sfxBus = this.ctx.createGain();
-            this.sfxBus.gain.value = 0.90;
+            this.sfxBus.gain.value = 0.90 * this.sfxVolume;
             this.sfxBus.connect(this.compressor);
 
             this.musicDuckGain = this.ctx.createGain();
@@ -188,7 +223,7 @@ export class GameAudio {
             this.musicDuckGain.connect(this.compressor);
 
             this.musicBus = this.ctx.createGain();
-            this.musicBus.gain.value = 0.80;
+            this.musicBus.gain.value = 0.80 * this.musicVolume;
             this.musicBus.connect(this.musicDuckGain);
 
             this.reverbNode = this.ctx.createConvolver();
@@ -241,8 +276,9 @@ export class GameAudio {
     }
 
     setVoiceDucking(active, strong = false) {
+        this._musicDuckFactor = active ? (strong ? 0.42 : 0.78) : 1.0;
         if (this.ctx && this.musicBus) {
-            const target = active ? (strong ? 0.34 : 0.62) : 0.80;
+            const target = 0.80 * this.musicVolume * this._musicDuckFactor;
             this.musicBus.gain.setTargetAtTime(target, this.ctx.currentTime, active && strong ? 0.08 : 0.12);
         }
         this._setTimelineDuck(active ? (strong ? 0.44 : 0.68) : 1.0);

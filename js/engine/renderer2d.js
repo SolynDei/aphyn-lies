@@ -64,7 +64,7 @@ export class Renderer2D {
         };
         this.sprites.saphyIdle.src = "assets/img/sprites/saphy_chibi.png";
         this.sprites.saphyBlink.src = "assets/img/sprites/saphy_chibi_blink.png";
-        this.sprites.robot.src = "assets/img/portraits/robot_merchant.png";
+        this.sprites.robot.src = "assets/img/portraits/robot_merchant.svg";
 
         this.resize();
     }

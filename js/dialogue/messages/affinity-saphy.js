@@ -104,7 +104,7 @@ export const AFFINITY_MESSAGE_EVENTS = [
                         label: "«¿Y por qué la escotilla de Flores sí atraviesa esos sellos?»",
                         onPick: () => { addInstability(save, 8); onInstability?.(8); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "confused", text: "Porque la escotilla... tiene un filtro botánico de presión mínima. Solo deja pasar materia orgánica pequeña." },
+                            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Porque la escotilla... tiene un filtro botánico de presión mínima. Solo deja pasar materia orgánica pequeña." },
                             { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Filtro botánico lunar. Funciona mejor de lo que suena; no cuestiones la ingeniería del Relicario." }
                         ]
                     },
@@ -129,14 +129,14 @@ export const AFFINITY_MESSAGE_EVENTS = [
         lines: ({ save, onInstability }) => [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "sleepy",
+                portrait: "neutral",
                 voiceSrc: "assets/audio/voice/story/msg_flower_secret.mp3",
                 voiceDurationSec: 20.86,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00,  end: 5.65,  portrait: "sleepy",    text: "Mm… estas últimas Flores Lunares tienen un sabor mucho más dulce que las anteriores." },
+                    { t: 0.00,  end: 5.65,  portrait: "neutral",   text: "Mm… estas últimas Flores Lunares tienen un sabor mucho más dulce que las anteriores." },
                     { t: 6.10,  end: 10.95, portrait: "surprised", text: "…Ah. El canal de audio seguía abierto. Cuánto tiempo llevas frente al monitor." },
                     { t: 11.40, end: 20.45, portrait: "deadpan",   text: "No es lo que parece. Te dije que servían para recalibrar reactores y… bueno, tal vez probé un pétalo. Me ayudan a mantenerme despierta durante el turno." }
                 ],
@@ -146,7 +146,7 @@ export const AFFINITY_MESSAGE_EVENTS = [
                         label: "«Tienes un pétalo en la comisura del labio.»",
                         onPick: () => { addInstability(save, 10); onInstability?.(10); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "confused", text: "…No hacía falta señalarlo tan tranquilo." },
+                            { speaker: "SAPHYNIEL", portrait: "deadpan", text: "…No hacía falta señalarlo tan tranquilo." },
                             { speaker: "SAPHYNIEL", portrait: "deadpan", text: "Si guardas silencio sobre esto, seguiré mejorando tu nave como si nunca lo hubieras oído." }
                         ]
                     },
@@ -173,14 +173,14 @@ export const AFFINITY_MESSAGE_EVENTS = [
         lines: [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "sleepy",
+                portrait: "neutral",
                 voiceSrc: "assets/audio/voice/story/msg_aff2_thaw.mp3",
                 voiceDurationSec: 13.29,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00, end: 4.45,  portrait: "sleepy",  text: "Oye, piloto... perdona si al principio fui un poco cortante contigo." },
+                    { t: 0.00, end: 4.45,  portrait: "neutral", text: "Oye, piloto... perdona si al principio fui un poco cortante contigo." },
                     { t: 5.05, end: 12.90, portrait: "neutral", text: "Cuando llevas tanto tiempo vigilando pantallas vacías, cuesta recordar cómo hablar con alguien sin sonar como un manual de instrucciones." }
                 ],
                 text: "Oye, piloto... perdona si al principio fui un poco cortante contigo.",

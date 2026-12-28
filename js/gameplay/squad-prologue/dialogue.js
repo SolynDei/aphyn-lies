@@ -101,12 +101,12 @@ const BLOCK_T23_PART1 = centralBlock("central_t23_part1", [
 const BLOCK_T23_PART2 = centralBlock("central_t23_part2", [
     { t: 0.00, end: 3.78, portrait: "worried", text: "«El núcleo rechazó mi código y los sellos me están dejando afuera.»" },
     { t: 3.96, end: 5.97, portrait: "serious", text: "«No disparen hacia la puerta del Búnker.»" },
-    { t: 6.18, end: 9.48, portrait: "shocked", text: "«Si aún me copian, quédense juntos porque no quiero perder a nadie.»" }
+    { t: 6.18, end: 9.48, portrait: "worried", text: "«Si aún me copian, quédense juntos porque no quiero perder a nadie.»" }
 ], 9.79, 1.13);
 
 const BLOCK_S3_ABORT = centralBlock("central_s3_abort", [
-    { t: 0.00, end: 2.14, portrait: "shocked", text: "«¡Aborten el turno y aléjense del Búnker ahora mismo!»" },
-    { t: 2.22, end: 5.08, portrait: "shocked", text: "«¡Repito, aborten, esto no es una falla de los drones!»" }
+    { t: 0.00, end: 2.14, portrait: "serious", text: "«¡Aborten el turno y aléjense del Búnker ahora mismo!»" },
+    { t: 2.22, end: 5.08, portrait: "serious", text: "«¡Repito, aborten, esto no es una falla de los drones!»" }
 ], 5.38, 1.15);
 
 export const SQUAD_VOICE_CLIPS = [

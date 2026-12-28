@@ -159,7 +159,7 @@ export function getCamerinoSaphyDialogue(intermissionNum = 1, save = {}) {
         }
         return [
             { speaker: "SAPHYNIEL", portrait: "neutral", text: "Vaya obra tan cursi. Ni siquiera tiene público real." },
-            { speaker: "SAPHYNIEL", portrait: "confused", text: "Es raro... las invitaciones están listas y la tinta apenas se corrió en la fecha." },
+            { speaker: "SAPHYNIEL", portrait: "worried", text: "Es raro... las invitaciones están listas y la tinta apenas se corrió en la fecha." },
             { speaker: "SAPHYNIEL", portrait: "neutral", text: "Pasa a prepararte. Cuando cruces esa cortina empezará el segundo acto." }
         ];
     }
