@@ -14,8 +14,8 @@ import {
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getCorridorDialogue } from "../../dialogue/corridors.js";
 import { rebuildRefugioStations, refreshRefugioNotif, isTheaterPortalUnlocked, GREENHOUSE_FLOWER_COST, ARMORY_FLOWER_COST } from "./refugio.js";
-import { interactGardenPlot, claimPasilloProp } from "./greenhouse-pasillo.js";
-import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicker, openShopPanel } from "./panels.js";
+import { interactGardenPlot, claimPasilloProp, offerToFlowerTree, claimTreeDew, irrigateAllPlots } from "./greenhouse-pasillo.js";
+import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openBoonPicker, openShopPanel, openFlowerTreePanel } from "./panels.js";
 import { openM3RShop } from "../../ui/m3r-shop-ui.js";
 import { M3R_BAR_FLOWER_COST } from "../m3r-shop.js";
 import { openSaphyConsole, openPilotCollectiblesVN } from "../../ui/saphy-console-ui.js";
@@ -411,6 +411,14 @@ export function interactStation(g, st) {
         rebuildRefugioStations(g);
         return;
     }
+    if (st.id === "flower_tree") {
+        openFlowerTreePanel(g, {
+            onIrrigateAll: () => irrigateAllPlots(g),
+            onClaimDew: () => claimTreeDew(g),
+            onOffer: () => offerToFlowerTree(g)
+        });
+        return;
+    }
     if (typeof st.plotIdx === "number") { interactGardenPlot(g, st.plotIdx); return; }
 
     if (st.mysterySlot) {
@@ -445,21 +453,31 @@ export function interactStation(g, st) {
         return;
     }
     if (st.id && st.id.startsWith("dng_treasure_")) {
-        if (st.claimed) { g.ui.toast("Cofre de calibración ya abierto"); return; }
+        if (st.claimed) { g.ui.toast("Relicario de Saphyniel ya abierto"); return; }
         st.claimed = true;
+        st.openT = 0;
         st.label = "ABIERTO";
-        g.audio.playSfx("chest_open");
-        g.r2d.spawnRing(st.x, st.y, "#e5c158", 86);
-        g.r2d.spawnParticles(st.x, st.y, "#ffe596", 18, 185);
+        g.audio.playSfx("chest_open", { tier: "boon" });
+        g.r2d.addShake?.(7);
+        g.r2d.spawnRing(st.x, st.y, "#d8dcff", 98);
+        g.r2d.spawnParticles(st.x, st.y, "#ffe88e", 16, 185);
+        g.r2d.spawnParticles(st.x, st.y, "#d8dcff", 14, 155);
         for (let k = 0; k < 3; k++) {
             g.r2d.spawnTeleportOrb(st.x, st.y, "gold", "#e5c158", () => {
                 if (g.run) g.run.gold += 6;
                 g.audio.playSfx("pickup_gold");
                 pushPickupPulse("gold", "+6", "gold");
                 g.syncHUD(false);
+            }, {
+                fromChest: true, sprite: "gold", rarity: "common", size: 20,
+                angle: -Math.PI * 0.5 + (k - 1) * 0.52,
+                popSpeed: 112 + k * 14, vz: 205 + k * 12,
+                launchDelay: 0.12 + k * 0.055, delay: 1.05 + k * 0.06
             });
         }
-        maybeDropZoneSkillPart(g, st.x, st.y, false);
+        maybeDropZoneSkillPart(g, st.x, st.y, false, {
+            fromChest: true, angle: -Math.PI * 0.5, popSpeed: 98, vz: 230, launchDelay: 0.24, delay: 1.18
+        });
         openBoonPicker(g);
         return;
     }

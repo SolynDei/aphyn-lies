@@ -79,7 +79,70 @@ export function drawArmoryPedestalProp(ctx, st, nowSec, bob) {
         ctx.restore();
         return;
     }
-    if (st.weaponId === "saphyros") {
+    if (st.weaponId === "scarf") {
+        // Bufanda Real — Flowing Crimson-Gold Royal Guard Scarf gently billowing in the Armory breeze!
+        const wave1 = Math.sin(nowSec * 3.4) * 2.8;
+        const wave2 = Math.cos(nowSec * 4.1) * 3.2;
+        ctx.save();
+        if (unlocked) {
+            const sp = 0.24 + Math.sin(nowSec * 4.2) * 0.12;
+            const sg = ctx.createRadialGradient(0, -1, 2, 0, -1, 20);
+            sg.addColorStop(0, `rgba(255, 69, 104, ${sp.toFixed(2)})`);
+            sg.addColorStop(1, "rgba(255, 69, 104, 0)");
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.arc(0, -1, 20, 0, Math.PI * 2); ctx.fill();
+        }
+        // Flowing back tail
+        ctx.fillStyle = unlocked ? "#801327" : "#3a3d4d";
+        ctx.strokeStyle = "#08090c";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.quadraticCurveTo(2, -10 + wave1 * 0.6, 16, -4 + wave2 * 0.7);
+        ctx.lineTo(13, 1 + wave2 * 0.6);
+        ctx.lineTo(19, 6 + wave2);
+        ctx.quadraticCurveTo(4, 1 + wave1 * 0.5, -10, 4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Main sweeping billowing sash with swallowtail notch
+        ctx.fillStyle = unlocked ? "#d11f40" : "#56596a";
+        ctx.beginPath();
+        ctx.moveTo(-16, -6);
+        ctx.quadraticCurveTo(-2, -11 - wave1, 14, -1 + wave1);
+        ctx.lineTo(22, -6 + wave2);
+        ctx.lineTo(18, 2 + wave2 * 0.5);
+        ctx.lineTo(24, 9 + wave2);
+        ctx.quadraticCurveTo(6, 10 + wave1 * 0.6, -8, 4);
+        ctx.quadraticCurveTo(-16, 8, -20, 2);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Woven gold embroidery border trim & bright highlight stripe
+        ctx.strokeStyle = unlocked ? "#e5c158" : "#6b6f80";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-15, -5);
+        ctx.quadraticCurveTo(-2, -9.5 - wave1, 14, 0 + wave1);
+        ctx.stroke();
+        ctx.strokeStyle = unlocked ? "#ff6680" : "#787c8f";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -1);
+        ctx.quadraticCurveTo(0, -3 - wave1 * 0.5, 13, 3 + wave1 * 0.7);
+        ctx.stroke();
+
+        // Knotted Relicario collar brooch with ruby-gold Royal Guard crest
+        ctx.fillStyle = unlocked ? "#b81a36" : "#444758";
+        ctx.fillRect(-16, -6, 12, 9);
+        ctx.strokeStyle = "#08090c";
+        ctx.strokeRect(-16, -6, 12, 9);
+        ctx.fillStyle = unlocked ? "#e5c158" : "#6f7384";
+        ctx.fillRect(-12, -4.5, 5, 6);
+        ctx.fillStyle = unlocked ? "#ffe88e" : "#808aa0";
+        ctx.fillRect(-10.5, -3, 2, 3);
+        ctx.restore();
+    } else if (st.weaponId === "saphyros") {
         // Rifle de Francotirador «Saphyros» — Porcelain Ivory, Obsidian, Gold Filigree & Synthetic Sapphire Lens!
         ctx.save();
         ctx.rotate(-0.18);

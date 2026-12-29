@@ -208,13 +208,14 @@ test("Bestiary door sits inside Armería, integrates seamlessly inside Refugio &
     assert.equal(door.propKind, "sealed_gate");
     assert.equal(door.horizontal, true);
 
-    // Expanded Armory holds 7 weapon pedestals (6 real incl. Saphyros + 1 mystery silhouette) & 7 skill pedestals inside 472..1152 mat!
+    // Expanded Armory holds all 7 real weapon pedestals (incl. Saphyros & Bufanda Real) & 7 skill pedestals inside 472..1152 mat!
     const wepPeds = g.stations.filter((s) => s.propKind === "armory_weapon");
     const skPeds = g.stations.filter((s) => s.propKind === "armory_skill");
     assert.equal(wepPeds.length, 7);
     assert.equal(skPeds.length, 7);
-    assert.equal(wepPeds.filter((s) => s.mysterySlot).length, 1);
+    assert.equal(wepPeds.filter((s) => s.mysterySlot).length, 0);
     assert.ok(wepPeds.some((s) => s.id === "ped_wep_saphyros" && !s.unlocked && !s.mysterySlot));
+    assert.ok(wepPeds.some((s) => s.id === "ped_wep_scarf" && !s.unlocked && !s.mysterySlot));
     for (const ped of [...wepPeds, ...skPeds]) {
         assert.ok(ped.x >= 472 && ped.x <= 1152, `Pedestal ${ped.id} out of mat bounds: ${ped.x}`);
     }

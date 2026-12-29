@@ -131,6 +131,29 @@ export const WEAPONS_REGISTRY = {
         specialUnlock: "llave_alada",
         unlockHint: "Entrega la Llave Alada (única · M3R en Zona 3) a Saphyniel",
         unlockedByDefault: false
+    },
+    scarf: {
+        id: "scarf",
+        name: "Bufanda Real",
+        shortName: "BUFANDA",
+        tag: "ARMA // GUARDIA REAL · PARRY",
+        desc: "Bufanda carmesí con efecto de viento acoplada a la nave. Su ataque básico ejecuta un Parry con enfriamiento (se reinicia al clavar Parry Perfecto y acumula cargas). Ataca fuera del Parry o mantén pulsado para desatar Liberación Real.",
+        isScarf: true,
+        parryDuration: 0.25,
+        perfectWindow: 0.16,
+        whiffCooldown: 0.54,
+        blockCooldown: 0.30,
+        maxCharges: 5,
+        baseReleaseDmg: 68,
+        chargeDmgStep: 42,
+        maxBonusMult: 1.45,
+        releaseRange: 215,
+        releaseArc: 1.42,
+        fireInterval: 0.12,
+        flowerCost: 8,
+        unlockZone: 2,
+        unlockHint: "Exclusiva de Zona 2: alcanza El Gran Teatro (8 Flores)",
+        unlockedByDefault: false
     }
 };
 

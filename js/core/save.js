@@ -3,6 +3,8 @@
 import { sanitizeActivePacts } from "../data/pacts.js";
 import { ACHIEVEMENTS_REGISTRY } from "../data/achievements.js";
 import { sanitizeDifficulty, getDifficultySpec } from "../data/difficulty.js";
+import { clampTouchScale, clampTouchOpacity } from "./touch-comfort.js";
+import { DEFAULT_FAVORITE_EMOTES, sanitizeFavoriteEmotes } from "../data/emotes-catalog.js";
 
 const SAVE_KEY = "aphyn_lies_save_v1";
 const META_KEY = "aphyn_lies_meta_v1";
@@ -205,6 +207,9 @@ export const DEFAULT_SAVE = {
     seeds: 1,
     seedBag: { luna: 1, aurora: 0, eclipse: 0 },
     garden: makeEmptyGarden(),
+    greenhouseTree: { xp: 0, lastClaimAttempt: -1 },
+    greenhouseBlessing: null,
+    favoriteEmotes: [...DEFAULT_FAVORITE_EMOTES],
     stats: makeDefaultStats(),
     seenDialogues: {},         // Hades-style consumed dialogue event ID map (id -> true)
     enemiesSeen: {},           // Bestiary 3-state discovery: seen enemies (kind -> true)
@@ -229,6 +234,9 @@ export const DEFAULT_SAVE = {
         sfxVolume: 0.88,
         voiceVolume: 0.90,
         touchMode: "auto",
+        touchScale: 1,
+        touchOpacity: 1,
+        haptics: true,
         autoAim: false,
         scaleMode: "expand",
         crtEnabled: true,
@@ -383,6 +391,9 @@ function parseSavePayload(raw) {
             sfxVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.sfxVolume, base.settings.sfxVolume))),
             voiceVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.voiceVolume, base.settings.voiceVolume))),
             touchMode: validTouchModes.has(rawSettings.touchMode) ? rawSettings.touchMode : base.settings.touchMode,
+            touchScale: clampTouchScale(rawSettings.touchScale, base.settings.touchScale),
+            touchOpacity: clampTouchOpacity(rawSettings.touchOpacity, base.settings.touchOpacity),
+            haptics: rawSettings.haptics === undefined ? base.settings.haptics : Boolean(rawSettings.haptics),
             autoAim: Boolean(rawSettings.autoAim),
             scaleMode: validScaleModes.has(rawSettings.scaleMode) ? rawSettings.scaleMode : base.settings.scaleMode,
             crtEnabled: rawSettings.crtEnabled === undefined ? base.settings.crtEnabled : Boolean(rawSettings.crtEnabled),
@@ -533,7 +544,18 @@ function parseSavePayload(raw) {
             seedBag,
             garden: Array.isArray(parsed.garden) && parsed.garden.length === 6
                 ? parsed.garden.map(sanitizeGardenPlot)
-                : makeEmptyGarden()
+                : makeEmptyGarden(),
+            greenhouseTree: (() => {
+                const rawTree = toPlainObj(parsed.greenhouseTree);
+                return {
+                    xp: toNonNegInt(rawTree.xp, 0),
+                    lastClaimAttempt: rawTree.lastClaimAttempt === undefined ? -1 : Math.floor(toFiniteNum(rawTree.lastClaimAttempt, -1))
+                };
+            })(),
+            greenhouseBlessing: (parsed.greenhouseBlessing === "aurora" || parsed.greenhouseBlessing === "eclipse")
+                ? parsed.greenhouseBlessing
+                : null,
+            favoriteEmotes: sanitizeFavoriteEmotes(parsed.favoriteEmotes)
         };
 }
 

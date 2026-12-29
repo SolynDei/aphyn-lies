@@ -23,7 +23,7 @@ test("getBuildCodexModel computes families, synergies, weapon trees, and skill t
         assert.ok(syn.desc);
     }
 
-    assert.equal(emptyModel.weapons.length, 6);
+    assert.equal(emptyModel.weapons.length, 7);
     assert.equal(emptyModel.weapons.filter((w) => w.isEquipped).length, 1);
     assert.equal(emptyModel.weapons.find((w) => w.isEquipped).id, "pulse");
     for (const w of emptyModel.weapons) {

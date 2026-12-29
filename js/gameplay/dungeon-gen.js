@@ -544,10 +544,10 @@ export function generateZoneDungeon(g, zone = 1, level = 1) {
         if (rm.type === "treasure") {
             g.stations.push({
                 id: `dng_treasure_${rm.id}`, roomId: rm.id,
-                propKind: "chest", icon: "boon",
-                x: rm.cx, y: rm.cy, color: "#e5c158",
-                shortLabel: "COFRE DE CALIBRACIÓN",
-                label: "ABRIR · BOTÍN Y MEJORA SIMPLE",
+                propKind: "chest", icon: "boon", tier: "boon", isBoon: true, openT: 0,
+                x: rm.cx, y: rm.cy, color: "#d8dcff",
+                shortLabel: "RELICARIO DE SAPHYNIEL",
+                label: "ABRIR · BENDICIÓN Y BOTÍN",
                 claimed: false
             });
         } else if (rm.type === "shop") {

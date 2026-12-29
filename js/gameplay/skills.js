@@ -3,6 +3,7 @@
 // AND the new Greatsword Skill: TRATADO VIRTUOSO (Hold-to-Grow Charge -> Massive Paralyzing Slash -> Delayed Detonation!)
 
 import { SKILL_COOLDOWNS } from "../data/catalog.js";
+import { triggerHaptic } from "../core/touch-comfort.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
 import { damageEnemy } from "./combat.js";
@@ -310,6 +311,7 @@ export function fireDashSkill(g) {
         g.r2d?.spawnShipPixelShard?.(startX, startY, -dx * 120, -dy * 120, true);
     }
     g.audio?.beep?.(isPhase ? 460 : 340, 0.075, "triangle", 0.032);
+    triggerHaptic("dash", g.save?.settings);
 
     if (isCryo) {
         const cryoR = 112;

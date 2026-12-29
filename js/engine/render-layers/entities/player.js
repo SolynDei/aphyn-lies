@@ -96,7 +96,10 @@ function drawVirtuousTreatyBlade(ctx, scale = 1, glowPower = 0, nowSec = 0) {
     ctx.restore();
 }
 
+import { drawRoyalScarfBehindShip } from "./scarf-fx.js";
+
 export function draw9SShip(ctx, ship, nowSec, equippedWeapon = "pulse") {
+    drawRoyalScarfBehindShip(ctx, ship, nowSec, equippedWeapon);
     ctx.save();
     ctx.translate(ship.x, ship.y);
 

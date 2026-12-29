@@ -7,11 +7,12 @@ import {
     drawArmoryPedestalProp, drawWildForageProp, drawMonolithAltarProp, drawPactAltarProp
 } from "./props/stations-armory.js";
 import {
-    drawPlanterProp, drawStairsProp, drawFlowerChuteProp,
+    drawStairsProp, drawFlowerChuteProp,
     drawCuriosityProp, drawSaphyStationProp,
     drawPilotConsoleProp, drawPilotMemoriesProp, drawPilotCollectiblesProp,
     drawPilotBedProp, drawM3RTableBlueprintProp
 } from "./props/stations-refugio.js";
+import { drawPlanterProp, drawFlowerTreeProp } from "./greenhouse-art.js";
 import {
     drawRealityPillarProp, drawRealityExitProp,
     drawRealityPortalArch, drawRealityInterProps
@@ -34,7 +35,7 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
 
     if (kind === "chest") {
         ctx.restore();
-        drawRewardChest(ctx, st.x, st.y, Boolean(st.claimed), nowSec);
+        drawRewardChest(ctx, st.x, st.y, Boolean(st.claimed), nowSec, st);
         return;
     }
 
@@ -150,7 +151,8 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         return;
     }
 
-    if (kind === "planter") { drawPlanterProp(ctx, st, bob); ctx.restore(); return; }
+    if (kind === "planter") { drawPlanterProp(ctx, st, nowSec); ctx.restore(); return; }
+    if (kind === "flower_tree") { drawFlowerTreeProp(ctx, st, nowSec); ctx.restore(); return; }
     if (kind === "stairs") { drawStairsProp(ctx, nowSec); ctx.restore(); return; }
     if (kind === "flower_chute") { drawFlowerChuteProp(ctx, st, nowSec); ctx.restore(); return; }
 

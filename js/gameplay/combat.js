@@ -44,6 +44,8 @@ export function startRun(g) {
     g.save.bribeActive = false;
     const hasPetalBuff = Boolean(g.save.petalGiftBonusActive);
     g.save.petalGiftBonusActive = false;
+    const ghBlessing = g.save.greenhouseBlessing || null;
+    g.save.greenhouseBlessing = null;
 
     if (Array.isArray(g.save.garden)) {
         for (const p of g.save.garden) {
@@ -63,6 +65,13 @@ export function startRun(g) {
     if (hasPetalBuff) {
         g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 5.5);
         g.ui?.toast?.("Pétalo Lunar: ánimo restaurado (+Escudo inicial)", 2800);
+    }
+    if (ghBlessing === "aurora") {
+        g.run.gold = (g.run.gold || 0) + 25;
+        g.ui?.toast?.("Bendición Aurora: +25 Oro inicial", 3000);
+    } else if (ghBlessing === "eclipse") {
+        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 6.0);
+        g.ui?.toast?.("Bendición Eclipse: +6s de Escudo inicial", 3000);
     }
     g.events.emit("onRunStarted", { run: g.run });
     if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
@@ -280,10 +289,12 @@ export function onRoomCleared(g) {
         ? g.voxelMap.findClearSpotInRect(rm.cx - rm.halfW + 38, rm.cy - rm.halfH + 38, rm.cx + rm.halfW - 38, rm.cy + rm.halfH - 38, 30)
         : g.voxelMap.findNearestClearSpot(g.ship.x + (g.ship.x > cx ? -78 : 78), g.ship.y + (g.ship.y > cy ? -52 : 52), 36);
 
-    g.chest = { x: cSpot.x, y: cSpot.y, opened: false, isSpecial: isMb || isMonolith };
-    if (isMonolith) g.ui.toast("¡Desafío del Monolito superado! Cofre extra desbloqueado.");
-    g.r2d.spawnRing(cSpot.x, cSpot.y, "#e5c158", 85);
-    g.r2d.spawnParticles(cSpot.x, cSpot.y, "#e5c158", 16, 175);
+    const chestTier = isMonolith ? "elite" : (isMb ? "special" : "normal");
+    g.chest = { x: cSpot.x, y: cSpot.y, opened: false, isSpecial: isMb || isMonolith, tier: chestTier, openT: 0 };
+    if (isMonolith) g.ui.toast("¡Desafío del Monolito superado! Cofre de Élite desbloqueado.");
+    const spawnCol = chestTier === "elite" ? "#ff7e98" : (chestTier === "special" ? "#38bdf8" : "#e5c158");
+    g.r2d.spawnRing(cSpot.x, cSpot.y, spawnCol, chestTier === "elite" ? 104 : 85);
+    g.r2d.spawnParticles(cSpot.x, cSpot.y, spawnCol, chestTier === "elite" ? 22 : 16, 175);
 
     const rq = g.save.refugioQuest;
     if (g.save.metIntro && rq && !rq.tvRepaired && (rq.ledParts || 0) < 3) {

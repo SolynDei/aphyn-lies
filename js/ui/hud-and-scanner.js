@@ -5,7 +5,8 @@ import { SKILLS_REGISTRY, WEAPONS_REGISTRY } from "../data/catalog.js";
 import { SQUAD_TUNING } from "../gameplay/squad-prologue/config.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { REALITY_WALL_TOP, FLOWER_POND } from "../gameplay/reality-mode.js";
-import { ICONS, iconHtml } from "./icons.js";
+import { ICONS, iconHtml, iconMarkup } from "./icons.js";
+import { renderRichText } from "../data/rich-text.js";
 import { decryptText } from "./reactbits.js";
 import { computeBossBarModel } from "./boss-bar-state.js";
 
@@ -96,6 +97,35 @@ export function triggerLocationWhisper(el, text, animate = false) {
     }
 }
 
+let _prevHudVals = null;
+let _lastSeedSprite = "";
+
+function pulseHudChip(chipId, key, val) {
+    if (typeof document === "undefined") return;
+    if (!_prevHudVals) return;
+    const prev = _prevHudVals[key];
+    if (prev === undefined || prev === val) return;
+    const chip = document.getElementById(chipId);
+    if (!chip) return;
+    const diff = val - prev;
+    const cls = diff > 0 ? "is-bump-up" : "is-bump-down";
+    chip.classList.remove("is-bump-up", "is-bump-down");
+    void chip.offsetWidth;
+    chip.classList.add(cls);
+    clearTimeout(chip._bumpTimer);
+    chip._bumpTimer = setTimeout(() => chip.classList.remove("is-bump-up", "is-bump-down"), 420);
+
+    // Floating crisp delta readout right over the changed counter
+    if (chip.classList.contains("hidden")) return;
+    const oldPop = chip.querySelector(".hud-delta-pop");
+    oldPop?.remove();
+    const pop = document.createElement("span");
+    pop.className = `hud-delta-pop ${diff > 0 ? "is-up" : "is-down"}`;
+    pop.textContent = `${diff > 0 ? "+" : ""}${diff}`;
+    chip.appendChild(pop);
+    setTimeout(() => pop.remove(), 860);
+}
+
 export function pushPickupPulse(iconKey, text, variant = "flower") {
     if (typeof document === "undefined") return;
     const feed = document.getElementById("hud-pickup-feed");
@@ -111,6 +141,34 @@ export function pushPickupPulse(iconKey, text, variant = "flower") {
         pill.classList.add("out");
         setTimeout(() => pill.remove(), 340);
     }, 2100);
+}
+
+export function computeHudResourceVisibility(g) {
+    const goldVal = g?.run ? (g.run.gold || 0) : 0;
+    const giftVal = g?.save?.gifts?.length || 0;
+    const seedBag = g?.save?.seedBag || {};
+    const seedVal = g?.save?.seeds ?? ((seedBag.luna || 0) + (seedBag.aurora || 0) + (seedBag.eclipse || 0));
+    const petalVal = g?.save?.petals || 0;
+    const tokenVal = g?.save?.m3rTokens || 0;
+
+    const nearStId = String(g?.nearestStation?.id || "");
+    const nearShopStation = Boolean(
+        g?.mode === "PASILLO"
+        || g?.roomState?.activeRoomType === "shop"
+        || nearStId === "refugio_m3r"
+        || nearStId === "m3r_shop"
+    );
+    const inRefugio = g?.mode === "REFUGIO" || g?.mode === "INVERNADERO";
+    const inGreenhouse = g?.mode === "INVERNADERO" || (g?.mode === "REFUGIO" && g?.refugioZone === "greenhouse");
+
+    return {
+        showGold: goldVal > 0 && (inRefugio || (g?.mode === "COMBAT" && Boolean(g?.roomState?.cleared)) || nearShopStation),
+        showFlowers: inRefugio,
+        showSeeds: inGreenhouse && seedVal > 0,
+        showPetals: inRefugio && petalVal > 0,
+        showTokens: (inRefugio || nearShopStation) && tokenVal > 0,
+        showGifts: (inRefugio || g?.mode === "PASILLO") && giftVal > 0
+    };
 }
 
 export function syncHUD(g, animateTitle = false) {
@@ -187,24 +245,41 @@ export function syncHUD(g, animateTitle = false) {
     const goldVal = g.run ? g.run.gold : 0;
     const flowerVal = g.save.flores || 0;
     const giftVal = g.save.gifts?.length || 0;
+    const seedBag = g.save.seedBag || {};
+    const seedVal = g.save.seeds ?? ((seedBag.luna || 0) + (seedBag.aurora || 0) + (seedBag.eclipse || 0));
+    const seedSprite = (seedBag.eclipse || 0) > 0
+        ? "seed_eclipse"
+        : ((seedBag.aurora || 0) > 0 ? "seed_aurora" : "seed_luna");
+    const petalVal = g.save.petals || 0;
+    const tokenVal = g.save.m3rTokens || 0;
 
     const goldEl = document.getElementById("hud-gold");
     const flowerEl = document.getElementById("hud-flowers");
+    const seedEl = document.getElementById("hud-seeds");
+    const petalEl = document.getElementById("hud-petals");
+    const tokenEl = document.getElementById("hud-tokens");
     const giftEl = document.getElementById("hud-gifts");
     if (goldEl) goldEl.textContent = goldVal;
     if (flowerEl) flowerEl.textContent = flowerVal;
+    if (seedEl) seedEl.textContent = seedVal;
+    if (petalEl) petalEl.textContent = petalVal;
+    if (tokenEl) tokenEl.textContent = tokenVal;
     if (giftEl) giftEl.textContent = giftVal;
 
-    // Contextual / Progressive chip visibility (no permanent zeroes or irrelevant stats!)
-    const nearStId = String(g.nearestStation?.id || "");
-    const nearFlowerStation = Boolean(nearStId === "flowers" || nearStId === "saphyniel" || nearStId.startsWith("inv_plot_"));
-    const nearShopStation = Boolean(g.mode === "PASILLO" || g.roomState?.activeRoomType === "shop");
-    const showGold = (g.mode === "COMBAT" && g.roomState.cleared && goldVal > 0) || (nearShopStation && goldVal > 0);
-    const showFlowers = (g.mode === "INVERNADERO") || (g.mode === "REFUGIO" && (g.refugioZone === "greenhouse" || nearFlowerStation));
-    const showGifts = (g.mode === "REFUGIO" || g.mode === "PASILLO") && giftVal > 0;
+    const seedIcoEl = document.getElementById("hud-seeds-ico");
+    if (seedIcoEl && _lastSeedSprite !== seedSprite) {
+        _lastSeedSprite = seedSprite;
+        seedIcoEl.innerHTML = iconMarkup(seedSprite, { size: 18 });
+    }
+
+    // Refugio shows Flowers & secondary currencies across ALL wings; Seeds stay Greenhouse-only!
+    const { showGold, showFlowers, showSeeds, showPetals, showTokens, showGifts } = computeHudResourceVisibility(g);
 
     document.getElementById("hud-gold-chip")?.classList.toggle("hidden", !showGold);
     document.getElementById("hud-flowers-chip")?.classList.toggle("hidden", !showFlowers);
+    document.getElementById("hud-seeds-chip")?.classList.toggle("hidden", !showSeeds);
+    document.getElementById("hud-petals-chip")?.classList.toggle("hidden", !showPetals);
+    document.getElementById("hud-tokens-chip")?.classList.toggle("hidden", !showTokens);
     document.getElementById("hud-gifts-chip")?.classList.toggle("hidden", !showGifts);
 
     // 1 Base Heart = 20 HP; ZERO warning effects when at full HP or unharmed!
@@ -212,6 +287,16 @@ export function syncHUD(g, animateTitle = false) {
     const hp = g.run ? Math.max(0, Math.round(g.run.hp)) : maxHp;
     const hpNum = document.getElementById("hud-hp-num");
     if (hpNum) hpNum.textContent = `${hp}/${maxHp}`;
+
+    // Trigger spring pulse + floating +/- delta on every changed counter!
+    pulseHudChip("hud-gold-chip", "gold", goldVal);
+    pulseHudChip("hud-flowers-chip", "flowers", flowerVal);
+    pulseHudChip("hud-seeds-chip", "seeds", seedVal);
+    pulseHudChip("hud-petals-chip", "petals", petalVal);
+    pulseHudChip("hud-tokens-chip", "tokens", tokenVal);
+    pulseHudChip("hud-gifts-chip", "gifts", giftVal);
+    pulseHudChip("hud-hp-top", "hp", hp);
+    _prevHudVals = { gold: goldVal, flowers: flowerVal, seeds: seedVal, petals: petalVal, tokens: tokenVal, gifts: giftVal, hp };
 
     const hasDamageWarning = Boolean((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && g.run && g.run.tookDamage && hp < maxHp);
     const warnClass = hasDamageWarning
@@ -693,7 +778,7 @@ export function renderScannerOverlay(g) {
                 <div class="scan-hp-track"><div class="scan-hp-fill" style="width:${pct.toFixed(0)}%"></div></div>
             `;
         } else if (t.sub) {
-            bodyHtml = `<div class="scan-tag-sub">${t.sub}</div>`;
+            bodyHtml = `<div class="scan-tag-sub">${renderRichText(t.sub, { spriteSize: 12 })}</div>`;
         }
 
         const tagCls = t.isHpAlert ? "hp-alert" : (t.isMiniReady ? "mini-ready" : "");

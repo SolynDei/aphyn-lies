@@ -1,4 +1,6 @@
-// Crisp geometric SVG icon registry (zero emojis)
+// Crisp geometric SVG icon registry + unified 16x16 Pixel-Art SVG delegates (zero emojis)
+import { resolvePixelSpriteId, buildPixelSpriteSvg } from "../data/pixel-sprites.js";
+
 export const ICONS = {
     gold: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><polygon points="12,2 21,12 12,22 3,12"/><polygon points="12,7 16,12 12,17 8,12" fill="currentColor"/></svg>`,
     flower: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 2.5c2 2.5 2 5.5 0 7-2-1.5-2-4.5 0-7ZM12 21.5c2-2.5 2-5.5 0-7-2 1.5-2 4.5 0 7ZM2.5 12c2.5-2 5.5-2 7 0-1.5 2-4.5 2-7 0ZM21.5 12c-2.5-2-5.5-2-7 0 1.5 2 4.5 2 7 0Z"/></svg>`,
@@ -53,6 +55,20 @@ export const ICONS = {
     trophy: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"><path d="M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v3a3 3 0 0 0 3 3"/><path d="M17 6h3v3a3 3 0 0 1-3 3"/><line x1="12" y1="15" x2="12" y2="19"/><line x1="8" y1="20" x2="16" y2="20"/></svg>`
 };
 
-export function iconHtml(name, cls = "svg-ico") {
+export function iconMarkup(name, opts = {}) {
+    const pxId = resolvePixelSpriteId(name);
+    if (pxId) {
+        const isUp = pxId.startsWith("up_");
+        const size = opts.size || (isUp ? 28 : 17);
+        return buildPixelSpriteSvg(pxId, { size, animated: opts.animated !== false });
+    }
+    return ICONS[name] || "";
+}
+
+export function iconHtml(name, cls = "svg-ico", opts = {}) {
+    const pxId = resolvePixelSpriteId(name);
+    if (pxId) {
+        return `<span class="${cls} px-ico" data-px="${pxId}" aria-hidden="true">${iconMarkup(pxId, opts)}</span>`;
+    }
     return `<span class="${cls}" aria-hidden="true">${ICONS[name] || ""}</span>`;
 }

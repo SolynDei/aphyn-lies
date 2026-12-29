@@ -1,32 +1,25 @@
-// APHYN LIES — NieR 3-Category Radial Emote Wheel UI
-// Supports:
-//   - PC hold `B` -> hover/aim slice -> release `B` to fire instantly
-//   - PC quick-tap `B` -> wheel stays open -> click emote (or Esc / B / backdrop)
-//   - Mobile / HUD smiley button (`#btn-hud-emote`) tap to toggle -> tap emote
+// APHYN LIES — Reworked 4-Category Pixel-Art Radial Emote Wheel + Category Catalog Drawer
+// Press [B] (or HUD button) -> pick from 4 Relicario quadrants:
+//   EXPRESIONES · BAILES · GESTOS · FAVORITOS
+// Clicking a quadrant opens that category's pixel-art catalog with ★ Favorite pinning & lock states.
 
-import { EMOTE_CATEGORIES, triggerEmote } from "../gameplay/emotes.js";
+import {
+    EMOTE_RADIAL_SLOTS, getEmotesForCategory, isEmoteUnlocked,
+    toggleFavoriteEmote, buildEmoteIconSvg, triggerEmote
+} from "../gameplay/emotes.js";
+import { persistSave } from "../core/save.js";
 
 const ACTIVE_WORLD_MODES = new Set(["COMBAT", "REFUGIO", "PASILLO", "INVERNADERO", "PROLOGUE"]);
 
 let wheelEl = null;
-let centerTitleEl = null;
-let centerSubEl = null;
-let centerGlyphEl = null;
 let hudBtnEl = null;
-let hoveredId = null;
-let openAtMs = 0;
-let holdKeyDown = false;
-let initialized = false;
 let activeGame = null;
-const nodeBtns = new Map();
-
-// Angular ranges (degrees, 0° = right, 90° = down, 180° = left, 270° = up)
-// Three distinct radial fans around the center hub with generous breathing space.
-const CATEGORY_ARCS = {
-    emotions: { startDeg: 184, endDeg: 266, labelDeg: 225, r: 192, lr: 108 },
-    dances:   { startDeg: 292, endDeg: 354, labelDeg: 323, r: 188, lr: 108 },
-    gestures: { startDeg: 12,  endDeg: 158, labelDeg: 85,  r: 192, lr: 108 }
-};
+let initialized = false;
+let currentView = "radial"; // "radial" | "catalog"
+let currentCat = null;
+let hoveredCat = null;
+let holdKeyDown = false;
+let openAtMs = 0;
 
 function canOpenEmoteWheel(g) {
     if (!g || !ACTIVE_WORLD_MODES.has(g.mode)) return false;
@@ -42,32 +35,16 @@ export function isEmoteWheelOpen() {
     return Boolean(wheelEl && !wheelEl.classList.contains("hidden"));
 }
 
-function setHoveredEmote(item) {
-    hoveredId = item?.id || null;
-    for (const [id, btn] of nodeBtns.entries()) {
-        btn.classList.toggle("is-hovered", id === hoveredId);
-    }
-    if (!centerTitleEl || !centerSubEl || !centerGlyphEl) return;
-    if (item) {
-        const catObj = EMOTE_CATEGORIES.find((c) => c.id === item.cat);
-        centerGlyphEl.textContent = item.glyph;
-        centerTitleEl.textContent = item.label.toUpperCase();
-        centerSubEl.textContent = catObj ? catObj.label : "";
-    } else {
-        centerGlyphEl.textContent = "✦";
-        centerTitleEl.textContent = "EMOTES";
-        centerSubEl.textContent = activeGame?.isTouch ? "TOCA UNO" : "ELIGE · ESC";
-    }
-}
-
 export function openEmoteWheel(g, viaHoldKey = false) {
     if (!wheelEl || !canOpenEmoteWheel(g)) return false;
     activeGame = g;
     holdKeyDown = viaHoldKey;
     openAtMs = performance.now();
-    // Clear firing while selecting an emote
+    currentView = "radial";
+    currentCat = null;
+    hoveredCat = null;
     g.isFiringPrimary = false;
-    setHoveredEmote(null);
+    renderRadialView();
     wheelEl.classList.remove("hidden");
     wheelEl.setAttribute("aria-hidden", "false");
     hudBtnEl?.setAttribute("aria-expanded", "true");
@@ -83,143 +60,197 @@ export function closeEmoteWheel(silent = false) {
     hudBtnEl?.setAttribute("aria-expanded", "false");
     hudBtnEl?.classList.remove("is-active");
     holdKeyDown = false;
-    setHoveredEmote(null);
+    currentView = "radial";
+    currentCat = null;
+    hoveredCat = null;
     if (!silent) activeGame?.audio?.beep?.(390, 0.025, "triangle", 0.018);
     return true;
 }
 
-function buildWheelDom() {
-    if (!wheelEl) return;
-    wheelEl.innerHTML = "";
-    nodeBtns.clear();
-
+function makeBackdrop() {
     const backdrop = document.createElement("div");
     backdrop.className = "ew-backdrop";
     backdrop.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         closeEmoteWheel();
     });
-    wheelEl.appendChild(backdrop);
+    return backdrop;
+}
+
+function updateCenterHub(slot) {
+    const title = wheelEl?.querySelector("#ew-center-title");
+    const sub = wheelEl?.querySelector("#ew-center-sub");
+    const ico = wheelEl?.querySelector("#ew-center-ico");
+    if (!title || !sub || !ico) return;
+    if (slot) {
+        const items = getEmotesForCategory(slot.id, activeGame?.save);
+        title.textContent = slot.label;
+        sub.textContent = `${items.length} EMOTES`;
+        ico.innerHTML = buildEmoteIconSvg(slot.icon, 24);
+    } else {
+        title.textContent = "EMOTES";
+        sub.textContent = activeGame?.isTouch ? "TOCA CATEGORÍA" : "ELIGE · ESC";
+        ico.innerHTML = buildEmoteIconSvg("starry", 24);
+    }
+}
+
+function renderRadialView() {
+    if (!wheelEl) return;
+    currentView = "radial";
+    hoveredCat = null;
+    wheelEl.innerHTML = "";
+    wheelEl.appendChild(makeBackdrop());
 
     const stage = document.createElement("div");
     stage.className = "ew-stage";
     stage.setAttribute("role", "menu");
-    stage.setAttribute("aria-label", "Rueda de emotes");
+    stage.setAttribute("aria-label", "Categorías de emotes");
 
-    // Subtle geometric NieR dial ring SVG
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "ew-rings");
     svg.setAttribute("viewBox", "0 0 460 460");
     svg.innerHTML = `
-        <circle cx="230" cy="230" r="181" fill="none" stroke="rgba(220,214,194,0.16)" stroke-width="1" stroke-dasharray="5 6"/>
-        <circle cx="230" cy="230" r="134" fill="rgba(8,10,16,0.68)" stroke="rgba(220,214,194,0.22)" stroke-width="1.2"/>
-        <circle cx="230" cy="230" r="64"  fill="none" stroke="rgba(229,193,88,0.34)" stroke-width="1.2"/>
-        <line x1="230" y1="96"  x2="230" y2="112" stroke="rgba(220,214,194,0.28)" stroke-width="1.2"/>
-        <line x1="112" y1="296" x2="126" y2="288" stroke="rgba(220,214,194,0.28)" stroke-width="1.2"/>
-        <line x1="348" y1="296" x2="334" y2="288" stroke="rgba(220,214,194,0.28)" stroke-width="1.2"/>
+        <rect x="34" y="34" width="392" height="392" fill="none" stroke="rgba(229,193,88,0.18)" stroke-width="1.5" stroke-dasharray="10 8"/>
+        <circle cx="230" cy="230" r="168" fill="none" stroke="rgba(220,214,194,0.2)" stroke-width="1.5" stroke-dasharray="4 6"/>
+        <circle cx="230" cy="230" r="120" fill="rgba(8,10,16,0.74)" stroke="rgba(229,193,88,0.42)" stroke-width="2"/>
+        <line x1="230" y1="62" x2="230" y2="398" stroke="rgba(220,214,194,0.10)" stroke-width="1.2"/>
+        <line x1="62" y1="230" x2="398" y2="230" stroke="rgba(220,214,194,0.10)" stroke-width="1.2"/>
     `;
     stage.appendChild(svg);
 
-    const cx = 230, cy = 230;
-
-    for (const cat of EMOTE_CATEGORIES) {
-        const arc = CATEGORY_ARCS[cat.id];
-        if (!arc) continue;
-
-        // Category label inside ring
-        const lRad = (arc.labelDeg * Math.PI) / 180;
-        const lbl = document.createElement("div");
-        lbl.className = `ew-cat-label is-${cat.id}`;
-        lbl.textContent = cat.label;
-        lbl.style.left = `${(cx + Math.cos(lRad) * arc.lr).toFixed(1)}px`;
-        lbl.style.top = `${(cy + Math.sin(lRad) * arc.lr).toFixed(1)}px`;
-        lbl.style.color = cat.accent;
-        stage.appendChild(lbl);
-
-        // Emote slice buttons along the arc
-        const count = cat.items.length;
-        cat.items.forEach((item, idx) => {
-            const frac = count === 1 ? 0.5 : idx / (count - 1);
-            const deg = arc.startDeg + (arc.endDeg - arc.startDeg) * frac;
-            const rad = (deg * Math.PI) / 180;
-            const bx = cx + Math.cos(rad) * arc.r;
-            const by = cy + Math.sin(rad) * arc.r;
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `ew-node is-${cat.id}`;
-            btn.setAttribute("role", "menuitem");
-            btn.setAttribute("title", `${cat.label}: ${item.label}`);
-            btn.style.left = `${bx.toFixed(1)}px`;
-            btn.style.top = `${by.toFixed(1)}px`;
-            btn.style.setProperty("--ew-accent", cat.accent);
-            btn.innerHTML = `<span class="ew-glyph">${item.glyph}</span><span class="ew-lbl">${item.label}</span>`;
-
-            btn.addEventListener("pointerenter", () => {
-                if (hoveredId !== item.id) {
-                    activeGame?.audio?.beep?.(660, 0.018, "triangle", 0.016);
-                }
-                setHoveredEmote(item);
-            });
-            btn.addEventListener("pointerleave", () => {
-                if (hoveredId === item.id) setHoveredEmote(null);
-            });
-            btn.addEventListener("click", (e) => {
-                e.stopPropagation();
-                if (activeGame) triggerEmote(activeGame, item.id);
-                closeEmoteWheel(true);
-            });
-
-            nodeBtns.set(item.id, btn);
-            stage.appendChild(btn);
+    const cx = 230, cy = 230, r = 148;
+    for (const slot of EMOTE_RADIAL_SLOTS) {
+        const rad = (slot.deg * Math.PI) / 180;
+        const bx = cx + Math.cos(rad) * r;
+        const by = cy + Math.sin(rad) * r;
+        const items = getEmotesForCategory(slot.id, activeGame?.save);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `ew-cat-node is-${slot.id}`;
+        btn.style.left = `${bx.toFixed(1)}px`;
+        btn.style.top = `${by.toFixed(1)}px`;
+        btn.style.setProperty("--ew-accent", slot.accent);
+        btn.innerHTML = `
+            <span class="ew-cat-ico">${buildEmoteIconSvg(slot.icon, 26)}</span>
+            <span class="ew-cat-name">${slot.label}</span>
+            <span class="ew-cat-count">${items.length}</span>
+        `;
+        btn.addEventListener("pointerenter", () => {
+            if (hoveredCat !== slot.id) activeGame?.audio?.beep?.(660, 0.018, "triangle", 0.016);
+            hoveredCat = slot.id;
+            stage.querySelectorAll(".ew-cat-node").forEach((el) => el.classList.toggle("is-hovered", el === btn));
+            updateCenterHub(slot);
         });
+        btn.addEventListener("pointerleave", () => {
+            if (hoveredCat === slot.id) hoveredCat = null;
+            btn.classList.remove("is-hovered");
+            updateCenterHub(null);
+        });
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            activeGame?.audio?.beep?.(740, 0.03, "triangle", 0.025);
+            renderCatalogView(slot.id);
+        });
+        stage.appendChild(btn);
     }
 
-    // Center hub readout & close button
     const center = document.createElement("button");
     center.type = "button";
     center.className = "ew-center";
-    center.setAttribute("aria-label", "Cerrar rueda de emotes");
+    center.setAttribute("aria-label", "Cerrar menú de emotes");
     center.innerHTML = `
-        <span class="ew-center-glyph" id="ew-center-glyph">✦</span>
+        <span class="ew-center-ico" id="ew-center-ico">${buildEmoteIconSvg("starry", 24)}</span>
         <span class="ew-center-title" id="ew-center-title">EMOTES</span>
-        <span class="ew-center-sub" id="ew-center-sub">ELIGE · ESC</span>
+        <span class="ew-center-sub" id="ew-center-sub">${activeGame?.isTouch ? "TOCA CATEGORÍA" : "ELIGE · ESC"}</span>
     `;
-    center.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeEmoteWheel();
-    });
+    center.addEventListener("click", (e) => { e.stopPropagation(); closeEmoteWheel(); });
     stage.appendChild(center);
 
     wheelEl.appendChild(stage);
-    centerGlyphEl = center.querySelector("#ew-center-glyph");
-    centerTitleEl = center.querySelector("#ew-center-title");
-    centerSubEl = center.querySelector("#ew-center-sub");
 }
 
-function findClosestNodeToViewport(vx, vy) {
-    if (!wheelEl) return null;
-    const dx = vx - 640;
-    const dy = vy - 360;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 76) return null;
-    const ptrAng = Math.atan2(dy, dx);
-    let best = null, bestDiff = 0.56;
-    for (const cat of EMOTE_CATEGORIES) {
-        const arc = CATEGORY_ARCS[cat.id];
-        if (!arc) continue;
-        const count = cat.items.length;
-        cat.items.forEach((item, idx) => {
-            const frac = count === 1 ? 0.5 : idx / (count - 1);
-            const ang = ((arc.startDeg + (arc.endDeg - arc.startDeg) * frac) * Math.PI) / 180;
-            let diff = Math.abs(Math.atan2(Math.sin(ptrAng - ang), Math.cos(ptrAng - ang)));
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                best = item;
-            }
-        });
+function renderCatalogView(catId) {
+    if (!wheelEl) return;
+    currentView = "catalog";
+    currentCat = catId;
+    const slot = EMOTE_RADIAL_SLOTS.find((s) => s.id === catId) || EMOTE_RADIAL_SLOTS[0];
+    const items = getEmotesForCategory(catId, activeGame?.save);
+    const favSet = new Set(activeGame?.save?.favoriteEmotes || []);
+
+    wheelEl.innerHTML = "";
+    wheelEl.appendChild(makeBackdrop());
+
+    const panel = document.createElement("div");
+    panel.className = "ew-catalog";
+    panel.style.setProperty("--ew-accent", slot.accent);
+
+    const head = document.createElement("div");
+    head.className = "ew-catalog-head";
+    head.innerHTML = `
+        <button type="button" class="ew-back-btn" id="ew-back-btn">← CATEGORÍAS</button>
+        <div class="ew-catalog-title">${buildEmoteIconSvg(slot.icon, 18)}<span>${slot.label}</span><small>${items.length}</small></div>
+        <button type="button" class="ew-close-btn" id="ew-close-btn">CERRAR</button>
+    `;
+    head.querySelector("#ew-back-btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        activeGame?.audio?.beep?.(480, 0.025, "triangle", 0.02);
+        renderRadialView();
+    });
+    head.querySelector("#ew-close-btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeEmoteWheel();
+    });
+    panel.appendChild(head);
+
+    if (items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "ew-empty";
+        empty.textContent = "Aún no tienes emotes fijados en FAVORITOS. Pulsa la estrella ★ en cualquier categoría.";
+        panel.appendChild(empty);
+    } else {
+        const grid = document.createElement("div");
+        grid.className = "ew-catalog-grid";
+        for (const item of items) {
+            const unlocked = isEmoteUnlocked(item.id, activeGame?.save);
+            const isFav = favSet.has(item.id);
+            const card = document.createElement("div");
+            card.className = `ew-card${unlocked ? "" : " is-locked"}${item.special ? " is-special" : ""}`;
+            card.innerHTML = `
+                <button type="button" class="ew-card-main" title="${unlocked ? item.label : item.lockHint}">
+                    ${item.special ? `<span class="ew-spec-tag">${unlocked ? "ESPECIAL" : "SELLADO"}</span>` : ""}
+                    <span class="ew-card-ico">${buildEmoteIconSvg(item.id, 30)}</span>
+                    <span class="ew-card-lbl">${item.label}</span>
+                    ${!unlocked ? `<span class="ew-card-lock">${item.lockHint}</span>` : ""}
+                </button>
+                <button type="button" class="ew-fav-btn${isFav ? " is-on" : ""}" aria-label="${isFav ? "Quitar de favoritos" : "Añadir a favoritos"}" title="${isFav ? "Quitar de favoritos" : "Añadir a favoritos"}">★</button>
+            `;
+            card.querySelector(".ew-card-main")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (!activeGame) return;
+                const fired = triggerEmote(activeGame, item.id);
+                if (fired) closeEmoteWheel(true);
+            });
+            card.querySelector(".ew-fav-btn")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (!activeGame?.save) return;
+                const res = toggleFavoriteEmote(activeGame.save, item.id);
+                persistSave(activeGame.save);
+                activeGame.audio?.beep?.(res.added ? 880 : 420, 0.03, "triangle", 0.025);
+                renderCatalogView(catId);
+            });
+            grid.appendChild(card);
+        }
+        panel.appendChild(grid);
     }
-    return best;
+
+    wheelEl.appendChild(panel);
+}
+
+function findQuadrantFromPointer(vx, vy) {
+    const dx = vx - 640, dy = vy - 360;
+    if (Math.hypot(dx, dy) < 62) return null;
+    if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? "dances" : "favorites";
+    return dy < 0 ? "emotions" : "gestures";
 }
 
 export function initEmoteWheel(g) {
@@ -229,8 +260,6 @@ export function initEmoteWheel(g) {
     if (!wheelEl || initialized) return;
     initialized = true;
 
-    buildWheelDom();
-
     hudBtnEl?.addEventListener("click", (e) => {
         e.stopPropagation();
         g.audio?.unlock?.();
@@ -238,26 +267,28 @@ export function initEmoteWheel(g) {
         else openEmoteWheel(g, false);
     });
 
-    // Smooth angle-snap selection during hold-B drag on PC
     wheelEl.addEventListener("pointermove", (e) => {
-        if (!isEmoteWheelOpen() || e.pointerType === "touch") return;
-        const target = e.target;
-        if (target?.closest?.(".ew-node")) return;
+        if (!isEmoteWheelOpen() || currentView !== "radial" || e.pointerType === "touch") return;
         const vp = document.getElementById("game-viewport");
         if (!vp) return;
         const rect = vp.getBoundingClientRect();
         const sc = window.__vpScale || 1;
-        const vx = (e.clientX - rect.left) / sc;
-        const vy = (e.clientY - rect.top) / sc;
-        const nearest = findClosestNodeToViewport(vx, vy);
-        setHoveredEmote(nearest);
+        const quad = findQuadrantFromPointer((e.clientX - rect.left) / sc, (e.clientY - rect.top) / sc);
+        if (quad && quad !== hoveredCat) {
+            hoveredCat = quad;
+            const slot = EMOTE_RADIAL_SLOTS.find((s) => s.id === quad);
+            wheelEl.querySelectorAll(".ew-cat-node").forEach((el) => {
+                el.classList.toggle("is-hovered", el.classList.contains(`is-${quad}`));
+            });
+            updateCenterHub(slot);
+        }
     });
 
     window.addEventListener("keydown", (e) => {
         if (e.code === "Escape" && isEmoteWheelOpen()) {
-            e.preventDefault();
-            e.stopPropagation();
-            closeEmoteWheel();
+            e.preventDefault(); e.stopPropagation();
+            if (currentView === "catalog") renderRadialView();
+            else closeEmoteWheel();
             return;
         }
         if (e.code !== "KeyB" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -277,9 +308,8 @@ export function initEmoteWheel(g) {
         if (e.code !== "KeyB" || !holdKeyDown || !isEmoteWheelOpen()) return;
         holdKeyDown = false;
         const heldMs = performance.now() - openAtMs;
-        if (heldMs >= 180) {
-            if (hoveredId) triggerEmote(g, hoveredId);
-            closeEmoteWheel(!hoveredId);
+        if (heldMs >= 180 && currentView === "radial" && hoveredCat) {
+            renderCatalogView(hoveredCat);
         }
     });
 }

@@ -8,6 +8,7 @@
 
 import { VoxelMap } from "../engine/voxel-map.js";
 import { persistSave, markPrologueCompletedGlobally } from "../core/save.js";
+import { triggerHaptic } from "../core/touch-comfort.js";
 import { REFUGIO_W, REFUGIO_H } from "./hub-zones.js";
 import { addEnemy } from "./combat.js";
 import { updateEnemies } from "./enemies-ai.js";
@@ -858,6 +859,7 @@ export function damagePrologueShip(g, dmg = 1) {
     g.run.hp -= Math.max(10, hitAmt);
     g.run.tookDamage = true;
     g.ship.iFrames = 0.78;
+    triggerHaptic("hit", g.save?.settings);
     g.ship.hitFlash = 0.2;
     g.r2d.addShake(10);
     g.r2d.addFlash(0.24, "255, 62, 74");

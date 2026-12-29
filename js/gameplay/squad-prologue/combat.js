@@ -90,6 +90,7 @@ export function updatePlayerControls(sq, dt, input, lockedRight = false) {
         p.dashDy = mLen > 0.15 ? my / dLen : -1;
         p.scaleX = 1.24; p.scaleY = 0.78;
         sq.audio.playDash();
+        sq.onHaptic?.("dash");
         sq._spawnRing(p.x, p.y, PALETTE.cyan, 44);
         sq._spawnShards(p.x, p.y, PALETTE.cyan, 8, 165);
     }
@@ -453,6 +454,7 @@ export function updateCombatSector(sq, secNum, dt, input) {
             } else if (p && p.dashTimer <= 0 && Math.hypot(p.x - b.x, p.y - b.y) <= 18) {
                 dead = true; sq.hp = Math.max(20, sq.hp - b.dmg); p.hitFlash = 0.14;
                 sq.shakeAmt = Math.max(sq.shakeAmt, 6.2);
+                sq.onHaptic?.("hit");
                 sq._spawnShards(p.x, p.y, PALETTE.cyan, 6, 145);
             }
         }

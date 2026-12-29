@@ -7,6 +7,7 @@ import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale } fro
 import { explodeBarrel } from "./interactables.js";
 import { addEnemy, damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
+import { updateScarfWeapon } from "./royal-scarf.js";
 
 export function getEffectiveFireRateMult(g) {
     let mult = g?.run?.fireRateMult || 1;
@@ -468,6 +469,13 @@ export function updatePrimaryWeaponInput(g, dt) {
         g.ship.lanceCharging = false;
         g.ship.lanceCharge = 0;
         g.ship.lanceFullNotified = false;
+        return;
+    }
+    if (activeWep.isScarf) {
+        g.ship.lanceCharging = false;
+        g.ship.lanceCharge = 0;
+        g.ship.lanceFullNotified = false;
+        updateScarfWeapon(g, dt);
         return;
     }
     const effFireRate = getEffectiveFireRateMult(g);

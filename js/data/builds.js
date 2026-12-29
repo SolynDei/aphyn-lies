@@ -108,6 +108,22 @@ export const WEAPON_TREES = {
             desc: "La línea cortada permanece sobrecalentada 0.75s dañando a quien la cruce. Recarga Perfecta garantiza crítico y +40% longitud.",
             apply(run) { run.weaponMod = "saphyros_relay"; }
         }
+    ],
+    scarf: [
+        {
+            id: "scarf_bastion", weaponId: "scarf", branch: "A",
+            title: "Guardia Eterna",
+            tag: "RAMA A · BUFANDA REAL",
+            desc: "Amplía la ventana de Parry Perfecto (+0.06s), los bloqueos normales dan un escudo breve y devuelven ondas al atacante.",
+            apply(run) { run.weaponMod = "scarf_bastion"; }
+        },
+        {
+            id: "scarf_judgment", weaponId: "scarf", branch: "B",
+            title: "Juicio Carmesí",
+            tag: "RAMA B · BUFANDA REAL",
+            desc: "+2 Cargas Reales máximas, la Liberación Real ensancha su arco y cada carga acumulada suma +30% de daño.",
+            apply(run) { run.weaponMod = "scarf_judgment"; }
+        }
     ]
 };
 

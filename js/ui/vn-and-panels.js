@@ -3,6 +3,7 @@ import {
     VOCAL_COOLDOWN_MS, VOCAL_VOLUME_MULT, VOCAL_BLIP_SCALE,
     shouldPlayVocalReaction, pickVocalReaction
 } from "../data/vocal-reactions.js";
+import { renderRichText, stripRichTokens } from "../data/rich-text.js";
 import { decryptText } from "./reactbits.js";
 import { iconHtml } from "./icons.js";
 
@@ -178,7 +179,7 @@ export class UIController {
     }
 
     toast(msg, durMs = 2600) {
-        this.toastEl.textContent = msg;
+        this.toastEl.innerHTML = renderRichText(msg, { spriteSize: 13 });
         this.toastEl.classList.add("show");
         clearTimeout(this.toastTimer);
         this.toastTimer = setTimeout(() => this.toastEl.classList.remove("show"), durMs);
@@ -250,7 +251,7 @@ export class UIController {
                         <span>${this.escapeHtml(e.speaker)}</span>
                         <span class="vn-log-meta">${this.escapeHtml(e.meta || "")}</span>
                     </div>
-                    <div class="vn-log-body">${this.escapeHtml(e.text)}</div>
+                    <div class="vn-log-body">${renderRichText(e.text, { spriteSize: 12 })}</div>
                 </div>
             `).join("");
         }
@@ -408,7 +409,7 @@ export class UIController {
                 }
             }
             this.vnCharIndex = finalText.length;
-            this.vnText.textContent = finalText;
+            this.vnText.innerHTML = renderRichText(finalText, { spriteSize: 14 });
             this.vnOverlay.classList.remove("vn-speaking");
             this.vnText.classList.remove("typing");
             this.audio.setVoiceDucking(false);
@@ -689,9 +690,10 @@ export class UIController {
 
         const step = () => {
             if (!this.vnTyping) return;
-            const ch = this.vnFullText[this.vnCharIndex];
+            const plainFull = stripRichTokens(this.vnFullText);
+            const ch = plainFull[this.vnCharIndex] || " ";
             this.vnCharIndex += 1;
-            this.vnText.textContent = this.vnFullText.slice(0, this.vnCharIndex);
+            this.vnText.textContent = plainFull.slice(0, this.vnCharIndex);
 
             if (cur.silentVoice) {
                 // Voice MP3 is playing through a dedicated external FX bus (e.g. ethereal ConvolverNode echo!)
@@ -722,7 +724,7 @@ export class UIController {
                 });
             }
 
-            if (this.vnCharIndex >= this.vnFullText.length) {
+            if (this.vnCharIndex >= stripRichTokens(this.vnFullText).length) {
                 this.stopTypewriter();
                 this.onLineTypingComplete();
                 return;
@@ -749,12 +751,15 @@ export class UIController {
         this.stopTypewriter(hadVoice);
         const finalTxt = joinedSegText || this.vnFullText;
         this.vnCharIndex = finalTxt.length;
-        this.vnText.textContent = finalTxt;
+        this.vnText.innerHTML = renderRichText(finalTxt, { spriteSize: 14 });
         this.onLineTypingComplete();
     }
 
     onLineTypingComplete() {
         const cur = this.vnCurrentLine;
+        if (this.vnText && this.vnFullText && !Array.isArray(this.vnVoiceReplaceBuilt)) {
+            this.vnText.innerHTML = renderRichText(this.vnFullText, { spriteSize: 14 });
+        }
         if (!cur || !Array.isArray(cur.choices) || !cur.choices.length) {
             this.vnWaitingChoice = false;
             this.vnChoicesWrap?.classList.add("hidden");
@@ -788,8 +793,8 @@ export class UIController {
             b.innerHTML = `
                 <kbd class="vn-choice-key">${idx + 1}</kbd>
                 <span class="vn-choice-arrow" aria-hidden="true">▸</span>
-                <span class="vn-choice-lbl">${this.escapeHtml(ch.label)}</span>
-                ${hintTag ? `<span class="vn-choice-tag">${this.escapeHtml(hintTag)}</span>` : ""}
+                <span class="vn-choice-lbl">${renderRichText(ch.label, { spriteSize: 13 })}</span>
+                ${hintTag ? `<span class="vn-choice-tag">${renderRichText(hintTag, { spriteSize: 11, autoKeywords: false })}</span>` : ""}
             `;
             b.addEventListener("pointerenter", () => {
                 if (this.vnChoiceLocked || isDisabled) return;
@@ -879,7 +884,7 @@ export class UIController {
     openPanel({ kicker, title, desc, cards, onClose = null, allowClose = true, headerAction = null }) {
         this.panelKicker.innerHTML = kicker || "REFUGIO";
         decryptText(this.panelTitle, title || "", 260);
-        this.panelDesc.textContent = desc || "";
+        this.panelDesc.innerHTML = renderRichText(desc || "", { spriteSize: 13 });
         this.panelCloseBtn.style.display = allowClose ? "" : "none";
         this.panelOnClose = onClose;
         this.panelGrid.innerHTML = "";
@@ -906,8 +911,8 @@ export class UIController {
             btn.disabled = Boolean(c.disabled);
             btn.innerHTML = `
                 <div class="option-card-tag">${c.tagHtml || c.tag || ""}</div>
-                <div class="option-card-title">${c.title || ""}</div>
-                <div class="option-card-desc">${c.desc || ""}</div>
+                <div class="option-card-title">${renderRichText(c.title || "", { spriteSize: 13 })}</div>
+                <div class="option-card-desc">${renderRichText(c.desc || "", { spriteSize: 13 })}</div>
                 ${c.costHtml ? `<div class="option-card-cost">${c.costHtml}</div>` : ""}
             `;
             btn.addEventListener("click", (e) => {

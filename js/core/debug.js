@@ -3,6 +3,7 @@
 // Toggle Menu once unlocked: Key [T]
 
 import { persistSave, addInstability } from "./save.js";
+import { createVersionTapTracker, triggerHaptic } from "./touch-comfort.js";
 import { GIFT_IDS, SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import { startPlayablePrologue, enterPrologueDescent, beginPrologueCrushProtocol, enterPrologueEmptyRefugio } from "../gameplay/prologue-mode.js";
@@ -48,6 +49,7 @@ export class DebugController {
         this.lastAction = null;
         this.seqBuf = [];
         this.lastInputAt = 0;
+        this.verTapper = createVersionTapTracker();
 
         this.flags = {
             godMode: false,
@@ -65,7 +67,34 @@ export class DebugController {
         if (this.unlocked) this.badgeEl?.classList.remove("hidden");
 
         this.bindKonamiListeners();
+        this.bindVersionTapListeners();
         this.bindModalControls();
+    }
+
+    registerVersionTap() {
+        const res = this.verTapper.tap(performance.now());
+        triggerHaptic("tap", this.g.save?.settings);
+        if (res.triggered) {
+            triggerHaptic("unlock", this.g.save?.settings);
+            if (!this.unlocked) this.unlock();
+            else this.openModal();
+            return;
+        }
+        if (!this.unlocked && res.count >= 4) {
+            this.g.ui?.toast?.(`Faltan ${res.remaining} toque${res.remaining === 1 ? "" : "s"}...`, 1050);
+        }
+    }
+
+    bindVersionTapListeners() {
+        const ids = ["menu-version-btn", "set-version-btn", "set-update-ver", "changelog-hero-ver"];
+        for (const id of ids) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            el.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.registerVersionTap();
+            });
+        }
     }
 
     isOpen() {
@@ -130,7 +159,7 @@ export class DebugController {
         this.badgeEl?.classList.remove("hidden");
         this.g.audio.unlock();
         this.g.audio.playSfx("seal");
-        this.g.ui.toast("MODO DEBUG 2.0 ACTIVADO // PULSA [T] PARA ABRIR");
+        this.g.ui.toast("MODO DEBUG 2.0 ACTIVADO // TOCA [DEBUG] O PULSA [T]");
     }
 
     disable() {
@@ -516,7 +545,7 @@ export class DebugController {
             case "unlock_armory":
                 g.save.unlockedGreenhouse = true; g.save.unlockedWing = true; g.save.unlockedLounge = true;
                 g.save.highestFloor = Math.max(g.save.highestFloor || 1, 3);
-                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod", "saphyros"];
+                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod", "saphyros", "scarf"];
                 g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
                 if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
                 g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };

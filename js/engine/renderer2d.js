@@ -3,6 +3,8 @@
 
 import { LightingSystem } from "./lighting.js";
 import { drawCachedSpecimen } from "./holo-cache.js";
+import { drawPixelSprite } from "./render-layers/pixel-sprite-draw.js";
+import { drawGreenhouseWorldFx } from "./render-layers/greenhouse-art.js";
 import { drawArenaFloor, drawCrushingWalls, drawTheaterSpotlights, drawTheaterObstacles, drawRealityObstacles, drawRealityOverlay } from "./render-layers/floors.js";
 import { drawDungeonRoomInteriors } from "./render-layers/dungeon-rooms.js";
 import {
@@ -11,7 +13,7 @@ import {
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx, drawSaphyrosWorldFx, drawSaphyrosReloadBar
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx, drawSaphyrosWorldFx, drawSaphyrosReloadBar, drawScarfWorldFx
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -184,12 +186,26 @@ export class Renderer2D {
         });
     }
 
-    spawnTeleportOrb(x, y, kind, color, onArrive) {
-        const a = Math.random() * Math.PI * 2;
-        const pop = 95 + Math.random() * 90;
+    spawnTeleportOrb(x, y, kind, color, onArrive, opts = {}) {
+        const a = opts.angle ?? (Math.random() * Math.PI * 2);
+        const pop = opts.popSpeed ?? (92 + Math.random() * 88);
+        const isChestArc = Boolean(opts.fromChest);
         this.teleportOrbs.push({
-            x, y, vx: Math.cos(a) * pop, vy: Math.sin(a) * pop - 45,
-            kind, color, age: 0, delay: 0.28 + Math.random() * 0.22, onArrive
+            x, y,
+            vx: Math.cos(a) * pop,
+            vy: Math.sin(a) * pop * (isChestArc ? 0.62 : 1.0) - (isChestArc ? 12 : 45),
+            z: isChestArc ? 6 : 0,
+            vz: isChestArc ? (opts.vz ?? (195 + Math.random() * 75)) : 0,
+            gravity: isChestArc ? 760 : 0,
+            bounces: 0,
+            fromChest: isChestArc,
+            sprite: opts.sprite || (kind === "gold" ? "gold" : (kind === "flower" ? "flower_simple" : (kind === "seed" ? "seed_luna" : (kind === "heart" ? "heart" : null)))),
+            rarity: opts.rarity || "common",
+            spriteSize: opts.size || (opts.rarity === "epic" ? 32 : (opts.rarity === "rare" ? 28 : (kind === "gold" ? 20 : 25))),
+            kind, color,
+            age: -(opts.launchDelay || 0),
+            delay: opts.delay ?? (isChestArc ? 1.05 + Math.random() * 0.25 : 0.28 + Math.random() * 0.22),
+            onArrive
         });
     }
 
@@ -214,7 +230,10 @@ export class Renderer2D {
         });
     }
 
-    updateFx(dt, ship = null) {
+    updateFx(dt, ship = null, chest = null, audio = null) {
+        if (chest && chest.opened) {
+            chest.openT = (chest.openT || 0) + dt;
+        }
         this.shake = this.shake > 0.08 ? this.shake * Math.exp(-11 * dt) : 0;
         const pDecay = Math.exp(-16 * dt);
         this.punchX *= pDecay; this.punchY *= pDecay;
@@ -257,19 +276,37 @@ export class Renderer2D {
         for (let i = this.teleportOrbs.length - 1; i >= 0; i--) {
             const o = this.teleportOrbs[i];
             o.age += dt;
+            if (o.age < 0) continue; // staggered chest fountain launch!
             if (o.age < o.delay) {
                 o.x += o.vx * dt; o.y += o.vy * dt;
-                o.vx *= Math.pow(0.06, dt); o.vy *= Math.pow(0.06, dt);
+                o.vx *= Math.pow(0.14, dt); o.vy *= Math.pow(0.14, dt);
+                if (o.fromChest) {
+                    o.vz -= o.gravity * dt;
+                    o.z += o.vz * dt;
+                    if (o.z <= 0) {
+                        o.z = 0;
+                        if (Math.abs(o.vz) > 48 && o.bounces < 2) {
+                            o.bounces++;
+                            o.vz = -o.vz * 0.44;
+                            o.vx *= 0.62; o.vy *= 0.62;
+                            this.spawnParticles(o.x, o.y, o.color, 3, 62);
+                            if (o.bounces === 1) audio?.playSfx?.("loot_bounce", { isCoin: o.kind === "gold" });
+                        } else {
+                            o.vz = 0;
+                        }
+                    }
+                }
             } else if (ship) {
+                o.z = Math.max(0, o.z - dt * 60);
                 const dx = ship.x - o.x, dy = ship.y - o.y;
                 const d = Math.hypot(dx, dy);
-                if (d < 22 || o.age > 2.2) {
-                    this.spawnParticles(ship.x, ship.y, o.color, 5, 110);
+                if (d < 22 || o.age > o.delay + 2.0) {
+                    this.spawnParticles(ship.x, ship.y, o.color, o.rarity === "epic" ? 11 : (o.rarity === "rare" ? 8 : 5), 125);
                     o.onArrive?.();
                     this.teleportOrbs.splice(i, 1);
                     continue;
                 }
-                const spd = 680 + (o.age - o.delay) * 900;
+                const spd = 680 + (o.age - o.delay) * 980;
                 o.x += (dx / d) * spd * dt; o.y += (dy / d) * spd * dt;
             }
         }
@@ -382,7 +419,7 @@ export class Renderer2D {
         for (const st of stations) drawStationProp(ctx, st, nowSec, this.sprites);
         drawDoors(ctx, doors);
         drawSecretAlcoveCache(ctx, voxelMap?.secretAlcove, nowSec);
-        if (chest) drawRewardChest(ctx, chest.x, chest.y, chest.opened, nowSec);
+        if (chest) drawRewardChest(ctx, chest.x, chest.y, chest.opened, nowSec, chest);
         if (roomProps.length) drawExplosiveBarrels(ctx, roomProps, nowSec);
         if (arenaMode === "theater" && state.theater?.obstacles?.length) {
             drawTheaterObstacles(ctx, state.theater.obstacles, nowSec);
@@ -480,6 +517,9 @@ export class Renderer2D {
             if (p.outline) { ctx.strokeStyle = "#08090c"; ctx.lineWidth = 1.2; ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size); }
             ctx.restore();
         }
+        if (arenaMode === "refugio" && state.roomsSeen?.greenhouse !== false) {
+            drawGreenhouseWorldFx(ctx, state, nowSec);
+        }
         ctx.restore();
 
         // === UNIFIED NON-CUMULATIVE LIGHTING + DARKNESS ===
@@ -553,6 +593,7 @@ export class Renderer2D {
         if (state.delayedSlashes?.length) drawDelayedSlashes(ctx, state.delayedSlashes, nowSec);
         drawSaphyrosWorldFx(ctx, state, nowSec);
         drawSaphyrosReloadBar(ctx, ship, nowSec);
+        drawScarfWorldFx(ctx, ship, nowSec, state.equippedWeapon);
         drawBullets(ctx, bullets, nowSec);
 
         // Passive Radar Pulse System (subtle sonar sweep + faint light pings on hidden / behind-wall enemies!)
@@ -644,11 +685,51 @@ export class Renderer2D {
         }
 
         for (const o of this.teleportOrbs) {
-            ctx.save();
-            ctx.translate(o.x, o.y); ctx.rotate(nowSec * 7);
-            ctx.fillStyle = o.color; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
-            ctx.fillRect(-5, -5, 10, 10); ctx.strokeRect(-5, -5, 10, 10);
-            ctx.restore();
+            if (o.age < 0) continue;
+            const z = o.z || 0;
+            const drawY = o.y - z;
+            const isRare = o.rarity === "rare" || o.rarity === "epic";
+            // Grounded shadow shrinks slightly as item arcs high above floor
+            if (o.fromChest) {
+                const shScale = Math.max(0.45, 1 - z / 95);
+                ctx.save();
+                ctx.fillStyle = "rgba(0, 0, 0, 0.44)";
+                ctx.beginPath();
+                ctx.ellipse(o.x, o.y + 8, 9 * shScale, 3.8 * shScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+                if (isRare && o.age < o.delay) {
+                    const pulse = 0.35 + Math.sin(nowSec * 7 + o.x * 0.1) * 0.2;
+                    ctx.strokeStyle = o.rarity === "epic" ? "#d2abff" : o.color;
+                    ctx.globalAlpha = pulse;
+                    ctx.lineWidth = o.rarity === "epic" ? 2.2 : 1.6;
+                    ctx.beginPath();
+                    ctx.ellipse(o.x, o.y + 8, (14 + (o.rarity === "epic" ? 4 : 0)) * shScale, 5.8 * shScale, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+            // Rare/Epic soft aura glow behind bouncing pixel sprite
+            if (isRare) {
+                ctx.save();
+                const rg = ctx.createRadialGradient(o.x, drawY, 2, o.x, drawY, o.rarity === "epic" ? 26 : 20);
+                rg.addColorStop(0, o.rarity === "epic" ? "rgba(210,171,255,0.42)" : "rgba(125,211,252,0.34)");
+                rg.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = rg;
+                ctx.beginPath(); ctx.arc(o.x, drawY, o.rarity === "epic" ? 26 : 20, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            const drewSprite = o.sprite && drawPixelSprite(ctx, o.sprite, o.x, drawY, {
+                size: o.spriteSize || 24,
+                nowSec,
+                animated: true
+            });
+            if (!drewSprite) {
+                ctx.save();
+                ctx.translate(o.x, drawY); ctx.rotate(nowSec * 7);
+                ctx.fillStyle = o.color; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+                ctx.fillRect(-5, -5, 10, 10); ctx.strokeRect(-5, -5, 10, 10);
+                ctx.restore();
+            }
         }
 
         if (arenaMode === "combat" || arenaMode === "chess") {
@@ -674,7 +755,7 @@ export class Renderer2D {
             ctx.restore();
         }
         if (state.emote) {
-            drawEmoteFx(ctx, ship, state.emote, nowSec);
+            drawEmoteFx(ctx, ship, state.emote, nowSec, this.sprites);
         }
 
         // Debug Hitboxes & Secret Alcove Overlay

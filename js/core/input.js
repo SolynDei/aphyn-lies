@@ -17,7 +17,9 @@ import { registerDeuxClashClick } from "../gameplay/deux-boss.js";
 import {
     isSaphyrosEquipped, beginSaphyrosDrag, updateSaphyrosDrag, releaseSaphyrosDrag, cancelSaphyrosDrag
 } from "../gameplay/saphyros.js";
+import { isScarfEquipped, handleScarfPress, handleScarfRelease } from "../gameplay/royal-scarf.js";
 import { quantize8Way, nextScaleMode, computeViewportLayout } from "./auto-aim.js";
+import { clampTouchScale, clampTouchOpacity, triggerHaptic } from "./touch-comfort.js";
 
 export function initFixed16x9Viewport(g) {
     const vp = document.getElementById("game-viewport");
@@ -124,6 +126,11 @@ export function bindInputs(g) {
                 beginSaphyrosDrag(g, mw.x, mw.y);
                 return;
             }
+            const scarfOn = isScarfEquipped(g) && isCombatActive(g) && !(g.mode === "COMBAT" && g.roomState?.cleared && (g.nearestStation || g.pickHoveredStation?.(240) || g.findNearestDoor?.(105))) && !(g.mode === "REFUGIO" && g.inRefugioMuseum && g.pickHoveredStation?.(180)) && !(g.mode === "COMBAT" && g.arenaMode === "deux" && g.deux?.clash?.active);
+            if (scarfOn) {
+                handleScarfPress(g);
+                return;
+            }
             if (isCombatActive(g) || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed)) g.isFiringPrimary = true;
             g.handleLeftAction();
         } else if (e.button === 2) {
@@ -144,6 +151,7 @@ export function bindInputs(g) {
     window.addEventListener("mouseup", (e) => {
         if (e.button === 0 || (e.buttons & 1) === 0) {
             if (g.ship?.saphyDrag?.active) releaseSaphyrosDrag(g, performance.now() / 1000);
+            if (g.ship?.scarfHolding) handleScarfRelease(g);
             g.isFiringPrimary = false;
             g.squadPrologue?.handlePointerUp?.();
         }
@@ -392,6 +400,29 @@ export function bindInputs(g) {
         g.syncSettingsUI();
         g.applyTouchVisibility();
     });
+    document.getElementById("set-touch-scale-range")?.addEventListener("input", (e) => {
+        const s = clampTouchScale(Number(e.target.value) / 100, 1);
+        g.save.settings.touchScale = s;
+        const lbl = document.getElementById("set-touch-scale-label");
+        if (lbl) lbl.textContent = `${Math.round(s * 100)}%`;
+        g.applyTouchComfort?.();
+        persistSave(g.save);
+    });
+    document.getElementById("set-touch-opacity-range")?.addEventListener("input", (e) => {
+        const o = clampTouchOpacity(Number(e.target.value) / 100, 1);
+        g.save.settings.touchOpacity = o;
+        const lbl = document.getElementById("set-touch-opacity-label");
+        if (lbl) lbl.textContent = `${Math.round(o * 100)}%`;
+        g.applyTouchComfort?.();
+        persistSave(g.save);
+    });
+    document.getElementById("set-haptics-toggle")?.addEventListener("click", () => {
+        const next = !(g.save.settings?.haptics !== false);
+        g.save.settings.haptics = next;
+        persistSave(g.save);
+        g.syncSettingsUI();
+        if (next) triggerHaptic("tap", g.save.settings);
+    });
     document.getElementById("set-crt-toggle").addEventListener("click", () => {
         g.save.settings.crtEnabled = !(g.save.settings?.crtEnabled !== false);
         persistSave(g.save);
@@ -497,8 +528,9 @@ export function bindMobileTouch(g) {
     let originAX = 0, originAY = 0;
 
     const updateStickA = (clientX, clientY) => {
-        const dx = clientX - originAX;
-        const dy = clientY - originAY;
+        const scale = clampTouchScale(g.save?.settings?.touchScale, 1);
+        const dx = (clientX - originAX) / scale;
+        const dy = (clientY - originAY) / scale;
         const d = Math.hypot(dx, dy);
         const cx = d > stickMaxA ? (dx / d) * stickMaxA : dx;
         const cy = d > stickMaxA ? (dy / d) * stickMaxA : dy;
@@ -541,6 +573,11 @@ export function bindMobileTouch(g) {
             updateStickA(e.clientX, e.clientY);
             return;
         }
+        if (canFire && isScarfEquipped(g) && isCombatActive(g)) {
+            handleScarfPress(g);
+            updateStickA(e.clientX, e.clientY);
+            return;
+        }
         if (canFire) g.isFiringPrimary = true;
         updateStickA(e.clientX, e.clientY);
     });
@@ -557,6 +594,7 @@ export function bindMobileTouch(g) {
         ptrA = null;
         btnA?.classList.remove("is-pressed");
         if (g.ship?.saphyDrag?.active) releaseSaphyrosDrag(g, performance.now() / 1000);
+        if (g.ship?.scarfHolding) handleScarfRelease(g);
         g.isFiringPrimary = false;
         g.aimStick.active = false;
         g.aimStick.x = 0;
@@ -576,8 +614,9 @@ export function bindMobileTouch(g) {
     let bIsChargeSkill = false;
 
     const updateStickB = (clientX, clientY) => {
-        const dx = clientX - originBX;
-        const dy = clientY - originBY;
+        const scale = clampTouchScale(g.save?.settings?.touchScale, 1);
+        const dx = (clientX - originBX) / scale;
+        const dy = (clientY - originBY) / scale;
         const d = Math.hypot(dx, dy);
         const cx = d > stickMaxB ? (dx / d) * stickMaxB : dx;
         const cy = d > stickMaxB ? (dy / d) * stickMaxB : dy;

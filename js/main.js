@@ -12,6 +12,9 @@ import {
     initFixed16x9Viewport, initDisplayGuards, bindInputs, syncMobileButtons, getMoveVector
 } from "./core/input.js";
 import { pickAutoAimTarget } from "./core/auto-aim.js";
+import { resolveTouchComfort, triggerHaptic } from "./core/touch-comfort.js";
+import { getTreeStageInfo } from "./data/flowers.js";
+import { updateScarfPhysics, resetScarfRuntime } from "./gameplay/royal-scarf.js";
 import { initAutoCacheUpdater } from "./core/cache-updater.js";
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
@@ -20,7 +23,7 @@ import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY, getExploreSpeedMult
 import { getRealityMusicKey } from "./data/music-scores.js";
 import { HP_PER_HEART, getZoneDamageMult } from "./data/enemies-config.js";
 import { UIController } from "./ui/vn-and-panels.js";
-import { ICONS } from "./ui/icons.js";
+import { ICONS, iconMarkup } from "./ui/icons.js";
 import { initReactBitsJuice } from "./ui/reactbits.js";
 import {
     bootStartupSequence, closeFullscreenPrompt, isFullscreenPromptOpen,
@@ -151,6 +154,8 @@ class AphynLiesGame {
         this.saphyrosImpacts = [];
         this.saphyrosCasings = [];
         this.saphyrosEchoes = [];
+        this.wateringFx = [];
+        this.irrigationPulse = 0;
         this.realityHazards = [];
         this.isHoldingSkill = false;
         this.radarPings = [];
@@ -232,7 +237,8 @@ class AphynLiesGame {
 
     injectSvgIcons() {
         document.querySelectorAll("[data-ico]").forEach((el) => {
-            el.innerHTML = ICONS[el.getAttribute("data-ico")] || "";
+            const key = el.getAttribute("data-ico");
+            el.innerHTML = iconMarkup(key, { size: el.closest(".hud-chip, .hud-btn") ? 18 : undefined }) || ICONS[key] || "";
         });
     }
 
@@ -302,7 +308,16 @@ class AphynLiesGame {
         el.setAttribute("data-mood", mood);
     }
 
+    applyTouchComfort() {
+        const el = document.getElementById("mobile-controls");
+        if (!el) return;
+        const c = resolveTouchComfort(this.save?.settings);
+        el.style.setProperty("--touch-scale", String(c.scale));
+        el.style.setProperty("--touch-opacity", String(c.opacity));
+    }
+
     applyTouchVisibility() {
+        this.applyTouchComfort();
         const mode = this.save.settings?.touchMode || "auto";
         const overlayOpen = Boolean(
             this.ui?.isBusy?.()
@@ -405,12 +420,15 @@ class AphynLiesGame {
         this.saphyrosImpacts = [];
         this.saphyrosCasings = [];
         this.saphyrosEchoes = [];
+        this.wateringFx = [];
+        this.irrigationPulse = 0;
         this.realityHazards = [];
         if (this.ship) {
             cancelSaphyrosDrag(this);
             this.ship.saphyReload = null;
             this.ship.saphyOvercharged = false;
             this.ship.saphyPerfectFlash = 0;
+            resetScarfRuntime(this.ship, true, Boolean(this.run));
         }
         this.isHoldingSkill = false;
         this.radarPings = [];
@@ -545,6 +563,7 @@ class AphynLiesGame {
         this.r2d?.spawnRing?.(this.ship.x, this.ship.y, "#6ee7ff", 46);
         this.r2d?.spawnParticles?.(this.ship.x, this.ship.y, "#9ce6f2", 7, 155);
         this.audio?.beep?.(340, 0.06, "triangle", 0.025);
+        triggerHaptic("dash", this.save?.settings);
         return true;
     }
     damagePrologueShip(dmg = 1) { damagePrologueShip(this, dmg); }
@@ -576,6 +595,7 @@ class AphynLiesGame {
             createCanvas: (w, h) => document.createElement("canvas"),
             gameAudio: this.audio,
             isTouch: this.isTouch,
+            onHaptic: (kind) => triggerHaptic(kind, this.save?.settings),
             onStoryLine: (line, meta) => {
                 if (!line) {
                     this.ui?.closeVN?.(true);
@@ -930,7 +950,7 @@ class AphynLiesGame {
         }
         // Reconstruction Animation when reviving in the Refugio!
         if (this.reconstructSeq) {
-            this.r2d.updateFx(rawDt, this.ship);
+            this.r2d.updateFx(rawDt, this.ship, this.chest, this.audio);
             this.reconstructSeq.t += rawDt;
             if (this.reconstructSeq.t >= 0.85 && !this.reconstructSeq.snapped) {
                 this.reconstructSeq.snapped = true;
@@ -943,7 +963,14 @@ class AphynLiesGame {
             }
             return;
         }
-        this.r2d.updateFx(rawDt, this.ship);
+        this.r2d.updateFx(rawDt, this.ship, this.chest, this.audio);
+        if (this.stations?.length) {
+            for (const st of this.stations) {
+                if (st?.propKind === "chest" && st.claimed && (st.openT || 0) < 2.0) {
+                    st.openT = (st.openT || 0) + rawDt;
+                }
+            }
+        }
         if (this.hitStop > 0) { this.hitStop -= rawDt; return; }
 
         // Keep cinematic camera pan gliding smoothly even while VN dialogue is open!
@@ -965,6 +992,17 @@ class AphynLiesGame {
             dt = rawDt * 0.28;
         }
         if (this.hpAlertTimer > 0) this.hpAlertTimer = Math.max(0, this.hpAlertTimer - rawDt);
+        if (this.irrigationPulse > 0) this.irrigationPulse = Math.max(0, this.irrigationPulse - rawDt);
+    if (this.wateringFx?.length) {
+        for (let i = this.wateringFx.length - 1; i >= 0; i--) {
+            if (this.wateringFx[i].t < 0) {
+                this.wateringFx[i].t += rawDt;
+                continue;
+            }
+            this.wateringFx[i].t += rawDt;
+            if (this.wateringFx[i].t >= (this.wateringFx[i].dur || 0.78)) this.wateringFx.splice(i, 1);
+        }
+    }
         if (this.globalDashCd > 0) this.globalDashCd = Math.max(0, this.globalDashCd - rawDt);
         if (this.skillReadyTimer > 0) this.skillReadyTimer = Math.max(0, this.skillReadyTimer - rawDt);
         if (this.skillReadyBlinkTimer > 0) this.skillReadyBlinkTimer = Math.max(0, this.skillReadyBlinkTimer - rawDt);
@@ -986,6 +1024,9 @@ class AphynLiesGame {
         this.ship.scaleY = 1 + (this.ship.scaleY - 1) * spr;
         if (this.ship.hitFlash > 0) this.ship.hitFlash = Math.max(0, this.ship.hitFlash - rawDt);
         if ((this.ship.katanaSwingAnim || 0) > 0) this.ship.katanaSwingAnim = Math.max(0, this.ship.katanaSwingAnim - rawDt);
+        if ((this.save?.equippedWeapon || "pulse") === "scarf") {
+            updateScarfPhysics(this.ship, rawDt, nowSec);
+        }
         if (this.pod) {
             this.pod.orbitAng = (this.pod.orbitAng || 0) + rawDt * 1.85;
             if ((this.pod.recoil || 0) > 0) this.pod.recoil = Math.max(0, this.pod.recoil - rawDt);
@@ -1413,6 +1454,9 @@ class AphynLiesGame {
             saphyrosWallMarks: this.saphyrosWallMarks,
             saphyrosImpacts: this.saphyrosImpacts,
             saphyrosCasings: this.saphyrosCasings,
+            wateringFx: this.wateringFx,
+            irrigationPulse: this.irrigationPulse,
+            greenhouseTreeLevel: getTreeStageInfo(this.save?.greenhouseTree?.xp || 0).level,
             radarSweep: this.radarSweep,
             radarPings: this.radarPings,
             lightOptics: this.run ? {

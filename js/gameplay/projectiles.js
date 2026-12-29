@@ -5,6 +5,7 @@
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
 import { applyEnemyHack, applyBleedBuildup } from "./weapons.js";
 import { damageEnemy, damagePlayer } from "./combat.js";
+import { tryScarfInterceptHit } from "./royal-scarf.js";
 import { damageTheaterObstacle } from "./theater-mode.js";
 import { isPointInRealityCover } from "./reality-mode.js";
 import { checkRealitySecretWallHit } from "./reality-events.js";
@@ -376,6 +377,8 @@ export function updateBullets(g, dt) {
                     dead = true;
                     g.r2d?.spawnParticles?.(b.x, b.y, (g.ship.dashPhaseTimer || 0) > 0 ? "#6ee7ff" : "#e5c158", 5, 130);
                     g.audio?.playSfx?.("parry");
+                } else if ((g.ship.scarfParryTimer || 0) > 0 && dShip < 44 && tryScarfInterceptHit(g, { heavy: Boolean(b.heavy), bullet: b })) {
+                    if (!b.friendly) dead = true;
                 } else if (dShip < 11 + b.radius) {
                     dead = true;
                     if (g.mode === "PROLOGUE") g.damagePrologueShip?.(b.dmg || 1);

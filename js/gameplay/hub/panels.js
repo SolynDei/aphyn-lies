@@ -2,7 +2,10 @@
 
 import { persistSave, addInstability } from "../../core/save.js";
 import { GIFT_CATALOG, buildPasilloShopStock } from "../../data/catalog.js";
-import { getAvailableSeedVarieties } from "../../data/flowers.js";
+import {
+    getAvailableSeedVarieties, getTreeStageInfo,
+    GREENHOUSE_TREE_OFFER_COST, GREENHOUSE_TREE_OFFER_XP
+} from "../../data/flowers.js";
 import { DESCENT_PACTS, computePactProfile, sanitizeActivePacts } from "../../data/pacts.js";
 import { rollBoonChoices, applyBoonChoice } from "../../data/builds.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
@@ -29,10 +32,10 @@ export function openFlowersPanel(g) {
 export function openSeedPickerPanel(g, plotIdx, onPickSeed) {
     const available = getAvailableSeedVarieties(g?.save);
     const cards = available.map(({ spec, count }) => ({
-        tagHtml: `${iconHtml("seed")} SEMILLA (x${count})`,
+        tagHtml: `${iconHtml(spec.sprite || "seed")} ${spec.rarity || "SEMILLA"} · x${count}`,
         title: `Plantar ${spec.name}`,
-        desc: `Cosecha base: +${spec.baseYield} Flor(es) · Regada: +${spec.wateredYield} Flor(es).`,
-        costHtml: `${iconHtml("seed")} PLANTAR`,
+        desc: `Sin regar: +${spec.baseYield} Flor(es) · Regada: +${spec.wateredYield} Flores. ${spec.wateredBonusLabel || spec.bonusLabel || ""}`,
+        costHtml: `${iconHtml(spec.sprite || "seed")} PLANTAR`,
         onSelect: () => {
             g.ui.closePanel();
             onPickSeed?.(spec.id);
@@ -40,9 +43,76 @@ export function openSeedPickerPanel(g, plotIdx, onPickSeed) {
     }));
 
     g.ui.openPanel({
-        kicker: `${iconHtml("seed")} INVERNADERO · MACETA #${(Number(plotIdx) || 0) + 1}`,
+        kicker: `${iconHtml("seed_luna")} INVERNADERO · MACETA #${(Number(plotIdx) || 0) + 1}`,
         title: "ELEGIR SEMILLA A PLANTAR",
-        desc: "Selecciona qué variedad quieres cultivar en esta maceta.",
+        desc: "Cada variedad reacciona distinto al riego y nutre el Árbol de Flores.",
+        cards
+    });
+}
+
+export function openFlowerTreePanel(g, actions = {}) {
+    const info = getTreeStageInfo(g?.save?.greenhouseTree?.xp || 0);
+    const curAttempt = Number(g?.save?.attempts) || 0;
+    const dewClaimed = (g?.save?.greenhouseTree?.lastClaimAttempt ?? -1) === curAttempt;
+    const dryCount = (g?.save?.garden || []).filter((p) => p && p.stage >= 1 && p.stage < 3 && !p.watered).length;
+    const canOffer = (g?.save?.flores || 0) >= GREENHOUSE_TREE_OFFER_COST;
+    const bl = g?.save?.greenhouseBlessing;
+    const blessingTxt = bl === "aurora"
+        ? "Bendición activa: Rocío Aurora (+25 Oro inicial en tu próximo intento)."
+        : (bl === "eclipse" ? "Bendición activa: Pulso Eclipse (+6s Escudo inicial en tu próximo intento)." : "Sin bendición de cosecha activa.");
+
+    const cards = [];
+    if (info.canIrrigateAll) {
+        cards.push({
+            cardClass: dryCount > 0 ? "is-synergy" : "",
+            tagHtml: `${iconHtml("watering_can")} RIEGO CENTRAL`,
+            title: "Rocío de la Fuente",
+            desc: dryCount > 0
+                ? `Abre las compuertas de los canales y riega ${dryCount} ${dryCount === 1 ? "maceta seca" : "macetas secas"} al instante.`
+                : "Todas las macetas plantadas ya están regadas.",
+            costHtml: dryCount > 0 ? `REGAR (${dryCount})` : "AL DÍA",
+            disabled: dryCount === 0,
+            onSelect: () => {
+                actions.onIrrigateAll?.();
+                openFlowerTreePanel(g, actions);
+            }
+        });
+    }
+    if (info.hasDailyDew) {
+        cards.push({
+            cardClass: !dewClaimed ? "is-synergy" : "",
+            tagHtml: `${iconHtml("petal")} COSECHA DEL ÁRBOL`,
+            title: info.dailyIncludesSeed ? "Rocío y Semilla del Relicario" : "Rocío Diario",
+            desc: info.dailyIncludesSeed
+                ? "Recoge +1 Pétalo Lunar y +1 Semilla (Luna/Aurora/Eclipse) una vez por intento."
+                : "Recoge +1 Pétalo Lunar gratuito una vez por intento.",
+            costHtml: dewClaimed ? "RECOGIDO" : "RECOGER",
+            disabled: dewClaimed,
+            onSelect: () => {
+                actions.onClaimDew?.();
+                openFlowerTreePanel(g, actions);
+            }
+        });
+    }
+    cards.push({
+        tagHtml: `${iconHtml("flower_bundle")} OFRENDA`,
+        title: `Nutrir el Árbol (+${GREENHOUSE_TREE_OFFER_XP} XP)`,
+        desc: info.nextStage
+            ? `Acelera el crecimiento hacia Nv.${info.nextStage.level}: ${info.nextStage.name} (${info.xp}/${info.nextXp} XP).`
+            : "El Árbol ha alcanzado su floración sagrada máxima.",
+        costHtml: `${iconHtml("flower_simple")} ${GREENHOUSE_TREE_OFFER_COST} FLORES`,
+        disabled: !canOffer,
+        onSelect: () => {
+            actions.onOffer?.();
+            openFlowerTreePanel(g, actions);
+        }
+    });
+
+    const progLbl = info.nextStage ? `${info.xp}/${info.nextXp} XP → Nv.${info.nextStage.level} ${info.nextStage.name}` : `${info.xp} XP · FLORACIÓN MÁXIMA`;
+    g.ui.openPanel({
+        kicker: `${iconHtml("tree")} INVERNADERO LUNAR · NV.${info.level}`,
+        title: `ÁRBOL DE FLORES — ${info.name.toUpperCase()}`,
+        desc: `${info.desc} (${progLbl}). ${info.perk}. ${blessingTxt}`,
         cards
     });
 }

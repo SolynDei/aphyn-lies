@@ -19,7 +19,7 @@ import { buildSquadUiSnapshot } from "./ui-snapshot.js";
 export { ENABLE_SQUAD_PROLOGUE, PROLOGUE_MUSIC_SRC };
 
 export class SquadPrologue {
-    constructor({ createCanvas = null, gameAudio = null, isTouch = false, onStoryBeat = null, onStoryLine = null, onComplete = null } = {}) {
+    constructor({ createCanvas = null, gameAudio = null, isTouch = false, onStoryBeat = null, onStoryLine = null, onComplete = null, onHaptic = null } = {}) {
         this.art = new SquadPixelArt(createCanvas);
         this.audio = new SquadPrologueAudio(gameAudio);
         this.gameAudio = gameAudio;
@@ -27,6 +27,7 @@ export class SquadPrologue {
         this.onStoryBeat = onStoryBeat;
         this.onStoryLine = onStoryLine;
         this.onComplete = onComplete;
+        this.onHaptic = onHaptic;
 
         this.active = false;
         this.disposed = false;

@@ -7,13 +7,25 @@
 
 ---
 
-## Versión 4.8 — Lente de Zafiro *(Actual)*
+## Versión 5.0 — "Saphy, reworkea todo" *(Actual)*
+- **NUEVO** **Rework completo del sistema de Emotes (`B`):** rueda radial pixel-art estilo Relicario con **4 categorías** (`EXPRESIONES`, `BAILES`, `GESTOS` y nueva **`FAVORITOS`** persistida en guardado, máx. `12`) que abren un catálogo con **`34` emotes**, iconos SVG pixel-art `16×16` y FX propios — incluye el baile especial **`Vals de Nieve`** (desbloqueado al restaurar el Refugio al 100%) con holograma chibi de Saphyniel bailando la misma coreografía `3/4` a `96 BPM` junto a una pista original de 16 bits.
+- **NUEVO** **Nueva arma `Bufanda Real` (referencia a Royal Guard):** reemplaza el último pedestal `?` de la Armería `7×2` (`8` Flores, Zona 2); doble cola animada con física de viento acoplada a la nave, **Parry** básico con reinicio instantáneo en **Parry Perfecto** (refleja balas y acumula cargas), **Liberación Real / Juicio Real** que rompe proyectiles en cono, 2 ramas de evolución y 5 SFX nuevos.
+- **NUEVO** **Atlas pixel-art único `16×16` (`34` sprites):** 4 contenedores de Flores (`Simple`, `Ramo`, `Maceta`, `Saco`), 3 Semillas (`Luna`, `Aurora`, `Eclipse`), Oro, Pétalo Lunar, Ficha M3R, Corazones, Obsequio, las `16` mejoras coloridas de la Escotilla, regadera/rocío/árbol y los nuevos botones de **Emotes** y **Pausa/Menú**.
+- **NUEVO** **Cofres Relicario rediseñados (`24×20`) y Cofre de Bendición de Saphyniel:** 4 variantes (`Normal`, `Especial`, `Élite` y `Bendición` con aureola animada, lazo con cruz y acorde celesta `Gmaj9`), rayos volumétricos, drops parabólicos con sombra/rebotes y SFX escalados por rareza.
+- **NUEVO** **Rework completo y visual del Invernadero Lunar:** cúpula panorámica con la Tierra, rayos lunares, canales de latón, regadera animada, cultivos diferenciados por semilla (`Luna`, `Aurora` y `Eclipse` con bendiciones reales) y **Árbol de Flores** de 5 etapas con **Rocío de la Fuente** (riego total y rocío diario).
+- **NUEVO** **Texto enriquecido seguro por tokens y HUD renovado:** micro-sprites incrustados y palabras clave coloreadas en VN, carteles, escáner, paneles y toasts; chips con pulso y deltas `+/-`, notificaciones reubicadas fuera del minimapa, **Flores y recursos secundarios visibles en todo el Refugio** y **Semillas exclusivas del Invernadero**.
+- **NUEVO** **Desbloqueo Debug táctil y Confort Táctil en Ajustes:** 7 toques rápidos sobre la versión para abrir Debug sin teclado, sliders de Escala (`80–125%`) y Opacidad (`40–100%`) de controles táctiles y opción de vibración (hápticos).
+- **CORRECCIÓN** Re-exportación faltante de `buildEmoteIconSvg` que cerraba el juego al cargar la actualización de emotes y ajustes de contraste/layout en el HUD y botones Relicario.
+- **CORRECCIÓN** Se solucionaron varios bugs.
+- **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
+
+---
+
+## Versión 4.8 — Lente de Zafiro
 - **NUEVO** **Rifle de Francotirador `Saphyros`**: trazado vectorial remoto estilo Viktor-E que atraviesa muros y escudos, **Recarga Activa** dorada con **`SOBRECARGA ÓPTICA`** y cerrojo metálico de 3 fases, sinergia con **todas las mejoras de Flores** (`amount` → cargador `1/2/3`, `accuracy`, `projSpeed`, `pierce`, `homing`), proyectil supersónico con cono en V, cráteres de impacto al final del recorrido, casquillos expulsados y 9 SFX propios.
 - **NUEVO** **Reliquia única `Llave Alada`** (solo `1` en M3R Zona 3, sin descuento ni drops aleatorios) con cinemática doblada de 6 líneas para desbloquear `Saphyros`, además del **director de `135` voces de Saphyros** (`22` referencias legendarias con triggers exactos de sala limpia/racha y pestaña `SAPHYROS (135)` en Debug).
 - **NUEVO** **Gran Armería `7×2` y Museo del Bestiario integrado** dentro del Refugio (compuerta por 5 Flores, combate real con retícula de batalla y cursor de carga también en Almacén `00-B`).
 - **CORRECCIÓN** Cámara y transformaciones de la Armería al desbloquear nuevos pedestales.
-- **CORRECCIÓN** Se solucionaron varios bugs.
-- **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
 
 ---
 

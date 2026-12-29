@@ -479,6 +479,17 @@ export function syncSettingsUI(g) {
     if (bgmBtn) bgmBtn.textContent = (g.save.settings?.uniqueBgm === true) ? "MP3 ÚNICO" : "ORQUESTAL";
     const tm = g.save.settings?.touchMode || "auto";
     document.getElementById("set-touch-mode").textContent = tm === "on" ? "SIEMPRE" : (tm === "off" ? "OCULTO" : "AUTO");
+    const tsPct = Math.round((g.save.settings?.touchScale ?? 1) * 100);
+    const tsR = document.getElementById("set-touch-scale-range"), tsL = document.getElementById("set-touch-scale-label");
+    if (tsR) tsR.value = String(tsPct);
+    if (tsL) tsL.textContent = `${tsPct}%`;
+    const toPct = Math.round((g.save.settings?.touchOpacity ?? 1) * 100);
+    const toR = document.getElementById("set-touch-opacity-range"), toL = document.getElementById("set-touch-opacity-label");
+    if (toR) toR.value = String(toPct);
+    if (toL) toL.textContent = `${toPct}%`;
+    const hapBtn = document.getElementById("set-haptics-toggle");
+    if (hapBtn) hapBtn.textContent = g.save.settings?.haptics !== false ? "ACTIVO" : "APAGADO";
+    g.applyTouchComfort?.();
     const autoBtn = document.getElementById("set-autoaim-toggle");
     if (autoBtn) autoBtn.textContent = g.save.settings?.autoAim ? "ON" : "OFF";
     const scaleBtn = document.getElementById("set-scale-mode");

@@ -6,19 +6,36 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v5.0",
+        date: "DIC 2026",
+        title: "Versión 5.0 — \"Saphy, reworkea todo\"",
+        tagline: "Gran rework visual y de sistemas: atlas pixel-art 16×16, Cofres Relicario y de Bendición, Invernadero Lunar con Árbol de Flores, Bufanda Real, Emotes de 4 categorías con Vals de Nieve, HUD renovado, texto enriquecido y confort táctil.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Rework completo del sistema de Emotes [B]: rueda radial pixel-art de 4 categorías (Expresiones, Bailes, Gestos y Favoritos persistentes), 34 emotes con iconos SVG 16×16 y FX propios, y el baile especial Vals de Nieve (Refugio al 100%) con holograma chibi de Saphyniel sincronizado a un vals original de 16 bits." },
+            { tag: "NUEVO", text: "Nueva arma Bufanda Real (referencia a Royal Guard) en el último pedestal de la Armería 7×2 (8 Flores, Zona 2): doble cola física animada, Parry con reinicio instantáneo en Parry Perfecto, reflejo de proyectiles, Liberación Real / Juicio Real, 2 ramas y 5 SFX propios." },
+            { tag: "NUEVO", text: "Atlas pixel-art único 16×16 (34 sprites) compartido entre mundo, HUD, Escotilla y VN: 4 contenedores de Flores, 3 Semillas, Oro, Pétalo Lunar, Ficha M3R, Corazones, Obsequio, 16 mejoras coloridas, iconos del Invernadero y nuevos botones pixel-art de Emotes y Pausa/Menú." },
+            { tag: "NUEVO", text: "Cofres Relicario rediseñados (Normal, Especial, Élite y Cofre de Bendición de Saphyniel con aureola animada y acorde Gmaj9), apertura con rayos de luz, drops parabólicos con rebote y SFX escalados por rareza." },
+            { tag: "NUEVO", text: "Rework completo y visual del Invernadero Lunar: cúpula con la Tierra, rayos lunares, canales de riego, regadera animada, diferencias y bendiciones reales para Luna/Aurora/Eclipse y Árbol de Flores de 5 etapas con Rocío de la Fuente." },
+            { tag: "NUEVO", text: "Texto enriquecido seguro por tokens en VN, carteles, escáner, paneles y toasts; HUD renovado con pulso y deltas +/-, notificaciones fuera del minimapa, Flores y recursos secundarios visibles en todo el Refugio y Semillas solo en el Invernadero." },
+            { tag: "NUEVO", text: "Desbloqueo Debug táctil con 7 toques rápidos sobre la versión, sliders de Escala (80–125%) y Opacidad (40–100%) para botones táctiles y vibración háptica en Ajustes." },
+            { tag: "FIX", text: "Corrección de re-exportación faltante de buildEmoteIconSvg en emotes.js que impedía iniciar el juego tras el rework de emotes." },
+            { tag: "FIX", text: "Se solucionaron varios bugs." },
+            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+        ]
+    },
+    {
         version: "v4.8",
         date: "DIC 2026",
         title: "Versión 4.8 — Lente de Zafiro",
         tagline: "Nueva arma insignia Rifle Saphyros (con Llave Alada única, 135 voces, VFX balísticos en V, cráteres y SFX dedicados) y Gran Armería 7×2 con Museo del Bestiario integrado.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Arma insignia Rifle de Francotirador Saphyros: trazado vectorial remoto (atraviesa muros y escudos), Recarga Activa dorada con Sobrecarga Óptica, sinergia con TODAS las mejoras de Flores (cargador 1/2/3 en Duplicador Balístico, crítico, alcance, daño wallbang y grosor), bala supersónica en V con cráteres y casquillos, y 9 SFX dedicados." },
             { tag: "NUEVO", text: "Reliquia única Llave Alada (1 de 1 en la tienda de M3R en Zona 3, excluida de pools aleatorios) con escena doblada de 6 líneas para desbloquear Saphyros, más director prioritario de 135 voces (incluyendo 22 referencias legendarias con triggers exactos y pestaña SAPHYROS en Debug)." },
             { tag: "NUEVO", text: "Gran Armería 7×2 y Museo del Bestiario integrado dentro del Refugio (compuerta sellada por 5 Flores, combate real con retícula y cursor táctico en museo y prólogo Almacén 00-B)." },
-            { tag: "FIX", text: "Corrección de cámara y transformaciones de la Armería al desbloquear nuevos pedestales." },
-            { tag: "FIX", text: "Se solucionaron varios bugs." },
-            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+            { tag: "FIX", text: "Corrección de cámara y transformaciones de la Armería al desbloquear nuevos pedestales." }
         ]
     },
     {

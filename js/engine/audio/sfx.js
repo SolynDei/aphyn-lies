@@ -439,9 +439,55 @@ export function playActionSfx(audio, name, opts = {}) {
             break;
         }
         case "chest_open": {
-            playNoiseAt(ctx, sfx, 0.06, 0.07, 920, now, "bandpass", 1.4);
-            [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
-                playCelestaAt(ctx, hz, 0.38, 0.065, sfx, now + 0.04 + i * 0.055, (i - 1.5) * 0.2);
+            const tier = opts.tier === "elite" ? "elite" : (opts.tier === "boon" ? "boon" : (opts.tier === "special" ? "special" : "normal"));
+            // Stage 1: clasp metallic snap + heavy lid hinge
+            playNoiseAt(ctx, sfx, 0.055, tier === "elite" ? 0.14 : 0.10, 1800, now, "bandpass", 2.4, 920);
+            playToneAt(ctx, sfx, tier === "elite" ? 210 : (tier === "boon" ? 310 : 280), 0.075, "triangle", 0.09, now, 110);
+            if (tier === "boon") {
+                audio.duckBrief(0.54, 0.42);
+                // Saphyniel angelic halo shimmer + ascending dreamlike Gmaj9 celesta chord
+                playNoiseAt(ctx, sfx, 0.34, 0.068, 2200, now + 0.06, "bandpass", 1.5, 4200);
+                [392.0, 493.88, 587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz, 0.68, 0.064, sfx, now + 0.08 + i * 0.052, (i - 3) * 0.18);
+                });
+            } else if (tier === "elite") {
+                audio.duckBrief(0.45, 0.42);
+                playToneAt(ctx, sfx, 92, 0.36, "sine", 0.14, now + 0.08, 36);
+                playNoiseAt(ctx, sfx, 0.24, 0.12, 3400, now + 0.11, "highpass", 1.4);
+                [392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz, 0.56, 0.072, sfx, now + 0.11 + i * 0.055, (i - 2.5) * 0.18);
+                });
+            } else if (tier === "special") {
+                audio.duckBrief(0.62, 0.28);
+                playNoiseAt(ctx, sfx, 0.16, 0.09, 2800, now + 0.08, "bandpass", 1.8, 1200);
+                [523.25, 659.25, 783.99, 987.77, 1318.5].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz, 0.48, 0.068, sfx, now + 0.09 + i * 0.05, (i - 2) * 0.2);
+                });
+            } else {
+                [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz, 0.38, 0.062, sfx, now + 0.09 + i * 0.05, (i - 1.5) * 0.2);
+                });
+            }
+            break;
+        }
+        case "loot_bounce": {
+            const p = randRange(0.92, 1.14);
+            playToneAt(ctx, sfx, (opts.isCoin ? 2100 : 1280) * p, 0.042, "sine", 0.032, now, (opts.isCoin ? 1520 : 880) * p);
+            break;
+        }
+        case "loot_rare_chime": {
+            // Sparkling ascending sapphire-gold triad (Ramo / Maceta / Semilla Aurora)
+            [783.99, 1046.5, 1318.5, 1567.98].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.42, 0.064, sfx, now + i * 0.045, (i - 1.5) * 0.22);
+            });
+            break;
+        }
+        case "loot_epic_chime": {
+            // Lush harmonic fanfare bell (Saco de Flores / Semilla Eclipse)
+            audio.duckBrief(0.58, 0.32);
+            playToneAt(ctx, sfx, 130.81, 0.32, "triangle", 0.075, now, 65.41);
+            [523.25, 783.99, 987.77, 1318.5, 1567.98, 2093.0].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.62, 0.070, sfx, now + i * 0.048, (i - 2.5) * 0.18);
             });
             break;
         }
@@ -773,6 +819,68 @@ export function playActionSfx(audio, name, opts = {}) {
             });
             break;
         }
+        case "plant_seed": {
+            const p = randRange(0.92, 1.08);
+            // Warm soil pat + crisp seed tuck click + tiny green sprout harmonic
+            playNoiseAt(ctx, sfx, 0.075, 0.11, 680 * p, now, "lowpass", 0.9, 260);
+            playToneAt(ctx, sfx, 340 * p, 0.055, "triangle", 0.052, now + 0.02, 540 * p);
+            playCelestaAt(ctx, 784 * p, 0.22, 0.036, sfx, now + 0.045, 0.08);
+            break;
+        }
+        case "water_pour": {
+            const p = randRange(0.95, 1.06);
+            // Layered pressurized spray swoosh + 5 randomized glassy water droplet plinks + wet loam hiss
+            playNoiseAt(ctx, sfx, 0.42, 0.095, 1350 * p, now, "bandpass", 1.3, 2900 * p);
+            playNoiseAt(ctx, sfx, 0.26, 0.05, 4200, now + 0.14, "highpass", 0.9, 2200);
+            const drops = [0.05, 0.12, 0.19, 0.27, 0.34];
+            drops.forEach((off, i) => {
+                const hz = (660 + i * 95) * randRange(0.92, 1.12);
+                playToneAt(ctx, sfx, hz, 0.075, "sine", 0.042, now + off, hz * 1.48);
+            });
+            break;
+        }
+        case "harvest_flower": {
+            const r = opts.rarity || "luna";
+            const p = randRange(0.96, 1.05);
+            // Crisp stem snip + petal rustle + rarity-scaled botanical chord
+            playNoiseAt(ctx, sfx, 0.055, 0.085, 3400 * p, now, "bandpass", 2.2, 5200);
+            playNoiseAt(ctx, sfx, 0.22, 0.048, 2600, now + 0.04, "highpass", 0.8, 1200);
+            if (r === "eclipse") {
+                playToneAt(ctx, sfx, 146.83 * p, 0.48, "sine", 0.085, now, 110);
+                [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz * p, 0.62, 0.06, sfx, now + i * 0.055, (i - 2.5) * 0.22);
+                });
+            } else if (r === "aurora") {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz * p, 0.52, 0.058, sfx, now + i * 0.048, (i - 2) * 0.2);
+                });
+            } else {
+                [587.33 * p, 880 * p, 1174.66 * p].forEach((hz, i) => {
+                    playCelestaAt(ctx, hz, 0.36, 0.05, sfx, now + i * 0.045, (i - 1) * 0.16);
+                });
+            }
+            break;
+        }
+        case "tree_bloom": {
+            audio.duckBrief(0.58, 0.55);
+            // Warm breeze swell + radiant ascending lunar-harp arpeggio
+            playNoiseAt(ctx, sfx, 0.72, 0.065, 920, now, "bandpass", 1.1, 2400);
+            playPianoAt(ctx, 261.63, 0.95, 0.068, sfx, now);
+            playPianoAt(ctx, 392.0, 0.85, 0.052, sfx, now + 0.08);
+            [523.25, 659.25, 783.99, 987.77, 1318.5, 1567.98].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.78, 0.062, sfx, now + 0.06 + i * 0.07, (i - 2.5) * 0.22);
+            });
+            break;
+        }
+        case "tree_irrigate": {
+            // Brass valve release + rushing water canal whoosh + crisp triple dew bell
+            playNoiseAt(ctx, sfx, 0.12, 0.11, 3600, now, "highpass", 1.4, 1800);
+            playNoiseAt(ctx, sfx, 0.68, 0.10, 760, now + 0.06, "bandpass", 1.2, 2200);
+            [0.14, 0.28, 0.42].forEach((off, i) => {
+                playCelestaAt(ctx, [659.25, 880, 1174.66][i], 0.34, 0.048, sfx, now + off, (i - 1) * 0.22);
+            });
+            break;
+        }
         case "minigame_orb": {
             const step = audio.bumpPickupCombo();
             const hz = 880 * Math.pow(2, Math.min(8, step) / 12);
@@ -815,6 +923,64 @@ export function playActionSfx(audio, name, opts = {}) {
         }
         case "holo_select": {
             playToneAt(ctx, sfx, 860, 0.045, "sine", 0.036, now, 1180);
+            break;
+        }
+        // ==================== BUFANDA REAL (ROYAL GUARD) ====================
+        case "scarf_stance": {
+            const p = randRange(0.95, 1.07);
+            // Crisp silk snap + taut bronze guard chime
+            playNoiseAt(ctx, sfx, 0.075, 0.11, 2400 * p, now, "bandpass", 1.8, 4200 * p);
+            playToneAt(ctx, sfx, 440 * p, 0.065, "triangle", 0.055, now, 660 * p);
+            playCelestaAt(ctx, 987.77 * p, 0.16, 0.028, sfx, now + 0.01, 0);
+            break;
+        }
+        case "scarf_whiff": {
+            const p = randRange(0.92, 1.08);
+            // Soft fluttering silk settle
+            playNoiseAt(ctx, sfx, 0.11, 0.06, 1200 * p, now, "bandpass", 1.2, 680 * p);
+            break;
+        }
+        case "scarf_block": {
+            const p = randRange(0.94, 1.06);
+            // Forged steel deflection thunk + dampened metallic ring
+            playNoiseAt(ctx, sfx, 0.09, 0.16, 1800 * p, now, "bandpass", 2.2, 760);
+            playToneAt(ctx, sfx, 290 * p, 0.11, "triangle", 0.10, now, 140);
+            playToneAt(ctx, sfx, 920 * p, 0.18, "sine", 0.055, now + 0.008, 680);
+            break;
+        }
+        case "scarf_parry_perfect": {
+            // Iconic DMC Royal Guard steel-bell crack escalating with combo!
+            const combo = Math.min(8, Number(opts.combo) || 1);
+            const isMax = Boolean(opts.isMax);
+            const semi = Math.pow(2, (combo - 1) / 12);
+            audio.duckBrief(0.46, 0.24);
+            playToneAt(ctx, sfx, 118, 0.26, "sine", 0.18, now, 44);
+            playNoiseAt(ctx, sfx, 0.08, 0.22, 4800, now, "highpass", 1.3);
+            // Dual inharmonic forged bell ring
+            playToneAt(ctx, sfx, 1174.66 * semi, 0.36, "triangle", 0.11, now, 1168 * semi);
+            playToneAt(ctx, sfx, 1760 * semi, 0.32, "sine", 0.08, now + 0.006, 1752 * semi);
+            playCelestaAt(ctx, (isMax ? 1567.98 : 1318.5) * semi, 0.50, 0.075, sfx, now + 0.015, 0.15);
+            if (isMax) {
+                playCelestaAt(ctx, 2093.0, 0.65, 0.082, sfx, now + 0.045, -0.18);
+                playCelestaAt(ctx, 2637.0, 0.60, 0.068, sfx, now + 0.08, 0.18);
+            }
+            break;
+        }
+        case "scarf_release": {
+            const charges = Math.max(1, Math.min(7, Number(opts.charges) || 1));
+            const isMax = Boolean(opts.isMax);
+            audio.duckBrief(isMax ? 0.28 : 0.48, isMax ? 0.55 : 0.34);
+            // Blistering crimson-gold silk-thunder whip crack + roaring blast + gong chord at MAX
+            playNoiseAt(ctx, sfx, 0.08, isMax ? 0.28 : 0.20, 5600, now, "highpass", 1.1, 1800);
+            playToneAt(ctx, sfx, isMax ? 84 : 112, isMax ? 0.56 : 0.34, "sawtooth", isMax ? 0.19 : 0.13, now, 28);
+            playToneAt(ctx, sfx, 62, isMax ? 0.58 : 0.36, "sine", isMax ? 0.22 : 0.14, now, 26);
+            playNoiseAt(ctx, sfx, isMax ? 0.48 : 0.30, isMax ? 0.24 : 0.16, 2200, now + 0.02, "bandpass", 0.9, 340);
+            const chord = isMax
+                ? [261.63, 392.0, 523.25, 659.25, 987.77, 1318.5]
+                : [329.63, 493.88, 659.25 + charges * 28];
+            chord.forEach((hz, i) => {
+                playCelestaAt(ctx, hz, isMax ? 0.72 : 0.42, isMax ? 0.072 : 0.056, sfx, now + 0.025 + i * 0.04, (i - 2) * 0.2);
+            });
             break;
         }
         default:

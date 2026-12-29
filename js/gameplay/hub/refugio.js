@@ -17,6 +17,8 @@ import {
 } from "../bestiary-room.js";
 import { resetSaphyrosRunFlags } from "../saphyros-director.js";
 import { isM3RUnlockedInRefugio, isM3REligibleForRefugio, M3R_BAR_FLOWER_COST } from "../m3r-shop.js";
+import { getTreeStageInfo } from "../../data/flowers.js";
+import { GREENHOUSE_PLANTER_COORDS, GREENHOUSE_TREE_POS } from "../../data/greenhouse-sprites.js";
 import { MEMORY_CG_SCENES, CHESS_PUZZLES } from "../../data/saphy-console.js";
 import { M3R_COLLECTIBLES } from "../../data/m3r-shop.js";
 
@@ -471,23 +473,31 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         label: "REGISTROS, VÍNCULO Y DIVERGENCIA"
     });
 
-    // 4. INVERNADERO LUNAR (Noreste)
-    const planterCoords = [
-        [555, -390], [725, -390], [895, -390],
-        [555, -195], [725, -195], [895, -195]
-    ];
+    // 4. INVERNADERO LUNAR (Noreste) — Centerpiece Árbol de Flores + 6 terraced beds
+    const treeInfo = getTreeStageInfo(g.save.greenhouseTree?.xp || 0);
+    const dewReady = treeInfo.hasDailyDew && (g.save.greenhouseTree?.lastClaimAttempt ?? -1) !== (Number(g.save.attempts) || 0);
+    list.push({
+        id: "flower_tree", propKind: "flower_tree",
+        stage: treeInfo.level, dewReady,
+        icon: "tree", x: GREENHOUSE_TREE_POS.x, y: GREENHOUSE_TREE_POS.y,
+        color: treeInfo.level >= 4 ? "#d96bff" : (treeInfo.level >= 3 ? "#ffe28a" : "#9ce6f2"),
+        shortLabel: `ÁRBOL DE FLORES · NV.${treeInfo.level}`,
+        label: dewReady ? `${treeInfo.name.toUpperCase()} · ROCÍO LISTO` : `${treeInfo.name.toUpperCase()} (${treeInfo.xp}${treeInfo.nextXp ? `/${treeInfo.nextXp}` : ""} XP)`
+    });
+
     const garden = g.save.garden || [];
     const seedLabels = { luna: "LUNAR", aurora: "AURORA", eclipse: "ECLIPSE" };
-    planterCoords.forEach(([px, py], idx) => {
+    GREENHOUSE_PLANTER_COORDS.forEach(([px, py], idx) => {
         const p = garden[idx] || { stage: 0, seedType: "luna", watered: false };
         const stTag = seedLabels[p.seedType] || "LUNAR";
         let sub = `VACÍA · SEMILLAS: ${g.save.seeds || 0}`, col = "#dcd6c2";
         if (p.stage === 1) sub = p.watered ? `${stTag} REGADA (CRECE AL BAJAR)` : `${stTag} PLANTADA · REGAR`;
         else if (p.stage === 2) { sub = p.watered ? `BROTE ${stTag} REGADO` : `BROTE ${stTag} · REGAR`; col = "#98dbab"; }
-        else if (p.stage >= 3) { sub = `FLOR ${stTag} MADURA · COSECHAR`; col = p.seedType === "eclipse" ? "#f2c94c" : (p.seedType === "aurora" ? "#7ee8fa" : "#9ce6f2"); }
+        else if (p.stage >= 3) { sub = `FLOR ${stTag} MADURA · COSECHAR`; col = p.seedType === "eclipse" ? "#d96bff" : (p.seedType === "aurora" ? "#7ee8fa" : "#9ce6f2"); }
         list.push({
             id: `inv_plot_${idx}`, plotIdx: idx, propKind: "planter",
-            stage: p.stage, watered: p.watered, icon: "flower", x: px, y: py,
+            stage: p.stage, seedType: p.seedType || "luna", watered: p.watered,
+            icon: "flower", x: px, y: py,
             color: col, shortLabel: `MACETA #${idx + 1}`, label: sub
         });
     });
@@ -539,13 +549,27 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         });
     }
 
-    // Second reserved prototype slot (black silhouette + '?', spoiler-free!)
-    list.push({
-        id: "ped_wep_mystery_scarf", propKind: "armory_weapon",
-        mysterySlot: true, mysteryKind: "scarf",
-        unlocked: false, equipped: false, icon: "lock", x: 1088, y: 185,
-        color: "#55596b", shortLabel: "???", label: "RANURA RESERVADA · PROTOTIPO NO DISPONIBLE"
-    });
+    // Bufanda Real (1088, 185): Royal Guard billowing parry scarf!
+    const hasScarf = unlockedWeps.includes("scarf");
+    const scarfWep = WEAPONS_REGISTRY.scarf;
+    if (scarfWep) {
+        const eq = hasScarf && curWep === "scarf";
+        const scarfGate = canUnlockWeaponInZone(scarfWep, g.save);
+        let scarfSub = "";
+        if (eq) scarfSub = scarfWep.desc;
+        else if (hasScarf) scarfSub = `CLIC PARA EQUIPAR · ${scarfWep.desc}`;
+        else if (!scarfGate.allowed) scarfSub = `BLOQUEADA · ZONA ${scarfWep.unlockZone} · ${scarfGate.hint}`;
+        else scarfSub = `BLOQUEADA · DESBLOQUEAR CON ${scarfWep.flowerCost} FLORES`;
+
+        list.push({
+            id: "ped_wep_scarf", weaponId: "scarf", propKind: "armory_weapon",
+            unlocked: hasScarf, equipped: eq, zoneLocked: !hasScarf && !scarfGate.allowed,
+            icon: (!hasScarf && !scarfGate.allowed) ? "lock" : "shield", x: 1088, y: 185,
+            color: eq ? "#e5c158" : (hasScarf ? "#ff4568" : "#6c7082"),
+            shortLabel: `${scarfWep.name.toUpperCase()}${eq ? " [EQUIPADA]" : (!hasScarf && !scarfGate.allowed ? ` [ZONA ${scarfWep.unlockZone}]` : "")}`,
+            label: scarfSub
+        });
+    }
 
     const curSk = g.getEquippedSkill();
     const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];

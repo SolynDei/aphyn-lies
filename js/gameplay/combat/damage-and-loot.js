@@ -2,9 +2,12 @@
 // 100% DOM-free.
 
 import { persistSave } from "../../core/save.js";
+import { triggerHaptic } from "../../core/touch-comfort.js";
+import { tryScarfInterceptHit } from "../royal-scarf.js";
 import { SKILLS_REGISTRY } from "../../data/catalog.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../../data/flowers.js";
 import { HP_PER_HEART, getZoneDamageMult } from "../../data/enemies-config.js";
+import { CHEST_TIER_META, resolveChestTier } from "../../data/chest-sprites.js";
 import { triggerChessBossPhase2 } from "../chess-boss.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { getPrincessDamageMult, breakPrincessArm } from "../theater-mode.js";
@@ -69,7 +72,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
         g.ship.offCd = Math.max(0, g.ship.offCd - (isCrit ? 0.85 : 0.42));
     }
 
-    if (isCrit) { g.r2d.addChroma(1.6); g.audio.playSfx("crit"); }
+    if (isCrit) { g.r2d.addChroma(1.6); g.audio.playSfx("crit"); if (!isChainHit) triggerHaptic("tap", g.save?.settings); }
     else if (!isChainHit) g.audio.playSfx("hit");
 
     const chainRank = g.run?.voltChainRank || 0;
@@ -99,6 +102,8 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     if (g.mode === "PROLOGUE") { g.damagePrologueShip?.(dmg); return; }
     const inMuseumDuel = g.mode === "REFUGIO" && Boolean(g.inRefugioMuseum && g.bestiary?.duelEnemy);
     if (g.debug?.flags?.godMode || g.ship.iFrames > 0 || (g.mode !== "COMBAT" && !inMuseumDuel)) return;
+    const isHeavyPreview = (dmg <= 4 ? Math.round(dmg * HP_PER_HEART) : Math.round(dmg)) >= 35;
+    if (tryScarfInterceptHit(g, { heavy: isHeavyPreview })) return;
     const zoneMult = getZoneDamageMult(g.roomState?.floor || 1, g.roomState?.room || 1);
     const isBestiary = g.arenaMode === "bestiary" || inMuseumDuel;
     const diffDmgMult = isBestiary ? 1 : (g.run?.playerDmgTakenMult || 1);
@@ -134,6 +139,7 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     g.r2d.spawnParticles(g.ship.x, g.ship.y, "#ff3b4e", isHeavy ? 20 : 14, 220);
     g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, `-${amount}`, isHeavy ? "#ff384c" : "#ff8a96", isHeavy);
     g.audio.playSfx("player_hurt");
+    triggerHaptic(isHeavy ? "heavy" : "hit", g.save?.settings);
     if (g.arenaMode === "theater" && g.theater && (g.theater.hurtNarratorCd || 0) <= 0 && g.run.hp > 0) {
         g.theater.hurtNarratorCd = 7.5;
         sayNarrator(g, pickNarratorLine("player_hurt"), 2800);
@@ -150,7 +156,7 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     }
 }
 
-export function maybeDropZoneSkillPart(g, x, y, guaranteed = false) {
+export function maybeDropZoneSkillPart(g, x, y, guaranteed = false, arcOpts = null) {
     if (!g.save.skillParts) g.save.skillParts = { shield: 0, flare: 0, greatsword: 0, emp: 0, chrono: 0 };
     const unlocked = g.save.unlockedSkills || [];
     const pool = [];
@@ -162,61 +168,92 @@ export function maybeDropZoneSkillPart(g, x, y, guaranteed = false) {
 
     const pickKey = pool[(Math.random() * pool.length) | 0];
     const skCfg = SKILLS_REGISTRY[pickKey];
-    g.r2d.spawnTeleportOrb(x, y - 16, "flower", "#e5c158", () => {
+    const orbOpts = arcOpts
+        ? { ...arcOpts, sprite: "gift", rarity: "rare", size: 28 }
+        : { sprite: "gift", rarity: "rare", size: 26 };
+    g.r2d.spawnTeleportOrb(x, y - 10, "part", "#e5c158", () => {
         g.save.skillParts[pickKey] = Math.min(3, (g.save.skillParts[pickKey] || 0) + 1);
         persistSave(g.save);
         const nowCount = g.save.skillParts[pickKey];
-        g.audio.playSfx("seal");
+        g.audio.playSfx("loot_rare_chime");
         g.ui.toast(`¡Pieza obtenida: ${skCfg.partName} (${nowCount}/${skCfg.partsReq})!${nowCount >= skCfg.partsReq ? " Ensámblala en la Armería." : ""}`);
-    });
+    }, orbOpts);
 }
 
 export function openRewardChest(g) {
     if (!g.chest || g.chest.opened) return;
     g.chest.opened = true;
-    g.audio.playSfx("chest_open");
-    g.r2d.addShake(5);
-    g.r2d.spawnRing(g.chest.x, g.chest.y, "#e5c158", 92);
-    g.r2d.spawnParticles(g.chest.x, g.chest.y, "#ffe596", 20, 210);
+    g.chest.openT = 0;
+    const tier = resolveChestTier(g.chest);
+    const meta = CHEST_TIER_META[tier] || CHEST_TIER_META.normal;
+    const isSpecial = tier !== "normal";
+    const isElite = tier === "elite";
+
+    g.audio.playSfx("chest_open", { tier });
+    g.r2d.addShake(meta.shake);
+    g.r2d.spawnRing(g.chest.x, g.chest.y, meta.ringColor, isElite ? 124 : (isSpecial ? 104 : 90));
+    g.r2d.spawnParticles(g.chest.x, g.chest.y, meta.sparkColor, isElite ? 28 : (isSpecial ? 22 : 16), isElite ? 240 : 205);
+    if (isElite) g.r2d.addFlash?.(0.14, "255, 226, 138");
 
     const rewardMult = g.run?.pactRewardMult || 1;
-    const goldCount = g.chest.isSpecial ? 4 : 2;
-    const goldPerOrb = Math.round(6 * (g.run?.goldGainMult || 1) * rewardMult);
+    const goldCount = isElite ? 5 : (isSpecial ? 4 : 2);
+    const goldPerOrb = Math.round((isElite ? 7 : 6) * (g.run?.goldGainMult || 1) * rewardMult);
+
+    let slot = 0;
+    const fanCount = goldCount + 2;
+    const nextArc = (spreadMul = 1) => {
+        const idx = slot++;
+        const fan = -Math.PI * 0.5 + (((idx % Math.max(1, fanCount)) - (fanCount - 1) * 0.5) * 0.42) + (Math.random() - 0.5) * 0.16;
+        return {
+            fromChest: true,
+            angle: (fan + (idx % 2 === 0 ? 0.35 : -0.35)) * spreadMul,
+            popSpeed: 108 + Math.random() * 68,
+            vz: 195 + Math.random() * 65,
+            launchDelay: 0.12 + idx * 0.055,
+            delay: 1.05 + idx * 0.06
+        };
+    };
+
     for (let k = 0; k < goldCount; k++) {
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gold", "#e5c158", () => {
-            g.run.gold += goldPerOrb; g.audio.playSfx("pickup_gold"); pushPickupPulse("gold", `+${goldPerOrb}`, "gold"); g.syncHUD(false);
-        });
+            g.run.gold += goldPerOrb;
+            g.audio.playSfx("pickup_gold");
+            pushPickupPulse("gold", `+${goldPerOrb}`, "gold");
+            g.syncHUD(false);
+        }, { ...nextArc(1), sprite: "gold", rarity: "common", size: 20 });
     }
     const zone = Math.max(1, Math.min(3, g.roomState?.floor || 1));
-    const flowerChance = Math.min(0.95, 0.34 * rewardMult);
-    if (g.chest.isSpecial || Math.random() < flowerChance) {
-        const bundle = rollFlowerContainer(zone, Boolean(g.chest.isSpecial));
+    const flowerChance = Math.min(0.95, (isElite ? 1.0 : (isSpecial ? 1.0 : 0.34)) * rewardMult);
+    if (isSpecial || Math.random() < flowerChance) {
+        const bundle = rollFlowerContainer(zone, isSpecial);
         const bonusAmt = rewardMult > 1 ? Math.max(bundle.amount, Math.round(bundle.amount * rewardMult)) : bundle.amount;
+        const fRarity = bundle.id === "saco" ? "epic" : (bundle.id === "maceta" ? "rare" : (bundle.id === "ramo" ? "uncommon" : "common"));
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", bundle.color, () => {
             g.save.flores += bonusAmt; persistSave(g.save);
-            g.audio.playSfx(bonusAmt > 1 ? "flower_rare" : "pickup_flower");
-            pushPickupPulse("flower", bonusAmt > 1 ? `${bundle.label} +${bonusAmt}` : "+1", "flower");
+            g.audio.playSfx(fRarity === "epic" ? "loot_epic_chime" : (fRarity === "rare" ? "loot_rare_chime" : (bonusAmt > 1 ? "flower_rare" : "pickup_flower")));
+            pushPickupPulse(bundle.sprite || "flower", bonusAmt > 1 ? `${bundle.label} +${bonusAmt}` : "+1", "flower");
             g.syncHUD(false);
-        });
+        }, { ...nextArc(1), sprite: bundle.sprite || "flower_simple", rarity: fRarity, size: fRarity === "epic" ? 32 : (fRarity === "rare" ? 28 : 25) });
     }
-    if (g.chest.isSpecial ? Math.random() < 0.62 : Math.random() < 0.28) {
-        const seedSpec = rollSeedVariety(zone, Boolean(g.chest.isSpecial));
-        const isRareSeed = seedSpec.id === "aurora" || seedSpec.id === "eclipse";
+    const seedChance = isElite ? 0.80 : (isSpecial ? 0.62 : 0.28);
+    if (Math.random() < seedChance) {
+        const seedSpec = rollSeedVariety(zone, isSpecial || isElite);
+        const sRarity = seedSpec.id === "eclipse" ? "epic" : (seedSpec.id === "aurora" ? "rare" : "uncommon");
         g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "seed", seedSpec.color, () => {
             addSeedToSave(g.save, seedSpec.id, 1); persistSave(g.save);
-            g.audio.playSfx(isRareSeed ? "flower_rare" : "pickup");
-            pushPickupPulse("seed", seedSpec.id === "luna" ? "+1" : `${seedSpec.name}`, "seed");
-        });
+            g.audio.playSfx(sRarity === "epic" ? "loot_epic_chime" : (sRarity === "rare" ? "loot_rare_chime" : "pickup"));
+            pushPickupPulse(seedSpec.sprite || "seed", seedSpec.id === "luna" ? "+1" : `${seedSpec.name}`, "seed");
+        }, { ...nextArc(1), sprite: seedSpec.sprite || "seed_luna", rarity: sRarity, size: sRarity === "epic" ? 30 : 26 });
     }
-    maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, Boolean(g.chest.isSpecial));
+    maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, isSpecial, nextArc(1));
 
     const healBonusChance = g.run?.difficultyHealDropBonus || 0;
     if (healBonusChance > 0 && g.run.hp < g.run.maxHp && Math.random() < healBonusChance) {
-        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "flower", "#98dbab", () => {
+        g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "heart", "#ff6e88", () => {
             g.run.hp = Math.min(g.run.maxHp, g.run.hp + HP_PER_HEART);
             g.audio.playSfx("pickup");
-            g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, `+${HP_PER_HEART} ♥`, "#98dbab", false);
+            g.r2d.spawnFloatText(g.ship.x, g.ship.y - 26, `+${HP_PER_HEART} ♥`, "#ff6e88", false);
             g.syncHUD(false);
-        });
+        }, { ...nextArc(1), sprite: "heart", rarity: "uncommon", size: 24 });
     }
 }

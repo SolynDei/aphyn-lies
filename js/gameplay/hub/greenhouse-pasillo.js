@@ -3,7 +3,13 @@
 import { VoxelMap } from "../../engine/voxel-map.js";
 import { persistSave } from "../../core/save.js";
 import { buildPasilloShopStock } from "../../data/catalog.js";
-import { consumeSeedById, getAvailableSeedVarieties, getPlotHarvestYield, rollSeedVariety, addSeedToSave } from "../../data/flowers.js";
+import {
+    consumeSeedById, getAvailableSeedVarieties, getPlotHarvestRewards,
+    rollSeedVariety, addSeedToSave, addTreeXp, getTreeStageInfo,
+    GREENHOUSE_TREE_OFFER_COST, GREENHOUSE_TREE_OFFER_XP
+} from "../../data/flowers.js";
+import { triggerHaptic } from "../../core/touch-comfort.js";
+import { GREENHOUSE_PLANTER_COORDS, GREENHOUSE_TREE_POS } from "../../data/greenhouse-sprites.js";
 import { openSeedPickerPanel } from "./panels.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { getFirstPasilloDialogue } from "../../dialogue/corridors.js";
@@ -22,6 +28,25 @@ export function enterInvernadero(g) {
     updateRefugioZoneContext(g);
 }
 
+function spawnWateringCanFx(g, x, y, delay = 0) {
+    if (!g) return;
+    if (!Array.isArray(g.wateringFx)) g.wateringFx = [];
+    g.wateringFx.push({ x, y, t: -delay, dur: 0.78 });
+}
+
+function handleTreeGrowth(g, xpGain) {
+    const res = addTreeXp(g.save, xpGain);
+    if (res.leveledUp) {
+        g.audio?.playSfx?.("tree_bloom");
+        g.r2d?.addFlash?.(0.22, res.newLevel >= 4 ? "217, 165, 255" : "156, 230, 242");
+        g.r2d?.spawnRing?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y, res.newLevel >= 4 ? "#d96bff" : "#9ce6f2", 128);
+        g.r2d?.spawnParticles?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y - 24, "#ffe28a", 24, 210);
+        triggerHaptic("unlock", g.save?.settings);
+        g.ui?.toast?.(`¡El Árbol de Flores creció a Nv.${res.newLevel}: ${res.info.name}!`, 3800);
+    }
+    return res;
+}
+
 export function plantSeedInPlot(g, idx, varietyId) {
     const p = g?.save?.garden?.[idx];
     if (!p || p.stage !== 0) return false;
@@ -32,11 +57,13 @@ export function plantSeedInPlot(g, idx, varietyId) {
     p.watered = false;
     p.wasWatered = false;
     persistSave(g.save);
-    g.audio?.playSfx?.("pickup");
+    g.audio?.playSfx?.("plant_seed");
     const sx = g.nearestStation?.x ?? g.ship?.x ?? 0;
     const sy = g.nearestStation?.y ?? g.ship?.y ?? 0;
-    g.r2d?.spawnParticles?.(sx, sy, planted.color, 10, 115);
-    g.ui?.toast?.(`${planted.name} plantada. Crecerá con tu próximo intento.`);
+    g.r2d?.spawnParticles?.(sx, sy, planted.color, 12, 118);
+    g.r2d?.spawnFloatText?.(sx, sy - 22, planted.name.replace("Semilla ", ""), planted.color, false);
+    triggerHaptic("tap", g.save?.settings);
+    g.ui?.toast?.(`${planted.name} plantada. Riégala para potenciar sus efectos en tu próximo intento.`);
     rebuildRefugioStations(g);
     g.syncHUD?.(false);
     return true;
@@ -61,30 +88,130 @@ export function interactGardenPlot(g, idx) {
         return;
     } else if (p.stage < 3) {
         if (p.watered) { g.ui?.toast?.("Ya está regada. Crecerá más rápido tras tu próximo intento."); return; }
-        p.watered = true; persistSave(g.save); g.audio?.playSfx?.("crystal");
-        g.r2d?.spawnParticles?.(sx, sy, "#9ce6f2", 10, 120);
-        g.ui?.toast?.("Maceta regada (+crecimiento y cosecha extra en tu próximo intento)");
+        p.watered = true;
+        persistSave(g.save);
+        g.audio?.playSfx?.("water_pour");
+        spawnWateringCanFx(g, sx, sy);
+        g.r2d?.spawnParticles?.(sx, sy, "#9ce6f2", 12, 115);
+        g.r2d?.spawnFloatText?.(sx, sy - 26, "REGADA", "#9ce6f2", false);
+        triggerHaptic("tap", g.save?.settings);
+        g.ui?.toast?.("Maceta regada (+crecimiento y bonos de variedad en tu próximo intento)");
     } else {
-        const { spec, amount: yieldFlores } = getPlotHarvestYield(p);
+        const rw = getPlotHarvestRewards(p);
+        const { spec } = rw;
         p.stage = 0; p.seedType = "luna"; p.watered = false; p.wasWatered = false;
-        g.save.flores += yieldFlores;
-        g.save.petals = (g.save.petals || 0) + 1;
-        if (spec?.id === "aurora" || spec?.id === "eclipse") {
+        g.save.flores += rw.flores;
+        g.save.petals = (g.save.petals || 0) + rw.petals;
+        if (rw.tokens > 0) g.save.m3rTokens = (g.save.m3rTokens || 0) + rw.tokens;
+        if (rw.regrowSeedId) addSeedToSave(g.save, rw.regrowSeedId, 1);
+        if (rw.blessingId) g.save.greenhouseBlessing = rw.blessingId;
+        if (rw.isRare) {
             if (!g.save.stats || typeof g.save.stats !== "object") g.save.stats = {};
             g.save.stats.rareHarvests = (g.save.stats.rareHarvests || 0) + 1;
         }
-        const isRare = spec?.id === "aurora" || spec?.id === "eclipse";
+        handleTreeGrowth(g, rw.treeXp);
         persistSave(g.save);
         if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
-        g.audio?.playSfx?.(isRare ? "flower_rare" : "seal");
-        g.r2d?.spawnRing?.(sx, sy, spec.color, 68);
-        g.r2d?.spawnParticles?.(sx, sy, spec.color, 16, 175);
-        pushPickupPulse("flower", `+${yieldFlores}`, "flower");
-        pushPickupPulse("flower", "+1 PÉTALO", "gift");
-        g.ui?.toast?.(`Cosecha (${spec.name}): +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"} · +1 Pétalo Lunar`);
+        g.audio?.playSfx?.("harvest_flower", { rarity: spec.id });
+        g.r2d?.spawnRing?.(sx, sy, spec.glowColor || spec.color, rw.isRare ? 84 : 68);
+        g.r2d?.spawnParticles?.(sx, sy, spec.color, rw.isRare ? 22 : 16, rw.isRare ? 195 : 175);
+        g.r2d?.spawnFloatText?.(sx, sy - 28, `+${rw.flores} ${rw.flores === 1 ? "Flor" : "Flores"}`, spec.color, rw.isRare);
+        triggerHaptic(rw.isRare ? "heavy" : "tap", g.save?.settings);
+
+        pushPickupPulse(rw.flores >= 5 ? "flower_pot" : (rw.flores >= 3 ? "flower_bundle" : "flower_simple"), `+${rw.flores}`, "flower");
+        pushPickupPulse("petal", `+${rw.petals} PÉTALO${rw.petals > 1 ? "S" : ""}`, "petal");
+        const extras = [`+${rw.petals} Pétalo${rw.petals > 1 ? "s" : ""}`, `+${rw.treeXp} XP Árbol`];
+        if (rw.tokens > 0) {
+            extras.push(`+${rw.tokens} Ficha M3R`);
+            pushPickupPulse("token", `+${rw.tokens} FICHA`, "token");
+        }
+        if (rw.regrowSeedId) {
+            extras.push("¡Rebrote: +1 Semilla Lunar!");
+            pushPickupPulse("seed_luna", "+1 SEMILLA", "seed");
+        }
+        if (rw.blessingId === "aurora") extras.push("Bendición Aurora (+25 Oro)");
+        if (rw.blessingId === "eclipse") extras.push("Bendición Eclipse (+6s Escudo)");
+        g.ui?.toast?.(`Cosecha (${spec.name}): +${rw.flores} ${rw.flores === 1 ? "Flor" : "Flores"} · ${extras.join(" · ")}`, 3600);
     }
     rebuildRefugioStations(g);
     g.syncHUD?.(false);
+}
+
+export function offerToFlowerTree(g) {
+    if (!g?.save || (g.save.flores || 0) < GREENHOUSE_TREE_OFFER_COST) {
+        g?.ui?.toast?.(`Necesitas ${GREENHOUSE_TREE_OFFER_COST} Flores para nutrir el Árbol.`);
+        return false;
+    }
+    g.save.flores -= GREENHOUSE_TREE_OFFER_COST;
+    const res = handleTreeGrowth(g, GREENHOUSE_TREE_OFFER_XP);
+    persistSave(g.save);
+    if (!res.leveledUp) {
+        g.audio?.playSfx?.("crystal");
+        g.r2d?.spawnRing?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y - 16, "#9ce6f2", 82);
+        g.r2d?.spawnParticles?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y - 24, "#e6f6ff", 14, 150);
+    }
+    g.ui?.toast?.(`Ofreciste ${GREENHOUSE_TREE_OFFER_COST} Flores (+${GREENHOUSE_TREE_OFFER_XP} XP al Árbol).`);
+    rebuildRefugioStations(g);
+    g.syncHUD?.(false);
+    return true;
+}
+
+export function claimTreeDew(g) {
+    if (!g?.save) return false;
+    const info = getTreeStageInfo(g.save.greenhouseTree?.xp || 0);
+    if (!info.hasDailyDew) return false;
+    const curAttempt = Number(g.save.attempts) || 0;
+    if ((g.save.greenhouseTree?.lastClaimAttempt ?? -1) === curAttempt) {
+        g.ui?.toast?.("Ya recogiste el Rocío de este intento. Vuelve tras tu próxima incursión.");
+        return false;
+    }
+    if (!g.save.greenhouseTree) g.save.greenhouseTree = { xp: 0, lastClaimAttempt: -1 };
+    g.save.greenhouseTree.lastClaimAttempt = curAttempt;
+    g.save.petals = (g.save.petals || 0) + 1;
+    let seedMsg = "";
+    if (info.dailyIncludesSeed) {
+        const picked = rollSeedVariety(2 + (Math.random() < 0.22 ? 1 : 0), true);
+        addSeedToSave(g.save, picked.id, 1);
+        pushPickupPulse(picked.sprite || "seed_luna", "+1 SEMILLA", "seed");
+        seedMsg = ` · +1 ${picked.name}`;
+    }
+    persistSave(g.save);
+    g.audio?.playSfx?.("flower_rare");
+    g.r2d?.spawnRing?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y - 24, "#ffe28a", 96);
+    g.r2d?.spawnParticles?.(GREENHOUSE_TREE_POS.x, GREENHOUSE_TREE_POS.y - 34, "#fff1b8", 18, 175);
+    pushPickupPulse("petal", "+1 PÉTALO", "petal");
+    g.ui?.toast?.(`Rocío del Árbol recogido: +1 Pétalo Lunar${seedMsg}`);
+    rebuildRefugioStations(g);
+    g.syncHUD?.(false);
+    return true;
+}
+
+export function irrigateAllPlots(g) {
+    if (!g?.save) return 0;
+    const info = getTreeStageInfo(g.save.greenhouseTree?.xp || 0);
+    if (!info.canIrrigateAll) return 0;
+    let count = 0;
+    const garden = g.save.garden || [];
+    garden.forEach((p, idx) => {
+        if (p && p.stage >= 1 && p.stage < 3 && !p.watered) {
+            p.watered = true;
+            const coord = GREENHOUSE_PLANTER_COORDS[idx];
+            if (coord) spawnWateringCanFx(g, coord[0], coord[1], count * 0.08);
+            count += 1;
+        }
+    });
+    if (count === 0) {
+        g.ui?.toast?.("No hay macetas secas que necesiten riego.");
+        return 0;
+    }
+    g.irrigationPulse = 0.85;
+    persistSave(g.save);
+    g.audio?.playSfx?.("tree_irrigate");
+    triggerHaptic("dash", g.save?.settings);
+    g.ui?.toast?.(`Rocío de la Fuente: ${count} ${count === 1 ? "maceta regada" : "macetas regadas"}.`);
+    rebuildRefugioStations(g);
+    g.syncHUD?.(false);
+    return count;
 }
 
 export function enterPasillo(g, door, alreadyClaimed = false) {
@@ -204,7 +331,7 @@ export function claimPasilloProp(g, st) {
             addSeedToSave(g.save, bonusSeed.id, 1);
             persistSave(g.save);
             g.audio?.playSfx?.("pickup");
-            pushPickupPulse("seed", "+1", "seed");
+            pushPickupPulse(bonusSeed.sprite || "seed_luna", "+1", "seed");
             g.syncHUD?.(false);
         });
     }

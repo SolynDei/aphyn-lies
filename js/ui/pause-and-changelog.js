@@ -409,6 +409,10 @@ export function initPauseAndChangelog(g) {
     if (img && LATEST_PATCH.banner) img.src = LATEST_PATCH.banner;
     if (ver) ver.textContent = LATEST_PATCH.version;
     if (ttl) ttl.textContent = LATEST_PATCH.title;
+    const menuVerBtn = document.getElementById("menu-version-btn");
+    if (menuVerBtn) menuVerBtn.textContent = LATEST_PATCH.version;
+    const setVerBtn = document.getElementById("set-version-btn");
+    if (setVerBtn) setVerBtn.textContent = `APHYN LIES · ${LATEST_PATCH.version}`;
 
     document.getElementById("menu-news-card")?.addEventListener("click", (e) => {
         e.stopPropagation();
