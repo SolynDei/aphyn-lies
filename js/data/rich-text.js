@@ -48,7 +48,15 @@ const EXPLICIT_TOKENS = {
     pacto:           { kind: "svg",    svg: MINI_CROWN_SVG,     cls: "rt-pact",    label: "" },
     calor:           { kind: "svg",    svg: MINI_CROWN_SVG,     cls: "rt-pact",    label: "" },
     vinculo:         { kind: "sprite", sprite: "heart",         cls: "rt-bond",    label: "" },
-    divergencia:     { kind: "tag",    cls: "rt-div",           label: "" }
+    divergencia:     { kind: "tag",    cls: "rt-div",           label: "" },
+    mapa_cofre:      { kind: "sprite", sprite: "map_chest",     cls: "rt-gold",    label: "" },
+    mapa_tienda:     { kind: "sprite", sprite: "map_shop",      cls: "rt-flower",  label: "" },
+    mapa_saphy:      { kind: "sprite", sprite: "map_saphy",     cls: "rt-petal",   label: "" },
+    mapa_monolito:   { kind: "sprite", sprite: "map_monolith",  cls: "rt-eclipse", label: "" },
+    mapa_minijefe:   { kind: "sprite", sprite: "map_miniboss",  cls: "rt-heart",   label: "" },
+    mapa_servidor:   { kind: "sprite", sprite: "map_server",    cls: "rt-dew",     label: "" },
+    mapa_salida:     { kind: "sprite", sprite: "map_exit",      cls: "rt-flower",  label: "" },
+    mapa_pilar:      { kind: "sprite", sprite: "map_pillar",    cls: "rt-dew",     label: "" }
 };
 
 const KNOWN_KEYS = new Set(["E", "Q", "SHIFT", "ESC", "SPACE", "ESPACIO", "TAB", "B", "T", "R", "DEBUG"]);

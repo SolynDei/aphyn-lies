@@ -11,8 +11,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=4.6.0">
-    <link rel="stylesheet" href="css/mobile.css?v=4.6.0">
+    <link rel="stylesheet" href="css/base-and-hud.css?v=5.0.0">
+    <link rel="stylesheet" href="css/menus-and-modals.css?v=5.0.0">
+    <link rel="stylesheet" href="css/overlays-and-systems.css?v=5.0.0">
+    <link rel="stylesheet" href="css/vn-and-shops.css?v=5.0.0">
+    <link rel="stylesheet" href="css/mobile.css?v=5.0.0">
 </head>
 <body>
     <!-- FONDO AMBIENTAL SIN BORDES NEGROS (RELLENA PANTALLAS 20:9, 21:9, 4:3 SIN DAR VENTAJA DE VISIÓN) -->
@@ -271,7 +274,7 @@
                     <span>MAPA</span>
                     <span id="minimap-tag">ACTIVO</span>
                 </div>
-                <canvas id="minimap-canvas" width="160" height="104"></canvas>
+                <canvas id="minimap-canvas" width="360" height="228"></canvas>
             </div>
 
             <!-- HUD INFERIOR: BENDICIONES (SOLO FUERA DE COMBATE) -->
@@ -583,7 +586,7 @@
                     <aside class="pause-map-col">
                         <div class="pause-sec-lbl" id="pause-map-title">MAPA TÁCTICO</div>
                         <div class="pause-map-frame">
-                            <canvas id="pause-map-canvas" width="288" height="236"></canvas>
+                            <canvas id="pause-map-canvas" width="320" height="352"></canvas>
                         </div>
                         <div class="pause-map-legend" id="pause-map-legend"></div>
                     </aside>

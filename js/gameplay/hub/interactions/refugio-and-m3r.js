@@ -1,0 +1,443 @@
+// Refugio Doors, M3R Café, Greenhouse, Curiosities & Monitoring Console (100% DOM-free)
+
+import { persistSave, addInstability } from "../../../core/save.js";
+import { getRoomCardInfo } from "../../../ui/menus.js";
+import {
+    getEscotillaUnpoweredCuriosity, getMonitoringBriefingDialogue,
+    getCableInstalledDialogue, getTvRepairedDialogue, getMicInstalledDialogue,
+    getLocatorGrantedDialogue
+} from "../../../dialogue/story/restoration.js";
+import { REFUGIO_CURIOSITIES } from "../../../dialogue/messages/curiosities.js";
+import { rebuildRefugioStations, refreshRefugioNotif, isTheaterPortalUnlocked, GREENHOUSE_FLOWER_COST, ARMORY_FLOWER_COST } from "../refugio.js";
+import { interactGardenPlot, offerToFlowerTree, claimTreeDew, irrigateAllPlots } from "../greenhouse-pasillo.js";
+import { openSaphynielPanel, openFlowersPanel, openPactAltarPanel, openFlowerTreePanel } from "../panels.js";
+import { openM3RShop } from "../../../ui/m3r-shop-ui.js";
+import { M3R_BAR_FLOWER_COST } from "../../m3r-shop.js";
+import { openSaphyConsole, openPilotCollectiblesVN } from "../../../ui/saphy-console-ui.js";
+import { openPilotRecordsModal } from "../../../ui/pilot-records-ui.js";
+import { startTheaterZone } from "../../theater-mode.js";
+import { getRefugioM3RWelcomeDialogue, getM3RPostDeuxDialogue, getM3RTeleportArrivalDialogue } from "../../../dialogue/messages/saphy-m3r.js";
+
+export function tryInteractRefugioCore(g, st) {
+    if (st.id === "portal") {
+        g.runStageTransition(getRoomCardInfo(1, 1, false), () => g.startRun());
+        return true;
+    }
+    if (st.id === "theater_portal") {
+        if (st.locked || !isTheaterPortalUnlocked(g.save)) {
+            g.audio?.playSfx?.("door_lock");
+            g.ui?.toast?.(g.save?.metIntro
+                ? "Puerta sellada · Derrota al jefe de la Zona 1 para abrirla."
+                : "Compuerta sellada · Sin energía.");
+            return true;
+        }
+        g.ui.toast("Viaje rápido al Acto I (sin mejoras de la Zona 1)");
+        startTheaterZone(g, { directEntry: true, actNum: 1 });
+        return true;
+    }
+    if (st.id === "refugio_m3r_table") {
+        const cost = M3R_BAR_FLOWER_COST;
+        const fl = Math.max(0, Number(g.save.flores) || 0);
+        const canPay = fl >= cost;
+        g.audio?.preloadVoiceClips?.([
+            "assets/audio/voice/m3r/m3r_bar_arrive_1.mp3",
+            "assets/audio/voice/story/m3r_bar_arrive_2.mp3",
+            "assets/audio/voice/m3r/m3r_bar_arrive_3.mp3",
+            "assets/audio/voice/story/m3r_bar_arrive_4.mp3",
+            "assets/audio/voice/story/m3r_bar_arrive_5.mp3",
+            "assets/audio/voice/m3r/m3r_bar_arrive_6.mp3"
+        ]);
+        const choices = [
+            {
+                label: canPay ? `Instalar tabla (${cost} Flores)` : `Instalar tabla (${fl}/${cost} Flores)`,
+                hint: canPay ? "COMPRAR" : `FALTAN ${cost - fl}`,
+                disabled: !canPay,
+                onPick: () => {
+                    g.ui.closeVN(true);
+                    g.save.flores = Math.max(0, (g.save.flores || 0) - cost);
+                    g.save.unlockedM3RRefugio = true;
+                    if (!g.save.seenDialogues) g.save.seenDialogues = {};
+                    g.save.seenDialogues.saphy_m3r_refugio = true;
+                    if (!g.save.stats) g.save.stats = {};
+                    g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + cost;
+                    persistSave(g.save);
+                    rebuildRefugioStations(g);
+                    g.syncHUD(false);
+
+                    // Dragon Ball-style Instant Transmission arrival in front of Saphyniel's monitor!
+                    g.camPanTarget = { x: -690, y: 120 };
+                    g.audio?.playSfx?.("instant_transmission");
+                    g.r2d?.addFlash?.(0.42, "190, 245, 255");
+                    g.r2d?.addChroma?.(6);
+                    g.r2d?.spawnRing?.(-690, 176, "#ffffff", 136);
+                    g.r2d?.spawnRing?.(-690, 176, "#9ce6f2", 96);
+                    g.r2d?.spawnParticles?.(-690, 176, "#9ce6f2", 24, 240);
+                    g.r2d?.spawnParticles?.(-690, 176, "#ffe596", 16, 170);
+                    [0, 110, 220].forEach((ms, idx) => {
+                        setTimeout(() => { g.powerFlickerAlpha = idx % 2 === 0 ? 0.36 : 0.08; }, ms);
+                    });
+                    setTimeout(() => { g.powerFlickerAlpha = 0; }, 340);
+
+                    setTimeout(() => {
+                        if (g.mode !== "REFUGIO") { g.camPanTarget = null; return; }
+                        g.ui.showVN(
+                            getM3RTeleportArrivalDialogue(g.save),
+                            "REFUGIO // LLEGADA DE UNIDAD-M3R",
+                            () => {
+                                g.camPanTarget = null;
+                                refreshRefugioNotif(g);
+                            },
+                            { affinity: g.save.affinity || 0 }
+                        );
+                    }, 360);
+                }
+            },
+            { label: "Ahora no", hint: "SALIR", onPick: () => g.ui.closeVN() }
+        ];
+        const desc = canPay
+            ? `Espacio reservado justo frente al monitor principal. Colocar una tabla de cafetería permitirá que UNIDAD-M3R se instale aquí a cambio de ${cost} Flores. (Tienes ${fl}.)`
+            : `Espacio reservado justo frente al monitor principal. Requiere ${cost} Flores para instalar la tabla de cafetería de UNIDAD-M3R. (Tienes ${fl}/${cost}.)`;
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: `TABLA DE CAFETERÍA // ${cost} FLORES`,
+            text: desc,
+            choices
+        }], "TABLA DE CAFETERÍA");
+        return true;
+    }
+    if (st.id === "refugio_m3r") {
+        if (!g.save.seenDialogues) g.save.seenDialogues = {};
+        if (g.save.deuxCleared && !g.save.seenDialogues.m3r_post_deux) {
+            g.save.seenDialogues.m3r_post_deux = true;
+            persistSave(g.save);
+            g.ui.showVN(
+                getM3RPostDeuxDialogue(),
+                "REFUGIO // TRAS LA PLAZA",
+                () => openM3RShop(g, { mode: "refugio", skipIntro: true }),
+                { inPerson: true }
+            );
+            return true;
+        }
+        if (g.save.metIntro && !g.save.seenDialogues.saphy_m3r_refugio) {
+            g.save.seenDialogues.saphy_m3r_refugio = true;
+            persistSave(g.save);
+            g.ui.showVN(
+                getRefugioM3RWelcomeDialogue(g.save),
+                "REFUGIO // CAFETERÍA M3R",
+                () => openM3RShop(g, { mode: "refugio", skipIntro: true }),
+                { affinity: g.save.affinity || 0 }
+            );
+            return true;
+        }
+        openM3RShop(g, { mode: "refugio", skipIntro: true });
+        return true;
+    }
+    if (st.id === "pact_altar") {
+        openPactAltarPanel(g);
+        return true;
+    }
+    return false;
+}
+
+export function tryInteractRefugioStations(g, st) {
+    if (st.id === "saphyniel" || st.id === "pilot_console") {
+        if (st.tvOff) { g.ui.toast("Monitor apagado · Sin energía"); return true; }
+        handleMonitoringConsoleInteract(g);
+        return true;
+    }
+    if (st.id === "pilot_memories") {
+        openSaphyConsole(g, "memories");
+        return true;
+    }
+    if (st.id === "pilot_collectibles") {
+        openPilotCollectiblesVN(g);
+        return true;
+    }
+    if (st.id === "pilot_bed") {
+        openPilotRecordsModal(g);
+        return true;
+    }
+    if (st.id === "flowers") {
+        if (!g.save.metIntro) {
+            g.ui.showVN(getEscotillaUnpoweredCuriosity(), "OBSERVACIÓN // ESCOTILLA SIN ENERGÍA");
+            return true;
+        }
+        openFlowersPanel(g);
+        return true;
+    }
+    if (st.id === "gate_greenhouse" || st.id === "gate_armory") {
+        if (!g.save.metIntro) {
+            g.ui.showVN([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: "OBSERVACIÓN // COMPUERTA SELLADA",
+                text: "Una compuerta hermética bloqueada por falta de energía principal. No hay forma de abrirla todavía."
+            }], "OBSERVACIÓN // COMPUERTA");
+            return true;
+        }
+        const isGh = st.id === "gate_greenhouse";
+        const cost = isGh ? GREENHOUSE_FLOWER_COST : ARMORY_FLOWER_COST;
+        const fl = Math.max(0, Number(g.save.flores) || 0);
+        const canPay = fl >= cost;
+        const choices = [
+            {
+                label: canPay
+                    ? (isGh ? `Abrir Invernadero (${cost} Flores)` : `Abrir Armería (${cost} Flores)`)
+                    : (isGh ? `Abrir Invernadero (${fl}/${cost} Flores)` : `Abrir Armería (${fl}/${cost} Flores)`),
+                hint: canPay ? "ABRIR" : `FALTAN ${cost - fl}`,
+                disabled: !canPay,
+                onPick: () => {
+                    g.save.flores = Math.max(0, (g.save.flores || 0) - cost);
+                    if (isGh) g.save.unlockedGreenhouse = true;
+                    else g.save.unlockedWing = true;
+                    if (!g.save.stats) g.save.stats = {};
+                    g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + cost;
+                    persistSave(g.save);
+                    g.voxelMap.generateRefugioRoom(
+                        Boolean(g.save.unlockedGreenhouse),
+                        Boolean(g.save.unlockedWing),
+                        Boolean(g.save.unlockedLounge),
+                        Boolean(g.save.metIntro),
+                        Boolean(g.save.unlockedBestiary)
+                    );
+                    rebuildRefugioStations(g);
+                    g.syncHUD(false);
+                    g.audio?.playSfx?.("seal");
+                    g.r2d?.addFlash?.(0.28, isGh ? "156, 230, 242" : "229, 193, 88");
+                    g.r2d?.spawnRing?.(st.x, st.y, isGh ? "#9ce6f2" : "#e5c158", 95);
+                    g.ui?.toast?.(isGh
+                        ? "¡Compuerta del Invernadero abierta! Pasillo noreste desbloqueado."
+                        : "¡Compuerta de la Armería abierta! Acércate a los módulos del sureste.");
+                }
+            },
+            { label: "Ahora no", hint: "SALIR", onPick: () => g.ui.closeVN() }
+        ];
+        const desc = isGh
+            ? (canPay
+                ? `Compuerta noreste hacia el Invernadero Lunar, donde crecen Semillas y Pétalos Lunares. Requiere ${cost} Flores para liberar los sellos. (Tienes ${fl}.)`
+                : `Compuerta noreste hacia el Invernadero Lunar. Requiere ${cost} Flores para abrirse. (Tienes ${fl}/${cost}.)`)
+            : (canPay
+                ? `Compuerta sureste hacia la Armería (armas, módulos ensamblables, +1 corazón máx. y acceso al Museo). Requiere ${cost} Flores para abrirse. (Tienes ${fl}.)`
+                : `Compuerta sureste hacia la Armería. Requiere ${cost} Flores para abrirse. (Tienes ${fl}/${cost}.)`);
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: isGh ? `INVERNADERO // ${cost} FLORES` : `ARMERÍA // ${cost} FLORES`,
+            text: desc,
+            choices
+        }], isGh ? "INVERNADERO" : "ARMERÍA");
+        return true;
+    }
+    if (st.id === "gate_monitoring") {
+        g.audio?.playSfx?.("door_lock");
+        const att = g.save?.attempts || 0;
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "COMPUERTA OESTE // SELLADA",
+            text: att >= 1
+                ? "La compuerta sigue bloqueada, pero ahora vibra con un pulso eléctrico tenue del otro lado. Parece que alguien intenta abrirla."
+                : "Compuerta hermética hacia la sala de monitoreo. Está completamente muerta sin energía."
+        }], "OBSERVACIÓN // COMPUERTA OESTE");
+        return true;
+    }
+    if (st.id === "gate_lounge") {
+        if (!g.save.metIntro) {
+            g.ui.showVN([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: "OBSERVACIÓN // ZONA DE DESCANSO",
+                text: "La compuerta hacia los camarotes y la cafetería tiene el cierre magnético bloqueado sin energía."
+            }], "OBSERVACIÓN // COMPUERTA SUR");
+            return true;
+        }
+        g.ui.showVN([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: "COMPUERTA SUR // SIN COSTE DE FLORES",
+            text: "Esta compuerta no tiene lector de Flores; su cierre magnético se controla desde la consola principal del Área de Monitoreo al oeste."
+        }], "OBSERVACIÓN // COMPUERTA SUR");
+        return true;
+    }
+    if (st.id === "quest_cable") {
+        g.save.refugioQuest.cableFound = true;
+        persistSave(g.save);
+        g.stations = g.stations.filter((s) => s.id !== "quest_cable");
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#9ce6f2", 80);
+        g.r2d.spawnParticles(st.x, st.y, "#e5c158", 16, 170);
+        g.ui.toast("¡Cable de Energía recogido! Llévalo al Área de Monitoreo del Refugio.");
+        return true;
+    }
+    if (st.id === "quest_mic") {
+        g.save.refugioQuest.micFound = true;
+        persistSave(g.save);
+        g.stations = g.stations.filter((s) => s.id !== "quest_mic");
+        g.audio.playSfx("seal");
+        g.r2d.spawnRing(st.x, st.y, "#e5c158", 72);
+        g.r2d.spawnParticles(st.x, st.y, "#9ce6f2", 14, 160);
+        g.ui.toast("¡Micrófono de Enlace encontrado! Instálalo en el Monitor del Oeste.");
+        rebuildRefugioStations(g);
+        return true;
+    }
+    if (st.id === "flower_tree") {
+        openFlowerTreePanel(g, {
+            onIrrigateAll: () => irrigateAllPlots(g),
+            onClaimDew: () => claimTreeDew(g),
+            onOffer: () => offerToFlowerTree(g)
+        });
+        return true;
+    }
+    if (typeof st.plotIdx === "number") {
+        interactGardenPlot(g, st.plotIdx);
+        return true;
+    }
+    return false;
+}
+
+export function tryInteractCuriosity(g, st) {
+    if (!st.curiosityId) return false;
+    const cur = REFUGIO_CURIOSITIES[st.curiosityId];
+    if (!cur) return true;
+    if (!g.save.seenDialogues) g.save.seenDialogues = {};
+    if (!g.save.seenDialogues[cur.id]) {
+        g.save.seenDialogues[cur.id] = true;
+        if (cur.instability) {
+            addInstability(g.save, cur.instability);
+            g.notifyInstability(cur.instability);
+        }
+        persistSave(g.save);
+    }
+    g.ui.showVN(cur.lines, cur.meta);
+    return true;
+}
+
+export function handleMonitoringConsoleInteract(g) {
+    if (!g.save.refugioQuest) {
+        g.save.refugioQuest = {
+            cableFound: false, cableInstalled: false,
+            ledParts: 0, tvRepaired: false,
+            micFound: false, micInstalled: false,
+            locatorGiven: false
+        };
+    }
+    const q = g.save.refugioQuest;
+    if (q.locatorGiven) {
+        openSaphynielPanel(g);
+        return;
+    }
+
+    const installQueue = [];
+    if (q.cableFound && !q.cableInstalled) installQueue.push("cable");
+    if ((q.ledParts || 0) >= 3 && !q.tvRepaired) installQueue.push("tv");
+    if (q.micFound && !q.micInstalled) installQueue.push("mic");
+
+    if (installQueue.length === 0) {
+        const onPanToLoungeDoor = () => {
+            g.camPanTarget = { x: 0, y: 265 };
+            setTimeout(() => {
+                if (g.mode !== "REFUGIO" || g.save.unlockedLounge) return;
+                g.save.unlockedLounge = true;
+                persistSave(g.save);
+                g.voxelMap.generateRefugioRoom(
+                    Boolean(g.save.unlockedGreenhouse),
+                    Boolean(g.save.unlockedWing),
+                    true,
+                    Boolean(g.save.metIntro),
+                    Boolean(g.save.unlockedBestiary)
+                );
+                rebuildRefugioStations(g);
+                g.audio.playSfx("seal");
+                g.r2d.addFlash(0.24, "229, 193, 88");
+                g.r2d.spawnRing(0, 278, "#e5c158", 110);
+                g.r2d.spawnParticles(0, 278, "#9ce6f2", 18, 175);
+                g.ui.toast("Compuerta de Zona de Descanso abierta");
+            }, 560);
+        };
+        const onPanBack = () => { g.camPanTarget = null; };
+        g.ui.showVN(
+            getMonitoringBriefingDialogue(g.save, { onPanToLoungeDoor, onPanBack }),
+            q.tvRepaired ? "MONITOREO // RESTAURACIÓN" : "SOLO AUDIO // RESTAURACIÓN",
+            () => {
+                g.camPanTarget = null;
+                rebuildRefugioStations(g);
+            },
+            { audioOnly: !q.tvRepaired }
+        );
+        return;
+    }
+
+    const runNextInstall = () => {
+        const next = installQueue.shift();
+        if (next === "cable") {
+            q.cableInstalled = true;
+            g.save.refugioPower = 2;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.26, "156, 230, 242");
+            g.r2d.spawnRing(-720, -245, "#9ce6f2", 92);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getCableInstalledDialogue(g.save),
+                "ENERGÍA // RESTABLECIDA AL 100%",
+                () => setTimeout(runNextInstall, 20),
+                { audioOnly: !q.tvRepaired }
+            );
+            return;
+        }
+        if (next === "tv") {
+            q.tvRepaired = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.28, "229, 193, 88");
+            g.r2d.spawnRing(-720, -245, "#e5c158", 98);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getTvRepairedDialogue(g.save),
+                "MONITOR LED // VIDEO EN LÍNEA",
+                () => setTimeout(runNextInstall, 20)
+            );
+            return;
+        }
+        if (next === "mic") {
+            q.micInstalled = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.spawnRing(-720, -245, "#9ce6f2", 84);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getMicInstalledDialogue(g.save),
+                "MICRÓFONO // AUDIO BIDIRECCIONAL",
+                () => setTimeout(runNextInstall, 20),
+                { audioOnly: !q.tvRepaired }
+            );
+            return;
+        }
+
+        if (q.cableInstalled && q.tvRepaired && q.micInstalled && !q.locatorGiven) {
+            q.locatorGiven = true;
+            persistSave(g.save);
+            g.audio.playSfx("seal");
+            g.r2d.addFlash(0.32, "229, 193, 88");
+            g.r2d.spawnRing(-720, -245, "#e5c158", 120);
+            rebuildRefugioStations(g);
+            g.syncHUD(false);
+            g.ui.showVN(
+                getLocatorGrantedDialogue(),
+                "RESTAURACIÓN COMPLETA // LOCALIZADOR",
+                () => {
+                    refreshRefugioNotif(g);
+                    g.ui.toast("Localizador de Pasillos recibido · Ahora verás a Saphyniel en los Pasillos");
+                }
+            );
+        } else {
+            rebuildRefugioStations(g);
+        }
+    };
+
+    runNextInstall();
+}

@@ -79,7 +79,7 @@ body.is-mobile .minimap-wrap {
 }
 body.is-mobile .hud-pickup-feed {
     top: 54px;
-    right: 192px;
+    right: 208px;
 }
 
 /* Mobile HUD top/bottom wrapping, #hud-pact-chip & #hud-boons clearance from #mobile-controls / #hud-right */

@@ -20,6 +20,9 @@ export const PATCH_NOTES = [
             { tag: "NUEVO", text: "Rework completo y visual del Invernadero Lunar: cúpula con la Tierra, rayos lunares, canales de riego, regadera animada, diferencias y bendiciones reales para Luna/Aurora/Eclipse y Árbol de Flores de 5 etapas con Rocío de la Fuente." },
             { tag: "NUEVO", text: "Texto enriquecido seguro por tokens en VN, carteles, escáner, paneles y toasts; HUD renovado con pulso y deltas +/-, notificaciones fuera del minimapa, Flores y recursos secundarios visibles en todo el Refugio y Semillas solo en el Invernadero." },
             { tag: "NUEVO", text: "Desbloqueo Debug táctil con 7 toques rápidos sobre la versión, sliders de Escala (80–125%) y Opacidad (40–100%) para botones táctiles y vibración háptica en Ajustes." },
+            { tag: "NUEVO", text: "Rework completo del minimapa (HUD y Pausa): 10 iconos pixel-art 16×16 compartidos con texto enriquecido, auto-encuadre 1:1 sin deformación, niebla de guerra estricta sin spoilers (solo salas y alas visitadas), leyenda dinámica SVG y fix del título NIVEL X/5." },
+            { tag: "MEJORA", text: "Refactor modular de prioridad ALTA y MEDIA: css/ en 4 hojas, hub/interactions/, js/data/sprites/, js/engine/audio/sfx/ y js/ui/hud/ con compatibilidad total." },
+            { tag: "FIX", text: "Bordes negros en teléfonos: soporte display cutout SHORT_EDGES en Android 9+, visualViewport/orientationchange/100dvh y relleno ambiental Relicario visible de borde a borde en modo EXPANDIDO." },
             { tag: "FIX", text: "Corrección de re-exportación faltante de buildEmoteIconSvg en emotes.js que impedía iniciar el juego tras el rework de emotes." },
             { tag: "FIX", text: "Se solucionaron varios bugs." },
             { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }

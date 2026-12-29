@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -46,6 +47,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         try { requestWindowFeature(Window.FEATURE_NO_TITLE); } catch (Exception ignored) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            } catch (Throwable ignored) {}
+        }
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
         try {
@@ -71,7 +79,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUserAgentString(s.getUserAgentString() + " AphynLiesNative/" + APP_VERSION + " (Android)");
 
-        webView.setBackgroundColor(0xFF08090C);
+        webView.setBackgroundColor(0xFF0D1320);
         webView.setWebViewClient(new OfflineAssetWebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new AndroidBridge(), "AphynAndroid");

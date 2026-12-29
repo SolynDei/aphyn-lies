@@ -25,7 +25,9 @@ export function initFixed16x9Viewport(g) {
     const vp = document.getElementById("game-viewport");
     const fit = () => {
         if (!vp) return;
-        const { scale, bleedX, bleedY } = computeViewportLayout(window.innerWidth, window.innerHeight, 1280, 720);
+        const vw = window.visualViewport?.width || window.innerWidth;
+        const vh = window.visualViewport?.height || window.innerHeight;
+        const { scale, bleedX, bleedY } = computeViewportLayout(vw, vh, 1280, 720);
         vp.style.transform = `translate(-50%, -50%) scale(${scale})`;
         window.__vpScale = scale;
         document.documentElement.style.setProperty("--vp-scale", scale.toFixed(4));
@@ -33,8 +35,10 @@ export function initFixed16x9Viewport(g) {
         document.documentElement.style.setProperty("--bleed-y", `${bleedY.toFixed(1)}px`);
         g.syncViewportBleed?.();
     };
+    window.__fitViewport = fit;
     fit();
     window.addEventListener("resize", fit);
+    window.addEventListener("orientationchange", () => setTimeout(fit, 120));
     window.visualViewport?.addEventListener("resize", fit);
 
     vp?.addEventListener("pointermove", (e) => {
@@ -391,6 +395,7 @@ export function bindInputs(g) {
         persistSave(g.save);
         g.syncSettingsUI();
         g.syncViewportBleed?.();
+        window.__fitViewport?.();
     });
     document.getElementById("set-touch-mode").addEventListener("click", () => {
         const order = ["auto", "on", "off"];

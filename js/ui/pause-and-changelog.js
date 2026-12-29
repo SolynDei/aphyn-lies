@@ -6,7 +6,7 @@ import { WEAPON_TREES, SKILL_TREES } from "../data/builds.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { getDifficultySpec } from "../data/difficulty.js";
 import { getActiveSlot, getSlotLabel } from "../core/save.js";
-import { CELL_EMPTY, CELL_SCORCHED_WALL, CELL_BORDER, CELL_GATE } from "../engine/voxel-map.js";
+import { renderTacticalMinimap, buildMapLegendHtml, formatPauseMapTitle } from "./hud/minimap-core.js";
 import { iconHtml } from "./icons.js";
 import { openBuildCodex } from "./build-codex.js";
 
@@ -93,137 +93,10 @@ function renderPauseTacticalMap(g) {
     const ctx = canvas.getContext("2d");
     const mw = canvas.width, mh = canvas.height;
     ctx.clearRect(0, 0, mw, mh);
-    ctx.fillStyle = "#06070c";
-    ctx.fillRect(0, 0, mw, mh);
 
-    if (g.mode === "REFUGIO") {
-        if (titleEl) titleEl.textContent = "PLANO // REFUGIO LUNAR";
-        const seen = g.save?.refugioRoomsSeen || { central: true };
-        const wings = [
-            { id: "central",    x: 108, y: 74,  w: 72, h: 64, col: "#dcd6c2", label: "CENTRAL" },
-            { id: "monitoring", x: 24,  y: 74,  w: 76, h: 64, col: "#9ce6f2", label: "MONITOREO" },
-            { id: "lounge",     x: 108, y: 146, w: 72, h: 52, col: "#e5c158", label: "DESCANSO" },
-            { id: "greenhouse", x: 188, y: 34,  w: 76, h: 68, col: "#98dbab", label: "INVERN." },
-            { id: "armory",     x: 188, y: 112, w: 76, h: 68, col: "#e5c158", label: "ARMERÍA" }
-        ];
-        for (const w of wings) {
-            const vis = Boolean(seen[w.id]);
-            ctx.fillStyle = vis ? "rgba(26, 30, 44, 0.95)" : "rgba(12, 13, 19, 0.65)";
-            ctx.fillRect(w.x, w.y, w.w, w.h);
-            ctx.strokeStyle = vis ? w.col : "rgba(120, 124, 140, 0.25)";
-            ctx.lineWidth = 1.6;
-            ctx.strokeRect(w.x, w.y, w.w, w.h);
-            ctx.fillStyle = vis ? "#f4f2ea" : "rgba(140, 144, 160, 0.45)";
-            ctx.font = "bold 8px monospace";
-            ctx.textAlign = "center";
-            ctx.fillText(vis ? w.label : "???", w.x + w.w * 0.5, w.y + w.h * 0.5 + 3);
-        }
-        // Player dot mapped onto Refugio bounds
-        const px = ((g.ship.x + g.arenaW) / (g.arenaW * 2)) * (mw - 40) + 20;
-        const py = ((g.ship.y + g.arenaH) / (g.arenaH * 2)) * (mh - 40) + 20;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(px - 3.5, py - 3.5, 7, 7);
-        ctx.strokeStyle = "#08090c";
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(px - 3.5, py - 3.5, 7, 7);
-
-        if (legEl) {
-            legEl.innerHTML = `
-                <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#ffffff"></i>TÚ</span>
-                <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#9ce6f2"></i>MONITOREO</span>
-                <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#98dbab"></i>INVERNADERO</span>
-                <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#e5c158"></i>ARMERÍA</span>
-            `;
-        }
-        return;
-    }
-
-    if (titleEl) {
-        titleEl.textContent = g.dungeon
-            ? `MAPA // ZONA ${g.dungeon.zone} · NIVEL ${g.dungeon.level}/3`
-            : `MAPA // SECTOR ACTUAL`;
-    }
-
-    const vm = g.voxelMap;
-    if (vm) {
-        const sx = mw / vm.cols;
-        const sy = mh / vm.rows;
-        const step = vm.cols > 320 ? 2 : 1;
-        const cw = Math.ceil(sx * step);
-        const ch = Math.ceil(sy * step);
-        for (let r = 0; r < vm.rows; r += step) {
-            for (let c = 0; c < vm.cols; c += step) {
-                const i = vm.idx(c, r);
-                if (!vm.explored[i]) continue;
-                const v = vm.grid[i];
-                if (v === CELL_EMPTY) ctx.fillStyle = "#202636";
-                else if (v === CELL_GATE) ctx.fillStyle = "#ff384c";
-                else if (v === CELL_BORDER) ctx.fillStyle = "#6c685c";
-                else ctx.fillStyle = v === CELL_SCORCHED_WALL ? "#9c562c" : "#888478";
-                ctx.fillRect(Math.floor(c * sx), Math.floor(r * sy), cw, ch);
-            }
-        }
-    }
-
-    if (g.dungeon?.rooms) {
-        for (const rm of g.dungeon.rooms) {
-            if (!rm.discovered && !rm.visited) continue;
-            const rx = ((rm.cx + g.arenaW) / (g.arenaW * 2)) * mw;
-            const ry = ((rm.cy + g.arenaH) / (g.arenaH * 2)) * mh;
-            const rw = (rm.halfW / g.arenaW) * mw;
-            const rh = (rm.halfH / g.arenaH) * mh;
-
-            ctx.strokeStyle = rm.activeLockdown
-                ? "#ff384c"
-                : (rm.visited ? "rgba(220, 214, 194, 0.55)" : "rgba(180, 184, 198, 0.35)");
-            ctx.lineWidth = rm.activeLockdown ? 1.8 : 1.1;
-            ctx.strokeRect(rx - rw * 0.8, ry - rh * 0.8, rw * 1.6, rh * 1.6);
-
-            if (rm.type === "treasure") {
-                ctx.fillStyle = "#e5c158"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "shop") {
-                ctx.fillStyle = "#9ce6f2"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "saphy_room") {
-                ctx.fillStyle = "#f5a9c4"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "greenhouse") {
-                ctx.fillStyle = "#76d694"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "lore_rest") {
-                ctx.fillStyle = "#d9a973"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "lore_servers") {
-                ctx.fillStyle = "#7da8e0"; ctx.fillRect(rx - 3.5, ry - 3.5, 7, 7);
-            } else if (rm.type === "monolith") {
-                ctx.fillStyle = rm.monolithState === "cleared" ? "#8c92a4" : "#d946ef"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
-            } else if (rm.type === "miniboss") {
-                ctx.fillStyle = rm.cleared ? "#8c92a4" : "#ff384c"; ctx.fillRect(rx - 4, ry - 4, 8, 8);
-            } else if (rm.type === "stairs") {
-                ctx.fillStyle = "#6ee7ff"; ctx.fillRect(rx - 4.5, ry - 4.5, 9, 9);
-                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.strokeRect(rx - 4.5, ry - 4.5, 9, 9);
-            }
-        }
-    }
-
-    const px = ((g.ship.x + g.arenaW) / (g.arenaW * 2)) * mw;
-    const py = ((g.ship.y + g.arenaH) / (g.arenaH * 2)) * mh;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(px - 3.5, py - 3.5, 7, 7);
-    ctx.strokeStyle = "#08090c";
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(px - 3.5, py - 3.5, 7, 7);
-
-    if (legEl) {
-        legEl.innerHTML = `
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#ffffff"></i>TÚ</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#e5c158"></i>COFRE</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#9ce6f2"></i>TIENDA</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#f5a9c4"></i>SAPHY</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#76d694"></i>INVERN.</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#d946ef"></i>MONOLITO</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#d9a973"></i>DESCANSO</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#7da8e0"></i>SERVIDOR</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#ff384c"></i>MINIJEFE</span>
-            <span class="pause-leg-item"><i class="pause-leg-dot" style="background:#6ee7ff"></i>SALIDA</span>
-        `;
-    }
+    if (titleEl) titleEl.textContent = formatPauseMapTitle(g);
+    const info = renderTacticalMinimap(ctx, mw, mh, g, performance.now() / 1000, { isPause: true });
+    if (legEl) legEl.innerHTML = buildMapLegendHtml(info, g);
 }
 
 export function openPauseMenu(g) {

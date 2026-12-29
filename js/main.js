@@ -306,6 +306,8 @@ class AphynLiesGame {
         }
         el.setAttribute("data-scale", scaleMode);
         el.setAttribute("data-mood", mood);
+        document.body?.setAttribute("data-scale", scaleMode);
+        document.body?.setAttribute("data-mood", mood);
     }
 
     applyTouchComfort() {
