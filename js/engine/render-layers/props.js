@@ -8,7 +8,9 @@ import {
 } from "./props/stations-armory.js";
 import {
     drawPlanterProp, drawStairsProp, drawFlowerChuteProp,
-    drawCuriosityProp, drawSaphyStationProp
+    drawCuriosityProp, drawSaphyStationProp,
+    drawPilotConsoleProp, drawPilotMemoriesProp, drawPilotCollectiblesProp,
+    drawPilotBedProp, drawM3RTableBlueprintProp
 } from "./props/stations-refugio.js";
 import {
     drawRealityPillarProp, drawRealityExitProp,
@@ -329,7 +331,7 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
         const isHoriz = Boolean(st.horizontal);
         ctx.save();
         if (isHoriz) ctx.rotate(Math.PI / 2);
-        const span = isHoriz ? 114 : 50;
+        const span = st.gateSpan || (isHoriz ? 114 : 50);
         ctx.fillStyle = "#181a24"; ctx.strokeStyle = "#dcd6c2"; ctx.lineWidth = 2;
         ctx.fillRect(-14, -span - 16, 28, 16); ctx.strokeRect(-14, -span - 16, 28, 16);
         ctx.fillRect(-14, span, 28, 16);       ctx.strokeRect(-14, span, 28, 16);
@@ -386,6 +388,11 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
     }
 
     if (kind === "saphy") { drawSaphyStationProp(ctx, st, nowSec, bob, sprites); ctx.restore(); return; }
+    if (kind === "pilot_console") { drawPilotConsoleProp(ctx, st, nowSec); ctx.restore(); return; }
+    if (kind === "pilot_memories") { drawPilotMemoriesProp(ctx, st, nowSec); ctx.restore(); return; }
+    if (kind === "pilot_collectibles") { drawPilotCollectiblesProp(ctx, st, nowSec); ctx.restore(); return; }
+    if (kind === "pilot_bed") { drawPilotBedProp(ctx, st, nowSec); ctx.restore(); return; }
+    if (kind === "m3r_blueprint") { drawM3RTableBlueprintProp(ctx, st, nowSec); ctx.restore(); return; }
     if (kind === "wild_bloom" || kind === "wild_seed") { drawWildForageProp(ctx, st, nowSec, bob); ctx.restore(); return; }
     if (kind === "server_terminal") {
         // Retro glowing mainframe breach console for Zona 1 Sala de Servidores

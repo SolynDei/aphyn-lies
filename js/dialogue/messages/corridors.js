@@ -28,7 +28,7 @@ export function getFirstPasilloDialogue(save) {
                 },
                 {
                     label: "«¿Cómo llegaste hasta aquí antes que yo?»",
-                    onPick: () => { if (save) addInstability(save, 6); },
+                    onPick: () => { if (save) addInstability(save, 3); },
                     lines: [
                         { speaker: "SAPHYNIEL", portrait: "serious", text: "Accesos de servicio del Relicario. No son aptos para tu chasis." },
                         { speaker: "SAPHYNIEL", portrait: "neutral", text: "Ahorra energía y prepárate para la siguiente sala." }
@@ -127,7 +127,7 @@ export function getCorridorDialogue(floor, nextRoom, rewardType, isBeforeBoss, s
         const warmMap = {
             shop: [
                 { portrait: "smug", text: "Ah, la chatarra ambulante instaló su puesto otra vez. Aprovecha para gastar tus Fichas antes de que se pierdan." },
-                { portrait: "deadpan", text: "...¿Por qué siempre te mira con tanta complicidad? Qué robot más particular." }
+                { portrait: "confused", text: "...¿Por qué siempre te mira con tanta complicidad? Qué robot más particular." }
             ],
             flower: [
                 { portrait: "happy", text: "Flores Lunares frescas en este pasillo. Guárdalas bien, esas sí vuelven contigo al Refugio." },

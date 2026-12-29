@@ -2,27 +2,15 @@
 // Complete canonical finale script matching GUION.md.
 // 100% DOM-free & headless-testable.
 
-export function countSecretClues(save) {
-    if (!save) return 0;
-    let clues = 0;
-    if (save.titleSecretFound) clues++;
-    if ((save.affinity || 0) >= 4) clues++;
-    if ((save.stats?.loreFound || 0) >= 2) clues++;
-    if (save.stats?.flowerSecretSeen) clues++;
-    if ((save.instability || 0) >= 55) clues++;
-    if ((save.stats?.realityBlackBoxesRead?.length || 0) >= 1) clues++;
-    return clues;
-}
+import { countSecretClues, evaluateEndingGates } from "../../data/pilot-records.js";
+export { countSecretClues };
 
 export function canUnlockTrueRoute(save) {
-    return Boolean(save?.deuxCleared || save?.stats?.deuxRelicSeen || true) && countSecretClues(save) >= 4;
+    return evaluateEndingGates(save).endingAReady;
 }
 
 export function canUnlockEndingB(save) {
-    if (!save) return false;
-    const gifts = save.stats?.giftsGiven || {};
-    const hasCoreGifts = Boolean(gifts.lentes_lab && gifts.reloj_roto);
-    return canUnlockTrueRoute(save) && (save.affinity || 0) >= 4 && hasCoreGifts && Boolean(save.stats?.deuxRelicSeen);
+    return evaluateEndingGates(save).endingBReady;
 }
 
 // Scene 6.1 — Meeting Aphyn at La Antena del Núcleo
@@ -283,6 +271,10 @@ export function getEndingADialogue() {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
             meta: "OBJETOS PERDIDOS // CIERRE",
+            voiceSrc: "assets/audio/voice/m3r/ending_a_m3r.mp3",
+            voiceDurationSec: 4.25,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "«*bip-bop*… Cierre de caja registrado. Buenas noches, señorita. Buenas noches, joven piloto.»"
         },
         {
@@ -317,6 +309,10 @@ export function getEndingBDialogue() {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
             meta: "MUELLE LUNAR // DESPEDIDA",
+            voiceSrc: "assets/audio/voice/m3r/ending_b_m3r.mp3",
+            voiceDurationSec: 4.45,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "«*bip-bop*… Última anotación de bitácora: salió el último empleado. Buen viaje de regreso a casa.»"
         },
         {
@@ -341,6 +337,11 @@ export function getEndingBDialogue() {
             silhouettePortrait: "neutral",
             radioLabel: "FRECUENCIA TERRESTRE",
             meta: "SEÑAL ENTRANTE // TIERRA",
+            voiceSrc: "assets/audio/voice/story/ending_b_earth.mp3",
+            voiceDurationSec: 4.13,
+            voiceVol: 1.08,
+            voiceLock: true,
+            radioStatic: false,
             text: "«…¿Hola? Repetidor lunar… ¿hay alguien todavía allá arriba?»"
         }
     ];

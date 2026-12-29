@@ -59,15 +59,16 @@ export const STORY_CHAPTERS = [
                 choices: [
                     {
                         label: "«Entendido. Volveré a descender para purgar el sector.»",
-                        replyPortrait: "neutral",
-                        reply: "Bien. Sin preguntas innecesarias. Ese es el comportamiento que espero de una unidad operativa."
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/ch1_r1.mp3", voiceDurationSec: 6.13, voiceVol: 1.12, radioStatic: false, text: "Bien. Sin preguntas innecesarias. Ese es el comportamiento que espero de una unidad operativa." }
+                        ]
                     },
                     {
                         label: "«¿Por qué siguen reproduciéndose si nadie controla el Tablero?»",
-                        onPick: () => { addInstability(save, 8); onInstability?.(8); },
+                        onPick: () => { addInstability(save, 5); onInstability?.(5); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "serious", text: "Rutinas automáticas de fabricación. Llevan demasiado tiempo encendidas sin supervisión humana." },
-                            { speaker: "SAPHYNIEL", portrait: "neutral", text: "No pienses de más en eso. Haz tu turno." }
+                            { speaker: "SAPHYNIEL", portrait: "serious", voiceSrc: "assets/audio/voice/story/ch1_r2a.mp3", voiceDurationSec: 6.05, voiceVol: 1.12, radioStatic: false, text: "Rutinas automáticas de fabricación. Llevan demasiado tiempo encendidas sin supervisión humana." },
+                            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/ch1_r2b.mp3", voiceDurationSec: 2.84, voiceVol: 1.12, radioStatic: false, text: "No pienses de más en eso. Haz tu turno." }
                         ]
                     }
                 ]
@@ -101,15 +102,16 @@ export const STORY_CHAPTERS = [
                 choices: [
                     {
                         label: "«Afirmativo. Ignoraré los chasis inactivos.»",
-                        replyPortrait: "neutral",
-                        reply: "Perfecto. Procura regresar de una pieza... reparar el teletransporte consume demasiada energía."
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/ch2_r1.mp3", voiceDurationSec: 6.36, voiceVol: 1.12, radioStatic: false, text: "Perfecto. Procura regresar de una pieza... reparar el teletransporte consume demasiada energía." }
+                        ]
                     },
                     {
                         label: "«Se parecían demasiado a los de la bóveda donde desperté.»",
-                        onPick: () => { addInstability(save, 12); onInstability?.(12); },
+                        onPick: () => { addInstability(save, 7); onInstability?.(7); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "serious", text: "...Es fabricación en serie, unidad. Todos los drones de enlace salen del mismo molde." },
-                            { speaker: "SAPHYNIEL", portrait: "sad", text: "No empieces a imaginar cosas donde solo hay metal." }
+                            { speaker: "SAPHYNIEL", portrait: "serious", voiceSrc: "assets/audio/voice/story/ch2_r2a.mp3", voiceDurationSec: 5.69, voiceVol: 1.12, radioStatic: false, text: "...Es fabricación en serie, unidad. Todos los drones de enlace salen del mismo molde." },
+                            { speaker: "SAPHYNIEL", portrait: "sad", voiceSrc: "assets/audio/voice/story/ch2_r2b.mp3", voiceDurationSec: 3.53, voiceVol: 1.12, radioStatic: false, text: "No empieces a imaginar cosas donde solo hay metal." }
                         ]
                     }
                 ]
@@ -143,16 +145,17 @@ export const STORY_CHAPTERS = [
                 choices: [
                     {
                         label: "«¿Tienes miedo de lo que hay en la antena?»",
-                        onPick: () => { addInstability(save, 15); onInstability?.(15); },
+                        onPick: () => { addInstability(save, 9); onInstability?.(9); },
                         lines: [
-                            { speaker: "SAPHYNIEL", portrait: "sad", text: "...No es miedo a la antena. Es miedo a lo que pasa siempre después de que llegas al final." },
-                            { speaker: "SAPHYNIEL", portrait: "serious", text: "Olvida lo que dije. Haz lo que debas hacer." }
+                            { speaker: "SAPHYNIEL", portrait: "sad", voiceSrc: "assets/audio/voice/story/ch3_r1a.mp3", voiceDurationSec: 6.18, voiceVol: 1.12, radioStatic: false, text: "...No es miedo a la antena. Es miedo a lo que pasa siempre después de que llegas al final." },
+                            { speaker: "SAPHYNIEL", portrait: "serious", voiceSrc: "assets/audio/voice/story/ch3_r1b.mp3", voiceDurationSec: 2.85, voiceVol: 1.12, radioStatic: false, text: "Olvida lo que dije. Haz lo que debas hacer." }
                         ]
                     },
                     {
                         label: "«Terminaré la misión. Restableceré la señal.»",
-                        replyPortrait: "sad",
-                        reply: "...Siempre dices lo mismo cuando llegas tan lejos. Ve con cuidado."
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "sad", voiceSrc: "assets/audio/voice/story/ch3_r2.mp3", voiceDurationSec: 4.77, voiceVol: 1.12, radioStatic: false, text: "...Siempre dices lo mismo cuando llegas tan lejos. Ve con cuidado." }
+                        ]
                     }
                 ]
             }

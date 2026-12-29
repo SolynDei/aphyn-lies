@@ -11,7 +11,7 @@ import {
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx, drawSaphyrosWorldFx, drawSaphyrosReloadBar
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -407,13 +407,16 @@ export class Renderer2D {
             drawPrincessComposite(ctx, enemies, nowSec);
         }
 
-        // Central live hologram projection floating inside the Bestiary room (cached bitmap = ZERO lag!)
-        if (arenaMode === "bestiary" && state.bestiary?.holoKind && !state.bestiary?.duelEnemy) {
+        // Central live hologram projection floating inside the Bestiary / integrated Refugio Museum (cached bitmap = ZERO lag!)
+        if ((arenaMode === "bestiary" || arenaMode === "refugio") && state.bestiary?.holoKind && !state.bestiary?.duelEnemy) {
             const hKind = state.bestiary.holoKind;
             const hState = state.bestiary?.holoState || "defeated";
+            const hx = state.bestiary?.holoX ?? 0;
+            const hy = state.bestiary?.holoY ?? 20;
             const hBob = Math.sin(nowSec * 2.8) * 4;
             ctx.save();
-            // Flat soft cyan light beam from emitter pad (0, 20)
+            ctx.translate(hx, hy - 20);
+            // Flat soft cyan light beam from emitter pad
             ctx.fillStyle = hState === "unseen" ? "rgba(86,98,124,0.16)" : "rgba(110,231,255,0.14)";
             ctx.beginPath();
             ctx.moveTo(-40, 22); ctx.lineTo(40, 22);
@@ -504,7 +507,8 @@ export class Renderer2D {
                 monitoring: [-1032, -332, 616, 604],
                 lounge:     [-372, 310, 744, 268],
                 greenhouse: [418, -572, 614, 544],
-                armory:     [418, 28, 614, 544]
+                armory:     [418, 28, 790, 544],
+                museum:     [248, 602, 1128, 650]
             };
             for (const [wing, [rx, ry, rw, rh]] of Object.entries(wingRects)) {
                 if (state.roomsSeen[wing]) continue;
@@ -547,6 +551,8 @@ export class Renderer2D {
         drawPendingSpawns(ctx, pendingSpawns, nowSec);
         drawSlashArcs(ctx, this.slashes);
         if (state.delayedSlashes?.length) drawDelayedSlashes(ctx, state.delayedSlashes, nowSec);
+        drawSaphyrosWorldFx(ctx, state, nowSec);
+        drawSaphyrosReloadBar(ctx, ship, nowSec);
         drawBullets(ctx, bullets, nowSec);
 
         // Passive Radar Pulse System (subtle sonar sweep + faint light pings on hidden / behind-wall enemies!)

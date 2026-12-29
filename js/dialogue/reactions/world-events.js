@@ -29,7 +29,7 @@ export const WORLD_REACTION_EVENTS = [
                 choices: [
                     {
                         label: "«El archivo decía que la Tierra lleva 180 años en silencio.»",
-                        onPick: () => { addInstability(save, 14); onInstability?.(14); },
+                        onPick: () => { addInstability(save, 6); onInstability?.(6); },
                         lines: [
                             { speaker: "SAPHYNIEL", portrait: "serious", text: "...Es un error de sincronización de reloj. Te ordené purgar el sector, no leer basura vieja." },
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "Por favor... no sigas rompiendo paredes." }
@@ -104,7 +104,7 @@ export const WORLD_REACTION_EVENTS = [
                 choices: [
                     {
                         label: "««APHYN LIES» forma tu nombre al reordenarlo.»",
-                        onPick: () => { addInstability(save, 18); onInstability?.(18); },
+                        onPick: () => { addInstability(save, 8); onInstability?.(8); },
                         lines: [
                             { speaker: "SAPHYNIEL", portrait: "serious", text: "...Silencio. Eso es solo una coincidencia de nomenclatura del protocolo." },
                             { speaker: "SAPHYNIEL", portrait: "sad", text: "No te acerques a esa puerta de memoria todavía, piloto." }
@@ -129,7 +129,7 @@ export const WORLD_REACTION_EVENTS = [
         lines: [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "deadpan",
+                portrait: "serious",
                 voiceSrc: "assets/audio/voice/story/ev_cam_egg.mp3",
                 voiceDurationSec: 7.56,
                 voiceVol: 1.12,
@@ -143,7 +143,7 @@ export const WORLD_REACTION_EVENTS = [
                     },
                     {
                         label: "«Solo estaba probando los sensores.»",
-                        replyPortrait: "deadpan",
+                        replyPortrait: "neutral",
                         reply: "Los sensores están bien. Vuelve al Búnker cuando estés listo."
                     }
                 ]
@@ -185,7 +185,7 @@ export const WORLD_REACTION_EVENTS = [
                         },
                         {
                             label: "«¿No figuraba esa sinergia en el manual del Relicario?»",
-                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: () => { addInstability(save, 3); onInstability?.(3); },
                             replyPortrait: warm ? "neutral" : "serious",
                             reply: warm
                                 ? "El manual oficial es bastante aburrido, la verdad. Digamos que... improvisar siempre estuvo permitido si sobrevives."
@@ -231,7 +231,7 @@ export const WORLD_REACTION_EVENTS = [
                         },
                         {
                             label: "«¿Cómo sobrevivieron semillas así bajo el Búnker?»",
-                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: () => { addInstability(save, 3); onInstability?.(3); },
                             replyPortrait: warm ? "sad" : "serious",
                             reply: warm
                                 ? "Supongo que la vida lunar es más terca de lo que parece... incluso entre tanta piedra y silencio."
@@ -279,7 +279,7 @@ export const WORLD_REACTION_EVENTS = [
                         },
                         {
                             label: "«¿Quién instaló ese obelisco en el Salón Central?»",
-                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: () => { addInstability(save, 3); onInstability?.(3); },
                             replyPortrait: close ? "serious" : (warm ? "neutral" : "serious"),
                             reply: close
                                 ? "Es un regulador antiguo del Relicario para turnos de alto riesgo. Mejor no buscarle más lecturas de las que tiene."
@@ -327,7 +327,7 @@ export const WORLD_REACTION_EVENTS = [
                         },
                         {
                             label: "«¿Qué eran exactamente esos corredores entre zonas?»",
-                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: () => { addInstability(save, 3); onInstability?.(3); },
                             replyPortrait: warm ? "serious" : "neutral",
                             reply: warm
                                 ? "Conductos de enlace entre cámaras profundas. Cuando la señal tiembla, tu nave queda atrapada un instante en el tránsito."

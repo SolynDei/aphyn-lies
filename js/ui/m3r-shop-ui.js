@@ -74,13 +74,27 @@ function playM3RLineAudio(g, lineObj, pitchBase = 500) {
     playM3RBlip(g, pitchBase);
 }
 
-function isSaphyPresentInShop(g, mode) {
+export function isSaphyPresentInShop(g, mode, roomId = null) {
     if (mode === "refugio") return Boolean(g.save?.metIntro);
     if (!g.save?.refugioQuest?.locatorGiven) return false;
-    const activeRm = g.dungeon?.rooms?.find((r) => r.id === g.dungeon?.activeRoomId);
-    if (activeRm?.hasSaphy) return true;
-    if (g.pasilloState?.hasSaphy) return true;
-    return Boolean(g.stations?.some((s) => s.id === "dng_saphy" || s.id === "cam_saphy" || s.id === "reality_hub_saphy"));
+    if (g.mode === "COMBAT" && g.dungeon) {
+        const targetId = roomId ?? g.dungeon.activeRoomId;
+        const rooms = g.dungeon.rooms;
+        const activeRm = Array.isArray(rooms)
+            ? (rooms.find((r) => r?.id === targetId) || rooms[targetId])
+            : rooms?.[targetId];
+        if (!activeRm) return false;
+        return Boolean(
+            activeRm.hasSaphy
+            || g.stations?.some((s) => s.roomId === activeRm.id && s.id === "dng_saphy")
+        );
+    }
+    if (g.pasilloState && (g.mode === "PASILLO" || !g.dungeon)) {
+        return Boolean(
+            g.stations?.some((s) => s.id === "pasillo_saphy" || s.id === "cam_saphy" || s.id === "reality_hub_saphy")
+        );
+    }
+    return false;
 }
 
 function showSaphyCameo(g, cameo, { playVoice = false } = {}) {
@@ -267,7 +281,7 @@ function renderStall(g) {
                </div>`;
 
         return `
-            <button type="button" class="m3r-shelf-item is-${spot.row}${it.sold ? " is-sold" : ""}${it.isOffer && !it.sold ? " is-offer" : ""}" data-slot="${it.slot}" style="left:${spot.left}%; bottom:${spot.bottom}%;" ${it.sold ? "disabled" : ""} aria-label="${fullLabel} ${it.cost} ${unit}">
+            <button type="button" class="m3r-shelf-item is-${spot.row}${it.sold ? " is-sold" : ""}${it.isOffer && !it.sold ? " is-offer" : ""}${it.isUnique && !it.sold ? " is-unique" : ""}" data-slot="${it.slot}" style="left:${spot.left}%; bottom:${spot.bottom}%;" ${it.sold ? "disabled" : ""} aria-label="${fullLabel} ${it.cost} ${unit}">
                 <span class="m3r-oot-cursor" aria-hidden="true"></span>
                 ${it.isOffer && !it.sold ? renderOfertaTentSvg() : ""}
                 <div class="m3r-shelf-sprite">
@@ -529,9 +543,10 @@ function bindM3RShopOnce(g) {
     });
 }
 
-export function openM3RShop(g, { mode = "bunker", skipIntro = false, isFirstShopFollowup = false } = {}) {
+export function openM3RShop(g, { mode = "bunker", skipIntro = false, isFirstShopFollowup = false, roomId = null } = {}) {
     bindM3RShopOnce(g);
     ensureM3RSaveState(g.save);
+    const saphyPresent = isSaphyPresentInShop(g, mode, roomId);
 
     if (mode === "bunker" && !skipIntro) {
         if (!g.save.seenDialogues) g.save.seenDialogues = {};
@@ -539,10 +554,10 @@ export function openM3RShop(g, { mode = "bunker", skipIntro = false, isFirstShop
             g.save.seenDialogues.first_shop = true;
             persistSave(g.save);
             g.ui.showVN(
-                getFirstShopMeetingLines(g.save),
+                getFirstShopMeetingLines(g.save, { saphyPresent }),
                 "TIENDA // PRIMER CONTACTO",
-                () => openM3RShop(g, { mode: "bunker", skipIntro: true, isFirstShopFollowup: true }),
-                { inPerson: true }
+                () => openM3RShop(g, { mode: "bunker", skipIntro: true, isFirstShopFollowup: true, roomId }),
+                { inPerson: saphyPresent }
             );
             return;
         }
@@ -582,7 +597,6 @@ export function openM3RShop(g, { mode = "bunker", skipIntro = false, isFirstShop
         greetObj = pickM3RGreetingLine(g.save, { mode, zone, isFirstShopFollowup });
     }
 
-    const saphyPresent = isSaphyPresentInShop(g, mode);
     activeCtx = {
         mode,
         state,

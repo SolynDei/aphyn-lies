@@ -1,6 +1,8 @@
 // Debug Audio Test Modal — Visualize, filter, audition & jump into the real scene for all 123 voice MP3s!
 
 import { VOICE_TEST_CHAPTERS, VOICE_TEST_ENTRIES } from "../data/voice-test-catalog.js";
+import { VOCAL_REACTION_FAMILIES, VOCAL_REACTIONS } from "../data/vocal-reactions.js";
+import { SAPHYROS_VOICE_CATEGORIES, SAPHYROS_VOICE_CLIPS } from "../data/saphyros-voices.js";
 import { PrologueAudioFx } from "../engine/audio/prologue-fx.js";
 import {
     getSaphyPowerWakeupDialogue, getMonitoringBriefingDialogue,
@@ -8,7 +10,7 @@ import {
     getLocatorGrantedDialogue
 } from "../dialogue/story/restoration.js";
 import { STORY_CHAPTERS, getNormalEndingResetDialogue } from "../dialogue/story/chapters.js";
-import { getFirstInvernaderoDialogue, AFFINITY_MESSAGE_EVENTS } from "../dialogue/messages/affinity-saphy.js";
+import { getFirstInvernaderoDialogue, getFirstArmoryDialogue, AFFINITY_MESSAGE_EVENTS } from "../dialogue/messages/affinity-saphy.js";
 import { getCorridorDialogue } from "../dialogue/messages/corridors.js";
 import { getGiftReactionScene } from "../dialogue/reactions/gifts.js";
 import { WORLD_REACTION_EVENTS } from "../dialogue/reactions/world-events.js";
@@ -82,6 +84,13 @@ function playEntryAudio(dbg, entry, cardEl) {
         } catch {
             // Fall through to clean clip playback
         }
+    }
+    if (entry.isReaction && g.audio?.playVocalReaction) {
+        activeHandle = g.audio.playVocalReaction(entry.src, {
+            volMult: 0.90,
+            onEnded: () => { if (activeId === entry.id) stopActiveAudio(); }
+        });
+        return;
     }
     if (g.audio?.playVoiceClip) {
         activeHandle = g.audio.playVoiceClip(entry.src, {
@@ -162,6 +171,8 @@ function launchScene(dbg, key) {
         case "after_meme": show(getAphylMemeEndingDialogue(), "FINAL MEME // :v"); return;
         case "inv_cold": show(getFirstInvernaderoDialogue({ affinity: 0 }), "INVERNADERO // FRÍA"); return;
         case "inv_warm": show(getFirstInvernaderoDialogue({ affinity: 3 }), "INVERNADERO // CÁLIDA"); return;
+        case "armory_cold": show(getFirstArmoryDialogue({ affinity: 0 }), "ARMERÍA // FRÍA"); return;
+        case "armory_warm": show(getFirstArmoryDialogue({ affinity: 3 }), "ARMERÍA // CÁLIDA"); return;
         case "msg_seals_1":
         case "msg_flower_secret":
         case "msg_aff2_thaw":
@@ -278,13 +289,21 @@ export function closeDebugAudioTest() {
 export function mountDebugAudioTest(container, dbg) {
     stopActiveAudio();
     if (!container) return;
+    let modeTab = "story"; // "story" | "reactions"
     let charFilter = "ALL";
     let chapFilter = "ALL";
+    let famFilter = "ALL";
     let query = "";
+    let scatFilter = "ALL";
 
     container.innerHTML = `
         <div class="aud-inline">
-            <div class="aud-toolbar">
+            <div class="aud-section-switch" data-role="mode-switch">
+                <button type="button" class="dbg-btn on" data-mode="story">HISTORIA (${VOICE_TEST_ENTRIES.length})</button>
+                <button type="button" class="dbg-btn" data-mode="reactions">REACCIONES VOCALES (${VOCAL_REACTIONS.length})</button>
+                <button type="button" class="dbg-btn" data-mode="saphyros">SAPHYROS (${SAPHYROS_VOICE_CLIPS.length})</button>
+            </div>
+            <div class="aud-toolbar" data-role="story-bar">
                 <div class="aud-chars">
                     <button type="button" class="dbg-btn on" data-char="ALL">TODOS (${VOICE_TEST_ENTRIES.length})</button>
                     <button type="button" class="dbg-btn" data-char="SAPHYNIEL">SAPHYNIEL (${VOICE_TEST_ENTRIES.filter((e) => e.character === "SAPHYNIEL").length})</button>
@@ -299,13 +318,149 @@ export function mountDebugAudioTest(container, dbg) {
                 <input class="aud-search" data-role="search" type="search" placeholder="Buscar escena, texto o .mp3..." />
                 <button type="button" class="dbg-btn danger" data-role="stop">■ DETENER</button>
             </div>
+            <div class="aud-toolbar hidden" data-role="react-bar">
+                <div class="aud-chars">
+                    <button type="button" class="dbg-btn on" data-fam="ALL">TODAS (${VOCAL_REACTIONS.length})</button>
+                    ${VOCAL_REACTION_FAMILIES.map((f) => `<button type="button" class="dbg-btn" data-fam="${f.id}">${f.title} (${VOCAL_REACTIONS.filter((v) => v.family === f.id).length})</button>`).join("")}
+                </div>
+                <input class="aud-search" data-role="react-search" type="search" placeholder="Buscar sonido, emoción o retrato..." />
+                <button type="button" class="dbg-btn danger" data-role="stop-react">■ DETENER</button>
+            </div>
+            <div class="aud-toolbar hidden" data-role="saphy-bar">
+                <select class="aud-select" data-role="scat">
+                    <option value="ALL">TODAS LAS CATEGORÍAS (${SAPHYROS_VOICE_CLIPS.length})</option>
+                    ${SAPHYROS_VOICE_CATEGORIES.map((c) => `<option value="${c.id}">${c.label} (${SAPHYROS_VOICE_CLIPS.filter((v) => v.cat === c.id).length})</option>`).join("")}
+                </select>
+                <input class="aud-search" data-role="saphy-search" type="search" placeholder="Buscar frase, referencia o .mp3..." />
+                <button type="button" class="dbg-btn danger" data-role="stop-saphy">■ DETENER</button>
+            </div>
             <div class="aud-list" data-role="list"></div>
         </div>
     `;
     modalEl = container;
 
     const listEl = container.querySelector('[data-role="list"]');
+    const storyBar = container.querySelector('[data-role="story-bar"]');
+    const reactBar = container.querySelector('[data-role="react-bar"]');
+    const saphyBar = container.querySelector('[data-role="saphy-bar"]');
+
+    const renderSaphyros = () => {
+        const q = query.trim().toLowerCase();
+        const filtered = SAPHYROS_VOICE_CLIPS.filter((c) => {
+            if (scatFilter !== "ALL" && c.cat !== scatFilter) return false;
+            const catMeta = SAPHYROS_VOICE_CATEGORIES.find((x) => x.id === c.cat);
+            const hay = `${c.id} ${c.text} ${c.tag || ""} ${c.cat} ${catMeta?.label || ""} ${c.src}`.toLowerCase();
+            if (q && !hay.includes(q)) return false;
+            return true;
+        });
+        if (!filtered.length) {
+            listEl.innerHTML = `<div class="aud-empty">No hay líneas de Saphyros que coincidan con el filtro actual.</div>`;
+            return;
+        }
+        const sections = [];
+        for (const cat of SAPHYROS_VOICE_CATEGORIES) {
+            const items = filtered.filter((c) => c.cat === cat.id);
+            if (!items.length) continue;
+            sections.push(`
+                <div class="aud-chap">
+                    <div class="aud-chap-head">
+                        <span>${cat.label} · ${items.length}</span>
+                        <span class="aud-chap-sub">P${cat.priority} · cd ${cat.cdSec}s · ${Math.round(cat.chance * 100)}% — ${cat.desc}</span>
+                    </div>
+                    <div class="aud-grid">
+                        ${items.map((c) => `
+                            <div class="aud-card is-saphy ${activeId === c.id ? "is-playing" : ""}" data-sid="${c.id}">
+                                <div class="aud-card-top">
+                                    <span class="aud-badge">P${c.priority}</span>
+                                    <span class="aud-prof">${c.tag || cat.label.toUpperCase()}</span>
+                                    <span class="aud-dur">${c.durSec.toFixed(2)}s</span>
+                                </div>
+                                <div class="aud-text">${c.text}</div>
+                                <div class="aud-file">${c.src}</div>
+                                <div class="aud-prog"><div class="aud-prog-fill"></div></div>
+                                <div class="aud-card-acts">
+                                    <button type="button" class="dbg-btn aud-play-btn">${activeId === c.id ? "■ PARAR" : "▶ PROBAR"}</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `);
+        }
+        listEl.innerHTML = sections.join("");
+        listEl.querySelectorAll(".aud-card[data-sid]").forEach((cardEl) => {
+            const sid = cardEl.getAttribute("data-sid");
+            const item = SAPHYROS_VOICE_CLIPS.find((x) => x.id === sid);
+            if (!item) return;
+            cardEl.querySelector(".aud-play-btn")?.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                playEntryAudio(dbg, item, cardEl);
+            });
+        });
+    };
+
+    const renderReactions = () => {
+        const q = query.trim().toLowerCase();
+        const filtered = VOCAL_REACTIONS.filter((v) => {
+            if (famFilter !== "ALL" && v.family !== famFilter) return false;
+            const famMeta = VOCAL_REACTION_FAMILIES.find((f) => f.id === v.family);
+            const hay = `${v.id} ${v.label} ${v.tone} ${v.family} ${famMeta?.title || ""} ${(famMeta?.portraits || []).join(" ")} ${v.src}`.toLowerCase();
+            if (q && !hay.includes(q)) return false;
+            return true;
+        });
+
+        if (!filtered.length) {
+            listEl.innerHTML = `<div class="aud-empty">No hay reacciones vocales que coincidan con el filtro actual.</div>`;
+            return;
+        }
+
+        const sections = [];
+        for (const fam of VOCAL_REACTION_FAMILIES) {
+            const items = filtered.filter((v) => v.family === fam.id);
+            if (!items.length) continue;
+            sections.push(`
+                <div class="aud-chap">
+                    <div class="aud-chap-head">
+                        <span>${fam.title} · ${items.length}</span>
+                        <span class="aud-chap-sub">${fam.sub} · retratos: ${fam.portraits.join(", ")}</span>
+                    </div>
+                    <div class="aud-grid">
+                        ${items.map((v) => `
+                            <div class="aud-card is-reaction ${activeId === v.id ? "is-playing" : ""}" data-rid="${v.id}">
+                                <div class="aud-card-top">
+                                    <span class="aud-badge">${v.character}</span>
+                                    <span class="aud-prof">NO VERBAL · RADIO ANGELICAL</span>
+                                    <span class="aud-dur">${v.durSec.toFixed(2)}s</span>
+                                </div>
+                                <div class="aud-card-title">${v.label}</div>
+                                <div class="aud-req"><strong>Expresión:</strong> ${v.tone}</div>
+                                <div class="aud-file">${v.src}</div>
+                                <div class="aud-prog"><div class="aud-prog-fill"></div></div>
+                                <div class="aud-card-acts">
+                                    <button type="button" class="dbg-btn aud-play-btn">${activeId === v.id ? "■ PARAR" : "▶ PROBAR"}</button>
+                                </div>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `);
+        }
+        listEl.innerHTML = sections.join("");
+
+        listEl.querySelectorAll(".aud-card[data-rid]").forEach((cardEl) => {
+            const rid = cardEl.getAttribute("data-rid");
+            const v = VOCAL_REACTIONS.find((x) => x.id === rid);
+            if (!v) return;
+            cardEl.querySelector(".aud-play-btn")?.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                playEntryAudio(dbg, { ...v, isReaction: true }, cardEl);
+            });
+        });
+    };
+
     const render = () => {
+        if (modeTab === "reactions") { renderReactions(); return; }
+        if (modeTab === "saphyros") { renderSaphyros(); return; }
         const q = query.trim().toLowerCase();
         const filtered = VOICE_TEST_ENTRIES.filter((e) => {
             if (charFilter !== "ALL" && e.character !== charFilter) return false;
@@ -369,6 +524,53 @@ export function mountDebugAudioTest(container, dbg) {
         });
     };
 
+    container.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            stopActiveAudio();
+            modeTab = btn.getAttribute("data-mode");
+            query = "";
+            const sIn = container.querySelector('[data-role="search"]');
+            const rIn = container.querySelector('[data-role="react-search"]');
+            const spIn = container.querySelector('[data-role="saphy-search"]');
+            if (sIn) sIn.value = "";
+            if (rIn) rIn.value = "";
+            if (spIn) spIn.value = "";
+            container.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b === btn));
+            storyBar?.classList.toggle("hidden", modeTab !== "story");
+            reactBar?.classList.toggle("hidden", modeTab !== "reactions");
+            saphyBar?.classList.toggle("hidden", modeTab !== "saphyros");
+            render();
+        });
+    });
+    container.querySelector('[data-role="scat"]')?.addEventListener("change", (ev) => {
+        scatFilter = ev.target.value;
+        render();
+    });
+    container.querySelector('[data-role="saphy-search"]')?.addEventListener("input", (ev) => {
+        query = ev.target.value;
+        render();
+    });
+    container.querySelector('[data-role="stop-saphy"]')?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        stopActiveAudio();
+    });
+    container.querySelectorAll("[data-fam]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            famFilter = btn.getAttribute("data-fam");
+            container.querySelectorAll("[data-fam]").forEach((b) => b.classList.toggle("on", b === btn));
+            render();
+        });
+    });
+    container.querySelector('[data-role="react-search"]')?.addEventListener("input", (ev) => {
+        query = ev.target.value;
+        render();
+    });
+    container.querySelector('[data-role="stop-react"]')?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        stopActiveAudio();
+    });
     container.querySelectorAll("[data-char]").forEach((btn) => {
         btn.addEventListener("click", (ev) => {
             ev.stopPropagation();

@@ -47,7 +47,84 @@ export function drawArmoryPedestalProp(ctx, st, nowSec, bob) {
     ctx.fillStyle = unlocked ? "#f4f2ea" : "#4b4e5e";
     ctx.strokeStyle = "#08090c";
     ctx.lineWidth = 1.6;
-    if (st.weaponId === "pulse") {
+    if (st.mysterySlot) {
+        // Simple crisp black silhouette + golden '?' for upcoming prototype weapons!
+        ctx.fillStyle = "#06070a";
+        ctx.strokeStyle = "rgba(229, 193, 88, 0.42)";
+        ctx.lineWidth = 1.4;
+        if (st.mysteryKind === "scarf") {
+            ctx.beginPath();
+            ctx.moveTo(-18, -4); ctx.quadraticCurveTo(-4, -11, 12, -5);
+            ctx.quadraticCurveTo(21, -2, 20, 7);
+            ctx.quadraticCurveTo(8, 12, 0, 5);
+            ctx.quadraticCurveTo(-10, 12, -20, 6);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        } else {
+            // Elongated rifle/sniper silhouette
+            ctx.beginPath();
+            ctx.moveTo(-22, 3); ctx.lineTo(-10, -2); ctx.lineTo(2, -2);
+            ctx.lineTo(2, -7); ctx.lineTo(9, -7); ctx.lineTo(9, -2);
+            ctx.lineTo(24, -2); ctx.lineTo(24, 1.5); ctx.lineTo(6, 1.5);
+            ctx.lineTo(4, 7); ctx.lineTo(-1, 7); ctx.lineTo(-2, 1.5);
+            ctx.lineTo(-12, 2.5); ctx.lineTo(-22, 7);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = "#e5c158";
+        ctx.font = "900 18px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", 0, 1);
+        ctx.restore();
+        return;
+    }
+    if (st.weaponId === "saphyros") {
+        // Rifle de Francotirador «Saphyros» — Porcelain Ivory, Obsidian, Gold Filigree & Synthetic Sapphire Lens!
+        ctx.save();
+        ctx.rotate(-0.18);
+        ctx.scale(1.12, 1.12);
+        if (unlocked) {
+            const sp = 0.25 + Math.sin(nowSec * 4.5) * 0.14;
+            const sg = ctx.createRadialGradient(8, -1, 2, 8, -1, 18);
+            sg.addColorStop(0, `rgba(56, 189, 248, ${sp.toFixed(2)})`);
+            sg.addColorStop(1, "rgba(56, 189, 248, 0)");
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.arc(8, -1, 18, 0, Math.PI * 2); ctx.fill();
+        }
+        // Sculpted stock
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#56596a";
+        ctx.beginPath();
+        ctx.moveTo(-25, -2); ctx.lineTo(-10, -3); ctx.lineTo(-10, 4); ctx.lineTo(-24, 8); ctx.lineTo(-26, 3);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = unlocked ? "#e5c158" : "#6b6f80";
+        ctx.fillRect(-19, -2, 2.5, 8);
+        // Long twin-rail optical barrel + glowing sapphire core
+        ctx.fillStyle = unlocked ? "#161d2e" : "#383c4c";
+        ctx.fillRect(-10, -3.5, 34, 6); ctx.strokeRect(-10, -3.5, 34, 6);
+        ctx.fillStyle = unlocked ? "#38bdf8" : "#667085";
+        ctx.fillRect(4, -2, 19, 2.8);
+        ctx.fillStyle = unlocked ? "#e0f2fe" : "#808aa0";
+        ctx.fillRect(5, -1.2, 17, 1.2);
+        ctx.fillStyle = unlocked ? "#f5f1e4" : "#5c6072";
+        ctx.fillRect(-10, -5, 16, 2.5);
+        // Gold muzzle brake
+        ctx.fillStyle = unlocked ? "#e5c158" : "#6f7384";
+        ctx.fillRect(23, -4.5, 3.5, 8); ctx.strokeRect(23, -4.5, 3.5, 8);
+        // Elevated optical sapphire scope
+        ctx.fillStyle = unlocked ? "#1b2438" : "#3b3f50";
+        ctx.fillRect(-7, -10.5, 14, 4.5); ctx.strokeRect(-7, -10.5, 14, 4.5);
+        ctx.fillStyle = unlocked ? "#38bdf8" : "#6d768a";
+        ctx.fillRect(6, -11, 2.8, 5.5);
+        ctx.fillStyle = unlocked ? "#e5c158" : "#707486";
+        ctx.fillRect(-8, -11, 2.5, 5.5);
+        // Grip
+        ctx.fillStyle = unlocked ? "#1b2232" : "#353848";
+        ctx.beginPath();
+        ctx.moveTo(-10, 2.5); ctx.lineTo(-5.5, 2.5); ctx.lineTo(-8, 9.5); ctx.lineTo(-12, 9.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+    } else if (st.weaponId === "pulse") {
         // Carabina de Pulso Lunar — High-detail porcelain-ivory, obsidian & glowing cyan cell
         ctx.save();
         ctx.rotate(-0.14);

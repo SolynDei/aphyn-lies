@@ -11,3 +11,4 @@ export { drawDeuxBoss, drawDeuxOverlay } from "./entities/deux-entities.js";
 export { drawEmoteFx } from "./entities/emotes-fx.js";
 export { drawSantier67 } from "./entities/santier67.js";
 export { drawBullets } from "./entities/projectiles.js";
+export { drawSaphyrosWorldFx, drawSaphyrosReloadBar } from "./entities/saphyros-fx.js";

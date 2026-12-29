@@ -13,7 +13,7 @@ import { openSaphyConsole } from "../../ui/saphy-console-ui.js";
 import { rebuildRefugioStations } from "./refugio.js";
 
 export function openSaphynielPanel(g) {
-    openSaphyConsole(g, "talk");
+    openSaphyConsole(g, null);
 }
 
 export function openGiftPickerPanel(g) {
@@ -150,6 +150,6 @@ export function openBoonPicker(g, onDone = null) {
     });
 }
 
-export function openShopPanel(g, skipIntro = false) {
-    openM3RShop(g, { mode: "bunker", skipIntro });
+export function openShopPanel(g, skipIntro = false, opts = {}) {
+    openM3RShop(g, { mode: "bunker", skipIntro, ...opts });
 }

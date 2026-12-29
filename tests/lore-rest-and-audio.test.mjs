@@ -60,9 +60,9 @@ test("save.js persists and clamps independent musicVolume, sfxVolume, and voiceV
     assert.equal(clamped.settings.voiceVolume, DEFAULT_SAVE.settings.voiceVolume);
 });
 
-test("All 37 UNIDAD-M3R voice MP3 files exist on disk and are registered in VOICE_TEST_ENTRIES", () => {
+test("All 50 UNIDAD-M3R voice MP3 files exist on disk and are registered in VOICE_TEST_ENTRIES", () => {
     const m3rEntries = VOICE_TEST_ENTRIES.filter((e) => e.character === "M3R");
-    assert.equal(m3rEntries.length, 37);
+    assert.equal(m3rEntries.length, 50);
     for (const e of m3rEntries) {
         assert.ok(fs.existsSync(path.resolve(e.src)), `Missing M3R audio: ${e.src}`);
         assert.ok(fs.statSync(path.resolve(e.src)).size > 5000, `Suspiciously small MP3: ${e.src}`);

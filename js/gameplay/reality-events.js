@@ -10,7 +10,7 @@
 
 import { persistSave } from "../core/save.js";
 import { ENEMY_REGISTRY } from "../data/enemies-config.js";
-import { GIFT_CATALOG, GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
+import { GIFT_CATALOG, RANDOM_GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 import { getRealityEnemyBaseHp, rollUniqueSerial } from "./reality-enemies.js";
 import { pickBlackBoxLog } from "../dialogue/story/reality.js";
@@ -379,7 +379,7 @@ function grantRewardBundle(g, reward, x, y) {
         if (res.gotCrystal) g.r2d?.spawnFloatText?.(x, y - 28, "CRISTAL 04:17", "#c4a8ff", true);
         else g.r2d?.spawnFloatText?.(x, y - 28, `+${res.gold} ORO`, "#e5c158", false);
     } else if (reward.kind === "gift") {
-        const giftId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
+        const giftId = RANDOM_GIFT_IDS[(Math.random() * RANDOM_GIFT_IDS.length) | 0];
         const gift = GIFT_CATALOG[giftId];
         if (g.save) {
             if (!Array.isArray(g.save.gifts)) g.save.gifts = [];

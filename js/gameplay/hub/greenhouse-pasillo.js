@@ -125,6 +125,8 @@ export function enterPasillo(g, door, alreadyClaimed = false) {
     const slot = Math.max(1, Math.min(3, (door.nextRoom || 2) - 1));
     const { hasM3R, hasSaphy, saphyHasReward } = decideIntermissionGuests(g.run, slot, 3, { saphyAllowed: hasLocator, scope: `z${door.nextFloor || 1}` });
     const showSaphy = hasLocator && hasSaphy;
+    g.pasilloState.hasM3R = Boolean(hasM3R);
+    g.pasilloState.hasSaphy = Boolean(showSaphy);
     g.pasilloState.saphyHasReward = Boolean(showSaphy && (rw === "boon" || saphyHasReward));
 
     if (rw === "boon") {

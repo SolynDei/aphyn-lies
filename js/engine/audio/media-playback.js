@@ -152,6 +152,92 @@ export function stopVoiceClip(audio) {
     try { cur.stop(); } catch {}
 }
 
+export function stopVocalReaction(audio) {
+    const cur = audio._activeReaction;
+    audio._activeReaction = null;
+    if (!cur) return;
+    try { cur.stop(); } catch {}
+}
+
+// Lightweight dry Zelda-style vocal reaction playback:
+// Routed through voiceBus (respects Voces slider), NO radio static/click, NO voiceLock,
+// and strictly separate from _activeVoice so story voice lines never collide.
+export function playVocalReaction(audio, src, { volMult = 0.60, onEnded = null } = {}) {
+    stopVocalReaction(audio);
+    if (!audio.enabled || !src) { onEnded?.(); return null; }
+    audio.unlock();
+    let stopped = false;
+    let finished = false;
+    let srcNode = null;
+    let gainNode = null;
+    let el = null;
+
+    const finishOnce = () => {
+        if (finished || stopped) return;
+        finished = true;
+        if (audio._activeReaction === handle) audio._activeReaction = null;
+        onEnded?.();
+    };
+    const handle = {
+        stop: () => {
+            if (stopped) return;
+            stopped = true;
+            try { srcNode?.stop(); srcNode?.disconnect(); } catch {}
+            try { gainNode?.disconnect(); } catch {}
+            try { el?.pause(); } catch {}
+            if (audio._activeReaction === handle) audio._activeReaction = null;
+        }
+    };
+    audio._activeReaction = handle;
+
+    const playDecoded = (buf) => {
+        if (stopped || !audio.ctx || !audio.voiceBus) { finishOnce(); return; }
+        if (audio.ctx.state === "suspended") {
+            try { audio.ctx.resume?.().catch?.(() => {}); } catch {}
+        }
+        srcNode = audio.ctx.createBufferSource();
+        srcNode.buffer = buf;
+        gainNode = audio.ctx.createGain();
+        gainNode.gain.value = Math.max(0, Math.min(1.2, volMult));
+        srcNode.connect(gainNode);
+        gainNode.connect(audio.voiceBus);
+        srcNode.onended = () => finishOnce();
+        srcNode.start(audio.ctx.currentTime + 0.01);
+    };
+
+    const playHtmlFallback = () => {
+        if (stopped || typeof Audio === "undefined") { finishOnce(); return; }
+        try {
+            el = new Audio(src);
+            el.preload = "auto";
+            el.volume = Math.max(0, Math.min(1, audio.volume * (audio.voiceVolume ?? 0.90) * Math.min(1.0, volMult)));
+            el.addEventListener("ended", finishOnce, { once: true });
+            el.addEventListener("error", finishOnce, { once: true });
+            el.play().catch(finishOnce);
+        } catch {
+            finishOnce();
+        }
+    };
+
+    const cached = audio._voiceCache.get(src);
+    if (cached?.buffer && audio.ctx) {
+        playDecoded(cached.buffer);
+    } else if (cached?.raw && audio.ctx && typeof audio.ctx.decodeAudioData === "function") {
+        audio.ctx.decodeAudioData(cached.raw.slice(0))
+            .then((buf) => { audio._voiceCache.set(src, { buffer: buf, raw: null }); playDecoded(buf); })
+            .catch(playHtmlFallback);
+    } else if (typeof fetch === "function" && audio.ctx && typeof audio.ctx.decodeAudioData === "function") {
+        fetch(src)
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("fetch"))))
+            .then((ab) => audio.ctx.decodeAudioData(ab))
+            .then((buf) => { audio._voiceCache.set(src, { buffer: buf, raw: null }); playDecoded(buf); })
+            .catch(playHtmlFallback);
+    } else {
+        playHtmlFallback();
+    }
+    return handle;
+}
+
 export function playRadioClick(audio, isOpen = true) {
     if (!audio.enabled || !audio.ctx || !audio.sfxBus) return;
     const now = audio.ctx.currentTime;

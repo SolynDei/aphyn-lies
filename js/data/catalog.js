@@ -108,6 +108,29 @@ export const WEAPONS_REGISTRY = {
         unlockZone: 3,
         unlockHint: "Exclusivo de Zona 3: alcanza La Realidad (9 Flores)",
         unlockedByDefault: false
+    },
+    saphyros: {
+        id: "saphyros",
+        name: "Rifle Saphyros",
+        shortName: "SAPHYROS",
+        tag: "ARMA // FRANCOTIRADOR ÓPTICO",
+        desc: "Alineador óptico remoto de Saphyniel. Arrastra para trazar el corte (atraviesa muros y escudos). Todas las mejoras de Flores la potencian (Proyectiles amplía el cargador a 1/2/3 tiros) y la Recarga Activa dorada activa Sobrecarga Óptica.",
+        isSaphyros: true,
+        damage: 96,
+        overchargeMult: 1.48,
+        maxCutLength: 420,
+        minCutLength: 90,
+        reloadDuration: 1.48,
+        perfectWindowStart: 0.50,
+        perfectWindowEnd: 0.72,
+        jamPenalty: 0.62,
+        beamWidth: 20,
+        fireInterval: 0.14,
+        flowerCost: 0,
+        unlockZone: 3,
+        specialUnlock: "llave_alada",
+        unlockHint: "Entrega la Llave Alada (única · M3R en Zona 3) a Saphyniel",
+        unlockedByDefault: false
     }
 };
 
@@ -240,10 +263,9 @@ export const SKILL_COOLDOWNS = Object.fromEntries(
     Object.values(SKILLS_REGISTRY).map((s) => [s.id, s.cooldown])
 );
 
-// All transparent 1:1 portraits (15 Saphyniel expressions + UNIDAD-M3R Robot Merchant)
+// All transparent 1:1 portraits (13 Saphyniel expressions + UNIDAD-M3R / Deux / Aphyn / SAN-TIER 67)
 export const PORTRAITS = {
     neutral: "assets/img/portraits/saphy_neutral.png",
-    deadpan: "assets/img/portraits/saphy_deadpan.png",
     smug: "assets/img/portraits/saphy_smug.png",
     happy: "assets/img/portraits/saphy_happy.png",
     excited: "assets/img/portraits/saphy_excited.png",
@@ -251,11 +273,10 @@ export const PORTRAITS = {
     sad: "assets/img/portraits/saphy_sad.png",
     surprised: "assets/img/portraits/saphy_surprised.png",
     confused: "assets/img/portraits/saphy_confused.png",
-    shocked: "assets/img/portraits/saphy_worried.png",
     sleepy: "assets/img/portraits/saphy_sleepy.png",
     serious: "assets/img/portraits/saphy_serious.png",
     worried: "assets/img/portraits/saphy_worried.png",
-    flustered: "assets/img/portraits/saphy_flustered.png",
+    blush: "assets/img/portraits/saphy_blush.png",
     actually: "assets/img/portraits/saphy_actually.png",
     robot: "assets/img/portraits/robot_merchant.svg",
     deux: "assets/img/portraits/deux.svg",
@@ -271,7 +292,7 @@ export const GIFT_CATALOG = {
         id: "cinta_blanca",
         name: "Cinta Blanca",
         hearts: 1,
-        instability: 8,
+        instability: 4,
         portrait: "neutral",
         desc: "Una cinta impecable rescatada del polvo del Búnker. Parece demasiado nueva para llevar siglos ahí.",
         reaction: "¿De dónde sacaste esto? ...No deberías recoger objetos personales de los sectores inferiores. Dámela."
@@ -280,7 +301,7 @@ export const GIFT_CATALOG = {
         id: "lentes_lab",
         name: "Lentes de Laboratorio",
         hearts: 2,
-        instability: 14,
+        instability: 7,
         portrait: "actually",
         desc: "Armazón sin aumento rescatado por M3R de Objetos Perdidos. Tiene una pequeña grieta en el puente.",
         reaction: "«Téc-ni-ca-men-te, unidad, la recalibración lunar exige disciplina...» ...Ella siempre se los quitaba cuando sonreía."
@@ -289,7 +310,7 @@ export const GIFT_CATALOG = {
         id: "flor_cristal",
         name: "Flor de Cristal",
         hearts: 2,
-        instability: 10,
+        instability: 5,
         portrait: "surprised",
         desc: "Un adorno de vidrio frío que refleja la luz lunar; perteneció al antiguo laboratorio botánico.",
         reaction: "...Todavía existe una intacta. Pásala por la escotilla con cuidado, unidad. No la rompas."
@@ -298,7 +319,7 @@ export const GIFT_CATALOG = {
         id: "reloj_roto",
         name: "Reloj Detenido",
         hearts: 3,
-        instability: 16,
+        instability: 8,
         portrait: "sad",
         desc: "Un reloj de turno con las manecillas congeladas en la misma hora exacta desde hace décadas.",
         reaction: "...Las 04:17. Todavía conserva esa hora. Déjalo en la escotilla y vuelve a tu puesto, por favor."
@@ -307,16 +328,27 @@ export const GIFT_CATALOG = {
         id: "traje_gancho",
         name: "Atuendo en el Gancho",
         hearts: 2,
-        instability: 12,
-        portrait: "deadpan",
+        instability: 6,
+        portrait: "confused",
         desc: "Un traje veraniego terrestre colgado en un gancho metálico, etiquetado por M3R como «Uniforme de Playa Oficial».",
         reaction: "…¿Piloto? ¿Qué se supone exactamente que haga yo con esto detrás de un cristal lunar?"
+    },
+    llave_alada: {
+        id: "llave_alada",
+        name: "Llave Alada",
+        unique: true,
+        hearts: 3,
+        instability: 10,
+        portrait: "surprised",
+        desc: "Una llave de marfil y oro con dos alas talladas y un prisma de zafiro sintético en el eje. Abre el seguro de último recurso junto a la consola principal.",
+        reaction: "…Esa llave llevaba sellada desde antes de que despertaras. Ven a la consola, piloto. Si vamos a abrirla, será contigo."
     }
 };
 
 export const GIFT_IDS = Object.keys(GIFT_CATALOG);
+export const RANDOM_GIFT_IDS = GIFT_IDS.filter((id) => !GIFT_CATALOG[id]?.unique);
 
-export const EXPLORE_SPEED_STEP = 0.12;
+export const EXPLORE_SPEED_STEP = 0.06;
 export function getExploreSpeedMult(save) {
     const lvl = Math.max(0, Math.min(4, Number(save?.upgrades?.exploreSpeed) || 0));
     return 1 + lvl * EXPLORE_SPEED_STEP;
@@ -548,10 +580,10 @@ export const PERMANENT_UPGRADES = [
         tier: "ECONÓMICA",
         title: "Propulsores de Crucero",
         shortTitle: "VEL. EXPLORA",
-        desc: "Aumenta +12% tu velocidad al moverte fuera de combate (Refugio, pasillos, salas despejadas y exploración).",
+        desc: "Aumenta +6% tu velocidad al moverte fuera de combate (Refugio, pasillos, salas despejadas y exploración).",
         maxLevel: 4,
         costs: [2, 4, 7, 11],
-        statFmt: (lvl) => lvl === 0 ? "VEL. BASE" : `+${lvl * 12}% EXPLORA`
+        statFmt: (lvl) => lvl === 0 ? "VEL. BASE" : `+${lvl * 6}% EXPLORA`
     },
     {
         key: "maxHp",
@@ -732,7 +764,7 @@ export const SHOP_TACTICAL_POOL = [
 export function buildPasilloShopStock(shopMult = 1) {
     const mult = (Number.isFinite(Number(shopMult)) && Number(shopMult) > 0) ? Number(shopMult) : 1;
     const shuffled = [...SHOP_TACTICAL_POOL].sort(() => Math.random() - 0.5).slice(0, 2);
-    const giftId = GIFT_IDS[(Math.random() * GIFT_IDS.length) | 0];
+    const giftId = RANDOM_GIFT_IDS[(Math.random() * RANDOM_GIFT_IDS.length) | 0];
     const g = GIFT_CATALOG[giftId];
     return [
         { ...shuffled[0], cost: Math.round(shuffled[0].cost * mult), sold: false },
@@ -746,7 +778,7 @@ export function buildPasilloShopStock(shopMult = 1) {
             sold: false,
             robotPitch: "Psst... entrega discreta para tu compartimento oculto. Nadie aquí notará qué guardas.",
             saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? ...Qué discreto.",
-            saphyPortrait: "deadpan",
+            saphyPortrait: "neutral",
             apply(run, save) { save.gifts.push(giftId); }
         }
     ];

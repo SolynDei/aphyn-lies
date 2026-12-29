@@ -11,20 +11,20 @@ const COLD_GREETINGS = [
     { portrait: "neutral", text: "Canal del Refugio en línea. Reporta tu estado o inicia el descenso." },
     { portrait: "serious", text: "¿Necesitas autorización o suministros? Habla rápido, unidad." },
     { portrait: "neutral", text: "Monitor operativo. Las divisiones del Búnker siguen replicándose; no te demores." },
-    { portrait: "neutral", text: "Aquí estoy. Si no traes Flores ni consultas tácticas, vuelve a las escaleras." }
+    { portrait: "neutral", text: "Aquí estoy. Dime si necesitas revisar algo antes de bajar." }
 ];
 
 const MID_GREETINGS = [
     { portrait: "smug",      text: "¿Qué necesitas, piloto? Te escucho desde la pantalla... procura no entretenerme demasiado." },
     { portrait: "neutral",   text: "Volviste pronto. Qué calma verte de regreso sin tanto ruido en los sensores." },
-    { portrait: "surprised", text: "¡Oh! Justo estaba ajustando las cámaras de la esquina. ¿Traes algo o solo vienes a charlar?" },
-    { portrait: "deadpan",   text: "Hmm... ¿por qué me miras así a través del monitor? ¿Tienes algo guardado?" }
+    { portrait: "surprised", text: "¡Oh! Justo estaba ajustando las cámaras de la esquina. ¿Buscas algo o solo querías descansar un rato?" },
+    { portrait: "confused",  text: "Hmm... ¿por qué me miras así a través del monitor? ¿Pasó algo allá abajo?" }
 ];
 
 const WARM_GREETINGS = [
     { portrait: "happy",     text: "Me alegra verte entero en el Refugio, piloto. ¿Bajamos otro intento o charlamos un momento?" },
     { portrait: "happy",     text: "Qué calma verte de regreso en el Refugio, piloto. ¿Descansamos un momento o bajamos otro intento?" },
-    { portrait: "happy",     text: "¿Escuché el sonido de Flores en la escotilla o solo pasabas a saludar? Aquí estoy." },
+    { portrait: "happy",     text: "¿Pasabas a saludar un momento antes del próximo intento? Aquí estoy." },
     { portrait: "neutral",   text: "Canal abierto. Tómate el tiempo que necesites aquí arriba antes de volver a bajar." }
 ];
 
@@ -42,7 +42,7 @@ export function getRefugioBribeDialogue(status = "accepted") {
         return [{ speaker: "SAPHYNIEL", portrait: "smug", text: "Ya tenemos un trato activo para tu próximo descenso. No seas impaciente." }];
     }
     if (status === "no_flowers") {
-        return [{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "Con un Pétalo Lunar del Invernadero basta. No hace falta gastar tus Flores." }];
+        return [{ speaker: "SAPHYNIEL", portrait: "neutral", text: "Con un Pétalo Lunar del Invernadero basta. No hace falta gastar tus Flores." }];
     }
     return [{ speaker: "SAPHYNIEL", portrait: "happy", text: "Hmm... qué aroma tan dulce tiene este Pétalo Lunar. Saldrás con ánimo y un escudo ligero extra." }];
 }
@@ -66,7 +66,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     choices: [
                         {
                             label: div === "low" ? "«Recibido. Mantendré los niveles estables.»" : "«¿Cuánto tiempo llevas vigilando esto sola?»",
-                            onPick: div === "low" ? null : () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: div === "low" ? null : () => {},
                             replyPortrait: div === "low" ? "neutral" : "serious",
                             reply: div === "low"
                                 ? "Correcto. Para eso fuiste activado."
@@ -101,7 +101,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
             [
                 {
                     speaker: "SAPHYNIEL",
-                    portrait: "deadpan",
+                    portrait: "neutral",
                     text: "Ese robot de Objetos Perdidos —UNIDAD-M3R— sigue vendiendo reliquias en los pasillos sin pedirme permiso.",
                     choices: [
                         {
@@ -111,7 +111,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         },
                         {
                             label: "«¿De verdad no te da pena que lleve tanto tiempo esperando clientes?»",
-                            onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                            onPick: () => {},
                             replyPortrait: "sad",
                             reply: "...Supongo que ninguno en esta estación sabe cuándo cerrar el turno."
                         }
@@ -126,7 +126,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                     choices: [
                         {
                             label: "«Te sobresaltaste de verdad, ¿eh?»",
-                            replyPortrait: "deadpan",
+                            replyPortrait: "blush",
                             reply: "Solo estaba recalibrando el audio. No saques conclusiones tan rápido."
                         },
                         {
@@ -167,7 +167,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                 choices: [
                     {
                         label: "«Al menos ya no tienes que vigilar la base sola.»",
-                        onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                        onPick: () => {},
                         replyPortrait: "happy",
                         reply: "...Tienes razón. Gracias por quedarte un rato frente a la pantalla, piloto."
                     },

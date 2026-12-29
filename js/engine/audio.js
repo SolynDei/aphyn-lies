@@ -14,7 +14,7 @@ import { playActionSfx, playFormantVoiceBlip, playDroneSpeechBlip } from "./audi
 import {
     syncTimelineVolume, setTimelineDuck, preloadTimelineTrack, playTimelineTrack,
     seekTimelineTrack, getTimelineTime, stopTimelineTrack,
-    preloadVoiceClips, stopVoiceClip, playRadioClick, playVoiceClip
+    preloadVoiceClips, stopVoiceClip, stopVocalReaction, playRadioClick, playVoiceClip, playVocalReaction
 } from "./audio/media-playback.js";
 import {
     syncSpecialVolume, preloadSpecialTrack, playSpecialTrack, stopSpecialTrack,
@@ -679,8 +679,10 @@ export class GameAudio {
 
     preloadVoiceClips(srcs = []) { preloadVoiceClips(this, srcs); }
     stopVoiceClip() { stopVoiceClip(this); }
+    stopVocalReaction() { stopVocalReaction(this); }
     _playRadioClick(isOpen = true) { playRadioClick(this, isOpen); }
     playVoiceClip(src, opts = {}) { return playVoiceClip(this, src, opts); }
+    playVocalReaction(src, opts = {}) { return playVocalReaction(this, src, opts); }
     get prologueFx() {
         if (!this._prologueFx) this._prologueFx = new PrologueAudioFx(this);
         return this._prologueFx;

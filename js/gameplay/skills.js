@@ -16,7 +16,7 @@ function isValidSkillTarget(e) {
 export function getCurrentRoomKey(g) {
     if (g?.arenaMode === "theater") return `th:${g.theater?.act || 1}:${g.theater?.waveIndex ?? 0}`;
     if (g?.arenaMode === "reality") return `real:${g.reality?.part || 1}:${g.reality?.activePillarId || "roam"}`;
-    if (g?.arenaMode === "bestiary") return "bestiary";
+    if (g?.arenaMode === "bestiary" || g?.inRefugioMuseum) return "bestiary";
     if (g?.arenaMode === "deux" || g?.roomState?.isBossRoom) return `boss:${g?.arenaMode || "combat"}`;
     return `dng:${g?.dungeon?.zone ?? g?.roomState?.floor ?? 1}:${g?.dungeon?.level ?? g?.roomState?.room ?? 1}:${g?.dungeon?.activeRoomId ?? "start"}`;
 }

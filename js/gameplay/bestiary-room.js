@@ -22,8 +22,62 @@ export const BESTIARY_W = 780;
 export const BESTIARY_H = 500;
 
 // Entrance doorway inside Refugio's Armería wing (south end of central rug)
-export const ARMORY_BESTIARY_DOOR = { x: 722, y: 514 };
-export const ARMORY_BESTIARY_RETURN = { x: 722, y: 462 };
+export const BESTIARY_FLOWER_COST = 5;
+export const ARMORY_BESTIARY_DOOR = { x: 812, y: 556 };
+export const ARMORY_BESTIARY_RETURN = { x: 812, y: 292 };
+
+// Seamless Integrated Museum coordinates inside Refugio (262..1362 x 616..1238)
+export const MUSEUM_CX = 812;
+export const MUSEUM_CY = 927;
+export const MUSEUM_HOLO_POS = { x: 812, y: 940 };
+export const MUSEUM_TERMINAL_POS = { x: 812, y: 1032 };
+export const MUSEUM_SANTIER_POS = { x: 596, y: 1044 };
+
+export function getRefugioMuseumLayout() {
+    const commonPositions = {
+        // Zona 1 · El Tablero (North row inside marble wing)
+        chess_pawn:   { x: 632, y: 706 },
+        chess_bishop: { x: 752, y: 706 },
+        chess_rook:   { x: 872, y: 706 },
+        chess_knight: { x: 992, y: 706 },
+
+        // Zona 2 · El Gran Teatro (West crimson wing)
+        theater_puppet:     { x: 340, y: 758 },
+        theater_bush:       { x: 424, y: 758 },
+        theater_sprite:     { x: 340, y: 846 },
+        theater_lantern:    { x: 424, y: 846 },
+        theater_guard:      { x: 340, y: 934 },
+        theater_actor:      { x: 424, y: 934 },
+        theater_jester:     { x: 340, y: 1022 },
+        theater_cello:      { x: 424, y: 1022 },
+        theater_swan:       { x: 340, y: 1110 },
+        theater_chandelier: { x: 424, y: 1110 },
+
+        // Zona 3 · La Realidad (East steel wing)
+        pilot_assault: { x: 1200, y: 838 },
+        pilot_bastion: { x: 1284, y: 838 },
+        pilot_sniper:  { x: 1200, y: 934 },
+        pilot_mortar:  { x: 1284, y: 934 },
+        pilot_blade:   { x: 1200, y: 1030 },
+        pilot_pod:     { x: 1284, y: 1030 }
+    };
+    const bossPositions = {
+        chess_miniboss:    { x: 512,  y: 786 },
+        chess_knight_boss: { x: 612,  y: 786 },
+        chess_bishop_boss: { x: 712,  y: 786 },
+        chess_boss:        { x: 812,  y: 786 },
+        theater_princess:  { x: 912,  y: 786 },
+        deux_boss:         { x: 1012, y: 786 },
+        aphyl:             { x: 1112, y: 786 }
+    };
+    return {
+        commonPositions,
+        bossPositions,
+        holoPos: { ...MUSEUM_HOLO_POS },
+        terminalPos: { ...MUSEUM_TERMINAL_POS },
+        santierPos: { ...MUSEUM_SANTIER_POS }
+    };
+}
 
 // Interactive landmark coordinates inside Bestiary
 export const BESTIARY_TERMINAL_POS = { x: 0, y: 122 };
@@ -150,7 +204,7 @@ export function resetBestiaryEntries(save) {
 
 // Fixed markEnemySeen: only records an enemy once it is actually visible on-screen in light/radar!
 export function checkVisibleEnemiesSeen(g) {
-    if (!g || !g.save || g.arenaMode === "bestiary" || !g.enemies?.length) return 0;
+    if (!g || !g.save || g.arenaMode === "bestiary" || g.arenaMode === "refugio" || g.inRefugioMuseum || !g.enemies?.length) return 0;
     const camX = g.cam?.x || 0;
     const camY = g.cam?.y || 0;
     const sx = g.ship?.x || 0;
@@ -185,12 +239,12 @@ export function resolveSantierHpMode(modeId) {
 }
 
 // Create the resident training dummy SAN-TIER 67
-export function createSantierDummy(modeId = "medium") {
+export function createSantierDummy(modeId = "medium", pos = SANTIER_POS) {
     const cfg = resolveSantierHpMode(modeId);
     return {
         kind: "santier67",
         displayName: "SAN-TIER 67",
-        x: SANTIER_POS.x, y: SANTIER_POS.y,
+        x: pos.x, y: pos.y,
         radius: 26,
         hp: cfg.hp, maxHp: cfg.hp,
         hpMode: cfg.id,
@@ -244,7 +298,8 @@ export function setSantierHpMode(g, modeId) {
         }
     }
     g?.audio?.playSfx?.("holo_select");
-    g?.r2d?.spawnRing?.(SANTIER_POS.x, SANTIER_POS.y, "#6ee7ff", 68);
+    const dPos = g?.bestiary?.dummy || SANTIER_POS;
+    g?.r2d?.spawnRing?.(dPos.x, dPos.y, "#6ee7ff", 68);
     g?.ui?.toast?.(`SAN-TIER 67 → ${cfg.label} (${cfg.shortTag})`);
     return cfg;
 }
@@ -409,7 +464,7 @@ export function enterBestiaryRoom(g) {
     g.ui?.toast?.("ARCHIVO HOLOGRÁFICO · INSPECCIONA VITRINAS O PRUEBA ARMAS EN SAN-TIER 67");
 }
 
-export function rebuildBestiaryRoom(g) {
+function buildMuseumStationsAndShowcase(g, entries, terminalPos, santierPos, includeExit) {
     const stations = [];
     const showcaseEnemies = [];
     const progress = getBestiaryProgress(g.save);
@@ -418,8 +473,7 @@ export function rebuildBestiaryRoom(g) {
         g.bestiary.holoState = getBestiaryEntryState(g.save, g.bestiary.holoKind || "chess_pawn");
     }
 
-    // 1. All 27 Specimen Plinths (20 common + 7 classified bosses/minibosses)
-    for (const entry of ALL_BESTIARY_CATALOG) {
+    for (const entry of entries) {
         const cfg = ENEMY_REGISTRY[entry.kind] || { name: entry.kind, radius: 18 };
         const isActive = g.bestiary?.activeKind === entry.kind;
         const discoveryState = getBestiaryEntryState(g.save, entry.kind);
@@ -453,7 +507,6 @@ export function rebuildBestiaryRoom(g) {
                         : `DERROTADO ×${defeatCnt} · CLIC PARA FICHA / DUELO`))
         });
 
-        // Frozen display specimen standing peacefully on its plinth when not dueling!
         if (!isActive) {
             const serial = entry.kind.startsWith("pilot_") ? rollUniqueSerial({ enemies: showcaseEnemies }, entry.kind) : null;
             showcaseEnemies.push({
@@ -473,45 +526,127 @@ export function rebuildBestiaryRoom(g) {
         }
     }
 
-    // 2. Central Holographic Archive Terminal
     stations.push({
         id: "bestiary_terminal",
         propKind: "bestiary_terminal",
         icon: "scan",
-        x: BESTIARY_TERMINAL_POS.x, y: BESTIARY_TERMINAL_POS.y,
+        x: terminalPos.x, y: terminalPos.y,
         color: "#6ee7ff",
         shortLabel: "TERMINAL HOLOGRÁFICA",
         label: `ARCHIVO: ${progress.seen}/${progress.total} VISTOS · ${progress.defeated}/${progress.total} DERROTADOS`
     });
 
-    // 3. SAN-TIER 67 Dialogue Trigger (offset slightly below dummy so shooting him feels clean!)
     stations.push({
         id: "bestiary_santier",
         propKind: "bestiary_santier_tag",
         icon: "smile",
-        x: SANTIER_POS.x, y: SANTIER_POS.y + 42,
+        x: santierPos.x, y: santierPos.y + 42,
         color: "#e5c158",
         shortLabel: "SAN-TIER 67",
         label: "HABLAR [E] · O DISPÁRALE PARA PROBAR ARMAS Y DPS"
     });
 
-    // 4. Wide Exit Door right behind the player leading back to the Armería!
-    stations.push({
-        id: "bestiary_exit",
-        propKind: "bestiary_exit",
-        icon: "portal",
-        x: BESTIARY_EXIT_POS.x, y: BESTIARY_EXIT_POS.y,
-        color: "#9ce6f2",
-        shortLabel: "VOLVER A LA ARMERÍA",
-        label: "PUERTA DE REGRESO A LA ARMERÍA"
-    });
+    if (includeExit) {
+        stations.push({
+            id: "bestiary_exit",
+            propKind: "bestiary_exit",
+            icon: "portal",
+            x: BESTIARY_EXIT_POS.x, y: BESTIARY_EXIT_POS.y,
+            color: "#9ce6f2",
+            shortLabel: "VOLVER A LA ARMERÍA",
+            label: "PUERTA DE REGRESO A LA ARMERÍA"
+        });
+    }
 
-    g.stations = stations;
     const dummy = g.bestiary?.dummy;
     const liveList = [];
     if (g.bestiary?.duelEnemy) liveList.push(g.bestiary.duelEnemy);
     if (dummy && !g.bestiary?.duelEnemy) liveList.push(dummy);
-    g.enemies = [...liveList, ...showcaseEnemies];
+    return { stations, showcaseEnemies, enemies: [...liveList, ...showcaseEnemies] };
+}
+
+export function buildRefugioMuseumProps(g) {
+    const savedHpMode = g.save?.santierHpMode || "medium";
+    const layout = getRefugioMuseumLayout();
+    if (!g.bestiary) {
+        g.bestiary = {
+            activeKind: null,
+            duelEnemy: null,
+            holoKind: "chess_pawn",
+            holoX: layout.holoPos.x,
+            holoY: layout.holoPos.y,
+            dummyHpMode: savedHpMode,
+            dummy: createSantierDummy(savedHpMode, layout.santierPos),
+            progress: getBestiaryProgress(g.save)
+        };
+    } else {
+        g.bestiary.holoX = layout.holoPos.x;
+        g.bestiary.holoY = layout.holoPos.y;
+        if (!g.bestiary.dummy) {
+            g.bestiary.dummy = createSantierDummy(savedHpMode, layout.santierPos);
+        } else {
+            g.bestiary.dummy.x = layout.santierPos.x;
+            g.bestiary.dummy.y = layout.santierPos.y;
+        }
+    }
+    const entries = [
+        ...BESTIARY_COMMON_ENTRIES.map((e) => ({ ...e, ...(layout.commonPositions[e.kind] || { x: MUSEUM_CX, y: 706 }) })),
+        ...BESTIARY_BOSS_ENTRIES.map((e) => ({ ...e, ...(layout.bossPositions[e.kind] || { x: MUSEUM_CX, y: 786 }) }))
+    ];
+    return buildMuseumStationsAndShowcase(g, entries, layout.terminalPos, layout.santierPos, false);
+}
+
+export function ensureRefugioMuseumActive(g) {
+    if (!g || !g.save?.unlockedBestiary) return false;
+    ensureBestiaryRun(g);
+    g.inRefugioMuseum = true;
+    if (!g.roomState || g.roomState.activeRoomType !== "bestiary") {
+        g.roomState = {
+            floor: 0, room: 1, isBossRoom: false, isMinigame: false,
+            activeRoomType: "bestiary", wave: 1, maxWaves: 1, waveTimer: 999,
+            cleared: !g.bestiary?.duelEnemy
+        };
+    }
+    const built = buildRefugioMuseumProps(g);
+    g.enemies = built.enemies;
+    if (Array.isArray(g.stations)) {
+        g.stations = g.stations.filter((s) => !s.id?.startsWith("bestiary_"));
+        g.stations.push(...built.stations);
+    }
+    return true;
+}
+
+export function deactivateRefugioMuseum(g) {
+    if (!g) return;
+    if (g.bestiary?.duelEnemy) stopBestiaryDuel(g, false);
+    g.inRefugioMuseum = false;
+    g.bullets = [];
+    g.realityHazards = [];
+    g.lockedEnemy = null;
+    g.isFiringPrimary = false;
+    g.isHoldingSkill = false;
+    if (g.bestiary?.dummy && Array.isArray(g.enemies) && !g.enemies.includes(g.bestiary.dummy)) {
+        g.enemies.unshift(g.bestiary.dummy);
+    }
+}
+
+function rebuildCurrentMuseum(g) {
+    if (g.arenaMode === "refugio") {
+        if (typeof g.rebuildRefugioStations === "function") g.rebuildRefugioStations();
+        else {
+            const built = buildRefugioMuseumProps(g);
+            g.stations = [...(g.stations || []).filter((s) => !s.id?.startsWith("bestiary_")), ...built.stations];
+            g.enemies = built.enemies;
+        }
+        return;
+    }
+    rebuildBestiaryRoom(g);
+}
+
+export function rebuildBestiaryRoom(g) {
+    const built = buildMuseumStationsAndShowcase(g, ALL_BESTIARY_CATALOG, BESTIARY_TERMINAL_POS, SANTIER_POS, true);
+    g.stations = built.stations;
+    g.enemies = built.enemies;
 }
 
 export function setBestiaryHoloKind(g, kind) {
@@ -519,7 +654,9 @@ export function setBestiaryHoloKind(g, kind) {
     g.bestiary.holoKind = kind;
     g.bestiary.holoState = getBestiaryEntryState(g.save, kind);
     g.audio?.playSfx?.("holo_select");
-    g.r2d?.spawnRing?.(BESTIARY_HOLO_POS.x, BESTIARY_HOLO_POS.y, "#6ee7ff", 66);
+    const hx = g.bestiary.holoX ?? BESTIARY_HOLO_POS.x;
+    const hy = g.bestiary.holoY ?? BESTIARY_HOLO_POS.y;
+    g.r2d?.spawnRing?.(hx, hy, "#6ee7ff", 66);
 }
 
 export function startBestiaryDuel(g, kind, levelIndex = 0) {
@@ -550,9 +687,11 @@ export function startBestiaryDuel(g, kind, levelIndex = 0) {
     g.pendingSpawns = [];
     if (g.run) g.run.hp = g.run.maxHp;
     const serial = kind.startsWith("pilot_") ? rollUniqueSerial({ enemies: [] }, kind) : null;
+    const hx = g.bestiary.holoX ?? BESTIARY_HOLO_POS.x;
+    const hy = g.bestiary.holoY ?? BESTIARY_HOLO_POS.y;
     const duel = {
         kind,
-        x: BESTIARY_HOLO_POS.x, y: BESTIARY_HOLO_POS.y - 35,
+        x: hx, y: hy - 35,
         vx: 0, vy: 0, kbX: 0, kbY: 0,
         squashX: 1, squashY: 1, hitFlash: 0, stunTimer: 0,
         radius: stats.radius,
@@ -571,9 +710,14 @@ export function startBestiaryDuel(g, kind, levelIndex = 0) {
     g.bestiary.activeKind = kind;
     g.bestiary.holoKind = kind;
     g.bestiary.duelEnemy = duel;
-    g.roomState.cleared = false;
-    g.ship.x = 0; g.ship.y = 265;
-    rebuildBestiaryRoom(g);
+    if (g.roomState) g.roomState.cleared = false;
+    if (g.arenaMode === "refugio") {
+        g.ship.x = hx;
+        g.ship.y = hy + 165;
+    } else {
+        g.ship.x = 0; g.ship.y = 265;
+    }
+    rebuildCurrentMuseum(g);
     g.r2d?.spawnRing?.(duel.x, duel.y, "#ff5c72", 95);
     g.audio?.playSfx?.("door_lock");
     g.syncHUD?.(false);
@@ -588,9 +732,9 @@ export function stopBestiaryDuel(g, announce = false) {
     g.realityHazards = [];
     g.bullets = [];
     g.pendingSpawns = [];
-    g.roomState.cleared = true;
+    if (g.roomState) g.roomState.cleared = true;
     if (g.run) g.run.hp = g.run.maxHp;
-    rebuildBestiaryRoom(g);
+    rebuildCurrentMuseum(g);
     g.syncHUD?.(false);
     if (announce) g.ui?.toast?.("Duelo finalizado · Museo en modo exhibición");
 }
@@ -598,8 +742,61 @@ export function stopBestiaryDuel(g, announce = false) {
 export function interactBestiaryStation(g, st) {
     if (!st) return false;
     if (st.id === "bestiary_door") {
-        if (!g.save?.unlockedWing && !g.debug?.unlocked) {
+        if (!g.save?.unlockedWing) {
             g.ui?.toast?.("Desbloquea la Armería para acceder a la Sala del Bestiario");
+            return true;
+        }
+        if (!g.save?.unlockedBestiary) {
+            const fl = Math.max(0, Number(g.save?.flores) || 0);
+            const canPay = fl >= BESTIARY_FLOWER_COST;
+            const choices = [
+                {
+                    label: canPay
+                        ? `Abrir Museo (${BESTIARY_FLOWER_COST} Flores)`
+                        : `Abrir Museo (${fl}/${BESTIARY_FLOWER_COST} Flores)`,
+                    hint: canPay ? "ABRIR" : `FALTAN ${BESTIARY_FLOWER_COST - fl}`,
+                    disabled: !canPay,
+                    onPick: () => {
+                        g.save.flores = Math.max(0, (g.save.flores || 0) - BESTIARY_FLOWER_COST);
+                        g.save.unlockedBestiary = true;
+                        if (!g.save.stats) g.save.stats = {};
+                        g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + BESTIARY_FLOWER_COST;
+                        persistSave(g.save);
+                        const prog = getBestiaryProgress(g.save);
+                        st.unlocked = true;
+                        st.color = "#9ce6f2";
+                        st.shortLabel = "SALA DEL BESTIARIO";
+                        st.label = `VISTOS ${prog.seen}/${prog.total} · DERROTADOS ${prog.defeated}/${prog.total}`;
+                        g.voxelMap?.generateRefugioRoom?.(
+                            Boolean(g.save.unlockedGreenhouse),
+                            Boolean(g.save.unlockedWing),
+                            Boolean(g.save.unlockedLounge),
+                            Boolean(g.save.metIntro),
+                            true
+                        );
+                        g.rebuildRefugioStations?.();
+                        g.syncHUD?.(false);
+                        g.audio?.playSfx?.("seal");
+                        g.r2d?.addFlash?.(0.26, "156, 230, 242");
+                        g.r2d?.spawnRing?.(ARMORY_BESTIARY_DOOR.x, ARMORY_BESTIARY_DOOR.y, "#9ce6f2", 95);
+                        g.ui?.toast?.("¡Museo del Bestiario abierto! Cruza al sur para entrar.");
+                    }
+                },
+                { label: "Ahora no", hint: "SALIR", onPick: () => g.ui?.closeVN?.() }
+            ];
+            g.ui?.showVN?.([{
+                speaker: "OBSERVACIÓN",
+                portrait: "none",
+                meta: `MUSEO // ${BESTIARY_FLOWER_COST} FLORES`,
+                text: canPay
+                    ? `La compuerta al Museo del Bestiario y Archivo Holográfico está sellada. Ofrecer ${BESTIARY_FLOWER_COST} Flores Lunares activará la exhibición y a SAN-TIER 67. (Tienes ${fl}.)`
+                    : `La compuerta al Museo del Bestiario requiere ${BESTIARY_FLOWER_COST} Flores Lunares para abrirse. (Tienes ${fl}/${BESTIARY_FLOWER_COST}.)`,
+                choices
+            }], `MUSEO // ${BESTIARY_FLOWER_COST} FLORES`);
+            return true;
+        }
+        if (g.arenaMode === "refugio") {
+            g.ui?.toast?.("Compuerta abierta · Avanza hacia el sur para entrar al Museo");
             return true;
         }
         if (typeof g.runStageTransition === "function") {
@@ -663,6 +860,63 @@ export function interactBestiaryStation(g, st) {
     return false;
 }
 
+function tickSantierDummy(g, dt) {
+    const d = g.bestiary?.dummy;
+    if (!d) return;
+    if (d.hitFlash > 0) d.hitFlash = Math.max(0, d.hitFlash - dt);
+    if (d.quipTimer > 0) d.quipTimer = Math.max(0, d.quipTimer - dt);
+    if (d.mouseTimer > 0) {
+        d.mouseTimer = Math.max(0, d.mouseTimer - dt);
+        if (d.mouseTimer <= 0 && !d.dummyBroken) d.mood = "manic";
+    }
+    const espr = Math.exp(-12 * dt);
+    d.squashX = 1 + ((d.squashX || 1) - 1) * espr;
+    d.squashY = 1 + ((d.squashY || 1) - 1) * espr;
+
+    const k = 155, damp = 10.5;
+    const ax = -k * (d.springX || 0) - damp * (d.velX || 0);
+    const ay = -k * (d.springY || 0) - damp * (d.velY || 0);
+    d.velX = (d.velX || 0) + ax * dt;
+    d.velY = (d.velY || 0) + ay * dt;
+    d.springX = (d.springX || 0) + d.velX * dt;
+    d.springY = (d.springY || 0) + d.velY * dt;
+
+    if (d.comboDmg > 0) {
+        d.dpsWindow += dt;
+        d.idleTimer += dt;
+        if (d.idleTimer >= 2.8) {
+            d.comboDmg = 0;
+            d.hitCount = 0;
+            d.dpsWindow = 0;
+            d.dps = 0;
+        }
+    }
+
+    if (d.dummyBroken) {
+        d.respawnTimer -= dt;
+        if (d.respawnTimer <= 0) {
+            d.dummyBroken = false;
+            d.hp = d.maxHp;
+            d.squashX = 0.62; d.squashY = 1.44;
+            d.velY = -120;
+            d.mood = d.mouseTimer > 0 ? "mouse" : "manic";
+            d.quipText = pickSantierReviveQuip();
+            d.quipTimer = 2.2;
+            g.r2d?.spawnRing?.(d.x, d.y, "#6ee7ff", 58);
+            g.audio?.playSfx?.("dummy_hit");
+        }
+    }
+}
+
+export function updateRefugioMuseumTick(g, dt) {
+    if (!g.bestiary || !g.inRefugioMuseum) return;
+    updateRealityHazards(g, dt);
+    tickSantierDummy(g, dt);
+    if (g.bestiary.duelEnemy && (!g.enemies.includes(g.bestiary.duelEnemy) || g.bestiary.duelEnemy.hp <= 0)) {
+        stopBestiaryDuel(g, true);
+    }
+}
+
 export function updateBestiaryTick(g, dt) {
     if (!g.bestiary || g.arenaMode !== "bestiary") return;
     updateRealityHazards(g, dt);
@@ -674,56 +928,7 @@ export function updateBestiaryTick(g, dt) {
     if (g.ship.y < -my + 40) g.ship.y = -my + 40;
     if (g.ship.y > my) g.ship.y = my;
 
-    // Update SAN-TIER 67 spring physics, mood, DPS decay & respawn
-    const d = g.bestiary.dummy;
-    if (d) {
-        if (d.hitFlash > 0) d.hitFlash = Math.max(0, d.hitFlash - dt);
-        if (d.quipTimer > 0) d.quipTimer = Math.max(0, d.quipTimer - dt);
-        if (d.mouseTimer > 0) {
-            d.mouseTimer = Math.max(0, d.mouseTimer - dt);
-            if (d.mouseTimer <= 0 && !d.dummyBroken) d.mood = "manic";
-        }
-        const espr = Math.exp(-12 * dt);
-        d.squashX = 1 + ((d.squashX || 1) - 1) * espr;
-        d.squashY = 1 + ((d.squashY || 1) - 1) * espr;
-
-        // Damped harmonic spring recoil on pedestal
-        const k = 155, damp = 10.5;
-        const ax = -k * (d.springX || 0) - damp * (d.velX || 0);
-        const ay = -k * (d.springY || 0) - damp * (d.velY || 0);
-        d.velX = (d.velX || 0) + ax * dt;
-        d.velY = (d.velY || 0) + ay * dt;
-        d.springX = (d.springX || 0) + d.velX * dt;
-        d.springY = (d.springY || 0) + d.velY * dt;
-
-        // DPS combo window decay
-        if (d.comboDmg > 0) {
-            d.dpsWindow += dt;
-            d.idleTimer += dt;
-            if (d.idleTimer >= 2.8) {
-                d.comboDmg = 0;
-                d.hitCount = 0;
-                d.dpsWindow = 0;
-                d.dps = 0;
-            }
-        }
-
-        // Respawn after being destroyed
-        if (d.dummyBroken) {
-            d.respawnTimer -= dt;
-            if (d.respawnTimer <= 0) {
-                d.dummyBroken = false;
-                d.hp = d.maxHp;
-                d.squashX = 0.62; d.squashY = 1.44;
-                d.velY = -120;
-                d.mood = d.mouseTimer > 0 ? "mouse" : "manic";
-                d.quipText = pickSantierReviveQuip();
-                d.quipTimer = 2.2;
-                g.r2d?.spawnRing?.(d.x, d.y, "#6ee7ff", 58);
-                g.audio?.playSfx?.("dummy_hit");
-            }
-        }
-    }
+    tickSantierDummy(g, dt);
 
     // If duel enemy was defeated, automatically return to peaceful museum mode!
     if (g.bestiary.duelEnemy && (!g.enemies.includes(g.bestiary.duelEnemy) || g.bestiary.duelEnemy.hp <= 0)) {

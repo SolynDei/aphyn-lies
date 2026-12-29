@@ -3,12 +3,26 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v4.8",
+        date: "DIC 2026",
+        title: "Versión 4.8 — Lente de Zafiro",
+        tagline: "Nueva arma insignia Rifle Saphyros (con Llave Alada única, 135 voces, VFX balísticos en V, cráteres y SFX dedicados), Gran Armería 7×2 con Museo integrado, registros del piloto, banco de reacciones vocales y mejoras del Refugio.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Arma insignia Rifle de Francotirador Saphyros: trazado vectorial remoto (atraviesa muros y escudos), Recarga Activa dorada con Sobrecarga Óptica, sinergia con TODAS las mejoras de Flores (cargador 1/2/3 en Duplicador Balístico, crítico, alcance, daño wallbang y grosor), VFX de bala supersónica en V con cráteres y casquillos, y 9 SFX dedicados." },
+            { tag: "NUEVO", text: "Reliquia única Llave Alada (1 de 1 en la tienda de M3R en Zona 3, excluida de pools aleatorios) con escena doblada de 6 líneas para desbloquear Saphyros, más director prioritario de 135 voces (incluyendo 22 referencias legendarias con triggers exactos y pestaña SAPHYROS en Debug)." },
+            { tag: "NUEVO", text: "Gran Armería 7×2 y Museo del Bestiario integrado dentro del Refugio (puerta sellada por 5 Flores, combate real con retícula y cursor táctico en museo y prólogo Almacén 00-B), además de la Sala de Descanso del piloto con Registros del Piloto, Vínculo e Índice de Divergencia." },
+            { tag: "NUEVO", text: "Fusión de la Consola de Saphyniel con el motor Visual Novel (paleta crema-dorada, menú separado para avisos nuevos y charlas cotidianas, botón Saltar en recuerdos repetidos), banco separado de 24 reacciones vocales no verbales estilo Zelda y doblaje de respuestas únicas + historia del Monolito, Armería y barra de cafetería de M3R." },
+            { tag: "FIX", text: "Corrección de cámara y transformaciones en la Armería, puertas de Invernadero/Armería/Museo desbloqueables desde VN mostrando Flores disponibles, coherencia de sala cuando Saphyniel no acompaña a M3R y limpieza de retratos retirados (saphy_blush.png)." }
+        ]
+    },
+    {
         version: "v4.6",
         date: "DIC 2026",
         title: "Versión 4.6",
         tagline: "APK de Android y EXE de Windows 100% offline con todos los archivos integrados, corrección de arranque en Android y auto-recarga de caché sin Ctrl+F5.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "FIX", text: "Empaquetado offline completo del juego (419 archivos, ~103 MB) dentro del APK de Android y el EXE portable de Windows usando orígenes seguros fijos (appassets.androidplatform.net y aphyn://app/) con guardados persistentes." },
             { tag: "FIX", text: "Corrección del crash inmediato en Android 11+ (enableImmersiveFullscreen después de setContentView), retiro de REQUEST_INSTALL_PACKAGES para reducir falsos positivos de antivirus y validación de tamaño en GitHub Actions." },

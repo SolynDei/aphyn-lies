@@ -52,9 +52,9 @@ test("Every file in js/gameplay/, js/data/, and js/dialogue/ is 100% DOM-free", 
     assert.deepEqual(leaks, [], `DOM/window leak detected in: ${leaks.join(", ")}`);
 });
 
-test("Changelog latest version matches v4.6", () => {
-    assert.equal(PATCH_NOTES[0]?.version, "v4.6");
-    assert.equal(LATEST_PATCH?.version, "v4.6");
+test("Changelog latest version matches v4.8", () => {
+    assert.equal(PATCH_NOTES[0]?.version, "v4.8");
+    assert.equal(LATEST_PATCH?.version, "v4.8");
 });
 
 test("SKILLS_REGISTRY <-> SKILL_TREES and WEAPONS_REGISTRY <-> WEAPON_TREES have 1:1 2-branch coverage", () => {
@@ -206,7 +206,7 @@ test("DESCENT_PACTS integrity, computePactProfile finite positive multipliers, a
         assert.ok(Number.isFinite(pact.heat) && pact.heat > 0, `Pact ${pact.id} must have heat > 0`);
     }
 
-    const prof = computePactProfile({ clears: 1, activePacts: DESCENT_PACTS.map((p) => p.id) });
+    const prof = computePactProfile({ theaterCleared: true, activePacts: DESCENT_PACTS.map((p) => p.id) });
     for (const key of ["rewardMult", "hpMult", "bossHpMult", "enemyHaste", "lightHaloMult", "shopMult"]) {
         assert.ok(Number.isFinite(prof[key]) && prof[key] > 0, `computePactProfile.${key} must be finite > 0, got ${prof[key]}`);
     }

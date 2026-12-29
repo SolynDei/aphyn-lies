@@ -29,7 +29,7 @@ export const CONSOLE_TOPICS = [
                     },
                     {
                         label: "«¿Tú llegaste a verla de verdad?»",
-                        onPick: () => { addInstability(save, 6); onInstability?.(6); },
+                        onPick: () => { addInstability(save, 3); onInstability?.(3); },
                         replyPortrait: "sad",
                         reply: "…Solo en fotos borrosas del laboratorio. Cambiemos de archivo, piloto."
                     }
@@ -46,7 +46,7 @@ export const CONSOLE_TOPICS = [
         lines: (save) => [
             {
                 speaker: "SAPHYNIEL",
-                portrait: "deadpan",
+                portrait: "neutral",
                 meta: "ARCHIVO // M3R",
                 text: "Nunca le di permiso para abrir un mostrador en los pasillos. Dice que solo «cuida cosas que otros olvidaron».",
                 choices: [
@@ -84,7 +84,7 @@ export const CONSOLE_TOPICS = [
                     },
                     {
                         label: "«¿Y si ya nadie responde ahí abajo?»",
-                        onPick: () => { addInstability(save, 10); onInstability?.(10); },
+                        onPick: () => { addInstability(save, 4); onInstability?.(4); },
                         replyPortrait: "serious",
                         reply: "No digas eso frente al micrófono. La directiva no admite ruido."
                     }
@@ -147,8 +147,8 @@ export const CONSOLE_TOPICS = [
                     },
                     {
                         label: "«A veces siento que ya conoces este cuarto.»",
-                        onPick: () => { addInstability(save, 8); onInstability?.(8); },
-                        replyPortrait: "deadpan",
+                        onPick: () => { addInstability(save, 3); onInstability?.(3); },
+                        replyPortrait: "serious",
                         reply: "Son mis cámaras, por supuesto que lo conozco."
                     }
                 ]
@@ -171,7 +171,7 @@ export const CONSOLE_TOPICS = [
                 choices: [
                     {
                         label: "«Cuando todo termine, avanzaremos el reloj.»",
-                        onPick: () => { addInstability(save, 8); onInstability?.(8); },
+                        onPick: () => { addInstability(save, 3); onInstability?.(3); },
                         replyPortrait: "sad",
                         reply: "…Me gusta cómo suena eso, aunque no sepa si el mañana existe."
                     }
@@ -200,9 +200,6 @@ export function getContextualQuip(save) {
     }
     if ((save.activePacts?.length || 0) > 0) {
         return `Altar de Pactos activo (${save.activePacts.length}). No te confíes ahí abajo.`;
-    }
-    if ((save.petals || 0) > 0) {
-        return `¿Traes ${save.petals} ${save.petals === 1 ? "Pétalo Lunar" : "Pétalos Lunares"} del Invernadero? La escotilla está abierta.`;
     }
     if (save.lastDeath?.floor >= 3) {
         return "La Realidad no perdona un parpadeo. Tómate un segundo antes de bajar.";
@@ -249,21 +246,21 @@ export function buildGuidanceCompass(save) {
 
     const secondary = [];
     if (!save?.unlockedGreenhouse) {
-        secondary.push({ tag: "BASE · INVERNADERO", title: "Abrir Invernadero (4 Flores)", desc: "Usa la Escotilla de Flores del oeste para cultivar Semillas y ganar Pétalos Lunares." });
+        secondary.push({ tag: "BASE · INVERNADERO", title: "Abrir Invernadero (4 Flores)", desc: "Acércate a la compuerta noreste para desbloquear el cultivo de Semillas y Pétalos Lunares." });
     } else if ((save?.petals || 0) > 0) {
-        secondary.push({ tag: "AFECTO · PÉTALOS", title: `Compartir Pétalo Lunar (${save.petals})`, desc: "En «DAR OBSEQUIO» no gastas Flores de mejora; sube afinidad y activa escenas." });
+        secondary.push({ tag: "INVERNADERO", title: `Pétalos Lunares (${save.petals})`, desc: "Guardados aparte de tus Flores de mejora; puedes entregarlos en obsequios si lo deseas." });
     }
     if (!save?.unlockedWing && secondary.length < 2) {
-        secondary.push({ tag: "BASE · ARMERÍA", title: "Abrir Armería (6 Flores)", desc: "Desbloquea pedestales de armas, habilidades ensamblables y la puerta al Bestiario." });
+        secondary.push({ tag: "BASE · ARMERÍA", title: "Abrir Armería (6 Flores)", desc: "Acércate a la compuerta sureste para acceder a armas, módulos y la entrada al Museo." });
     }
     if ((save?.gifts?.length || 0) > 0 && secondary.length < 2) {
-        secondary.push({ tag: "RECUERDOS", title: `Entregar Obsequio (${save.gifts.length})`, desc: "Cada reliquia única desbloquea una escena CG en la pestaña RECUERDOS." });
+        secondary.push({ tag: "RECUERDOS", title: `Reliquia pendiente (${save.gifts.length})`, desc: "Cada reliquia única guarda su escena en la Vitrina de Recuerdos de tu Zona de Descanso." });
     }
     if (save?.unlockedWing && secondary.length < 2) {
-        secondary.push({ tag: "OPCIONAL · PACTO / BESTIARIO", title: "Probar Pactos o el Archivo Holográfico", desc: "El Altar de Pactos sube recompensas y la Armería guarda el Bestiario con SAN-TIER 67." });
+        secondary.push({ tag: "OPCIONAL · REFUGIO", title: "Pactos y Archivo Holográfico", desc: "El Altar de Pactos sube recompensas y la Armería guarda el Bestiario con SAN-TIER 67." });
     }
     if ((Object.keys(save?.chessPuzzlesSolved || {}).length) < CHESS_PUZZLES.length && secondary.length < 2) {
-        secondary.push({ tag: "JUEGO · TABLERO", title: "Probar Ajedrez en «JUGAR ALGO»", desc: "Resuelve los 4 mates rápidos del tablero encontrado en Zona 1." });
+        secondary.push({ tag: "OPCIONAL · TABLERO", title: "Tablero de Zona 1", desc: "Quedan mates rápidos por resolver en la opción Jugar algo." });
     }
     return {
         primary,
@@ -334,10 +331,25 @@ export const MEMORY_CG_SCENES = [
         hint: "Entrega el «Atuendo en el Gancho» (coleccionable de M3R / Obsequio).",
         voiceSrc: null,
         lines: [
-            { portrait: "deadpan",   text: "«…¿Piloto? ¿Qué se supone exactamente que haga yo con esto?»" },
-            { portrait: "serious",   text: "«En primer lugar, estamos en una estación lunar a menos ciento setenta grados. En segundo lugar, no hay mar aquí arriba.»" },
-            { portrait: "deadpan",   text: "«…Y no pienso colgarlo frente a las cuatro cámaras. Qué absurda compra hiciste con M3R.»" },
-            { portrait: "happy",     text: "«Aunque… admito que el color combina con la luz del Invernadero. Lo guardaré en mi casillero. No digas nada.»" }
+            { portrait: "confused", voiceSrc: "assets/audio/voice/story/gift_traje_1.mp3", voiceDurationSec: 4.26, voiceVol: 1.12, radioStatic: false, text: "«…¿Piloto? ¿Qué se supone exactamente que haga yo con esto?»" },
+            { portrait: "serious",  voiceSrc: "assets/audio/voice/story/gift_traje_2.mp3", voiceDurationSec: 8.39, voiceVol: 1.12, radioStatic: false, text: "«En primer lugar, estamos en una estación lunar a menos ciento setenta grados. En segundo lugar, no hay mar aquí arriba.»" },
+            { portrait: "blush",    voiceSrc: "assets/audio/voice/story/gift_traje_3.mp3", voiceDurationSec: 6.74, voiceVol: 1.12, radioStatic: false, text: "«…Y no pienso colgarlo frente a las cuatro cámaras. Qué absurda compra hiciste con M3R.»" },
+            { portrait: "happy",    voiceSrc: "assets/audio/voice/story/gift_traje_4.mp3", voiceDurationSec: 6.41, voiceVol: 1.12, radioStatic: false, text: "«Aunque… admito que el color combina con la luz del Invernadero. Lo guardaré en mi casillero. No digas nada.»" }
+        ]
+    },
+    {
+        id: "llave_alada",
+        title: "Llave Alada — Saphyros",
+        tag: "RELIQUIA · ÚNICA",
+        hint: "Compra la Llave Alada en el mostrador de UNIDAD-M3R en la Zona 3 y entrégasela a Saphyniel.",
+        voiceSrc: null,
+        lines: [
+            { portrait: "surprised", voiceSrc: "assets/audio/voice/story/gift_llave_1.mp3", voiceDurationSec: 5.20, voiceVol: 1.12, radioStatic: false, text: "«…¿Dónde conseguiste la Llave Alada? Creí que esa cerradura llevaba siglos sin dueño.»" },
+            { portrait: "serious",   voiceSrc: "assets/audio/voice/story/gift_llave_2.mp3", voiceDurationSec: 8.36, voiceVol: 1.12, radioStatic: false, text: "«Originalmente no era un arma de guerra… sino un alineador óptico de fase, tallado con lente de zafiro sintético para el Relicario.»" },
+            { portrait: "neutral",   voiceSrc: "assets/audio/voice/story/gift_llave_3.mp3", voiceDurationSec: 9.32, voiceVol: 1.12, radioStatic: false, text: "«Abrir un mamparo bajo presión era demasiado peligroso. Con él podíamos cortar un relé fallado atravesando roca y blindaje desde cualquier sala.»" },
+            { portrait: "serious",   voiceSrc: "assets/audio/voice/story/gift_llave_4.mp3", voiceDurationSec: 6.95, voiceVol: 1.12, radioStatic: false, text: "«Por protocolo, la operadora debía mantenerlo bajo llave junto a la consola. Un seguro de último recurso.»" },
+            { portrait: "happy",     voiceSrc: "assets/audio/voice/story/gift_llave_5.mp3", voiceDurationSec: 9.19, voiceVol: 1.12, radioStatic: false, text: "«Ahora es distinto. Tú marcas la línea desde allá abajo… y yo ejecuto el disparo desde aquí arriba. No hay muro que nos separe.»" },
+            { portrait: "blush",     voiceSrc: "assets/audio/voice/story/gift_llave_6.mp3", voiceDurationSec: 6.67, voiceVol: 1.12, radioStatic: false, text: "«Desbloqueé Saphyros en la Armería. Cuídalo bien, piloto… es la parte mía que sí puede cubrirte.»" }
         ]
     }
 ];

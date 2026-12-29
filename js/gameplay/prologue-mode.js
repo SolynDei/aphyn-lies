@@ -470,6 +470,26 @@ export function pickupPrologueWeapon(g) {
     g.cam.x = px; g.cam.y = py;
 }
 
+function tickPrologueSkillCooldown(g, dt) {
+    const curSk = g.getEquippedSkill?.();
+    if (!curSk) {
+        g.ship.offCd = 0;
+        g.ship.skillReadyPct = 1;
+        return;
+    }
+    if (g.debug?.flags?.instantCd) g.ship.offCd = 0;
+    else g.ship.offCd = Math.max(0, (g.ship.offCd || 0) - dt);
+    const cdMax = SKILL_COOLDOWNS[curSk] || 1.65;
+    g.ship.skillReadyPct = 1 - Math.min(1, g.ship.offCd / Math.max(0.1, cdMax));
+    if (g.ship.offCd > 0) g.wasSkillCooling = true;
+    else if (g.wasSkillCooling) {
+        g.wasSkillCooling = false;
+        g.skillReadyTimer = 2.4;
+        g.skillReadyBlinkTimer = 0.56;
+        g.audio?.playSfx?.("skill_ready");
+    }
+}
+
 export function updatePrologueTick(g, dt, rawDt, nowSec) {
     const pr = g.prologue;
     if (!pr) return;
@@ -657,7 +677,8 @@ export function updatePrologueTick(g, dt, rawDt, nowSec) {
             return;
         }
 
-        // Smooth camera follow
+        // Smooth camera follow + Dash/skill cooldown visualizer after waking up in Almacén 00-B
+        tickPrologueSkillCooldown(g, dt);
         const maxCX = Math.max(0, VAULT_W - (1280 / 1.06) * 0.5 + 32);
         const targetCX = Math.max(-maxCX, Math.min(maxCX, g.ship.x));
         const targetCY = Math.max(-44, Math.min(44, g.ship.y * 0.35));
@@ -730,10 +751,7 @@ export function updatePrologueTick(g, dt, rawDt, nowSec) {
     if (pr.stage === "descent") {
         g.ship.iFrames = Math.max(0, g.ship.iFrames - dt);
         if (g.ship.dashPhaseTimer > 0) g.ship.dashPhaseTimer = Math.max(0, g.ship.dashPhaseTimer - dt);
-        const curSk = g.getEquippedSkill?.() || "dash";
-        g.ship.offCd = Math.max(0, (g.ship.offCd || 0) - dt);
-        const cdMax = SKILL_COOLDOWNS[curSk] || 1.65;
-        g.ship.skillReadyPct = 1 - Math.min(1, g.ship.offCd / Math.max(0.1, cdMax));
+        tickPrologueSkillCooldown(g, dt);
 
         pr.surviveTimer += dt;
         updatePrimaryWeaponInput(g, dt);
@@ -781,6 +799,7 @@ export function updatePrologueTick(g, dt, rawDt, nowSec) {
 
     // Stage 3: 1.6 s False Calm -> Relay Snap -> Crimson #b80d2d/#ff2644 Stepped Hydraulic Walls!
     if (pr.stage === "crush") {
+        tickPrologueSkillCooldown(g, dt);
         if (!pr.invasionLit) {
             pr.calmTimer += rawDt;
             if (Math.random() < 0.14) {

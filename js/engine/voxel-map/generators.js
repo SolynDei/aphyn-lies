@@ -307,7 +307,7 @@ export function generateOpenRoom(map, withWallLamps = false, theme = "bunker") {
     map.rebuildCanvas();
 }
 
-export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false, unlockedMonitoring = true) {
+export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArmory = false, unlockedLounge = false, unlockedMonitoring = true, unlockedBestiary = false) {
     map.grid.fill(CELL_BORDER);
     map.hp.fill(255);
     map.explored.fill(1);
@@ -359,9 +359,17 @@ export function generateRefugioRoom(map, unlockedGreenhouse = false, unlockedArm
     if (unlockedGreenhouse) carveShape(340, -230, 450, -110, 0, 0);
     else carveShape(340, -230, 374, -110, 0, 0);
 
-    carveShape(432, 42, 1018, 558, 76, 0);
+    // Grand Expanded Armory (Southeast): fits 7 weapon pedestals (incl. 2 upcoming) + 7 skill pedestals!
+    carveShape(432, 42, 1192, 558, 72, 0);
     if (unlockedArmory) carveShape(340, 110, 450, 230, 0, 0);
     else carveShape(340, 110, 374, 230, 0, 0);
+
+    // Seamless Integrated Museum / Bestiary Hall directly South of the Armory
+    if (map.arenaH >= 1260 && map.arenaW >= 1380) {
+        carveShape(262, 616, 1362, 1238, 62, 0);
+        if (unlockedArmory && unlockedBestiary) carveShape(724, 540, 900, 628, 0, 0);
+        else carveShape(724, 540, 900, 568, 0, 0);
+    }
 
     map.rebuildCanvas();
 }

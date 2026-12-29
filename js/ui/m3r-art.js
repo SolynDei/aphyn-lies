@@ -353,6 +353,30 @@ const ITEM_GRIDS = {
         ],
         pal: { o: "#141008", g: "#b5852b", Y: "#ffe28a", W: "#ffffff" },
         oy: 6, ox: 4
+    },
+    llave_alada: {
+        // Unique Relic: Winged Ivory-Gold Key with Synthetic Sapphire Lens Core!
+        rows: [
+            ".oo..........oo.",
+            "oWWo..oooo..oWWo",
+            "oWccoogYYgooocWo",
+            "oWWcoYgSSgYocWWo",
+            ".oWcogSBBsgocWo.",
+            "..oo.ogSSgo.oo..",
+            "......oYYo......",
+            "......oGYo......",
+            "......oGYYoo....",
+            "......oGYoYYo...",
+            "......oGYYoo....",
+            "......oGYo......",
+            ".......oo......."
+        ],
+        pal: {
+            o: "#0a0e18", W: "#faf6ea", c: "#9ce6f2",
+            Y: "#ffe28a", g: "#c9962e", G: "#8f6318",
+            S: "#38bdf8", B: "#ffffff", s: "#1d4ed8"
+        },
+        oy: 4, ox: 4
     }
 };
 

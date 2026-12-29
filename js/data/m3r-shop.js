@@ -6,6 +6,7 @@ export const M3R_REROLL_COSTS = [12, 20, 32]; // Gold per reroll in Bunker (max 
 export const M3R_GACHA_GOLD_COSTS = [10, 18, 28, 42]; // Escalating Gold cost per visit (max 4 gold spins)
 export const M3R_GACHA_FLOWER_COSTS = [3, 5, 8]; // Escalating Flower cost in Refugio (max 3 per attempt)
 export const M3R_LOYALTY_STEP = 5; // Every 5 Bunker purchases grants a bonus Ficha M3R
+export const LLAVE_ALADA_GOLD_COST = 220; // Unique 1-of-1 relic sold strictly by M3R in Zona 3
 export const M3R_TAQUERO_CHANCE = 0.07; // 7% rare greeting when player knows Saphyniel
 
 export const M3R_ZONE_THEMES = {

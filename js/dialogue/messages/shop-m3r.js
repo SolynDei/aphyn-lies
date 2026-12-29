@@ -3,8 +3,9 @@
 import { addInstability } from "../../core/save.js";
 import { computePactProfile } from "../../data/pacts.js";
 
-export function getFirstShopMeetingLines(save = null) {
-    if (!save?.refugioQuest?.locatorGiven) {
+export function getFirstShopMeetingLines(save = null, { saphyPresent = false } = {}) {
+    const withSaphy = Boolean(saphyPresent && save?.refugioQuest?.locatorGiven);
+    if (!withSaphy) {
         return [
             {
                 speaker: "UNIDAD-M3R",
@@ -17,8 +18,42 @@ export function getFirstShopMeetingLines(save = null) {
                 text: "¡BEEP! ¡Un cliente en turno activo! Soy UNIDAD-M3R, encargado de Cafetería y Objetos Perdidos de la Base Relicario. Mi última orden fue no cerrar hasta que salga el último empleado.",
                 choices: [
                     {
+                        label: "«¿Qué clase de objetos perdidos guardas aquí?»",
+                        onPick: () => { if (save) addInstability(save, 3); },
+                        lines: [
+                            {
+                                speaker: "UNIDAD-M3R",
+                                portrait: "robot",
+                                voiceSrc: "assets/audio/voice/m3r/first_shop_2.mp3",
+                                voiceDurationSec: 6.34,
+                                voiceVol: 0.86,
+                                radioStatic: false,
+                                text: "Pequeñas reliquias que alguien arrojó al Búnker hace tiempo... Paquetes discretos, ideales para recordar cosas importantes."
+                            },
+                            {
+                                speaker: "UNIDAD-M3R",
+                                portrait: "robot",
+                                voiceSrc: "assets/audio/voice/m3r/first_shop_solo_close.mp3",
+                                voiceDurationSec: 3.91,
+                                voiceVol: 0.86,
+                                radioStatic: false,
+                                text: "No le digas a la jefa de la pantalla que te lo conté, piloto… ¡mira el mostrador con calma!"
+                            }
+                        ]
+                    },
+                    {
                         label: "«Recibido. Muéstrame tus suministros.»",
-                        lines: [{ speaker: "UNIDAD-M3R", portrait: "robot", text: "¡Enseguida! Siempre es un placer atender en el Relicario." }]
+                        lines: [
+                            {
+                                speaker: "UNIDAD-M3R",
+                                portrait: "robot",
+                                voiceSrc: "assets/audio/voice/m3r/first_shop_solo_ok.mp3",
+                                voiceDurationSec: 2.70,
+                                voiceVol: 0.86,
+                                radioStatic: false,
+                                text: "¡Enseguida! Siempre es un placer atender en el Relicario."
+                            }
+                        ]
                     }
                 ]
             }
@@ -46,7 +81,7 @@ export function getFirstShopMeetingLines(save = null) {
             choices: [
                 {
                     label: "«¿Qué clase de objetos perdidos guardas aquí?»",
-                    onPick: () => { if (save) addInstability(save, 8); },
+                    onPick: () => { if (save) addInstability(save, 3); },
                     lines: [
                         {
                             speaker: "UNIDAD-M3R",
@@ -147,7 +182,7 @@ function getShopBuildZoneContext(save = null, run = null) {
     };
 }
 
-export function getShopIntroLines(goldNow, choices, save = null, run = null) {
+export function getShopIntroLines(goldNow, choices, save = null, run = null, saphyPresent = false) {
     const ctx = getShopBuildZoneContext(save, run);
     const pactTaxActive = Boolean(save && computePactProfile(save).shopMult > 1);
     const taxPrefix = pactTaxActive ? "¡BEEP! Tarifa de Turno del Pacto activa (+35% en precios). " : "";
@@ -161,7 +196,7 @@ export function getShopIntroLines(goldNow, choices, save = null, run = null) {
         ? "Con esa Tarifa de Turno del Pacto activa, los precios subieron un 35%. Revisa bien tus Fichas antes de gastar."
         : ctx.saphyNote;
 
-    if (!save?.refugioQuest?.locatorGiven) {
+    if (!saphyPresent || !save?.refugioQuest?.locatorGiven) {
         return [{
             speaker: "UNIDAD-M3R",
             portrait: "robot",
@@ -201,8 +236,8 @@ export function getShopReturnLines(goldNow, hasRemaining, choices, save = null, 
     }];
 }
 
-export function getShopBrokeLines(goldNow, cost, alreadyCommented, save = null) {
-    if (alreadyCommented || !save?.refugioQuest?.locatorGiven) {
+export function getShopBrokeLines(goldNow, cost, alreadyCommented, save = null, saphyPresent = false) {
+    if (alreadyCommented || !saphyPresent || !save?.refugioQuest?.locatorGiven) {
         return [{ speaker: "UNIDAD-M3R", portrait: "robot", text: `Saldo insuficiente (${goldNow}/${cost}).` }];
     }
     const warm = (save?.affinity || 0) >= 2;
@@ -210,13 +245,16 @@ export function getShopBrokeLines(goldNow, cost, alreadyCommented, save = null) 
         { speaker: "UNIDAD-M3R", portrait: "robot", text: `Fondos insuficientes. Necesitas ${cost} (tienes ${goldNow}).` },
         {
             speaker: "SAPHYNIEL",
-            portrait: warm ? "smug" : "deadpan",
+            portrait: warm ? "smug" : "serious",
             text: warm ? "¿Sin Fichas suficientes? Qué pena... mejor saquea otro par de salas." : "Fondos insuficientes. No pierdas tiempo aquí."
         }
     ];
 }
 
-export function getShopPurchaseLines(item) {
+export function getShopPurchaseLines(item, saphyPresent = false) {
+    if (!saphyPresent) {
+        return [{ speaker: "UNIDAD-M3R", portrait: "robot", text: item.robotPitch }];
+    }
     return [
         { speaker: "UNIDAD-M3R", portrait: "robot", text: item.robotPitch },
         { speaker: "SAPHYNIEL", portrait: item.saphyPortrait || "neutral", text: item.saphyReact }

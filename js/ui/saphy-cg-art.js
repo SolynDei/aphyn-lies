@@ -32,6 +32,85 @@ export function renderMemoryCGArtwork(memId) {
             </pattern>
         </defs>`;
 
+    if (memId === "llave_alada") {
+        // Fullscreen Memory CG: Relicario Operator Vault unlocking to reveal the porcelain-gold-sapphire Saphyros Optical Sniper Rifle!
+        return `
+        <svg class="cg-art-svg" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            ${commonDefs}
+            <defs>
+                <radialGradient id="cgSaphyGlow" cx="50%" cy="46%" r="52%">
+                    <stop offset="0%" stop-color="rgba(56,189,248,0.42)"/>
+                    <stop offset="45%" stop-color="rgba(29,78,216,0.18)"/>
+                    <stop offset="100%" stop-color="rgba(5,10,22,0)"/>
+                </radialGradient>
+                <linearGradient id="cgSaphyBeam" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="rgba(56,189,248,0)"/>
+                    <stop offset="45%" stop-color="rgba(224,242,254,0.88)"/>
+                    <stop offset="55%" stop-color="rgba(56,189,248,0.95)"/>
+                    <stop offset="100%" stop-color="rgba(229,193,88,0)"/>
+                </linearGradient>
+            </defs>
+            <rect width="1280" height="720" fill="url(#cgBgCyan)"/>
+            <rect width="1280" height="720" fill="url(#cgSaphyGlow)"/>
+            <!-- Vault chamber bulkhead arches -->
+            <rect x="64" y="48" width="1152" height="516" fill="#081020" stroke="#e5c158" stroke-width="2.5" opacity="0.92"/>
+            <rect x="92" y="72" width="1096" height="468" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="1.5"/>
+            <circle cx="640" cy="306" r="218" fill="none" stroke="rgba(229,193,88,0.34)" stroke-width="2" stroke-dasharray="10 12"/>
+            <circle cx="640" cy="306" r="176" fill="none" stroke="rgba(56,189,248,0.32)" stroke-width="1.6"/>
+            <rect x="0" y="301" width="1280" height="10" fill="url(#cgSaphyBeam)" opacity="0.65"/>
+            <!-- Subtle console telemetry header -->
+            <text x="116" y="102" fill="#e5c158" font-family="monospace" font-size="14" font-weight="700" letter-spacing="3">PROTOCOLO // ÚLTIMO RECURSO</text>
+            <text x="1164" y="102" fill="#7dd3fc" font-family="monospace" font-size="14" font-weight="700" letter-spacing="2" text-anchor="end">SELLO: ABIERTO</text>
+            <!-- Twin golden suspension cradles -->
+            <rect x="350" y="370" width="20" height="118" fill="#1b2436" stroke="#e5c158" stroke-width="2"/>
+            <rect x="850" y="370" width="20" height="118" fill="#1b2436" stroke="#e5c158" stroke-width="2"/>
+            <rect x="290" y="484" width="640" height="18" fill="#141c2c" stroke="#e5c158" stroke-width="2"/>
+            <!-- SAPHYROS Rifle Silhouette (Porcelain Ivory + Obsidian + Gold Filigree + Sapphire Core Lens) -->
+            <g transform="translate(640, 310) rotate(-6) scale(1.18)">
+                <!-- Long twin-rail sapphire barrel -->
+                <rect x="40" y="-12" width="320" height="14" fill="#161d2e" stroke="#05080f" stroke-width="4"/>
+                <rect x="44" y="-8" width="312" height="6" fill="#38bdf8"/>
+                <rect x="44" y="-6" width="312" height="2" fill="#ffffff"/>
+                <rect x="348" y="-18" width="20" height="26" fill="#e5c158" stroke="#05080f" stroke-width="3"/>
+                <rect x="80" y="-22" width="210" height="10" fill="#f5f1e4" stroke="#05080f" stroke-width="3"/>
+                <rect x="115" y="2" width="145" height="9" fill="#d8b458" stroke="#05080f" stroke-width="2.5"/>
+                <!-- Receiver body & sapphire prism core -->
+                <polygon points="-140,-28 70,-28 96,-8 82,28 -110,28 -140,8" fill="#f5f1e4" stroke="#05080f" stroke-width="4"/>
+                <polygon points="-122,-18 62,-18 76,-6 66,18 -98,18 -122,4" fill="#1b2438"/>
+                <polygon points="-24,-10 34,-10 46,0 34,10 -24,10 -36,0" fill="#38bdf8" stroke="#e5c158" stroke-width="2.5"/>
+                <polygon points="-14,-4 24,-4 30,0 24,4 -14,4 -20,0" fill="#e0f2fe"/>
+                <!-- Elevated optical sapphire scope -->
+                <rect x="-78" y="-64" width="148" height="28" rx="6" fill="#182132" stroke="#e5c158" stroke-width="3"/>
+                <rect x="-86" y="-68" width="18" height="36" fill="#e5c158" stroke="#05080f" stroke-width="2.5"/>
+                <rect x="64" y="-70" width="22" height="40" fill="#38bdf8" stroke="#f5f1e4" stroke-width="3"/>
+                <circle cx="-12" cy="-50" r="9" fill="#7dd3fc" opacity="0.9"/>
+                <rect x="-36" y="-36" width="14" height="10" fill="#e5c158"/>
+                <rect x="18" y="-36" width="14" height="10" fill="#e5c158"/>
+                <!-- Angled grip & sculpted stock -->
+                <polygon points="-86,28 -44,28 -68,94 -106,94" fill="#1c2333" stroke="#05080f" stroke-width="3.5"/>
+                <polygon points="-140,-18 -292,-8 -318,52 -248,66 -138,26" fill="#f5f1e4" stroke="#05080f" stroke-width="4"/>
+                <polygon points="-282,6 -154,0 -154,18 -254,48" fill="#1c2436"/>
+                <rect x="-228" y="-12" width="18" height="62" fill="#e5c158" opacity="0.9"/>
+                <!-- Lens flare burst at muzzle -->
+                <g transform="translate(362, -5)">
+                    <circle r="32" fill="rgba(56,189,248,0.34)"/>
+                    <polygon points="0,-46 5,-5 46,0 5,5 0,46 -5,5 -46,0 -5,-5" fill="#e0f2fe"/>
+                </g>
+            </g>
+            <!-- Floating Winged Key emblem at lower center-left -->
+            <g transform="translate(220, 420) scale(1.1)">
+                <polygon points="-78,-14 -28,-38 -12,-14 -58,4" fill="#faf6ea" stroke="#38bdf8" stroke-width="2.5"/>
+                <polygon points="78,-14 28,-38 12,-14 58,4" fill="#faf6ea" stroke="#38bdf8" stroke-width="2.5"/>
+                <circle cx="0" cy="-12" r="24" fill="#101a2e" stroke="#e5c158" stroke-width="4"/>
+                <polygon points="0,-28 12,-12 0,4 -12,-12" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+                <rect x="-5" y="12" width="10" height="44" fill="#e5c158"/>
+                <rect x="5" y="34" width="16" height="6" fill="#ffe28a"/>
+                <rect x="5" y="45" width="12" height="6" fill="#ffe28a"/>
+            </g>
+            <rect width="1280" height="720" fill="url(#cgScan)"/>
+        </svg>`;
+    }
+
     if (memId === "traje_gancho") {
         // SFW dry-comedy Relicario glass chamber: Saphyniel portrait framed beside a neat clothes hanger holding a teal/bone summer swimsuit!
         return `

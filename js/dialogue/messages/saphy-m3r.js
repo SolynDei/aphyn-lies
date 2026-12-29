@@ -56,18 +56,30 @@ export function getSharedShopIntroDialogue(save = null) {
     return [
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             meta: "TIENDA // ENCUENTRO COMPARTIDO",
+            voiceSrc: "assets/audio/voice/story/sm_z1_s1.mp3",
+            voiceDurationSec: 4.64,
+            voiceVol: 1.10,
+            radioStatic: false,
             text: "Sigues atendiendo aquí abajo aunque nadie te envíe órdenes nuevas desde la central."
         },
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/sm_z1_m1.mp3",
+            voiceDurationSec: 5.32,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "¡Bip! Servicio ininterrumpido, operadora del vidrio. Si algún día baja en persona, el primer café va por la casa."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: warm ? "smug" : "neutral",
+            voiceSrc: warm ? "assets/audio/voice/story/sm_z1_s2_warm.mp3" : "assets/audio/voice/story/sm_z1_s2_cold.mp3",
+            voiceDurationSec: warm ? 5.44 : 3.90,
+            voiceVol: 1.10,
+            radioStatic: false,
             text: warm
                 ? "…Lo pensaré. Mientras tanto, cuida al piloto y no le vendas tuercas flojas."
                 : "No hace falta. Revisa tus suministros y continúa, unidad."
@@ -79,7 +91,7 @@ export function getSharedLampsScoldLines(save = null) {
     const warm = (save?.affinity || 0) >= 3;
     return [{
         speaker: "SAPHYNIEL",
-        portrait: warm ? "smug" : "deadpan",
+        portrait: warm ? "smug" : "serious",
         text: warm
             ? "Por eso no dejo nada frágil cerca de ti en el Refugio. Buena puntería, supongo."
             : "Por eso no dejo nada frágil en el Refugio. Continúa con la purga."
@@ -93,16 +105,28 @@ export function getCamerinoSharedDialogue(num = 1, save = null) {
             speaker: "SAPHYNIEL",
             portrait: "neutral",
             meta: `CAMERINO ${num} // SAPHYNIEL Y M3R`,
+            voiceSrc: "assets/audio/voice/story/sm_cam_s1.mp3",
+            voiceDurationSec: 7.78,
+            voiceVol: 1.10,
+            radioStatic: false,
             text: "Cada vez que el telón baja, este robot ya está aquí atrás. Parece conocer obras que ni siquiera figuran en el archivo."
         },
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/sm_cam_m1.mp3",
+            voiceDurationSec: 5.85,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "Alguien tenía que guardar los intermedios, señora. Las marionetas no beben café… pero agradecen que la luz siga encendida."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: warm ? "sad" : "serious",
+            voiceSrc: "assets/audio/voice/story/sm_cam_s2.mp3",
+            voiceDurationSec: 4.74,
+            voiceVol: 1.10,
+            radioStatic: false,
             text: "…Sí. Supongo que nadie debería quedarse en un escenario a oscuras."
         }
     ];
@@ -124,11 +148,19 @@ export function getRealityNodeCSharedBanter(save = null) {
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/sm_nc_m1.mp3",
+            voiceDurationSec: 3.41,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "…Entendido, operadora. La taza sigue ahí si algún día quiere volver."
         },
         {
             speaker: "SAPHYNIEL",
             portrait: warm ? "worried" : "neutral",
+            voiceSrc: "assets/audio/voice/story/sm_nc_s2.mp3",
+            voiceDurationSec: 3.45,
+            voiceVol: 1.10,
+            radioStatic: false,
             text: "Cruza cuando estés listo, piloto. No hay prisa."
         }
     ];
@@ -139,12 +171,12 @@ export function getRefugioM3RWelcomeDialogue(save = null) {
     return [
         {
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "neutral",
             voiceSrc: "assets/audio/voice/story/saphy_refugio_m3r.mp3",
             voiceDurationSec: 7.19,
             voiceVol: 1.05,
             radioStatic: false,
-            meta: "REFUGIO // CAFETERÍA M3R",
+            meta: "REFUGIO // PUESTO M3R",
             text: "Así que ahora esa chatarra ocupa la barra de descanso… Supongo que al menos su café mantiene quietos los sensores."
         },
         {
@@ -179,6 +211,10 @@ export function getOutfitReactionDialogue(outfitId, save = null) {
             {
                 speaker: "UNIDAD-M3R",
                 portrait: "robot",
+                voiceSrc: "assets/audio/voice/m3r/sm_outfit_0417_m3r.mp3",
+                voiceDurationSec: 3.24,
+                voiceVol: 0.86,
+                radioStatic: false,
                 text: "Bip… disculpe, señora. Solo estaba probando el reloj del almacén trasero."
             }
         ];
@@ -186,7 +222,11 @@ export function getOutfitReactionDialogue(outfitId, save = null) {
     if (outfitId === "taquero") {
         return [{
             speaker: "SAPHYNIEL",
-            portrait: "deadpan",
+            portrait: "confused",
+            voiceSrc: "assets/audio/voice/story/sm_outfit_taquero.mp3",
+            voiceDurationSec: 5.43,
+            voiceVol: 1.05,
+            radioStatic: false,
             text: "…Un sombrero en una base lunar. Qué bien aprovechadas las Flores Lunares, piloto."
         }];
     }
@@ -194,6 +234,10 @@ export function getOutfitReactionDialogue(outfitId, save = null) {
         return [{
             speaker: "SAPHYNIEL",
             portrait: warm ? "happy" : "neutral",
+            voiceSrc: "assets/audio/voice/story/sm_outfit_barista.mp3",
+            voiceDurationSec: 3.44,
+            voiceVol: 1.05,
+            radioStatic: false,
             text: "Al menos con visera parece un empleado real de la estación."
         }];
     }
@@ -201,6 +245,10 @@ export function getOutfitReactionDialogue(outfitId, save = null) {
         return [{
             speaker: "SAPHYNIEL",
             portrait: warm ? "smug" : "neutral",
+            voiceSrc: "assets/audio/voice/story/sm_outfit_gala.mp3",
+            voiceDurationSec: 5.05,
+            voiceVol: 1.05,
+            radioStatic: false,
             text: "Elegancia formal para vender café enlatado. Muy digno del Gran Teatro."
         }];
     }
@@ -211,8 +259,12 @@ export function getRefugioFlowerSpendDialogue(save = null) {
     const warm = (save?.affinity || 0) >= 3;
     return [{
         speaker: "SAPHYNIEL",
-        portrait: warm ? "smug" : "deadpan",
+        portrait: warm ? "smug" : "serious",
         meta: "REFUGIO // FLORES EN LA BARRA",
+        voiceSrc: warm ? "assets/audio/voice/story/sm_spend_warm.mp3" : "assets/audio/voice/story/sm_spend_cold.mp3",
+        voiceDurationSec: warm ? 8.28 : 6.11,
+        voiceVol: 1.05,
+        radioStatic: false,
         text: warm
             ? "Ya van bastantes Flores en la barra de M3R… no me quejo, pero acuérdate de que la Armería y el Invernadero también existen."
             : "Has desviado un volumen considerable de Flores a la cafetería. Procura no frenar tus mejoras."
@@ -230,6 +282,72 @@ export function getM3RPostDeuxDialogue() {
             radioStatic: false,
             meta: "REFUGIO // TRAS LA PLAZA",
             text: "…Por primera vez en mucho tiempo, dejó de vibrar el suelo allá abajo. Gracias por escucharlo antes de despedirte, piloto."
+        }
+    ];
+}
+
+export function getM3RTeleportArrivalDialogue(save = null) {
+    const warm = (save?.affinity || 0) >= 3;
+    return [
+        {
+            speaker: "UNIDAD-M3R",
+            portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/m3r_bar_arrive_1.mp3",
+            voiceDurationSec: 3.32,
+            voiceVol: 0.86,
+            radioStatic: false,
+            meta: "MONITOREO // ENTREGA EXPRÉS",
+            text: "Entrega exprés de cafetería. Perdón por la corriente de aire, operadora."
+        },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "confused",
+            voiceSrc: "assets/audio/voice/story/m3r_bar_arrive_2.mp3",
+            voiceDurationSec: 6.92,
+            voiceVol: 1.08,
+            voiceLock: true,
+            radioStatic: false,
+            meta: "MONITOREO // ENLACE PRINCIPAL",
+            text: "…¿Un robot de Objetos Perdidos acaba de teletransportarse dentro del Refugio, justo frente a mi monitor principal?"
+        },
+        {
+            speaker: "UNIDAD-M3R",
+            portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/m3r_bar_arrive_3.mp3",
+            voiceDurationSec: 6.96,
+            voiceVol: 0.86,
+            radioStatic: false,
+            text: "Técnicamente es una tabla de madera reciclada con estilo. No tapo las cámaras, no hago cortocircuito, y sirvo el café tibio para el piloto."
+        },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "serious",
+            voiceSrc: "assets/audio/voice/story/m3r_bar_arrive_4.mp3",
+            voiceDurationSec: 8.68,
+            voiceVol: 1.08,
+            voiceLock: true,
+            radioStatic: false,
+            text: "Es increíble la cantidad de chatarra que logras concentrar en un solo metro cuadrado… Y ni siquiera preguntaste dónde había enchufes."
+        },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: warm ? "smug" : "neutral",
+            voiceSrc: "assets/audio/voice/story/m3r_bar_arrive_5.mp3",
+            voiceDurationSec: 9.92,
+            voiceVol: 1.08,
+            voiceLock: true,
+            radioStatic: false,
+            text: "…En fin. Si esa cafetería con patas evita que el piloto baje con las manos vacías, lo voy a dejar pasar. Pero que ni una tuerca toque mis cables."
+        },
+        {
+            speaker: "UNIDAD-M3R",
+            portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/m3r_bar_arrive_6.mp3",
+            voiceDurationSec: 7.22,
+            voiceVol: 0.86,
+            radioStatic: false,
+            meta: "REFUGIO // PUESTO M3R",
+            text: "¡Trato hecho, operadora! Aquí acepto Flores Lunares por recuerdos, cápsulas y algún sombrero de dudoso gusto. Cuando gustes, piloto."
         }
     ];
 }

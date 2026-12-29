@@ -8,7 +8,7 @@ import { HP_PER_HEART, getZoneDamageMult } from "../../data/enemies-config.js";
 import { triggerChessBossPhase2 } from "../chess-boss.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { getPrincessDamageMult, breakPrincessArm } from "../theater-mode.js";
-import { markEnemySeen, onDummyDamaged } from "../bestiary-room.js";
+import { markEnemySeen, onDummyDamaged, stopBestiaryDuel } from "../bestiary-room.js";
 import { pickNarratorLine } from "../../dialogue/story/theater.js";
 import { sayNarrator } from "../../ui/theater-ui.js";
 
@@ -42,7 +42,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
         onDummyDamaged(g, e, finalDummyAmt, isCrit, dirX, dirY);
         return;
     }
-    if (g.arenaMode !== "bestiary" && !e.isAlly && !e.museumDisplay && g.save && markEnemySeen(g.save, e.kind)) {
+    if (g.arenaMode !== "bestiary" && !g.inRefugioMuseum && !e.isAlly && !e.museumDisplay && g.save && markEnemySeen(g.save, e.kind)) {
         persistSave(g.save);
     }
     const finalAmt = g.debug?.flags?.oneHitKill ? Math.max(99999, baseAmt) : Math.max(1, Math.round(baseAmt));
@@ -97,9 +97,10 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
 
 export function damagePlayer(g, sourceName, dmg = 1) {
     if (g.mode === "PROLOGUE") { g.damagePrologueShip?.(dmg); return; }
-    if (g.debug?.flags?.godMode || g.ship.iFrames > 0 || g.mode !== "COMBAT") return;
+    const inMuseumDuel = g.mode === "REFUGIO" && Boolean(g.inRefugioMuseum && g.bestiary?.duelEnemy);
+    if (g.debug?.flags?.godMode || g.ship.iFrames > 0 || (g.mode !== "COMBAT" && !inMuseumDuel)) return;
     const zoneMult = getZoneDamageMult(g.roomState?.floor || 1, g.roomState?.room || 1);
-    const isBestiary = g.arenaMode === "bestiary";
+    const isBestiary = g.arenaMode === "bestiary" || inMuseumDuel;
     const diffDmgMult = isBestiary ? 1 : (g.run?.playerDmgTakenMult || 1);
     const diffIFrames = isBestiary ? 0 : (g.run?.difficultyIFramesBonus || 0);
     const rawScaled = dmg <= 4 ? Math.round(dmg * HP_PER_HEART * zoneMult) : Math.round(dmg);
@@ -139,7 +140,14 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     }
     g.events.emit("onDamageTaken", { sourceName, amount });
     g.syncHUD(false);
-    if (g.run.hp <= 0) g.triggerDeath(sourceName);
+    if (g.run.hp <= 0) {
+        if (isBestiary) {
+            stopBestiaryDuel(g, false);
+            g.ui?.toast?.("Simulación reiniciada · HP restaurado");
+        } else {
+            g.triggerDeath(sourceName);
+        }
+    }
 }
 
 export function maybeDropZoneSkillPart(g, x, y, guaranteed = false) {

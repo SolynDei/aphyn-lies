@@ -89,23 +89,33 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
             {
                 speaker: "SAPHYNIEL",
                 portrait: "sad",
+                voiceSrc: "assets/audio/voice/story/z3_na_1.mp3",
+                voiceDurationSec: 7.72,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "«…Así que incluso ese pasto eran focos calientes. Qué tonta me sentí viéndote caminar por ahí desde mi pantalla.»"
             },
             {
                 speaker: "SAPHYNIEL",
                 portrait: "neutral",
+                voiceSrc: "assets/audio/voice/story/z3_na_2.mp3",
+                voiceDurationSec: 6.91,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "«De cerca no huele a lluvia, solo a polvo y ventilador. Quédate un segundo si necesitas aire antes de subir.»",
                 choices: [
                     {
                         label: "«No pierdo nada por seguir.»",
-                        replyPortrait: "neutral",
-                        reply: "«Lo sé. Solo… no mires demasiado tiempo detrás de los paneles.»"
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z3_na_r1.mp3", voiceDurationSec: 4.01, voiceVol: 1.12, radioStatic: false, text: "«Lo sé. Solo… no mires demasiado tiempo detrás de los paneles.»" }
+                        ]
                     },
                     {
                         label: "«Aun así, te gustaba mirarlo.»",
-                        onPick: () => bumpInst(8),
-                        replyPortrait: (save?.affinity || 0) >= 3 ? "happy" : "sad",
-                        reply: "«…Supongo que una mentira tibia sigue siendo mejor que el frío de afuera.»"
+                        onPick: () => bumpInst(4),
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: (save?.affinity || 0) >= 3 ? "happy" : "sad", voiceSrc: "assets/audio/voice/story/z3_na_r2.mp3", voiceDurationSec: 4.35, voiceVol: 1.12, radioStatic: false, text: "«…Supongo que una mentira tibia sigue siendo mejor que el frío de afuera.»" }
+                        ]
                     }
                 ]
             }
@@ -117,25 +127,35 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
             {
                 speaker: "SAPHYNIEL",
                 portrait: "worried",
+                voiceSrc: "assets/audio/voice/story/z3_nb_1.mp3",
+                voiceDurationSec: 6.98,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: "«Ni siquiera esa Luna era de verdad… solo láminas y luces frías. Qué chiste más cruel, ¿no?»"
             },
             {
                 speaker: "SAPHYNIEL",
                 portrait: hasBoon ? "neutral" : "sad",
+                voiceSrc: hasBoon ? "assets/audio/voice/story/z3_nb_2_boon.mp3" : "assets/audio/voice/story/z3_nb_2_noboon.mp3",
+                voiceDurationSec: hasBoon ? 6.50 : 5.85,
+                voiceVol: 1.12,
+                radioStatic: false,
                 text: hasBoon
                     ? "«Toma esto. No sé qué nos espera después de la ciudad, pero no pienso verte entrar con las manos vacías.»"
                     : "«Solo quería escuchar tu voz un momento. Se siente demasiado quieto este pasillo.»",
                 choices: [
                     {
                         label: "«Seguimos adelante.»",
-                        replyPortrait: "neutral",
-                        reply: "«Sigo contigo en la señal. No te apagues.»"
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z3_nb_r1.mp3", voiceDurationSec: 2.78, voiceVol: 1.12, radioStatic: false, text: "«Sigo contigo en la señal. No te apagues.»" }
+                        ]
                     },
                     {
                         label: "«¿Qué pasó exactamente a las 04:17?»",
-                        onPick: () => bumpInst(8),
-                        replyPortrait: "sad",
-                        reply: "«…Ese minuto fue cuando todo dejó de contestar. No me hagas contarlo todavía.»"
+                        onPick: () => bumpInst(4),
+                        lines: [
+                            { speaker: "SAPHYNIEL", portrait: "sad", voiceSrc: "assets/audio/voice/story/z3_nb_r2.mp3", voiceDurationSec: 5.60, voiceVol: 1.12, radioStatic: false, text: "«…Ese minuto fue cuando todo dejó de contestar. No me hagas contarlo todavía.»" }
+                        ]
                     }
                 ]
             }
@@ -153,18 +173,30 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
         opener = {
             speaker: "SAPHYNIEL",
             portrait: "sad",
+            voiceSrc: "assets/audio/voice/story/z3_nc_open_close.mp3",
+            voiceDurationSec: 10.12,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "«Sabía que ibas a llegar hasta este umbral. No tienes que cruzar si no quieres. Pero si abres esa puerta… prométeme que no me vas a soltar cuando vuelvas.»"
         };
     } else if (aff >= 2 || seenEarly) {
         opener = {
             speaker: "SAPHYNIEL",
             portrait: "worried",
+            voiceSrc: "assets/audio/voice/story/z3_nc_open_warm.mp3",
+            voiceDurationSec: 8.32,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "«Estuve mirando esta puerta desde que dejaste las flores. Esta vez no tengo chistes malos que hacer… solo regresa entero.»"
         };
     } else {
         opener = {
             speaker: "SAPHYNIEL",
             portrait: "serious",
+            voiceSrc: "assets/audio/voice/story/z3_nc_open_cold.mp3",
+            voiceDurationSec: 7.22,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "«Lo que espera ahí dentro no figura como enemigo común. No bajes la guardia… ni te creas cualquier cosa que te diga.»"
         };
     }
@@ -174,20 +206,26 @@ export function getRealityNodeSaphyDialogue({ num = 1, hasBoon = false, save = n
         {
             speaker: "SAPHYNIEL",
             portrait: hasBoon ? "worried" : "sad",
+            voiceSrc: hasBoon ? "assets/audio/voice/story/z3_nc_2_boon.mp3" : "assets/audio/voice/story/z3_nc_2_noboon.mp3",
+            voiceDurationSec: hasBoon ? 5.53 : 4.66,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: hasBoon
                 ? "«Toma esto antes de abrirla. Si las cosas se salen de control, quédate en mi señal.»"
                 : "«Solo quería verte un segundo antes de que cruces. Hazlo a tu ritmo.»",
             choices: [
                 {
                     label: "«Volveré.»",
-                    replyPortrait: "neutral",
-                    reply: "«Te tomo la palabra. Cruza cuando estés listo.»"
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z3_nc_r1.mp3", voiceDurationSec: 2.92, voiceVol: 1.12, radioStatic: false, text: "«Te tomo la palabra. Cruza cuando estés listo.»" }
+                    ]
                 },
                 {
                     label: "«No te voy a soltar.»",
-                    onPick: () => bumpInst(10),
-                    replyPortrait: aff >= 3 ? "happy" : "sad",
-                    reply: "«…Qué terco eres. Cruza cuando estés listo.»"
+                    onPick: () => bumpInst(5),
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: aff >= 3 ? "happy" : "sad", voiceSrc: "assets/audio/voice/story/z3_nc_r2.mp3", voiceDurationSec: 3.36, voiceVol: 1.12, radioStatic: false, text: "«…Qué terco eres. Cruza cuando estés listo.»" }
+                    ]
                 }
             ]
         }
@@ -219,6 +257,10 @@ export function getRealityNodeM3RLines(num = 1) {
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/node_c_2.mp3",
+            voiceDurationSec: 5.20,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "«Nunca volvió por su café. No te diré su nombre… pero antes de disparar, míralo un segundo.»"
         }
     ];
@@ -229,11 +271,19 @@ export function getRealityNodeAGiftBanter() {
         {
             speaker: "SAPHYNIEL",
             portrait: "surprised",
+            voiceSrc: "assets/audio/voice/story/z3_na_banter_saphy.mp3",
+            voiceDurationSec: 3.89,
+            voiceVol: 1.12,
+            radioStatic: false,
             text: "«Oye, chatarra ambulante, ¿qué guardas ahí sin etiquetar?»"
         },
         {
             speaker: "UNIDAD-M3R",
             portrait: "robot",
+            voiceSrc: "assets/audio/voice/m3r/z3_na_banter_m3r.mp3",
+            voiceDurationSec: 3.73,
+            voiceVol: 0.86,
+            radioStatic: false,
             text: "«*bip-bop* Política de privacidad de Objetos Perdidos. Solo repuestos aburridos.»"
         }
     ];
@@ -289,16 +339,16 @@ export function getDeuxIntroLines({ save = null, onInstability = null, onMusicCu
             choices: [
                 {
                     label: "«No voy a dar la vuelta.»",
-                    replySpeaker: "DEUX",
-                    replyPortrait: "deux",
-                    reply: "«…Me lo temía. Igual que yo.»"
+                    lines: [
+                        { speaker: "DEUX", portrait: "deux", voiceSrc: "assets/audio/voice/deux/deux_intro_r1.mp3", voiceDurationSec: 2.42, voiceVol: 1.16, voiceLock: true, radioStatic: false, text: "«…Me lo temía. Igual que yo.»" }
+                    ]
                 },
                 {
                     label: "«¿Qué viste al otro lado?»",
-                    onPick: () => bumpInst(8),
-                    replySpeaker: "DEUX",
-                    replyPortrait: "deux",
-                    reply: "«El silencio. Y la certeza de que no había forma de volver sin lastimarla.»"
+                    onPick: () => bumpInst(4),
+                    lines: [
+                        { speaker: "DEUX", portrait: "deux", voiceSrc: "assets/audio/voice/deux/deux_intro_r2.mp3", voiceDurationSec: 5.17, voiceVol: 1.16, voiceLock: true, radioStatic: false, text: "«El silencio. Y la certeza de que no había forma de volver sin lastimarla.»" }
+                    ]
                 }
             ]
         }
@@ -357,7 +407,16 @@ export function getDeuxSpaceAscentLines() {
             voiceSrc: "assets/audio/voice/deux/deux_space_1.mp3", voiceDurationSec: 5.62, voiceVol: 1.18, voiceLock: true, radioStatic: false,
             text: "«Mira allá arriba. Ningún muro, ninguna pantalla… y aun así, nadie respondió.»"
         },
-        { speaker: "SAPHYNIEL", portrait: "serious", text: "«No mires al vacío. Ya no hay gravedad; sigue mi señal.»" },
+        {
+            speaker: "SAPHYNIEL",
+            portrait: "serious",
+            voiceSrc: "assets/audio/voice/story/z3_space_saphy.mp3",
+            voiceDurationSec: 3.98,
+            voiceVol: 1.14,
+            voiceLock: true,
+            radioStatic: false,
+            text: "«No mires al vacío. Ya no hay gravedad; sigue mi señal.»"
+        },
         {
             speaker: "DEUX DEI", portrait: "deux_dei",
             voiceSrc: "assets/audio/voice/deux/deux_space_2.mp3", voiceDurationSec: 3.55, voiceVol: 1.18, voiceLock: true, radioStatic: false,
@@ -424,6 +483,10 @@ export function getRefugioAfterDeuxDialogue() {
         {
             speaker: "SAPHYNIEL",
             portrait: "sad",
+            voiceSrc: "assets/audio/voice/story/z3_after_deux_saphy.mp3",
+            voiceDurationSec: 10.67,
+            voiceVol: 1.14,
+            radioStatic: false,
             text: "«…Me saludó antes de irse, ¿verdad? Qué tipo tan necio. Descansa un poco… lo que espera al otro lado de esa puerta ya no se puede seguir posponiendo.»"
         }
     ];

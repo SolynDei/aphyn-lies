@@ -707,6 +707,8 @@ export function triggerDeath(g, killerName) {
         transitioning: false
     };
 
+    if (!g.save.stats) g.save.stats = {};
+    g.save.stats.totalDeaths = (g.save.stats.totalDeaths || 0) + 1;
     g.save.lastDeath = { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" };
     g.events.emit("onPlayerDeath", { floor: g.roomState.floor, room: g.roomState.room, killer: killerName || "Búnker" });
     g.clearActiveRun();

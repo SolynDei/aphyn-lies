@@ -109,6 +109,124 @@ export function playActionSfx(audio, name, opts = {}) {
             playNoiseAt(ctx, sfx, 0.10, 0.055, 3600, now, "bandpass", 3.0, 1200);
             break;
         }
+        case "saphyros_lock": {
+            // Tactile optic rangefinder servo-focus whir + crisp varied crystal lock ping
+            const p = randRange(0.96, 1.05);
+            playNoiseAt(ctx, sfx, 0.042, 0.048, 2900 * p, now, "bandpass", 4.5, 4400 * p);
+            playToneAt(ctx, sfx, 880 * p, 0.05, "triangle", 0.032, now, 1320 * p);
+            playToneAt(ctx, sfx, 1320 * p, 0.062, "sine", 0.042, now + 0.012, 1780 * p);
+            playCelestaAt(ctx, 1975.5 * p, 0.14, 0.034, sfx, now + 0.018, 0);
+            break;
+        }
+        case "saphyros_fire": {
+            // Anti-materiel rail-sniper crack + supersonic Mach whip + prism chord + sub chest-punch + distant tail
+            const ov = Boolean(opts.overcharged);
+            const isEcho = Boolean(opts.isEcho);
+            const p = randRange(0.96, 1.04);
+            const gainScale = isEcho ? 0.68 : 1.0;
+            if (!isEcho) audio.duckBrief(ov ? 0.36 : 0.56, ov ? 0.48 : 0.32);
+
+            // 1. Attack: razor high-pressure supersonic whip-crack
+            playNoiseAt(ctx, sfx, 0.052, (ov ? 0.28 : 0.21) * gainScale, 6200 * p, now, "highpass", 1.1, 2400);
+            playToneAt(ctx, sfx, (ov ? 2450 : 1950) * p, 0.065, "sawtooth", (ov ? 0.095 : 0.068) * gainScale, now, 280);
+
+            // 2. Body: deep anti-materiel cannon punch + ballistic air tear
+            playNoiseAt(ctx, sfx, ov ? 0.42 : 0.30, (ov ? 0.28 : 0.20) * gainScale, (ov ? 4200 : 3200) * p, now, "bandpass", 0.95, 320);
+            playToneAt(ctx, sfx, (ov ? 140 : 172) * p, ov ? 0.48 : 0.34, "sawtooth", (ov ? 0.16 : 0.115) * gainScale, now, 28);
+            playToneAt(ctx, sfx, 92 * p, ov ? 0.42 : 0.30, "sine", (ov ? 0.19 : 0.13) * gainScale, now, 26);
+
+            // 3. Sweetener: sapphire phase-cutter harmonic whistle + resonant barrel ring
+            playToneAt(ctx, sfx, (ov ? 1680 : 1320) * p, 0.26, "triangle", 0.068 * gainScale, now + 0.008, 460);
+            playCelestaAt(ctx, (ov ? 1567.98 : 1318.5) * p, ov ? 0.58 : 0.46, (ov ? 0.085 : 0.056) * gainScale, sfx, now + 0.022, -0.22);
+            if (ov) {
+                playCelestaAt(ctx, 2093.0 * p, 0.64, 0.075, sfx, now + 0.044, 0.22);
+                playCelestaAt(ctx, 2637.0 * p, 0.50, 0.052, sfx, now + 0.068, 0);
+            }
+
+            // 4. Tail: distant cavernous station echo roll
+            if (!isEcho) {
+                playNoiseAt(ctx, sfx, 0.48, ov ? 0.095 : 0.065, 1180, now + 0.09, "lowpass", 0.9, 260);
+            }
+            break;
+        }
+        case "saphyros_impact": {
+            // Bullet slamming into floor/decking at end of vector: stone/metal thud + spall crunch + ricochet ZING!
+            const ov = Boolean(opts.overcharged);
+            const p = randRange(0.92, 1.10);
+            playNoiseAt(ctx, sfx, 0.09, ov ? 0.22 : 0.16, 1450 * p, now, "lowpass", 1.2, 220);
+            playToneAt(ctx, sfx, (ov ? 128 : 155) * p, 0.14, "triangle", ov ? 0.14 : 0.10, now, 34);
+            // Debris / concrete spall scatter
+            playNoiseAt(ctx, sfx, 0.18, ov ? 0.12 : 0.085, 3600 * p, now + 0.014, "bandpass", 1.9, 1200);
+            // Iconic supersonic ricochet ZING-pinnng fading into the corridor
+            playToneAt(ctx, sfx, (ov ? 2950 : 2520) * p, 0.24, "sine", ov ? 0.072 : 0.052, now + 0.008, 640 * p);
+            playToneAt(ctx, sfx, (ov ? 4120 : 3520) * p, 0.16, "triangle", ov ? 0.036 : 0.024, now + 0.012, 1480 * p);
+            break;
+        }
+        case "saphyros_wallbang": {
+            // Heavy structural wall punch + shattered plating resonance
+            const p = randRange(0.94, 1.06);
+            playNoiseAt(ctx, sfx, 0.14, 0.18, 920 * p, now, "bandpass", 1.4, 210);
+            playToneAt(ctx, sfx, 240 * p, 0.12, "square", 0.075, now, 58);
+            playNoiseAt(ctx, sfx, 0.20, 0.11, 4400 * p, now + 0.016, "highpass", 1.5, 1900);
+            playCelestaAt(ctx, 1864.7 * p, 0.22, 0.048, sfx, now + 0.022, 0.14);
+            break;
+        }
+        case "saphyros_cycle": {
+            // Fast tactile bolt rack between multi-round mag shots + spent optic cell tink!
+            const p = randRange(0.95, 1.06);
+            playNoiseAt(ctx, sfx, 0.045, 0.16, 3200 * p, now, "bandpass", 3.6, 1900 * p);
+            playToneAt(ctx, sfx, 720 * p, 0.045, "triangle", 0.09, now, 280);
+            playNoiseAt(ctx, sfx, 0.036, 0.13, 5200 * p, now + 0.055, "highpass", 2.0);
+            // Tiny spinning sapphire-brass casing bounce ping
+            playToneAt(ctx, sfx, 4180 * p, 0.075, "sine", 0.042, now + 0.095, 3850 * p);
+            playToneAt(ctx, sfx, 4420 * p, 0.055, "sine", 0.028, now + 0.175, 4210 * p);
+            break;
+        }
+        case "saphyros_reload_cue": {
+            // Iconic loud metallic sniper bolt-action "SHK-KLACK... TING!" when the sweet spot opens!
+            const p = randRange(0.98, 1.03);
+            // Stage 1 (0ms): sliding steel receiver scrape + solid mid bolt thunk
+            playNoiseAt(ctx, sfx, 0.068, 0.24, 2800 * p, now, "bandpass", 3.4, 1450);
+            playNoiseAt(ctx, sfx, 0.045, 0.16, 4900 * p, now + 0.008, "highpass", 2.0, 6200);
+            playToneAt(ctx, sfx, 580 * p, 0.075, "triangle", 0.165, now, 195);
+            playToneAt(ctx, sfx, 1190 * p, 0.055, "square", 0.072, now, 620);
+
+            // Stage 2 (+78ms): heavy breech lock "KLACK" latch + crisp metallic overtone
+            playNoiseAt(ctx, sfx, 0.062, 0.28, 3600 * p, now + 0.078, "bandpass", 4.2, 2100);
+            playNoiseAt(ctx, sfx, 0.048, 0.20, 6400 * p, now + 0.080, "highpass", 2.2);
+            playToneAt(ctx, sfx, 980 * p, 0.085, "sawtooth", 0.082, now + 0.078, 310);
+            playToneAt(ctx, sfx, 1740 * p, 0.12, "triangle", 0.115, now + 0.080, 1280);
+
+            // Stage 3 (+82ms..390ms): unmistakable lingering metallic steel ring (inharmonic dual ping!)
+            playToneAt(ctx, sfx, 2489.0 * p, 0.30, "sine", 0.098, now + 0.082, 2465.0 * p);
+            playToneAt(ctx, sfx, 3729.3 * p, 0.25, "sine", 0.058, now + 0.084, 3710.0 * p);
+            playCelestaAt(ctx, 2349.3 * p, 0.36, 0.108, sfx, now + 0.082, -0.08);
+            playCelestaAt(ctx, 3136.0 * p, 0.29, 0.070, sfx, now + 0.102, 0.08);
+            break;
+        }
+        case "saphyros_perfect_reload": {
+            // Heavy magnetic breech lock THOOM-CLACK + ascending sapphire-gold triad chime
+            playNoiseAt(ctx, sfx, 0.042, 0.20, 4600, now, "highpass", 2.2);
+            playToneAt(ctx, sfx, 260, 0.11, "triangle", 0.14, now, 72);
+            playToneAt(ctx, sfx, 660, 0.16, "sine", 0.068, now, 1320);
+            [1046.5, 1318.5, 1567.98, 2093.0].forEach((hz, i) => {
+                playCelestaAt(ctx, hz, 0.36, 0.072, sfx, now + 0.015 + i * 0.036, (i - 1.5) * 0.18);
+            });
+            break;
+        }
+        case "saphyros_jam": {
+            // Sharp dry-fire metallic clunk + low coil sputter
+            playToneAt(ctx, sfx, 210, 0.11, "square", 0.082, now, 74);
+            playToneAt(ctx, sfx, 135, 0.13, "sawtooth", 0.065, now + 0.025, 54);
+            playNoiseAt(ctx, sfx, 0.075, 0.12, 1180, now, "bandpass", 2.6, 480);
+            break;
+        }
+        case "saphyros_cancel": {
+            // Subtle optic rangefinder power-down click
+            playToneAt(ctx, sfx, 1180, 0.065, "sine", 0.030, now, 520);
+            playNoiseAt(ctx, sfx, 0.03, 0.032, 2200, now, "bandpass", 3.2, 900);
+            break;
+        }
 
         // ==================== SKILLS ====================
         case "greatsword_charge": {
@@ -581,6 +699,22 @@ export function playActionSfx(audio, name, opts = {}) {
             });
             break;
         }
+        case "instant_transmission": {
+            // Iconic anime-style snap teleportation (sharp high ping + fluttering pitch blips + static pop)
+            audio.duckBrief(0.32, 0.25);
+            playNoiseAt(ctx, sfx, 0.04, 0.14 * v, 4800, now, "bandpass", 2.2, 2200);
+            playToneAt(ctx, sfx, 1980, 0.055, "sine", 0.11 * v, now, 3120);
+            playToneAt(ctx, sfx, 2640, 0.055, "triangle", 0.075 * v, now + 0.012, 1680);
+            // Rapid fluttering arrival shimmer
+            playToneAt(ctx, sfx, 1560, 0.045, "sine", 0.08 * v, now + 0.06, 2940);
+            playToneAt(ctx, sfx, 2480, 0.04, "sine", 0.065 * v, now + 0.105, 1420);
+            playToneAt(ctx, sfx, 1720, 0.06, "sine", 0.075 * v, now + 0.145, 3400);
+            // Tight materialization snap pop
+            playNoiseAt(ctx, sfx, 0.035, 0.12 * v, 3600, now + 0.185, "highpass", 1.5);
+            playToneAt(ctx, sfx, 620, 0.09, "triangle", 0.08 * v, now + 0.185, 190);
+            playCelestaAt(ctx, 2093.0, 0.24, 0.052 * v, sfx, now + 0.19, 0);
+            break;
+        }
         case "stage_card": {
             playPianoAt(ctx, m2f(62), 1.15, 0.088, audio.musicBus || sfx, now, true, -0.1);
             playCelestaAt(ctx, m2f(74), 0.95, 0.062, audio.musicBus || sfx, now + 0.085, 0.1);
@@ -740,13 +874,15 @@ export function playFormantVoiceBlip(audio, char, speaker = "SAPHYNIEL", portrai
     } else {
         const p = String(portrait || "neutral").toLowerCase();
         if (p === "excited" || p === "happy") { baseHz = 435; glideRatio = 1.12; vol = 0.064; }
-        else if (p === "angry" || p === "shocked") { baseHz = 395; glideRatio = 0.92; vol = 0.056; dur = 0.044; }
-        else if (p === "sad" || p === "sleepy" || p === "deadpan") { baseHz = 310; glideRatio = 0.93; vol = 0.050; dur = 0.062; }
-        else if (p === "smug" || p === "flustered") { baseHz = 360; glideRatio = 1.09; vol = 0.056; }
+        else if (p === "angry") { baseHz = 395; glideRatio = 0.92; vol = 0.056; dur = 0.044; }
+        else if (p === "sad" || p === "sleepy") { baseHz = 310; glideRatio = 0.93; vol = 0.050; dur = 0.062; }
+        else if (p === "smug" || p === "blush") { baseHz = 360; glideRatio = 1.09; vol = 0.056; }
         else if (p === "serious" || sp.includes("APHYL")) { baseHz = 285; glideRatio = 0.91; vol = 0.052; dur = 0.056; }
         else if (p === "confused" || p === "worried") { baseHz = 390; glideRatio = 1.10; vol = 0.054; }
     }
 
+    const volScale = Number.isFinite(info.volScale) ? Math.max(0, Math.min(1.5, info.volScale)) : 1.0;
+    vol *= volScale;
     const freq = Math.max(150, Math.min(920, baseHz * Math.pow(2, semi / 12)));
     const endFreq = Math.max(130, Math.min(1040, freq * glideRatio));
     const t = ctx.currentTime;

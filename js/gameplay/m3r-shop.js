@@ -1,6 +1,6 @@
 // Pure DOM-free UNIDAD-M3R Shop Logic, Anti-Exploit Economy & Gachapon Roller (js/gameplay/m3r-shop.js)
 
-import { GIFT_CATALOG, GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
+import { GIFT_CATALOG, RANDOM_GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
 import { rollBoonChoices, applyBoonChoice } from "../data/builds.js";
 import { addSeedToSave } from "../data/flowers.js";
 import {
@@ -9,6 +9,7 @@ import {
     M3R_GACHA_GOLD_COSTS,
     M3R_GACHA_FLOWER_COSTS,
     M3R_LOYALTY_STEP,
+    LLAVE_ALADA_GOLD_COST,
     M3R_TAQUERO_CHANCE,
     M3R_OUTFITS,
     M3R_COLLECTIBLES,
@@ -40,12 +41,19 @@ export function ensureM3RSaveState(save) {
     return save;
 }
 
-export function isM3RUnlockedInRefugio(save) {
+export const M3R_BAR_FLOWER_COST = 6;
+
+export function isM3REligibleForRefugio(save) {
     if (!save) return false;
     return Boolean(
-        save.unlockedLounge
-        && (save.seenDialogues?.first_shop || (save.stats?.shopBuys || 0) > 0 || (save.clears || 0) > 0 || save.theaterCleared)
+        (save.metIntro || save.unlockedLounge)
+        && save.seenDialogues?.first_shop
+        && (save.stats?.shopBuys || 0) > 0
     );
+}
+
+export function isM3RUnlockedInRefugio(save) {
+    return Boolean(save && save.unlockedM3RRefugio);
 }
 
 function getBoonShopCost(choice, mult = 1) {
@@ -56,9 +64,19 @@ function getBoonShopCost(choice, mult = 1) {
 
 function pickRandomGift(save, rng = Math.random) {
     const owned = new Set([...(save?.gifts || []), ...Object.keys(save?.stats?.giftsGiven || {})]);
-    const unowned = GIFT_IDS.filter((id) => !owned.has(id));
-    const pool = unowned.length ? unowned : GIFT_IDS;
+    const unowned = RANDOM_GIFT_IDS.filter((id) => !owned.has(id));
+    const pool = unowned.length ? unowned : RANDOM_GIFT_IDS;
     return pool[Math.floor(rng() * pool.length) % pool.length];
+}
+
+export function canOfferLlaveAladaInShop(save, zone = 1) {
+    if (zone < 3 || !save) return false;
+    return Boolean(
+        !save.llaveAladaBought
+        && !(save.gifts || []).includes("llave_alada")
+        && !save.stats?.giftsGiven?.llave_alada
+        && !save.unlockedWeapons?.includes("saphyros")
+    );
 }
 
 // Strict 5-item stall stock for the 3×2 food-stall window (Slot 6 is UNIDAD-M3R's own window!):
@@ -166,27 +184,48 @@ export function generateBunkerM3RStock({ run = null, save = null, zone = 1, shop
         });
     }
 
-    // 4: 1 Caja de Obsequios
-    const giftId = pickRandomGift(save, rng);
-    const gift = GIFT_CATALOG[giftId];
-    items.push({
-        slot: 4,
-        id: `m3r_gift_${giftId}`,
-        kind: "gift",
-        isGift: true,
-        giftId,
-        icon: "gift",
-        rarity: "jackpot",
-        rarityLabel: "OBJETOS PERDIDOS",
-        rarityColor: "#ddb4e8",
-        title: `Caja: ${gift?.name || "Reliquia"}`,
-        desc: "Entrega discreta rescatada de los sectores sellados. Úsala en el Refugio.",
-        baseCost: Math.max(1, Math.round(46 * mult)),
-        sold: false
-    });
+    // 4: 1 Caja de Obsequios — OR the unique 1-of-1 «Llave Alada» in Zona 3!
+    const offerLlaveAlada = canOfferLlaveAladaInShop(save, z);
+    if (offerLlaveAlada) {
+        items.push({
+            slot: 4,
+            id: "m3r_gift_llave_alada",
+            kind: "gift",
+            isGift: true,
+            isUnique: true,
+            giftId: "llave_alada",
+            icon: "llave_alada",
+            rarity: "jackpot",
+            rarityLabel: "RELIQUIA ÚNICA",
+            rarityColor: "#7dd3fc",
+            title: "Llave Alada",
+            desc: "Pieza única de la consola principal. Entrégasela a Saphyniel en el Refugio.",
+            baseCost: Math.max(1, Math.round(LLAVE_ALADA_GOLD_COST * mult)),
+            sold: false
+        });
+    } else {
+        const giftId = pickRandomGift(save, rng);
+        const gift = GIFT_CATALOG[giftId];
+        items.push({
+            slot: 4,
+            id: `m3r_gift_${giftId}`,
+            kind: "gift",
+            isGift: true,
+            giftId,
+            icon: "gift",
+            rarity: "jackpot",
+            rarityLabel: "OBJETOS PERDIDOS",
+            rarityColor: "#ddb4e8",
+            title: `Caja: ${gift?.name || "Reliquia"}`,
+            desc: "Entrega discreta rescatada de los sectores sellados. Úsala en el Refugio.",
+            baseCost: Math.max(1, Math.round(46 * mult)),
+            sold: false
+        });
+    }
 
-    // Mark exactly 1 item as OFERTA -30% (folded crimson tent card!)
-    const discountIdx = Math.floor(rng() * items.length) % items.length;
+    // Mark exactly 1 item as OFERTA -30% (never discount the unique Llave Alada!)
+    const discountCount = offerLlaveAlada ? 4 : items.length;
+    const discountIdx = Math.floor(rng() * discountCount) % discountCount;
     items.forEach((it, idx) => {
         const isOffer = idx === discountIdx;
         it.isOffer = isOffer;
@@ -252,6 +291,7 @@ export function purchaseBunkerItem(state, slotIdx, run, save) {
     } else if (item.kind === "gift" && item.giftId) {
         if (!Array.isArray(save.gifts)) save.gifts = [];
         save.gifts.push(item.giftId);
+        if (item.giftId === "llave_alada") save.llaveAladaBought = true;
     }
 
     if (!save.stats) save.stats = {};
@@ -397,7 +437,7 @@ export function generateRefugioM3RStock(save) {
     const nextOutfit = Object.values(M3R_OUTFITS).find((o) => !o.unlockedByDefault && !save.m3rOutfits.includes(o.id)) || null;
 
     // 4: Lost & Found Gift (expensive flower sink, max 1 per cycle)
-    const giftId = GIFT_IDS[cycle % GIFT_IDS.length];
+    const giftId = RANDOM_GIFT_IDS[cycle % RANDOM_GIFT_IDS.length];
     const gift = GIFT_CATALOG[giftId];
 
     return [

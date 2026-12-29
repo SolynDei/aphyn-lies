@@ -134,6 +134,7 @@ export function makeDefaultRoomsSeen() {
 export function makeDefaultStats() {
     return {
         totalKills: 0,
+        totalDeaths: 0,
         lampsBroken: 0,
         barrelsExploded: 0,
         flowersGiven: 0,
@@ -149,6 +150,8 @@ export function makeDefaultStats() {
         santierDefeats: 0,
         santierTalks: 0,
         flowerSecretSeen: false,
+        flowerSecretAtAttempt: 0,
+        flowerSecretAtUpgrades: 0,
         saphyCameraEgg: false,
         lampsCommented: false,
         titleEggCommented: false,
@@ -183,8 +186,11 @@ export const DEFAULT_SAVE = {
     topicsRead: {},
     memoriesUnlocked: {},
     chessPuzzlesSolved: {},
-    unlockedGreenhouse: false, // Unlocked ONLY with Flowers (4 Flores) via Flower Chute!
-    unlockedWing: false,       // Armory — Unlocked ONLY with Flowers (6 Flores) via Flower Chute!
+    unlockedGreenhouse: false, // Unlocked with 4 Flores directly at the northeast gate (VN prompt)
+    unlockedWing: false,       // Armory — Unlocked with 6 Flores directly at the southeast gate (VN prompt)
+    unlockedBestiary: false,   // Museum / Bestiary — Unlocked with 5 Flores directly at the Armory south door (VN prompt)
+    unlockedM3RRefugio: false, // M3R Refugio cafeteria counter — Unlocked with 6 Flores after meeting M3R & buying in bunker
+    llaveAladaBought: false,   // Unique 1-of-1 Zona 3 M3R purchase that unlocks Saphyros Memory CG + Rifle!
     unlockedLounge: false,     // South Resting Lounge — NO Flowers needed! Opened remotely by Saphyniel during restoration briefing!
     unlockedWeapons: ["pulse"],// Hades II-style Armory physical weapon pedestals
     skillProgV2: true,         // Progression v2: Start with Dash primary skill; Railgun unlocks from Zona 1-1 Miniboss!
@@ -479,6 +485,8 @@ function parseSavePayload(raw) {
             chessPuzzlesSolved: { ...toPlainObj(parsed.chessPuzzlesSolved) },
             unlockedGreenhouse: Boolean(parsed.unlockedGreenhouse),
             unlockedWing: Boolean(parsed.unlockedWing),
+            unlockedBestiary: Boolean(parsed.unlockedBestiary),
+            unlockedM3RRefugio: Boolean(parsed.unlockedM3RRefugio),
             unlockedLounge: Boolean(parsed.unlockedLounge || refugioQuest.micFound || refugioQuest.micInstalled || refugioQuest.locatorGiven),
             skillProgV2: true,
             unlockedSkills,
@@ -514,6 +522,7 @@ function parseSavePayload(raw) {
                 : [],
             m3rCapsulesOpened: toNonNegInt(parsed.m3rCapsulesOpened, 0),
             m3rLoyaltyClaimed: toNonNegInt(parsed.m3rLoyaltyClaimed, 0),
+            llaveAladaBought: Boolean(parsed.llaveAladaBought),
             settings,
             upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),
             upgradeSpentTotal: toNonNegInt(upgradeSpentTotal, 0),

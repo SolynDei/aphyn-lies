@@ -161,18 +161,21 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
         lines[lines.length - 1].choices = [
             {
                 label: "«Recibido. Iré por los componentes que faltan.»",
-                replyPortrait: portrait("neutral"),
-                reply: "Bien. En cuanto tengamos la energía con cable y las comunicaciones listas, podré coordinarte también en los pasillos del Búnker."
+                lines: [
+                    { speaker: "SAPHYNIEL", portrait: portrait("neutral"), voiceSrc: "assets/audio/voice/story/rest_brief_r1.mp3", voiceDurationSec: 7.43, voiceVol: 1.12, radioStatic: false, text: "Bien. En cuanto tengamos la energía con cable y las comunicaciones listas, podré coordinarte también en los pasillos del Búnker." }
+                ]
             },
             {
                 label: "«Escuché tu voz antes de llegar aquí... incluso al abrirse mi cápsula.»",
-                replyPortrait: portrait("serious"),
-                reply: "...Interferencia residual del enlace. No confundas un eco de la estación con una conversación."
+                lines: [
+                    { speaker: "SAPHYNIEL", portrait: portrait("serious"), voiceSrc: "assets/audio/voice/story/rest_brief_r2.mp3", voiceDurationSec: 5.76, voiceVol: 1.12, radioStatic: false, text: "...Interferencia residual del enlace. No confundas un eco de la estación con una conversación." }
+                ]
             },
             {
                 label: "«¿Por qué se giraron las cuatro cámaras hacia mí?»",
-                replyPortrait: portrait("serious"),
-                reply: "Costumbre de turno. Nada se mueve aquí adentro sin vigilancia."
+                lines: [
+                    { speaker: "SAPHYNIEL", portrait: portrait("serious"), voiceSrc: "assets/audio/voice/story/rest_brief_r3.mp3", voiceDurationSec: 4.26, voiceVol: 1.12, radioStatic: false, text: "Costumbre de turno. Nada se mueve aquí adentro sin vigilancia." }
+                ]
             }
         ];
     } else {
@@ -255,13 +258,15 @@ export function getMicInstalledDialogue(save) {
             choices: [
                 {
                     label: "«Prueba de enlace confirmada. Te escucho.»",
-                    replyPortrait: p("neutral"),
-                    reply: "Perfecto. Ya puedes responderme y entregarme consultas directamente desde la consola."
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: p("neutral"), voiceSrc: "assets/audio/voice/story/rest_mic_r1.mp3", voiceDurationSec: 5.23, voiceVol: 1.12, radioStatic: false, text: "Perfecto. Ya puedes responderme y entregarme consultas directamente desde la consola." }
+                    ]
                 },
                 {
                     label: "«Por fin puedo hacer preguntas.»",
-                    replyPortrait: p("neutral"),
-                    reply: "No te emociones demasiado; sigue siendo un canal operativo, no una cafetería."
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: p("neutral"), voiceSrc: "assets/audio/voice/story/rest_mic_r2.mp3", voiceDurationSec: 5.05, voiceVol: 1.12, radioStatic: false, text: "No te emociones demasiado; sigue siendo un canal operativo, no una cafetería." }
+                    ]
                 }
             ]
         }
@@ -289,13 +294,15 @@ export function getLocatorGrantedDialogue() {
             choices: [
                 {
                     label: "«Localizador recibido. Iniciando protocolo completo.»",
-                    replyPortrait: "neutral",
-                    reply: "Correcto. Ahora sí comienza tu verdadero turno en el Relicario, unidad."
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/rest_loc_r1.mp3", voiceDurationSec: 4.90, voiceVol: 1.12, radioStatic: false, text: "Correcto. Ahora sí comienza tu verdadero turno en el Relicario, unidad." }
+                    ]
                 },
                 {
                     label: "«¿Nos veremos en persona allá abajo?»",
-                    replyPortrait: "serious",
-                    reply: "Fuera de los sellos del Refugio no hay barreras que me detengan. Procura llegar entero hasta el primer pasillo."
+                    lines: [
+                        { speaker: "SAPHYNIEL", portrait: "serious", voiceSrc: "assets/audio/voice/story/rest_loc_r2.mp3", voiceDurationSec: 6.30, voiceVol: 1.12, radioStatic: false, text: "Fuera de los sellos del Refugio no hay barreras que me detengan. Procura llegar entero hasta el primer pasillo." }
+                    ]
                 }
             ]
         }

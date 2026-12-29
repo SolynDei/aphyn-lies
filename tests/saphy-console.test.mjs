@@ -20,9 +20,11 @@ import { interactGardenPlot } from "../js/gameplay/hub/greenhouse-pasillo.js";
 test("saphy-console.js stays 100% DOM-free and covers all 5 memories including traje_gancho", () => {
     const src = fs.readFileSync("js/data/saphy-console.js", "utf8");
     assert.ok(!src.includes("document.") && !src.includes("window."));
-    assert.equal(MEMORY_CG_SCENES.length, 5);
+    assert.equal(MEMORY_CG_SCENES.length, 6);
     assert.ok(MEMORY_CG_SCENES.some((m) => m.id === "traje_gancho"));
+    assert.ok(MEMORY_CG_SCENES.some((m) => m.id === "llave_alada"));
     assert.ok(GIFT_CATALOG.traje_gancho);
+    assert.ok(GIFT_CATALOG.llave_alada && GIFT_CATALOG.llave_alada.unique === true);
     assert.equal(GIFT_DUPLICATE_TOKEN_REWARD, 2);
 });
 
@@ -57,7 +59,7 @@ test("All 4 Zone 1 chess puzzles have unique legal mate-in-1 solutions", () => {
     }
 });
 
-test("Greenhouse harvest grants +1 Lunar Petal and unlocks msg_flower_secret without spending Flowers", () => {
+test("Greenhouse harvest grants +1 Lunar Petal; msg_flower_secret and continuation enforce strict Escotilla gates", () => {
     const save = structuredClone(DEFAULT_SAVE);
     save.garden[0] = { stage: 3, seedType: "luna", watered: false, wasWatered: false };
     const g = {
@@ -73,8 +75,36 @@ test("Greenhouse harvest grants +1 Lunar Petal and unlocks msg_flower_secret wit
     assert.equal(save.petals, 1);
 
     const secretEv = AFFINITY_MESSAGE_EVENTS.find((e) => e.id === "msg_flower_secret");
-    assert.ok(secretEv);
-    assert.equal(secretEv.when({ save: { ...save, stats: { petalsGiven: 2, flowersGiven: 0, flowerSecretSeen: false } }, isDirectChat: true }), true);
+    const followupEv = AFFINITY_MESSAGE_EVENTS.find((e) => e.id === "msg_affinity_4_flowers_pain");
+    assert.ok(secretEv && followupEv);
+
+    // Spending Flores on doors alone or petals must NOT trigger msg_flower_secret
+    assert.equal(secretEv.when({
+        save: { ...save, attempts: 3, affinity: 6, upgrades: {}, stats: { petalsGiven: 2, flowersGiven: 15, flowerSecretSeen: false } },
+        isDirectChat: true
+    }), false);
+    // Missing 1 attempt or 45/100 affinity keeps it locked
+    assert.equal(secretEv.when({
+        save: { ...save, attempts: 0, affinity: 6, upgrades: { damage: 2, maxHp: 2 } },
+        isDirectChat: true
+    }), false);
+    assert.equal(secretEv.when({
+        save: { ...save, attempts: 1, affinity: 5, upgrades: { damage: 2, maxHp: 2 } },
+        isDirectChat: true
+    }), false);
+    // 4 Escotilla upgrades + 45/100 affinity (6 pts) + >=1 attempt unlocks msg_flower_secret!
+    const ready = { ...structuredClone(save), attempts: 2, affinity: 6, upgrades: { damage: 2, maxHp: 2 } };
+    assert.equal(secretEv.when({ save: ready, isDirectChat: true }), true);
+    secretEv.onConsume({ save: ready });
+    assert.equal(ready.stats.flowerSecretSeen, true);
+    assert.equal(ready.stats.flowerSecretAtAttempt, 2);
+    assert.equal(ready.stats.flowerSecretAtUpgrades, 4);
+
+    // Continuation requires +5 attempts (7+), 50/100 affinity (7+), and +2 extra Escotilla upgrades (6+)
+    assert.equal(followupEv.when({ save: { ...ready, attempts: 6, affinity: 7, upgrades: { damage: 3, maxHp: 3 } }, isDirectChat: true }), false);
+    assert.equal(followupEv.when({ save: { ...ready, attempts: 7, affinity: 6, upgrades: { damage: 3, maxHp: 3 } }, isDirectChat: true }), false);
+    assert.equal(followupEv.when({ save: { ...ready, attempts: 7, affinity: 7, upgrades: { damage: 3, maxHp: 2 } }, isDirectChat: true }), false);
+    assert.equal(followupEv.when({ save: { ...ready, attempts: 7, affinity: 7, upgrades: { damage: 3, maxHp: 3 } }, isDirectChat: true }), true);
 });
 
 test("cache-updater detects new builds and appends version param safely", () => {

@@ -6,7 +6,7 @@ import { persistSave, addInstability } from "./save.js";
 import { GIFT_IDS, SKILLS_REGISTRY, createBaseRunStats } from "../data/catalog.js";
 import { getIntroDialogue } from "../dialogue/prologue.js";
 import { startPlayablePrologue, enterPrologueDescent, beginPrologueCrushProtocol, enterPrologueEmptyRefugio } from "../gameplay/prologue-mode.js";
-import { getFirstInvernaderoDialogue } from "../dialogue/refugio.js";
+import { getFirstInvernaderoDialogue, getFirstArmoryDialogue } from "../dialogue/refugio.js";
 import { getFirstPasilloDialogue } from "../dialogue/corridors.js";
 import { getFirstShopMeetingLines } from "../dialogue/shop.js";
 import { getSecretRevealDialogue, getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
@@ -495,8 +495,8 @@ export class DebugController {
                 else g.ui.toast("Entra primero a La Realidad");
                 break;
             case "tp_bestiary": this.ensureGameVisible(); this.closeModal(); enterBestiaryRoom(g); return;
-            case "bestiary_unlock_all": unlockAllBestiaryEntries(g.save); persistSave(g.save); if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g); g.ui.toast("Bestiario al 100%"); break;
-            case "bestiary_reset": resetBestiaryEntries(g.save); persistSave(g.save); if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g); g.ui.toast("Bestiario reiniciado"); break;
+            case "bestiary_unlock_all": unlockAllBestiaryEntries(g.save); persistSave(g.save); if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g); else if (g.arenaMode === "refugio" && g.save.unlockedBestiary) g.rebuildRefugioStations?.(); g.ui.toast("Bestiario al 100%"); break;
+            case "bestiary_reset": resetBestiaryEntries(g.save); persistSave(g.save); if (g.arenaMode === "bestiary") rebuildBestiaryRoom(g); else if (g.arenaMode === "refugio" && g.save.unlockedBestiary) g.rebuildRefugioStations?.(); g.ui.toast("Bestiario reiniciado"); break;
 
             // Resources & Save tools
             case "add_gold": this.ensureRunExists(); g.run.gold += 500; g.syncHUD(false); g.ui.toast("+500 Oro"); break;
@@ -507,10 +507,16 @@ export class DebugController {
             case "add_aff": g.save.affinity += 5; persistSave(g.save); g.syncHUD(false); g.ui.toast(`Afinidad: ${g.save.affinity}`); break;
             case "add_inst": addInstability(g.save, 20); persistSave(g.save); g.notifyInstability(20); break;
             case "give_glasses": g.save.gifts.push("lentes_lab"); persistSave(g.save); g.syncHUD(false); g.ui.toast("+Lentes de Laboratorio"); break;
+            case "give_llave_alada":
+                if (!Array.isArray(g.save.gifts)) g.save.gifts = [];
+                if (!g.save.gifts.includes("llave_alada")) g.save.gifts.push("llave_alada");
+                g.save.llaveAladaBought = true;
+                persistSave(g.save); g.syncHUD(false);
+                g.ui.toast("+Llave Alada (entrégasela a Saphyniel en Obsequios)"); break;
             case "unlock_armory":
                 g.save.unlockedGreenhouse = true; g.save.unlockedWing = true; g.save.unlockedLounge = true;
                 g.save.highestFloor = Math.max(g.save.highestFloor || 1, 3);
-                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod"];
+                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod", "saphyros"];
                 g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
                 if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
                 g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };
@@ -558,8 +564,9 @@ export class DebugController {
             case "open_audio_test": openDebugAudioTest(this); return;
             case "vn_intro": this.closeModal(); g.ui.showVN(getIntroDialogue(), "DEBUG // PRÓLOGO"); return;
             case "vn_inv": this.closeModal(); g.ui.showVN(getFirstInvernaderoDialogue(g.save), "DEBUG // INVERNADERO"); return;
+            case "vn_armory": this.closeModal(); g.ui.showVN(getFirstArmoryDialogue(g.save), "DEBUG // ARMERÍA"); return;
             case "vn_pas": this.closeModal(); g.ui.showVN(getFirstPasilloDialogue(g.save), "DEBUG // PASILLO", null, { inPerson: true }); return;
-            case "vn_shop": this.closeModal(); g.ui.showVN(getFirstShopMeetingLines(g.save), "DEBUG // TIENDA", null, { inPerson: true }); return;
+            case "vn_shop": this.closeModal(); g.ui.showVN(getFirstShopMeetingLines(g.save, { saphyPresent: true }), "DEBUG // TIENDA", null, { inPerson: true }); return;
             case "vn_reveal": this.closeModal(); g.ui.showVN(getSecretRevealDialogue(), "DEBUG // VERDAD REVELADA", null, { inPerson: true }); return;
             case "vn_finale":
                 this.closeModal();

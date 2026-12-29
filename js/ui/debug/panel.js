@@ -240,6 +240,7 @@ function renderSaveTab() {
                 ${btn("add_seeds", "+10 SEMILLAS")}
                 ${btn("add_gifts", "+3 OBSEQUIOS")}
                 ${btn("give_glasses", "+LENTES LAB")}
+                ${btn("give_llave_alada", "+LLAVE ALADA", "accent")}
                 ${btn("add_aff", "+5 AFINIDAD")}
                 ${btn("add_inst", "+20 INESTABILIDAD")}
                 ${btn("unlock_armory", "ABRIR TODO (ARMAS/SKILLS)", "accent")}

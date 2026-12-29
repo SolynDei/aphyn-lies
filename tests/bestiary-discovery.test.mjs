@@ -10,6 +10,8 @@ import {
     ALL_BESTIARY_CATALOG,
     ARMORY_BESTIARY_DOOR,
     ARMORY_BESTIARY_RETURN,
+    MUSEUM_HOLO_POS,
+    MUSEUM_SANTIER_POS,
     getBestiaryEntryState,
     getBestiaryDefeatCount,
     getBestiaryProgress,
@@ -19,12 +21,15 @@ import {
     resetBestiaryEntries,
     checkVisibleEnemiesSeen,
     enterBestiaryRoom,
+    ensureRefugioMuseumActive,
+    deactivateRefugioMuseum,
     startBestiaryDuel,
     onDummyDamaged,
     updateBestiaryTick,
     interactBestiaryStation
 } from "../js/gameplay/bestiary-room.js";
-import { enterRefugio } from "../js/gameplay/hub/refugio.js";
+import { enterRefugio, updateRefugioZoneContext } from "../js/gameplay/hub/refugio.js";
+import { drawStationProp } from "../js/engine/render-layers/props.js";
 import { addEnemy } from "../js/gameplay/combat.js";
 import { applyEnemyHack } from "../js/gameplay/weapons.js";
 import { spawnTheaterEnemy } from "../js/gameplay/theater-mode.js";
@@ -189,9 +194,10 @@ test("SAN-TIER 67 takes damage, tracks DPS, resists Pod hack in mouse mode, brea
     assert.equal(dummy.hp, dummy.maxHp);
 });
 
-test("Bestiary door sits inside Armería and exiting returns beside it; core modules stay DOM-free", () => {
+test("Bestiary door sits inside Armería, integrates seamlessly inside Refugio & Armory fits 7x2 pedestals; core modules stay DOM-free", () => {
     const save = makeDefaultSave();
     save.unlockedWing = true;
+    save.unlockedBestiary = false;
     const g = makeMockGame(save);
 
     enterRefugio(g, false, false);
@@ -199,21 +205,91 @@ test("Bestiary door sits inside Armería and exiting returns beside it; core mod
     assert.ok(door);
     assert.equal(door.x, ARMORY_BESTIARY_DOOR.x);
     assert.equal(door.y, ARMORY_BESTIARY_DOOR.y);
+    assert.equal(door.propKind, "sealed_gate");
+    assert.equal(door.horizontal, true);
+
+    // Expanded Armory holds 7 weapon pedestals (6 real incl. Saphyros + 1 mystery silhouette) & 7 skill pedestals inside 472..1152 mat!
+    const wepPeds = g.stations.filter((s) => s.propKind === "armory_weapon");
+    const skPeds = g.stations.filter((s) => s.propKind === "armory_skill");
+    assert.equal(wepPeds.length, 7);
+    assert.equal(skPeds.length, 7);
+    assert.equal(wepPeds.filter((s) => s.mysterySlot).length, 1);
+    assert.ok(wepPeds.some((s) => s.id === "ped_wep_saphyros" && !s.unlocked && !s.mysterySlot));
+    for (const ped of [...wepPeds, ...skPeds]) {
+        assert.ok(ped.x >= 472 && ped.x <= 1152, `Pedestal ${ped.id} out of mat bounds: ${ped.x}`);
+    }
 
     save.unlockedWing = false;
     interactBestiaryStation(g, door);
     assert.equal(g.arenaMode, "refugio");
 
+    // Debug mode must NOT bypass the Flores unlock on the Museum door
     save.unlockedWing = true;
+    save.unlockedBestiary = false;
+    g.debug = { unlocked: true };
     interactBestiaryStation(g, door);
-    assert.equal(g.arenaMode, "bestiary");
+    assert.equal(g.arenaMode, "refugio");
 
+    // Unlocking Museum carves open doorway directly inside Refugio (NO separate room transition!)
+    save.unlockedBestiary = true;
+    enterRefugio(g, false, false);
+    assert.equal(g.stations.find((s) => s.id === "bestiary_door"), undefined);
+    assert.ok(g.stations.find((s) => s.id === "bestiary_terminal"));
+    assert.ok(g.stations.find((s) => s.id === "bestiary_santier"));
+    assert.ok(g.bestiary && g.bestiary.holoX === MUSEUM_HOLO_POS.x && g.bestiary.dummy.x === MUSEUM_SANTIER_POS.x);
+    assert.equal(g.stations.filter((s) => s.id?.startsWith("bestiary_plinth_")).length, ALL_BESTIARY_ENTRIES.length);
+
+    // Walking south into the Museum activates live combat mode; walking back north restores peaceful hub!
+    g.ship.x = 812;
+    g.ship.y = 700;
+    updateRefugioZoneContext(g);
+    assert.equal(g.refugioZone, "museum");
+    assert.equal(g.inRefugioMuseum, true);
+    assert.ok(g.run && g.run.maxHp > 0);
+    g.ship.y = 420;
+    updateRefugioZoneContext(g);
+    assert.equal(g.refugioZone, "armory");
+    assert.equal(g.inRefugioMuseum, false);
+
+    // Standalone helper still works cleanly for headless tests / debug jump
+    enterBestiaryRoom(g);
+    assert.equal(g.arenaMode, "bestiary");
     const exit = g.stations.find((s) => s.id === "bestiary_exit");
     interactBestiaryStation(g, exit);
     assert.equal(g.mode, "REFUGIO");
     assert.equal(g.refugioZone, "armory");
+    assert.equal(g.ship.x, 812);
+    assert.equal(g.ship.y, 292);
     assert.equal(g.ship.x, ARMORY_BESTIARY_RETURN.x);
     assert.equal(g.ship.y, ARMORY_BESTIARY_RETURN.y);
+
+    // Direct activate/deactivate helpers stay safe
+    ensureRefugioMuseumActive(g);
+    assert.equal(g.inRefugioMuseum, true);
+    deactivateRefugioMuseum(g);
+    assert.equal(g.inRefugioMuseum, false);
+
+    // Verify every single Refugio station (including mystery prototype slots) keeps Canvas save/restore balanced!
+    enterRefugio(g, false, false);
+    let depth = 1;
+    const mockCtx = {
+        save() { depth++; },
+        restore() { depth--; assert.ok(depth >= 0, "Canvas restore underflow detected!"); },
+        translate() {}, rotate() {}, scale() {}, beginPath() {}, moveTo() {}, lineTo() {},
+        quadraticCurveTo() {}, bezierCurveTo() {}, closePath() {}, fill() {}, stroke() {},
+        fillRect() {}, strokeRect() {}, clearRect() {}, arc() {}, ellipse() {}, setLineDash() {},
+        fillText() {}, strokeText() {}, drawImage() {}, clip() {}, rect() {},
+        createRadialGradient() { return { addColorStop() {} }; },
+        createLinearGradient() { return { addColorStop() {} }; }
+    };
+    for (const st of g.stations) {
+        const before = depth;
+        drawStationProp(mockCtx, st, 1.0, {});
+        assert.equal(depth, before, `drawStationProp leaked save/restore on ${st.id}`);
+    }
+
+    const mainSrc = fs.readFileSync(path.resolve("js/main.js"), "utf8");
+    assert.match(mainSrc, /enterRefugio\([^)]*opts\s*=\s*null\)\s*\{\s*enterRefugio\(this,\s*triggerDialogue,\s*withReconstruct,\s*opts\)/);
 
     for (const rel of ["js/data/bestiary-data.js", "js/dialogue/story/santier67.js", "js/gameplay/bestiary-room.js"]) {
         const src = fs.readFileSync(path.resolve(rel), "utf8");

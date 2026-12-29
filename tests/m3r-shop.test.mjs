@@ -20,7 +20,8 @@ import {
     generateRefugioM3RStock,
     purchaseRefugioItem,
     rollM3RGreeting,
-    isM3RUnlockedInRefugio
+    isM3RUnlockedInRefugio,
+    isM3REligibleForRefugio
 } from "../js/gameplay/m3r-shop.js";
 import { DEFAULT_SAVE, loadSave, persistSave } from "../js/core/save.js";
 import { renderM3RPortraitSvg, renderM3RItemSvg, renderGachaponSvg, renderOfertaTentSvg } from "../js/ui/m3r-art.js";
@@ -38,6 +39,12 @@ import {
     getRealityNodeCSharedBanter
 } from "../js/dialogue/messages/saphy-m3r.js";
 import { getRealityNodeM3RLines } from "../js/dialogue/story/reality.js";
+import {
+    getFirstShopMeetingLines,
+    getShopIntroLines,
+    getShopBrokeLines,
+    getShopPurchaseLines
+} from "../js/dialogue/messages/shop-m3r.js";
 
 function installMemoryStorage() {
     const store = new Map();
@@ -131,8 +138,15 @@ test("Refugio M3R strictly limits rare seed & gift purchases to 1 per attempt an
     const save = structuredClone(DEFAULT_SAVE);
     save.unlockedLounge = true;
     save.seenDialogues.first_shop = true;
+    save.stats.shopBuys = 0;
+    assert.equal(isM3REligibleForRefugio(save), false);
+    assert.equal(isM3RUnlockedInRefugio(save), false);
+    save.stats.shopBuys = 1;
     save.flores = 40;
     save.attempts = 3;
+    assert.equal(isM3REligibleForRefugio(save), true);
+    assert.equal(isM3RUnlockedInRefugio(save), false);
+    save.unlockedM3RRefugio = true;
     assert.equal(isM3RUnlockedInRefugio(save), true);
 
     const stock = generateRefugioM3RStock(save);
@@ -246,4 +260,26 @@ test("Shared Saphyniel+M3R module stays DOM-free, Nodo C avoids MK-02 spoiler, g
     const seed = stock[0];
     assert.equal(purchaseRefugioItem(seed, s).ok, true);
     assert.equal(s.m3rFlowersSpent, seed.cost);
+});
+
+test("M3R shop dialogues strictly omit Saphyniel when saphyPresent is false (even with locatorGiven)", () => {
+    const s = structuredClone(DEFAULT_SAVE);
+    s.refugioQuest.locatorGiven = true;
+
+    const soloFirst = getFirstShopMeetingLines(s, { saphyPresent: false });
+    const allSoloLines = [...soloFirst, ...soloFirst[0].choices.flatMap((c) => c.lines || [])];
+    assert.equal(allSoloLines.some((l) => l.speaker === "SAPHYNIEL"), false);
+    assert.ok(fs.existsSync(path.resolve("assets/audio/voice/m3r/first_shop_solo_close.mp3")));
+    assert.ok(fs.existsSync(path.resolve("assets/audio/voice/m3r/first_shop_solo_ok.mp3")));
+
+    const sharedFirst = getFirstShopMeetingLines(s, { saphyPresent: true });
+    assert.equal(sharedFirst.some((l) => l.speaker === "SAPHYNIEL"), true);
+
+    assert.equal(getShopIntroLines(50, [{ label: "Salir" }], s, null, false).some((l) => l.speaker === "SAPHYNIEL"), false);
+    assert.equal(getShopIntroLines(50, [{ label: "Salir" }], s, null, true).some((l) => l.speaker === "SAPHYNIEL"), true);
+    assert.equal(getShopBrokeLines(5, 30, false, s, false).some((l) => l.speaker === "SAPHYNIEL"), false);
+    assert.equal(getShopBrokeLines(5, 30, false, s, true).some((l) => l.speaker === "SAPHYNIEL"), true);
+    const item = { robotPitch: "Gracias", saphyReact: "Bien", saphyPortrait: "neutral" };
+    assert.equal(getShopPurchaseLines(item, false).some((l) => l.speaker === "SAPHYNIEL"), false);
+    assert.equal(getShopPurchaseLines(item, true).some((l) => l.speaker === "SAPHYNIEL"), true);
 });

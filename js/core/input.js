@@ -14,6 +14,9 @@ import { isEmoteWheelOpen, closeEmoteWheel } from "../ui/emotes-ui.js";
 import { isM3RShopOpen } from "../ui/m3r-shop-ui.js";
 import { isSaphyConsoleOpen, closeSaphyConsole, isMemoryCGOpen, closeMemoryCG } from "../ui/saphy-console-ui.js";
 import { registerDeuxClashClick } from "../gameplay/deux-boss.js";
+import {
+    isSaphyrosEquipped, beginSaphyrosDrag, updateSaphyrosDrag, releaseSaphyrosDrag, cancelSaphyrosDrag
+} from "../gameplay/saphyros.js";
 import { quantize8Way, nextScaleMode, computeViewportLayout } from "./auto-aim.js";
 
 export function initFixed16x9Viewport(g) {
@@ -39,6 +42,10 @@ export function initFixed16x9Viewport(g) {
         g.mouseView.x = (e.clientX - rect.left) / sc;
         g.mouseView.y = (e.clientY - rect.top) / sc;
         g.mouseView.active = true;
+        if (g.ship?.saphyDrag?.active && g.r2d?.viewportToWorld) {
+            const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
+            updateSaphyrosDrag(g, mw.x, mw.y);
+        }
         g.cursorEl?.classList.remove("hidden");
     }, { passive: true });
     vp?.addEventListener("pointerdown", (e) => {
@@ -91,6 +98,8 @@ export function initDisplayGuards(g) {
     });
 }
 
+const isCombatActive = (g) => g.mode === "COMBAT" || (g.mode === "REFUGIO" && Boolean(g.inRefugioMuseum));
+
 export function bindInputs(g) {
     window.addEventListener("contextmenu", (e) => e.preventDefault());
     window.addEventListener("keydown", (e) => { g.keys[e.code] = true; });
@@ -109,11 +118,17 @@ export function bindInputs(g) {
             return;
         }
         if (e.button === 0) {
-            if (g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed)) g.isFiringPrimary = true;
+            const saphyOn = isSaphyrosEquipped(g) && isCombatActive(g) && !(g.mode === "COMBAT" && g.roomState?.cleared && (g.nearestStation || g.pickHoveredStation?.(240) || g.findNearestDoor?.(105))) && !(g.mode === "REFUGIO" && g.inRefugioMuseum && g.pickHoveredStation?.(180)) && !(g.mode === "COMBAT" && g.arenaMode === "deux" && g.deux?.clash?.active);
+            if (saphyOn) {
+                const mw = g.r2d?.viewportToWorld?.(g.mouseView.x, g.mouseView.y) || { x: g.ship.x, y: g.ship.y };
+                beginSaphyrosDrag(g, mw.x, mw.y);
+                return;
+            }
+            if (isCombatActive(g) || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed)) g.isFiringPrimary = true;
             g.handleLeftAction();
         } else if (e.button === 2) {
-            if ((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && (e.buttons & 1)) g.isFiringPrimary = true;
-            if (g.mode === "COMBAT") g.isHoldingSkill = true;
+            if ((isCombatActive(g) || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && (e.buttons & 1)) g.isFiringPrimary = true;
+            if (isCombatActive(g)) g.isHoldingSkill = true;
             g.handleRightAction();
         }
     });
@@ -128,6 +143,7 @@ export function bindInputs(g) {
     });
     window.addEventListener("mouseup", (e) => {
         if (e.button === 0 || (e.buttons & 1) === 0) {
+            if (g.ship?.saphyDrag?.active) releaseSaphyrosDrag(g, performance.now() / 1000);
             g.isFiringPrimary = false;
             g.squadPrologue?.handlePointerUp?.();
         }
@@ -136,7 +152,7 @@ export function bindInputs(g) {
             g.handleRightRelease?.();
         }
     });
-    window.addEventListener("blur", () => g.onFocusLost());
+    window.addEventListener("blur", () => { cancelSaphyrosDrag(g); g.onFocusLost(); });
     window.addEventListener("focus", () => {
         if (!document.hidden) g.onFocusRestored();
     });
@@ -159,7 +175,7 @@ export function bindInputs(g) {
                 || g.prologue?.stage === "crush"
                 || (g.prologue?.stage === "vault" && g.prologue?.weaponPicked && !g.prologue?.doorSeqActive)
             );
-            if ((g.mode === "COMBAT" || canPrologueDash) && !g.ui.isBusy() && !g.debug?.isOpen() && !g.isPauseMenuOpen()) {
+            if ((isCombatActive(g) || canPrologueDash) && !g.ui.isBusy() && !g.debug?.isOpen() && !g.isPauseMenuOpen()) {
                 e.preventDefault();
                 g.tryGlobalDash?.();
                 return;
@@ -214,7 +230,7 @@ export function bindInputs(g) {
             if (g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO" || (g.mode === "PROLOGUE" && (g.prologue?.stage === "vault" || g.prologue?.stage === "empty_refugio")) || (g.mode === "COMBAT" && g.roomState?.cleared)) {
                 if (g.nearestStation) {
                     e.preventDefault();
-                    g.handleLeftAction();
+                    g.handleLeftAction(true);
                     return;
                 }
             }
@@ -514,20 +530,33 @@ export function bindMobileTouch(g) {
             registerDeuxClashClick(g);
             return;
         }
-        const canFire = g.mode === "COMBAT"
+        const canFire = isCombatActive(g)
             || g.mode === "SQUAD_PROLOGUE"
             || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed);
+        if (canFire && isSaphyrosEquipped(g) && isCombatActive(g)) {
+            const ang = g.ship.angle - Math.PI / 2;
+            const ax = g.lockedEnemy ? g.lockedEnemy.x : (g.ship.x + Math.cos(ang) * 90);
+            const ay = g.lockedEnemy ? g.lockedEnemy.y : (g.ship.y + Math.sin(ang) * 90);
+            beginSaphyrosDrag(g, ax, ay);
+            updateStickA(e.clientX, e.clientY);
+            return;
+        }
         if (canFire) g.isFiringPrimary = true;
         updateStickA(e.clientX, e.clientY);
     });
     btnA?.addEventListener("pointermove", (e) => {
         if (e.pointerId !== ptrA) return;
         updateStickA(e.clientX, e.clientY);
+        if (g.ship?.saphyDrag?.active && g.aimStick.active) {
+            const d = g.ship.saphyDrag;
+            updateSaphyrosDrag(g, d.x0 + g.aimStick.x * 190, d.y0 + g.aimStick.y * 190);
+        }
     });
     const releaseA = (e) => {
         if (e.pointerId !== ptrA) return;
         ptrA = null;
         btnA?.classList.remove("is-pressed");
+        if (g.ship?.saphyDrag?.active) releaseSaphyrosDrag(g, performance.now() / 1000);
         g.isFiringPrimary = false;
         g.aimStick.active = false;
         g.aimStick.x = 0;
@@ -586,7 +615,7 @@ export function bindMobileTouch(g) {
             g.squadDashPressed = true;
             return;
         }
-        bIsChargeSkill = g.getEquippedSkill?.() === "greatsword" && g.mode === "COMBAT";
+        bIsChargeSkill = g.getEquippedSkill?.() === "greatsword" && isCombatActive(g);
         updateStickB(e.clientX, e.clientY);
         if (bIsChargeSkill) {
             g.isHoldingSkill = true;
@@ -601,7 +630,7 @@ export function bindMobileTouch(g) {
         if (e.pointerId !== ptrB) return;
         ptrB = null;
         btnB?.classList.remove("is-pressed");
-        const canSkill = g.mode === "COMBAT"
+        const canSkill = isCombatActive(g)
             || (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush" || (g.prologue?.stage === "vault" && g.prologue?.weaponPicked && !g.prologue?.doorSeqActive)));
         if (bIsChargeSkill) {
             bIsChargeSkill = false;
@@ -628,7 +657,7 @@ export function bindMobileTouch(g) {
         g.audio.unlock();
         btnC.classList.add("is-pressed");
         if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
-        g.handleLeftAction();
+        g.handleLeftAction(true);
     });
     const releaseC = () => btnC?.classList.remove("is-pressed");
     btnC?.addEventListener("pointerup", releaseC);
@@ -644,7 +673,7 @@ export function bindMobileTouch(g) {
 }
 
 export function syncMobileButtons(g) {
-    const isCombat = g.mode === "COMBAT";
+    const isCombat = isCombatActive(g);
     const sk = g.getEquippedSkill();
     const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
     const btnA = document.getElementById("mob-btn-a");

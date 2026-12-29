@@ -129,6 +129,7 @@ export function syncHUD(g, animateTitle = false) {
         monitoring: "REFUGIO // MONITOREO",
         greenhouse: "REFUGIO // INVERNADERO LUNAR",
         armory: "REFUGIO // ARMERÍA",
+        museum: "REFUGIO // MUSEO DEL BESTIARIO",
         lounge: "REFUGIO // ZONA DE DESCANSO"
     };
     const roomTypeLabels = {
@@ -220,8 +221,8 @@ export function syncHUD(g, animateTitle = false) {
     const hpTop = document.getElementById("hud-hp-top");
     if (hpTop) {
         hpTop.className = `hud-chip heart ${warnClass}`;
-        // In peaceful Refugio/Invernadero when at full HP, hide HP chip so sanctuary feels calm
-        hpTop.classList.toggle("hidden", (g.mode === "REFUGIO" || g.mode === "INVERNADERO") && hp >= maxHp);
+        // In peaceful Refugio/Invernadero when at full HP (and outside Museum combat), hide HP chip so sanctuary feels calm
+        hpTop.classList.toggle("hidden", (g.mode === "REFUGIO" || g.mode === "INVERNADERO") && !g.inRefugioMuseum && hp >= maxHp);
     }
 
     const lowV = document.getElementById("low-hp-vignette");
@@ -705,7 +706,7 @@ export function renderScannerOverlay(g) {
     }
 
     // Crisp non-CRT DOM HUD labels, live DPS readout & dialogue bubbles for SAN-TIER 67 (ALWAYS legible!)
-    if (g.arenaMode === "bestiary" && g.bestiary?.dummy) {
+    if ((g.arenaMode === "bestiary" || g.inRefugioMuseum) && g.bestiary?.dummy) {
         const d = g.bestiary.dummy;
         const p = g.r2d.worldToViewport(d.x, d.y - 66);
         if (p.x >= -120 && p.x <= 1400 && p.y >= -80 && p.y <= 780) {
@@ -737,10 +738,22 @@ export function renderScannerOverlay(g) {
     g.scannerCards.innerHTML = cardsHtml;
 }
 
+export function isBattleReticleMode(g) {
+    if (!g) return false;
+    if (g.mode === "COMBAT") return true;
+    if (g.mode === "REFUGIO" && Boolean(g.inRefugioMuseum)) return true;
+    if (g.mode === "PROLOGUE" && g.prologue) {
+        const st = g.prologue.stage;
+        return (st === "vault" && Boolean(g.prologue.capsuleDone)) || st === "descent" || st === "crush";
+    }
+    return false;
+}
+
 // Light Aim-Assist Lock-On: snaps ONLY when mouse is very close to a visible illuminated enemy
 export function updateCombatLockOn(g) {
     const uiOpen = g.ui.isBusy() || !document.getElementById("settings-modal").classList.contains("hidden");
-    if (!g.mouseView.active || uiOpen || g.mode !== "COMBAT" || g.enemies.length === 0) {
+    const combatNow = isBattleReticleMode(g);
+    if (!g.mouseView.active || uiOpen || !combatNow || g.enemies.length === 0) {
         if (!g.save?.settings?.autoAim) g.lockedEnemy = null;
         return;
     }
@@ -774,7 +787,7 @@ export function renderCustomCursor(g, dt, nowSec) {
     const uiOpen = g.ui.isBusy() || g.debug?.isOpen() || g.isConfirmOpen() || g.isPauseMenuOpen?.() || g.isChangelogOpen?.() || !document.getElementById("settings-modal").classList.contains("hidden");
     const sqPh = g.squadPrologue?.phase || "";
     const squadCombat = Boolean(g.mode === "SQUAD_PROLOGUE" && g.squadPrologue && (sqPh === "sector_1" || sqPh === "sector_2" || sqPh === "sector_3" || sqPh === "trans_1_2" || sqPh === "trans_2_3"));
-    const combatReticle = (g.mode === "COMBAT" || squadCombat) && !uiOpen;
+    const combatReticle = (isBattleReticleMode(g) || squadCombat) && !uiOpen;
 
     if (!combatReticle) {
         g.reticlePos.x = g.mouseView.x;

@@ -10,7 +10,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "LITERA ASIGNADA · #02",
         label: "EXAMINAR LITERA AZUL",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 5,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -31,7 +31,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "LITERA · GUARDIA NOCTURNA",
         label: "EXAMINAR LITERA BURDEOS",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 6,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -52,7 +52,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "LÁMPARA Y RELOJ",
         label: "EXAMINAR MESITA",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 5,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -73,7 +73,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "ESTANTERÍA COMÚN",
         label: "EXAMINAR LIBROS",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 5,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -94,7 +94,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "REGISTRO DE TURNOS",
         label: "EXAMINAR MESA DE CAFÉ",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 6,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -115,7 +115,7 @@ export const REST_ROOM_LORE_ENTRIES = [
         shortLabel: "CAFETERA DEL RELICARIO",
         label: "EXAMINAR BARRA",
         meta: "OBSERVACIÓN // CUARTOS DE DESCANSO",
-        instability: 4,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",

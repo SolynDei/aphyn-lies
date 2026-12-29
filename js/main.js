@@ -47,11 +47,17 @@ import {
     startRun, loadRoom, firePrimaryWeapon, fireEquippedSkill, releaseEquippedSkill, fireOffensiveSkill, fireDefensiveSkill,
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
-import { getEffectiveFireRateMult } from "./gameplay/weapons.js";
+import { getEffectiveFireRateMult, updatePrimaryWeaponInput } from "./gameplay/weapons.js";
+import { updateSaphyrosTick, cancelSaphyrosDrag } from "./gameplay/saphyros.js";
+import { updateGreatswordSkill } from "./gameplay/skills.js";
+import { updateBullets } from "./gameplay/projectiles.js";
+import { updateEnemies } from "./gameplay/enemies-ai.js";
+import { updateRefugioMuseumTick } from "./gameplay/bestiary-room.js";
 import {
     enterRefugio, enterInvernadero, enterPasillo, interactStation, claimPasilloProp, updateRefugioZoneContext
 } from "./gameplay/hub-zones.js";
-import { isTheaterPortalUnlocked, isRealityPortalUnlocked } from "./gameplay/hub/refugio.js";
+import { isTheaterPortalUnlocked, isRealityPortalUnlocked, rebuildRefugioStations } from "./gameplay/hub/refugio.js";
+import { isM3REligibleForRefugio } from "./gameplay/m3r-shop.js";
 import {
     startPlayablePrologue, interactPrologueStation, damagePrologueShip, updatePrologueTick
 } from "./gameplay/prologue-mode.js";
@@ -140,6 +146,11 @@ class AphynLiesGame {
         this.roomProps = [];
         this.activeFlares = [];
         this.delayedSlashes = [];
+        this.saphyrosBeams = [];
+        this.saphyrosWallMarks = [];
+        this.saphyrosImpacts = [];
+        this.saphyrosCasings = [];
+        this.saphyrosEchoes = [];
         this.realityHazards = [];
         this.isHoldingSkill = false;
         this.radarPings = [];
@@ -178,6 +189,7 @@ class AphynLiesGame {
         this.reality = null;
         this.deux = null;
         this.bestiary = null;
+        this.inRefugioMuseum = false;
         this.aftermath = null;
         this.realityHazards = [];
         this.emote = null;
@@ -388,7 +400,18 @@ class AphynLiesGame {
         this.roomProps = [];
         this.activeFlares = [];
         this.delayedSlashes = [];
+        this.saphyrosBeams = [];
+        this.saphyrosWallMarks = [];
+        this.saphyrosImpacts = [];
+        this.saphyrosCasings = [];
+        this.saphyrosEchoes = [];
         this.realityHazards = [];
+        if (this.ship) {
+            cancelSaphyrosDrag(this);
+            this.ship.saphyReload = null;
+            this.ship.saphyOvercharged = false;
+            this.ship.saphyPerfectFlash = 0;
+        }
         this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
@@ -467,7 +490,8 @@ class AphynLiesGame {
     syncMobileButtons() { syncMobileButtons(this); }
     getMoveVector() { return getMoveVector(this); }
 
-    enterRefugio(triggerDialogue = false, withReconstruct = false) { enterRefugio(this, triggerDialogue, withReconstruct); }
+    enterRefugio(triggerDialogue = false, withReconstruct = false, opts = null) { enterRefugio(this, triggerDialogue, withReconstruct, opts); }
+    rebuildRefugioStations() { rebuildRefugioStations(this); }
     enterInvernadero() { enterInvernadero(this); }
     enterPasillo(door, claimed = false) { enterPasillo(this, door, claimed); }
     enterDoor(door) {
@@ -498,7 +522,8 @@ class AphynLiesGame {
             || this.prologue?.stage === "crush"
             || (this.prologue?.stage === "vault" && this.prologue?.weaponPicked && !this.prologue?.doorSeqActive)
         );
-        if ((this.mode !== "COMBAT" && !inPrologueDash) || this.ship.dead || this.isTransitioningRoom) return false;
+        const inMuseum = this.mode === "REFUGIO" && Boolean(this.inRefugioMuseum);
+        if ((this.mode !== "COMBAT" && !inMuseum && !inPrologueDash) || this.ship.dead || this.isTransitioningRoom) return false;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive || this.deux?.defeating)) return false;
         // When Dash is the equipped primary skill, unify [SHIFT] with Right-Click skill!
         if (this.getEquippedSkill() === "dash") {
@@ -648,7 +673,7 @@ class AphynLiesGame {
         return unlocked.find((id) => Boolean(SKILLS_REGISTRY[id])) || null;
     }
 
-    handleLeftAction() {
+    handleLeftAction(interactOnly = false) {
         if (this.mode === "PROLOGUE") {
             const pr = this.prologue;
             if (pr?.stage === "vault" && (!pr.capsuleDone || pr.doorSeqActive)) return;
@@ -664,6 +689,25 @@ class AphynLiesGame {
             if (pr?.stage === "descent" && !pr.unarmed && this.ship.fireTimer <= 0) {
                 const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
                 if (!wep.isLance) {
+                    firePrimaryWeapon(this);
+                    this.ship.fireTimer = (wep.fireInterval || 0.34) * getEffectiveFireRateMult(this);
+                }
+            }
+            return;
+        }
+        if (this.mode === "REFUGIO" && this.inRefugioMuseum) {
+            const picked = interactOnly
+                ? (this.nearestStation || this.pickHoveredStation?.(240))
+                : this.pickHoveredStation?.(180);
+            if (picked) {
+                this.isFiringPrimary = false;
+                interactStation(this, picked);
+                return;
+            }
+            if (!interactOnly && this.ship.fireTimer <= 0) {
+                const wep = WEAPONS_REGISTRY[this.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
+                if (!wep.isLance) {
+                    cancelDanceEmote(this);
                     firePrimaryWeapon(this);
                     this.ship.fireTimer = (wep.fireInterval || 0.34) * getEffectiveFireRateMult(this);
                 }
@@ -720,7 +764,8 @@ class AphynLiesGame {
             || this.prologue?.stage === "crush"
             || (this.prologue?.stage === "vault" && this.prologue?.weaponPicked && !this.prologue?.doorSeqActive)
         );
-        if (this.mode !== "COMBAT" && !canPrologueSkill) return;
+        const inMuseum = this.mode === "REFUGIO" && Boolean(this.inRefugioMuseum);
+        if (this.mode !== "COMBAT" && !inMuseum && !canPrologueSkill) return;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive)) return;
         if (!this.getEquippedSkill()) return;
         cancelDanceEmote(this);
@@ -728,7 +773,7 @@ class AphynLiesGame {
     }
 
     handleRightRelease() {
-        if (this.mode !== "COMBAT") return;
+        if (this.mode !== "COMBAT" && !(this.mode === "REFUGIO" && this.inRefugioMuseum)) return;
         releaseEquippedSkill(this);
     }
 
@@ -966,9 +1011,10 @@ class AphynLiesGame {
         const isOutOfCombat = this.mode !== "COMBAT"
             || (this.arenaMode === "bestiary" && !inActiveBestiaryDuel)
             || (this.arenaMode !== "reality" && this.arenaMode !== "bestiary" && Boolean(this.roomState?.cleared));
+        const inRefugio = this.mode === "REFUGIO";
         const speed = this.mode === "COMBAT"
-            ? Math.round((this.run?.moveSpeed || 315) * (isOutOfCombat ? exploreMult : 1))
-            : Math.round(340 * exploreMult);
+            ? Math.round((this.run?.moveSpeed || 315) * (isOutOfCombat ? 0.86 * exploreMult : 1))
+            : Math.round((inRefugio ? 340 * 1.25 : 340 * 0.86) * exploreMult);
         const moving = !deuxLocked && Math.hypot(mv.x, mv.y) > 0.05;
         if (!deuxLocked) {
             updateEmoteTick(this, rawDt, Math.hypot(mv.x, mv.y) > 0.15, Boolean(this.isFiringPrimary || this.isHoldingSkill || this.ship.gsCharging));
@@ -1017,7 +1063,10 @@ class AphynLiesGame {
         // Orientation + PC Light Lock-On / Mobile Flashlight Aim-Assist
         const darkUnpoweredHub = (this.mode === "REFUGIO" && (this.save.refugioPower || 0) === 0)
             || (this.mode === "PROLOGUE" && this.prologue?.stage === "empty_refugio");
-        if ((this.mode === "PROLOGUE" && (this.prologue?.stage === "vault" || this.prologue?.stage === "descent" || this.prologue?.stage === "crush")) || darkUnpoweredHub) {
+        const prologueBattleAim = this.mode === "PROLOGUE" && Boolean(
+            this.prologue && ((this.prologue.stage === "vault" && this.prologue.capsuleDone) || this.prologue.stage === "descent" || this.prologue.stage === "crush")
+        );
+        if (darkUnpoweredHub || (this.mode === "PROLOGUE" && this.prologue?.stage === "vault" && !this.prologue.capsuleDone)) {
             if (this.enemies.length > 0) this.updateEnemyVisibility();
             if (this.mouseView.active) {
                 const mw = this.r2d.viewportToWorld(this.mouseView.x, this.mouseView.y);
@@ -1029,10 +1078,10 @@ class AphynLiesGame {
                 this.ship.angle += diff * Math.min(1, dt * 18);
             }
             if (this.enemies.length > 0) this.updateEnemyVisibility();
-        } else if (this.mode === "COMBAT") {
+        } else if (this.mode === "COMBAT" || (this.mode === "REFUGIO" && this.inRefugioMuseum) || prologueBattleAim) {
             if (deuxLocked) {
                 this.lockedEnemy = null;
-            } else if (this.roomState.isMinigame && !this.roomState.cleared) {
+            } else if (this.roomState?.isMinigame && !this.roomState?.cleared) {
                 this.lockedEnemy = null;
                 this.ship.angle = Math.PI / 2;
             } else {
@@ -1108,10 +1157,49 @@ class AphynLiesGame {
             return;
         }
 
-        // Safe Hub Zones (Unified Refugio Base & Pasillo)
+        // Safe Hub Zones (Unified Refugio Base, Integrated Museum & Pasillo)
         if (this.mode === "REFUGIO" || this.mode === "INVERNADERO" || this.mode === "PASILLO") {
             if (this.mode === "REFUGIO") {
                 updateRefugioZoneContext(this);
+            }
+            if (this.mode === "REFUGIO" && this.inRefugioMuseum) {
+                const curSk = this.getEquippedSkill();
+                if (!curSk) {
+                    this.ship.offCd = 0; this.ship.defCd = 0; this.ship.skillReadyPct = 1;
+                } else {
+                    if (this.debug?.flags?.instantCd) { this.ship.offCd = 0; this.ship.defCd = 0; }
+                    else this.ship.offCd = Math.max(0, this.ship.offCd - dt);
+                    if (this.ship.offBuffer > 0) {
+                        this.ship.offBuffer = Math.max(0, this.ship.offBuffer - rawDt);
+                        if (this.ship.offCd <= 0) fireEquippedSkill(this);
+                    }
+                    const cdMult = curSk === "shield" ? (this.run?.defCdMult || 1) : (this.run?.offCdMult || 1);
+                    this.ship.skillReadyPct = 1 - Math.min(1, this.ship.offCd / Math.max(0.1, (SKILL_COOLDOWNS[curSk] || 8) * cdMult));
+                    if (this.ship.offCd > 0) this.wasSkillCooling = true;
+                    else if (this.wasSkillCooling) {
+                        this.wasSkillCooling = false;
+                        this.skillReadyTimer = 2.4;
+                        this.skillReadyBlinkTimer = 0.56;
+                        this.audio?.playSfx?.("skill_ready");
+                    }
+                }
+                if ((this.chronoTimer || 0) > 0) this.chronoTimer = Math.max(0, this.chronoTimer - rawDt);
+                if (this.activeFlares?.length) {
+                    for (let i = this.activeFlares.length - 1; i >= 0; i--) {
+                        const fl = this.activeFlares[i];
+                        fl.life -= dt; fl.pulseT += dt;
+                        if (fl.pulseT >= 0.85) { fl.pulseT = 0; this.r2d.spawnRing(fl.x, fl.y, "#ffe29a", fl.isSolar ? 150 : 110); }
+                        if (fl.life <= 0) this.activeFlares.splice(i, 1);
+                    }
+                }
+                updateGreatswordSkill(this, dt, rawDt);
+                this.ship.shieldTimer = Math.max(0, this.ship.shieldTimer - dt);
+                this.ship.iFrames = Math.max(0, this.ship.iFrames - dt);
+                updatePrimaryWeaponInput(this, dt);
+                updateSaphyrosTick(this, dt, nowSec);
+                if (this.bestiary?.duelEnemy) updateEnemies(this, dt, nowSec);
+                updateBullets(this, dt);
+                updateRefugioMuseumTick(this, dt);
             }
             const prevNearestId = this.nearestStation?.id || null;
             this.nearestStation = null;
@@ -1150,6 +1238,7 @@ class AphynLiesGame {
         }
 
         // Combat Tick
+        updateSaphyrosTick(this, dt, nowSec);
         updateCombatTick(this, dt, rawDt, nowSec);
     }
 
@@ -1247,7 +1336,7 @@ class AphynLiesGame {
                 key = `REALITY:${r.part}:${nearLandmark ? "explore_near" : "explore"}`;
                 mix = { a: 1.0, b: nearLandmark ? 0.85 : 0.42, c: nearLandmark ? 0.45 : 0.0001, tempoMult: 1.0, rampSec: 0.65 };
             }
-        } else if (this.mode === "COMBAT") {
+        } else if (this.mode === "COMBAT" || (this.mode === "REFUGIO" && this.inRefugioMuseum)) {
             const isShopTalk = vnOpen && (sp.includes("UNIDAD") || sp.includes("M3R") || meta.includes("TIENDA") || meta.includes("COMPRA"));
             const isLowHp = Boolean(this.run && this.run.tookDamage && this.run.hp <= HP_PER_HEART && this.run.hp < this.run.maxHp);
             if (isShopTalk) {
@@ -1320,6 +1409,10 @@ class AphynLiesGame {
             bossCam: this.bossCam,
             activeFlares: this.activeFlares,
             delayedSlashes: this.delayedSlashes,
+            saphyrosBeams: this.saphyrosBeams,
+            saphyrosWallMarks: this.saphyrosWallMarks,
+            saphyrosImpacts: this.saphyrosImpacts,
+            saphyrosCasings: this.saphyrosCasings,
             radarSweep: this.radarSweep,
             radarPings: this.radarPings,
             lightOptics: this.run ? {
@@ -1350,6 +1443,8 @@ class AphynLiesGame {
             refugioPower: this.prologue ? 0 : (this.save.refugioPower || 0),
             refugioAttempts: this.save?.attempts || 0,
             refugioLocatorGiven: Boolean(this.save?.refugioQuest?.locatorGiven),
+            m3rUnlockedInRefugio: Boolean(this.save?.unlockedM3RRefugio),
+            m3rEligibleInRefugio: isM3REligibleForRefugio(this.save),
             roomsSeen: this.save.refugioRoomsSeen || null,
             camPanHighlightMonitoring: Boolean(this.camPanHighlightMonitoring),
             powerFlickerAlpha: this.powerFlickerAlpha || 0,

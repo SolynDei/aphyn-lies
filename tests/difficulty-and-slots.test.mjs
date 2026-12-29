@@ -70,7 +70,7 @@ test("createBaseRunStats composes difficulty cleanly with Descent Pacts", () => 
     const hardRun = createBaseRunStats({ difficulty: "hard", upgrades: { light: 0 }, activePacts: [] });
     const hardPactRun = createBaseRunStats({
         difficulty: "hard",
-        clears: 1,
+        theaterCleared: true,
         upgrades: { light: 0 },
         activePacts: ["pact_armor", "pact_elite"]
     });

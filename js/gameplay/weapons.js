@@ -374,6 +374,7 @@ export function firePodVolley(g) {
 
 export function firePrimaryWeapon(g) {
     const wep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
+    if (wep.isSaphyros) return;
     if (wep.isLance) { throwChargedLance(g, 0.55); return; }
     if (wep.isKatana) { fireKatanaSlash(g); return; }
     if (wep.isPod) { firePodVolley(g); return; }
@@ -463,6 +464,12 @@ export function firePrimaryWeapon(g) {
 export function updatePrimaryWeaponInput(g, dt) {
     g.ship.fireTimer = Math.max(0, g.ship.fireTimer - dt);
     const activeWep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
+    if (activeWep.isSaphyros) {
+        g.ship.lanceCharging = false;
+        g.ship.lanceCharge = 0;
+        g.ship.lanceFullNotified = false;
+        return;
+    }
     const effFireRate = getEffectiveFireRateMult(g);
     if (activeWep.isLance) {
         const activeLances = g.bullets.filter((b) => b && b.friendly && b.isLance).length;

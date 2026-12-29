@@ -60,7 +60,7 @@ test("rollBoonChoices respects rarities, offers weapon trees once, and unlocks s
     // Synergy never repeats once acquired
     const picks4 = rollBoonChoices(run, "shotgun", 3, () => 0.1);
     assert.ok(!picks4.some((p) => p.id === "syn_storm"));
-    assert.equal(Object.keys(WEAPON_TREES).length, 5);
+    assert.equal(Object.keys(WEAPON_TREES).length, 6);
     assert.ok(RARITIES.epic.mult > RARITIES.rare.mult && RARITIES.rare.mult > RARITIES.common.mult);
     assert.ok(FAMILY_BOONS.length >= 6 && SYNERGY_BOONS.length >= 3);
 });

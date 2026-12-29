@@ -11,6 +11,7 @@ import {
 } from "../js/data/pacts.js";
 import { createBaseRunStats, buildPasilloShopStock } from "../js/data/catalog.js";
 import { DEFAULT_SAVE, loadSave, persistSave } from "../js/core/save.js";
+import { rebuildRefugioStations } from "../js/gameplay/hub/refugio.js";
 
 function installMemoryStorage() {
     const store = new Map();
@@ -23,13 +24,14 @@ function installMemoryStorage() {
     return store;
 }
 
-test("isPactsUnlocked gates on post-victory clears, route clears, or endingsSeen", () => {
+test("isPactsUnlocked gates on defeating La Princesa (theaterCleared), Deux clear, or endingsSeen", () => {
     assert.equal(isPactsUnlocked(null), false);
     assert.equal(isPactsUnlocked(structuredClone(DEFAULT_SAVE)), false);
     assert.equal(isPactsUnlocked({ clears: 0, theaterCleared: false, deuxCleared: false, stats: { endingsSeen: [] } }), false);
+    assert.equal(isPactsUnlocked({ clears: 1, theaterCleared: false }), false);
 
-    assert.equal(isPactsUnlocked({ clears: 1 }), true);
     assert.equal(isPactsUnlocked({ clears: 0, theaterCleared: true }), true);
+    assert.equal(isPactsUnlocked({ clears: 0, enemiesDefeated: { theater_princess: true } }), true);
     assert.equal(isPactsUnlocked({ clears: 0, deuxCleared: true }), true);
     assert.equal(isPactsUnlocked({ clears: 0, stats: { endingsSeen: ["normal"] } }), true);
 });
@@ -71,7 +73,7 @@ test("computePactProfile returns neutral profile when locked and scaled multipli
     assert.equal(lockedProf.extraFoe, 0);
 
     const allActiveSave = {
-        clears: 1,
+        theaterCleared: true,
         activePacts: DESCENT_PACTS.map((p) => p.id)
     };
     const fullProf = computePactProfile(allActiveSave);
@@ -90,12 +92,12 @@ test("computePactProfile returns neutral profile when locked and scaled multipli
 
 test("createBaseRunStats integrates pact fields and gates lightHaloMult/darkBonus on !forceNightVision", () => {
     const save = {
-        clears: 1,
+        theaterCleared: true,
         upgrades: { light: 0, radar: 0, nightVision: 0 },
         activePacts: ["pact_armor", "pact_gloom", "pact_tax", "pact_elite"]
     };
 
-    const baseNoPact = createBaseRunStats({ clears: 1, upgrades: { light: 0 }, activePacts: [] });
+    const baseNoPact = createBaseRunStats({ theaterCleared: true, upgrades: { light: 0 }, activePacts: [] });
     const withPacts = createBaseRunStats(save);
 
     assert.equal(withPacts.pactHeat, 5);
@@ -159,4 +161,14 @@ test("loadSave preserves and sanitizes activePacts while js/data/pacts.js stays 
     assert.equal(/\bwindow\./.test(pactsSrc), false, "pacts.js must not reference window.");
     assert.equal(/\bsave\.js\b/.test(pactsSrc), false, "pacts.js must not import save.js");
     assert.equal(/\bcatalog\.js\b/.test(pactsSrc), false, "pacts.js must not import catalog.js");
+});
+
+test("rebuildRefugioStations hides pact_altar on new saves even when debug mode is unlocked", () => {
+    const gFresh = { save: structuredClone(DEFAULT_SAVE), debug: { unlocked: true }, stations: [], getEquippedSkill: () => "dash" };
+    rebuildRefugioStations(gFresh, false);
+    assert.equal(gFresh.stations.some((s) => s.id === "pact_altar"), false);
+
+    const gPostPrincess = { save: { ...structuredClone(DEFAULT_SAVE), theaterCleared: true }, debug: { unlocked: false }, stations: [], getEquippedSkill: () => "dash" };
+    rebuildRefugioStations(gPostPrincess, true);
+    assert.equal(gPostPrincess.stations.some((s) => s.id === "pact_altar"), true);
 });

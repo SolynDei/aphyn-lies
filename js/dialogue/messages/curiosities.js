@@ -6,12 +6,12 @@ export const REFUGIO_CURIOSITIES = {
         id: "cur_photo",
         propKind: "curiosity",
         curiosityKind: "photo",
-        x: -245, y: 470,
+        x: -268, y: 495,
         color: "#e5c158",
         shortLabel: "FOTO ENMARCADA",
         label: "EXAMINAR FOTOGRAFÍA",
         meta: "OBSERVACIÓN // ZONA DE DESCANSO",
-        instability: 6,
+        instability: 3,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -34,7 +34,7 @@ export const REFUGIO_CURIOSITIES = {
         shortLabel: "RELOJ DE PARED",
         label: "EXAMINAR RELOJ",
         meta: "OBSERVACIÓN // ÁREA DE MONITOREO",
-        instability: 5,
+        instability: 3,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -57,7 +57,7 @@ export const REFUGIO_CURIOSITIES = {
         shortLabel: "TAZA Y CONSOLA",
         label: "EXAMINAR ESCRITORIO",
         meta: "OBSERVACIÓN // ÁREA DE MONITOREO",
-        instability: 4,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -75,12 +75,12 @@ export const REFUGIO_CURIOSITIES = {
         id: "cur_vending",
         propKind: "curiosity",
         curiosityKind: "vending",
-        x: 255, y: 468,
+        x: 308, y: 496,
         color: "#9ce6f2",
         shortLabel: "EXPENDEDORA ANTIGUA",
         label: "EXAMINAR MÁQUINA",
         meta: "OBSERVACIÓN // ZONA DE DESCANSO",
-        instability: 4,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -103,7 +103,7 @@ export const REFUGIO_CURIOSITIES = {
         shortLabel: "MAQUETA DEL RELICARIO",
         label: "EXAMINAR MESA DE ROBLE",
         meta: "OBSERVACIÓN // SALÓN CENTRAL",
-        instability: 4,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -126,7 +126,7 @@ export const REFUGIO_CURIOSITIES = {
         shortLabel: "MIRADOR A LA TIERRA",
         label: "CONTEMPLAR EL HORIZONTE",
         meta: "OBSERVACIÓN // INVERNADERO LUNAR",
-        instability: 5,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -149,7 +149,7 @@ export const REFUGIO_CURIOSITIES = {
         shortLabel: "BITÁCORA BOTÁNICA",
         label: "EXAMINAR CUADERNO",
         meta: "OBSERVACIÓN // INVERNADERO LUNAR",
-        instability: 6,
+        instability: 3,
         lines: [
             {
                 speaker: "OBSERVACIÓN",
@@ -167,12 +167,12 @@ export const REFUGIO_CURIOSITIES = {
         id: "cur_helmets",
         propKind: "curiosity",
         curiosityKind: "helmets",
-        x: 932, y: 488,
+        x: 1108, y: 496,
         color: "#dcd6c2",
         shortLabel: "ESTANTE DE CASCOS",
         label: "EXAMINAR EQUIPAMIENTO",
         meta: "OBSERVACIÓN // ARMERÍA",
-        instability: 5,
+        instability: 2,
         lines: [
             {
                 speaker: "OBSERVACIÓN",

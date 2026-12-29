@@ -388,3 +388,185 @@ export function drawSaphyStationProp(ctx, st, nowSec, bob, sprites) {
         ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
 }
+
+export function drawPilotConsoleProp(ctx, st, nowSec) {
+    // Compact personal CRT terminal matching Saphyniel's big Monitoring console
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.fillRect(-24, -18, 50, 34);
+    ctx.fillStyle = "#222633";
+    ctx.strokeStyle = st.tvOff ? "#4c5060" : "#dcd6c2";
+    ctx.lineWidth = 2;
+    ctx.fillRect(-24, -22, 48, 32);
+    ctx.strokeRect(-24, -22, 48, 32);
+
+    ctx.fillStyle = st.tvOff ? "#06080d" : "#0b121c";
+    ctx.fillRect(-19, -17, 38, 20);
+    if (!st.tvOff) {
+        if (st.tvAudioOnly) {
+            ctx.strokeStyle = "#9ce6f2";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let wx = -15; wx <= 15; wx += 4) {
+                const wy = -7 + Math.sin(nowSec * 12 + wx * 0.4) * 5;
+                if (wx === -15) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+            }
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = "rgba(156, 230, 242, 0.24)";
+            ctx.fillRect(-17, -15, 34, 16);
+            ctx.fillStyle = "#9ce6f2";
+            ctx.fillRect(-13, -12, 16, 2.5);
+            ctx.fillRect(-13, -7, 22, 2.5);
+            ctx.fillStyle = "#e5c158";
+            ctx.fillRect(-13, -2, 10, 2.5);
+            // Tiny glowing status LED
+            ctx.fillStyle = st.hasNewMessage && (Math.floor(nowSec * 4) % 2 === 0) ? "#e5c158" : "#6ee7ff";
+            ctx.fillRect(15, -19, 4, 4);
+        }
+    }
+    // Keyboard tray base
+    ctx.fillStyle = "#323746";
+    ctx.strokeStyle = "#0e1017";
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(-20, 9, 40, 8);
+    ctx.strokeRect(-20, 9, 40, 8);
+    ctx.fillStyle = st.tvOff ? "#464a58" : "#9ce6f2";
+    for (let kx = -15; kx <= 11; kx += 6) ctx.fillRect(kx, 11.5, 4, 3);
+}
+
+export function drawPilotMemoriesProp(ctx, st, nowSec) {
+    // Glass-and-brass Relicario vitrine case displaying unlocked Memory CG slots
+    const unlocked = Math.max(0, Math.min(5, st.unlockedCount || 0));
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.fillRect(-26, -18, 54, 36);
+    ctx.fillStyle = "#2d2420";
+    ctx.strokeStyle = "#d8b458";
+    ctx.lineWidth = 2;
+    ctx.fillRect(-26, -22, 52, 34);
+    ctx.strokeRect(-26, -22, 52, 34);
+
+    // Glass dome interior
+    ctx.fillStyle = "#101724";
+    ctx.fillRect(-21, -17, 42, 24);
+    ctx.strokeStyle = "rgba(156, 230, 242, 0.36)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-21, -17, 42, 24);
+
+    const slotCols = ["#9ce6f2", "#e5c158", "#f4f2ea", "#7ee8fa", "#e8a0b0"];
+    for (let i = 0; i < 5; i++) {
+        const sx = -16 + i * 8;
+        const isOn = i < unlocked;
+        if (isOn) {
+            const p = 0.7 + Math.sin(nowSec * 3.2 + i) * 0.3;
+            ctx.fillStyle = slotCols[i];
+            ctx.globalAlpha = p;
+            ctx.fillRect(sx - 2.5, -10, 5, 10);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(sx - 1, -8, 2, 2);
+        } else {
+            ctx.fillStyle = "#283042";
+            ctx.fillRect(sx - 2, -8, 4, 8);
+        }
+    }
+    // Glass diagonal sheen
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-16, 4); ctx.lineTo(-4, -14); ctx.stroke();
+}
+
+export function drawPilotCollectiblesProp(ctx, st, nowSec) {
+    // Cozy walnut shelf displaying unlocked M3R collectibles, outfits & chess trophies
+    const total = (st.colCount || 0) + (st.outfitCount || 0) + (st.chessCount || 0);
+    ctx.fillStyle = "rgba(0,0,0,0.38)";
+    ctx.fillRect(-26, -15, 54, 34);
+    ctx.fillStyle = "#4b3527";
+    ctx.strokeStyle = "#16100d";
+    ctx.lineWidth = 2;
+    ctx.fillRect(-26, -18, 52, 32);
+    ctx.strokeRect(-26, -18, 52, 32);
+    ctx.fillStyle = "#241913";
+    ctx.fillRect(-22, -13, 44, 10);
+    ctx.fillRect(-22, 0, 44, 10);
+
+    // Top row: collectible trinkets
+    for (let i = 0; i < 4; i++) {
+        const tx = -16 + i * 10.5;
+        ctx.fillStyle = i < (st.colCount || 0) ? (i % 2 === 0 ? "#e5c158" : "#9ce6f2") : "#362b26";
+        ctx.fillRect(tx - 2.5, -10, 5, 6);
+    }
+    // Bottom row: outfits + chess crown pip
+    const botItems = [
+        (st.outfitCount || 0) > 0 ? "#e8a0b0" : "#362b26",
+        (st.outfitCount || 0) > 1 ? "#ff5c72" : "#362b26",
+        (st.chessCount || 0) > 0 ? "#f4f2ea" : "#362b26",
+        (st.chessCount || 0) >= 4 ? "#e5c158" : "#362b26"
+    ];
+    botItems.forEach((col, i) => {
+        const tx = -16 + i * 10.5;
+        ctx.fillStyle = col;
+        ctx.fillRect(tx - 2.5, 3, 5, 6);
+    });
+    if (total > 0) {
+        const gl = 0.2 + Math.sin(nowSec * 3.8) * 0.12;
+        ctx.fillStyle = `rgba(156, 230, 242, ${gl.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(0, -2, 24, 0, Math.PI * 2); ctx.fill();
+    }
+}
+
+export function drawPilotBedProp(ctx, st, nowSec) {
+    // Subtle glowing pilot logbook resting on the bunk blanket
+    const p = 0.45 + Math.sin(nowSec * 2.8) * 0.25;
+    ctx.fillStyle = `rgba(229, 193, 88, ${(p * 0.16).toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+    ctx.fillRect(-9, -10, 20, 24);
+    ctx.fillStyle = "#1c2434";
+    ctx.strokeStyle = "#e5c158";
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(-10, -12, 20, 24);
+    ctx.strokeRect(-10, -12, 20, 24);
+    ctx.fillStyle = "#9ce6f2";
+    ctx.fillRect(-6, -8, 12, 2);
+    ctx.fillStyle = "#dcd6c2";
+    ctx.fillRect(-6, -3, 12, 1.8);
+    ctx.fillRect(-6, 1, 9, 1.8);
+    ctx.fillRect(-6, 5, 11, 1.8);
+}
+
+export function drawM3RTableBlueprintProp(ctx, st, nowSec) {
+    // Cozy glowing blueprint placard marking the purchasable M3R café counter spot
+    const p = 0.55 + Math.sin(nowSec * 3.4) * 0.28;
+    ctx.fillStyle = `rgba(229, 201, 122, ${(p * 0.18).toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+
+    // Wooden folding sign base
+    ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+    ctx.fillRect(-16, 10, 34, 8);
+    ctx.fillStyle = "#182434";
+    ctx.strokeStyle = `rgba(229, 201, 122, ${(0.72 + p * 0.28).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-16, -14, 32, 26);
+    ctx.strokeRect(-16, -14, 32, 26);
+
+    // Mini blueprint grid lines inside sign
+    ctx.strokeStyle = "rgba(156, 230, 242, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-12, -4); ctx.lineTo(12, -4);
+    ctx.moveTo(-12, 4); ctx.lineTo(12, 4);
+    ctx.moveTo(0, -11); ctx.lineTo(0, 9);
+    ctx.stroke();
+
+    // Crisp pixel-art coffee mug emblem + drifting steam pixels
+    ctx.fillStyle = "#f4f2ea";
+    ctx.fillRect(-5, -2, 9, 8);
+    ctx.fillRect(4, 0, 3, 4);
+    ctx.fillStyle = "#6e4e3a";
+    ctx.fillRect(-4, -1, 7, 2);
+    const sy = -6 - Math.floor((nowSec * 3) % 3) * 2;
+    ctx.fillStyle = `rgba(156, 230, 242, ${p.toFixed(2)})`;
+    ctx.fillRect(-3, sy, 2, 3);
+    ctx.fillRect(1, sy - 1, 2, 3);
+}

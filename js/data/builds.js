@@ -92,6 +92,22 @@ export const WEAPON_TREES = {
             desc: "Tu Pod dispara un +55% más seguido (uno tras otro) y cada dardo pega +20% más fuerte.",
             apply(run) { run.weaponMod = "pod_swarm"; }
         }
+    ],
+    saphyros: [
+        {
+            id: "saphyros_twin", weaponId: "saphyros", branch: "A",
+            title: "Lente de Zafiro Gemelo",
+            tag: "RAMA A · SAPHYROS",
+            desc: "Tras cada disparo, un eco óptico cruzado en X corta 0.24s después (62% daño) y ensancha +35% la ventana perfecta de recarga.",
+            apply(run) { run.weaponMod = "saphyros_twin"; }
+        },
+        {
+            id: "saphyros_relay", weaponId: "saphyros", branch: "B",
+            title: "Frecuencia de Relé",
+            tag: "RAMA B · SAPHYROS",
+            desc: "La línea cortada permanece sobrecalentada 0.75s dañando a quien la cruce. Recarga Perfecta garantiza crítico y +40% longitud.",
+            apply(run) { run.weaponMod = "saphyros_relay"; }
+        }
     ]
 };
 

@@ -47,7 +47,7 @@ test("WORLD_REACTION_EVENTS triggers react_descent_pact_active and react_breach_
 
     // Unlocked save with activePacts triggers react_descent_pact_active once
     const unlockedSave = structuredClone(DEFAULT_SAVE);
-    unlockedSave.clears = 1;
+    unlockedSave.theaterCleared = true;
     unlockedSave.activePacts = ["pact_armor", "pact_tax"];
     const pickedPact = resolveDialogue([pactEv, breachEv], { save: unlockedSave });
     assert.ok(pickedPact && pickedPact.id === "react_descent_pact_active");
@@ -66,7 +66,7 @@ test("WORLD_REACTION_EVENTS triggers react_descent_pact_active and react_breach_
 
 test("shop-m3r.js surfaces Pact Tax commentary when pact_tax is active on an unlocked save", () => {
     const baseSave = {
-        clears: 1,
+        theaterCleared: true,
         affinity: 2,
         activePacts: [],
         refugioQuest: { locatorGiven: true }

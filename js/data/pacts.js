@@ -52,8 +52,8 @@ const PACTS_BY_ID = Object.fromEntries(DESCENT_PACTS.map((p) => [p.id, p]));
 export function isPactsUnlocked(save) {
     return Boolean(
         save && (
-            (save.clears || 0) >= 1
-            || save.theaterCleared
+            save.theaterCleared
+            || save.enemiesDefeated?.theater_princess
             || save.deuxCleared
             || (save.stats?.endingsSeen?.length || 0) >= 1
         )

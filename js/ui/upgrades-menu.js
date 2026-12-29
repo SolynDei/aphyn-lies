@@ -235,82 +235,9 @@ function handleRefundAll(g) {
 function renderDoorsBar(g) {
     const bar = document.getElementById("upg-doors-bar");
     if (!bar) return;
-    const save = g.save;
-
-    if (save.unlockedGreenhouse && save.unlockedWing) {
-        bar.classList.add("hidden");
-        bar.innerHTML = "";
-        return;
-    }
-
-    bar.classList.remove("hidden");
+    // Sealed Refugio doors now unlock directly by interacting with each gate (VN confirmation!)
+    bar.classList.add("hidden");
     bar.innerHTML = "";
-
-    if (!save.unlockedGreenhouse) {
-        const can = (save.flores || 0) >= GREENHOUSE_FLOWER_COST;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "upg-door-btn";
-        btn.disabled = !can;
-        btn.innerHTML = `
-            <div class="upg-door-left">
-                <strong>${iconHtml("portal")}<span>ABRIR COMPUERTA DEL INVERNADERO</span></strong>
-                <small>Pasillo Noreste · Cultiva Semillas Lunares (solo Flores, no acepta Fichas)</small>
-            </div>
-            <span class="upg-door-cost">${iconHtml("flower")}<span>${GREENHOUSE_FLOWER_COST} FLORES</span></span>
-        `;
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if ((save.flores || 0) < GREENHOUSE_FLOWER_COST) return;
-            save.flores -= GREENHOUSE_FLOWER_COST;
-            save.unlockedGreenhouse = true;
-            save.stats.flowersGiven = (save.stats.flowersGiven || 0) + GREENHOUSE_FLOWER_COST;
-            persistSave(save);
-            g.voxelMap.generateRefugioRoom(true, Boolean(save.unlockedWing), Boolean(save.unlockedLounge));
-            onDoorUnlockedCb?.(g);
-            g.syncHUD(false);
-            g.audio.playSfx("seal");
-            g.r2d.addFlash(0.28, "156, 230, 242");
-            g.r2d.spawnRing(382, -170, "#9ce6f2", 95);
-            pulseElement(document.getElementById("upg-flowers-pill"), "pop", 300);
-            g.ui.toast("¡Compuerta del Invernadero abierta! Pasillo noreste desbloqueado.");
-            renderUpgradesMatrix(g);
-        });
-        bar.appendChild(btn);
-    }
-
-    if (!save.unlockedWing) {
-        const can = (save.flores || 0) >= ARMORY_FLOWER_COST;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "upg-door-btn";
-        btn.disabled = !can;
-        btn.innerHTML = `
-            <div class="upg-door-left">
-                <strong>${iconHtml("portal")}<span>ABRIR COMPUERTA DE LA ARMERÍA</span></strong>
-                <small>Pasillo Sureste · Módulos de armas y habilidades +1 ♥ máx. (solo Flores)</small>
-            </div>
-            <span class="upg-door-cost">${iconHtml("flower")}<span>${ARMORY_FLOWER_COST} FLORES</span></span>
-        `;
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            if ((save.flores || 0) < ARMORY_FLOWER_COST) return;
-            save.flores -= ARMORY_FLOWER_COST;
-            save.unlockedWing = true;
-            save.stats.flowersGiven = (save.stats.flowersGiven || 0) + ARMORY_FLOWER_COST;
-            persistSave(save);
-            g.voxelMap.generateRefugioRoom(Boolean(save.unlockedGreenhouse), true, Boolean(save.unlockedLounge));
-            onDoorUnlockedCb?.(g);
-            g.syncHUD(false);
-            g.audio.playSfx("seal");
-            g.r2d.addFlash(0.28, "229, 193, 88");
-            g.r2d.spawnRing(382, 170, "#e5c158", 95);
-            pulseElement(document.getElementById("upg-flowers-pill"), "pop", 300);
-            g.ui.toast("¡Compuerta de la Armería abierta! Acércate a los módulos del sureste.");
-            renderUpgradesMatrix(g);
-        });
-        bar.appendChild(btn);
-    }
 }
 
 function formatPaymentLabel(cost, tokens) {
@@ -490,7 +417,7 @@ function renderUpgradesMatrix(g) {
             ${row("ÓPTICA LUZ", nvOn ? "OMNIVISIÓN" : (lightLv > 0 ? `+${lightLv * 30}%` : "BASE"), lightLv > 0)}
             ${row("RADAR PULSO", radarLv > 0 ? `${[0, 310, 460, 640, 860][radarLv]}m` : "OFF", radarLv > 0)}
             ${row("VEL. MOTOR", `+${Math.round((up.moveSpeed || 0) * 8.5)}%`, (up.moveSpeed || 0) > 0)}
-            ${row("VEL. EXPLORA", `+${(up.exploreSpeed || 0) * 12}%`, (up.exploreSpeed || 0) > 0)}
+            ${row("VEL. EXPLORA", `+${(up.exploreSpeed || 0) * 6}%`, (up.exploreSpeed || 0) > 0)}
             ${row("BLINDAJE", `-${(up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl} DAÑO`, (up.armor || 0) > 0)}
         `;
     }
