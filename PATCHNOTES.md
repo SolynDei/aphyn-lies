@@ -1,15 +1,26 @@
 # APHYN LIES — Notas de Parche (`PATCHNOTES.md`)
 
 > Historial de actualizaciones de **APHYN LIES**.
+> **Regla permanente de notas de parche (meme):** la versión más reciente SIEMPRE cierra con estas dos líneas al final:
+> - **CORRECCIÓN** Se solucionaron varios bugs.
+> - **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
 
 ---
 
 ## Versión 4.8 — Lente de Zafiro *(Actual)*
 - **NUEVO** **Rifle de Francotirador `Saphyros`**: trazado vectorial remoto estilo Viktor-E que atraviesa muros y escudos, **Recarga Activa** dorada con **`SOBRECARGA ÓPTICA`** y cerrojo metálico de 3 fases, sinergia con **todas las mejoras de Flores** (`amount` → cargador `1/2/3`, `accuracy`, `projSpeed`, `pierce`, `homing`), proyectil supersónico con cono en V, cráteres de impacto al final del recorrido, casquillos expulsados y 9 SFX propios.
 - **NUEVO** **Reliquia única `Llave Alada`** (solo `1` en M3R Zona 3, sin descuento ni drops aleatorios) con cinemática doblada de 6 líneas para desbloquear `Saphyros`, además del **director de `135` voces de Saphyros** (`22` referencias legendarias con triggers exactos de sala limpia/racha y pestaña `SAPHYROS (135)` en Debug).
-- **NUEVO** **Gran Armería `7×2` y Museo del Bestiario integrado** dentro del Refugio (compuerta por 5 Flores, combate real con retícula de batalla y cursor de carga también en Almacén `00-B`), más **Registros del Piloto** con Vínculo e Índice de Divergencia en la Zona de Descanso.
-- **NUEVO** **Consola de Saphyniel integrada al motor Visual Novel** (paleta crema-dorada, separación entre avisos nuevos y charlas cotidianas, botón `SALTAR` en recuerdos vistos), **24 reacciones vocales no verbales** estilo Zelda con el mismo filtro de radio, y nuevas voces en respuestas únicas, Monolito, entrada a la Armería y barra de cafetería de M3R.
-- **CORRECCIÓN** Cámara y transformaciones de la Armería, puertas de Invernadero/Armería/Museo desbloqueables desde VN con conteo de Flores, separación lógica de diálogos de M3R sin Saphyniel en pasillos, ajustes de divergencia/easter egg de flores y limpieza de retratos (`saphy_blush.png`).
+- **NUEVO** **Gran Armería `7×2` y Museo del Bestiario integrado** dentro del Refugio (compuerta por 5 Flores, combate real con retícula de batalla y cursor de carga también en Almacén `00-B`).
+- **CORRECCIÓN** Cámara y transformaciones de la Armería al desbloquear nuevos pedestales.
+- **CORRECCIÓN** Se solucionaron varios bugs.
+- **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
+
+---
+
+## Versión 4.7
+- **NUEVO** **Consola de Saphyniel integrada al motor Visual Novel** (paleta crema-dorada, separación entre avisos nuevos y charlas cotidianas, botón `SALTAR` en recuerdos vistos) y **Registros del Piloto** con Vínculo e Índice de Divergencia en la Zona de Descanso.
+- **NUEVO** **24 reacciones vocales no verbales** estilo Zelda con el mismo filtro de radio, nuevas voces en respuestas únicas, Monolito tras vencer a La Princesa, entrada a la Armería y barra de cafetería de M3R.
+- **CORRECCIÓN** Puertas de Invernadero/Armería/Museo desbloqueables desde VN con conteo de Flores, separación lógica de diálogos de M3R sin Saphyniel en pasillos, ajustes de divergencia/easter egg de flores y limpieza de retratos (`saphy_blush.png`).
 
 ---
 

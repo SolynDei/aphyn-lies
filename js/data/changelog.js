@@ -1,20 +1,36 @@
 // APHYN LIES — Patch Notes Registry (player-friendly mirror of PATCHNOTES.md)
 // Minor versions use "Versión X.Y"; only major releases carry a non-descriptive title (e.g. "Arsenal Lunar", "El Refugio").
+// REGLA PERMANENTE (meme): la versión más reciente SIEMPRE cierra con dos entradas al final:
+//   1) { tag: "FIX", text: "Se solucionaron varios bugs." }
+//   2) { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
 
 export const PATCH_NOTES = [
     {
         version: "v4.8",
         date: "DIC 2026",
         title: "Versión 4.8 — Lente de Zafiro",
-        tagline: "Nueva arma insignia Rifle Saphyros (con Llave Alada única, 135 voces, VFX balísticos en V, cráteres y SFX dedicados), Gran Armería 7×2 con Museo integrado, registros del piloto, banco de reacciones vocales y mejoras del Refugio.",
+        tagline: "Nueva arma insignia Rifle Saphyros (con Llave Alada única, 135 voces, VFX balísticos en V, cráteres y SFX dedicados) y Gran Armería 7×2 con Museo del Bestiario integrado.",
         banner: "assets/img/patchnotes_banner.jpg",
         isLatest: true,
         changes: [
-            { tag: "NUEVO", text: "Arma insignia Rifle de Francotirador Saphyros: trazado vectorial remoto (atraviesa muros y escudos), Recarga Activa dorada con Sobrecarga Óptica, sinergia con TODAS las mejoras de Flores (cargador 1/2/3 en Duplicador Balístico, crítico, alcance, daño wallbang y grosor), VFX de bala supersónica en V con cráteres y casquillos, y 9 SFX dedicados." },
+            { tag: "NUEVO", text: "Arma insignia Rifle de Francotirador Saphyros: trazado vectorial remoto (atraviesa muros y escudos), Recarga Activa dorada con Sobrecarga Óptica, sinergia con TODAS las mejoras de Flores (cargador 1/2/3 en Duplicador Balístico, crítico, alcance, daño wallbang y grosor), bala supersónica en V con cráteres y casquillos, y 9 SFX dedicados." },
             { tag: "NUEVO", text: "Reliquia única Llave Alada (1 de 1 en la tienda de M3R en Zona 3, excluida de pools aleatorios) con escena doblada de 6 líneas para desbloquear Saphyros, más director prioritario de 135 voces (incluyendo 22 referencias legendarias con triggers exactos y pestaña SAPHYROS en Debug)." },
-            { tag: "NUEVO", text: "Gran Armería 7×2 y Museo del Bestiario integrado dentro del Refugio (puerta sellada por 5 Flores, combate real con retícula y cursor táctico en museo y prólogo Almacén 00-B), además de la Sala de Descanso del piloto con Registros del Piloto, Vínculo e Índice de Divergencia." },
-            { tag: "NUEVO", text: "Fusión de la Consola de Saphyniel con el motor Visual Novel (paleta crema-dorada, menú separado para avisos nuevos y charlas cotidianas, botón Saltar en recuerdos repetidos), banco separado de 24 reacciones vocales no verbales estilo Zelda y doblaje de respuestas únicas + historia del Monolito, Armería y barra de cafetería de M3R." },
-            { tag: "FIX", text: "Corrección de cámara y transformaciones en la Armería, puertas de Invernadero/Armería/Museo desbloqueables desde VN mostrando Flores disponibles, coherencia de sala cuando Saphyniel no acompaña a M3R y limpieza de retratos retirados (saphy_blush.png)." }
+            { tag: "NUEVO", text: "Gran Armería 7×2 y Museo del Bestiario integrado dentro del Refugio (compuerta sellada por 5 Flores, combate real con retícula y cursor táctico en museo y prólogo Almacén 00-B)." },
+            { tag: "FIX", text: "Corrección de cámara y transformaciones de la Armería al desbloquear nuevos pedestales." },
+            { tag: "FIX", text: "Se solucionaron varios bugs." },
+            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+        ]
+    },
+    {
+        version: "v4.7",
+        date: "DIC 2026",
+        title: "Versión 4.7",
+        tagline: "Consola de Saphyniel integrada al motor Visual Novel, Registros del Piloto con Vínculo y Divergencia, 24 reacciones vocales estilo Zelda y pulido del Refugio.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Fusión de la Consola de Saphyniel con el motor Visual Novel (paleta crema-dorada, menú separado para avisos nuevos y charlas cotidianas, botón Saltar en recuerdos repetidos) y Sala de Descanso con Registros del Piloto, Vínculo e Índice de Divergencia." },
+            { tag: "NUEVO", text: "Banco separado de 24 reacciones vocales no verbales estilo Zelda con filtro de radio, respuestas únicas dobladas, escena del Monolito al derrotar a La Princesa, diálogo de entrada a la Armería y barra de cafetería de M3R." },
+            { tag: "FIX", text: "Puertas de Invernadero, Armería y Museo desbloqueables desde VN mostrando Flores disponibles, coherencia de sala cuando Saphyniel no acompaña a M3R en pasillos, ajustes de divergencia/easter egg de flores y limpieza de retratos (saphy_blush.png)." }
         ]
     },
     {
