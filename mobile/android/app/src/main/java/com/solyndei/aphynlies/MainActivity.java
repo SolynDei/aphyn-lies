@@ -32,7 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String APP_VERSION = "4.6.0";
+    private static final String APP_VERSION = "5.0.0";
     private static final String VIRTUAL_HOST = "appassets.androidplatform.net";
     private static final String OFFLINE_URL = "https://" + VIRTUAL_HOST + "/index.html?native=android";
     private static final String PREFS = "aphyn_native_prefs";
