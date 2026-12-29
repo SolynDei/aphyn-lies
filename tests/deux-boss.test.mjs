@@ -22,14 +22,21 @@ import {
     hitDeuxCover,
     hitDeuxEchoPods
 } from "../js/gameplay/deux-boss.js";
+import { createBeatClock, updateBeatClock, DEUX_TRACK_GRID } from "../js/gameplay/deux-boss/beat-clock.js";
+import { DEUX_P2_START_OFFSET, DEUX_INTRO_MUSIC_CUE_SEC } from "../js/gameplay/deux-boss/constants.js";
 
 function makeMockGame() {
     const events = [];
     const damageCalls = [];
     const specialTracks = [];
+    const filterCalls = [];
+    const gainCalls = [];
+    const fadeStops = [];
+    const preloads = [];
     const sfx = [];
     const toasts = [];
     let vnCalls = 0;
+    let lastVnLines = null;
 
     return {
         mode: "REFUGIO",
@@ -47,10 +54,16 @@ function makeMockGame() {
         },
         audio: {
             specialAudio: null,
-            playSpecialTrack(src, vol) {
-                specialTracks.push({ src, vol });
+            preloadSpecialTrack(src) { preloads.push(src); },
+            playSpecialTrack(src, vol, opts = {}) {
+                specialTracks.push({ src, vol, opts });
                 this.specialAudio = { src, paused: false, pause() { this.paused = true; } };
             },
+            stopSpecialTrack() { this.specialAudio = null; },
+            setSpecialMusicFilter(hz, ramp) { filterCalls.push({ hz, ramp }); },
+            setSpecialMusicGain(mult, ramp) { gainCalls.push({ mult, ramp }); },
+            fadeStopSpecialTrack(sec, endHz) { fadeStops.push({ sec, endHz }); this.specialAudio = null; },
+            getSpecialMusicTime() { return null; },
             playSfx(k) { sfx.push(k); },
             beep() {}
         },
@@ -63,7 +76,7 @@ function makeMockGame() {
         },
         ui: {
             toast(msg) { toasts.push(msg); },
-            showVN(lines, title, onDone) { vnCalls += 1; onDone?.(); }
+            showVN(lines, title, onDone) { vnCalls += 1; lastVnLines = lines; onDone?.(); }
         },
         damagePlayer(src, dmg) {
             damageCalls.push({ src, dmg });
@@ -73,7 +86,11 @@ function makeMockGame() {
         syncMobileButtons() {},
         syncHUD() {},
         syncCrtVisibility() {},
-        _log: { events, damageCalls, specialTracks, sfx, toasts, get vnCalls() { return vnCalls; } }
+        _log: {
+            events, damageCalls, specialTracks, filterCalls, gainCalls, fadeStops, preloads, sfx, toasts,
+            get vnCalls() { return vnCalls; },
+            get lastVnLines() { return lastVnLines; }
+        }
     };
 }
 
@@ -228,10 +245,12 @@ test("Phase 1->2 Aphyn/Saphy Coronation empowers player, unlocks 360° Moon->Spa
     const baseDmgMult = g.run.damageMult;
     boss.hp = 1;
 
-    // Trigger silence + collapse
+    // Trigger continuous submerged bed during Coronation (never dead pause when filter bus exists!)
     updateDeuxTick(g, 0.1, 0.1, 2.0);
     assert.equal(g.deux.transforming, true);
-    assert.equal(g.audio.specialAudio, null);
+    assert.ok(g._log.filterCalls.some((c) => c.hz <= 700), "Coronation submerges Fase 1 under low-pass filter");
+    assert.ok(g._log.gainCalls.some((c) => c.mult <= 0.3), "Coronation lowers Fase 1 gain smoothly");
+    assert.ok(g._log.preloads.includes(DEUX_MP3_P2), "Fase 2 MP3 is preloaded ahead of breakout");
 
     // Stage 1: Aphyn crown pillar
     updateDeuxTick(g, 1.3, 1.3, 3.3);
@@ -241,17 +260,19 @@ test("Phase 1->2 Aphyn/Saphy Coronation empowers player, unlocks 360° Moon->Spa
     updateDeuxTick(g, 1.1, 1.1, 4.4);
     assert.equal(g.deux.saphyBlessed, true);
     assert.ok(g.run.damageMult > baseDmgMult * 1.4, "Saphy Resonance boosts player damage");
+    assert.ok(g._log.sfx.includes("deux_transition_riser"), "Breakout plays rising transition SFX");
     updateDeuxTick(g, 1.3, 1.3, 5.7);
 
     assert.equal(g.deux.transforming, false);
     assert.equal(g.deux.phase, 2);
     assert.equal(g.deux.p2Biome, "moon");
     assert.equal(boss.hp, DEUX_P2_HP);
-    // ~1.0s silent vacuum hold right after shattering the bunker roof before Phase 2 MP3 starts!
-    assert.ok(g.deux.vacuumHoldTimer >= 0.9, "Vacuum hold precedes Phase 2 MP3");
+    // ~0.45s tight lunar vacuum breath right after shattering the bunker roof before slamming into Phase 2 drop!
+    assert.ok(g.deux.vacuumHoldTimer >= 0.4, "Vacuum hold precedes Phase 2 MP3");
     assert.equal(g._log.specialTracks.length, 1, "Phase 2 MP3 waits for vacuum hold");
-    updateDeuxTick(g, 1.05, 1.05, 6.75);
+    updateDeuxTick(g, 0.55, 0.55, 6.25);
     assert.equal(g._log.specialTracks.at(-1).src, DEUX_MP3_P2);
+    assert.equal(g._log.specialTracks.at(-1).opts.startAt, DEUX_P2_START_OFFSET);
 
     // Verify player has full 360° free right-side movement in Phase 2 (not clamped to left lane!)
     g.ship.x = 420;
@@ -361,4 +382,50 @@ test("Zona 3 narrative module enforces continuity rules, Black Boxes, and 3 Nodo
     assert.equal(getDeuxCoronationLines().some((l) => l.text.includes("Siempre fuiste la más terca de las dos")), true);
     assert.equal(getDeuxSpaceAscentLines().length, 3);
     assert.equal(getDeuxDeathTime3Lines().length, 4);
+});
+
+test("BeatClock locks to 148.6/148.7 BPM, intro cues Fase 1 on final sentence, and Fase 3 is never used", () => {
+    // 1. Confirm boss-music-fase3.mp3 is NEVER referenced in Deux boss files
+    const folder = path.resolve("js/gameplay/deux-boss");
+    const files = [
+        path.resolve("js/gameplay/deux-boss.js"),
+        ...fs.readdirSync(folder).filter((f) => f.endsWith(".js")).map((f) => path.join(folder, f))
+    ];
+    for (const file of files) {
+        const src = fs.readFileSync(file, "utf8");
+        assert.equal(src.includes("boss-music-fase3"), false, `${path.basename(file)} must not use boss-music-fase3`);
+    }
+
+    // 2. BeatClock fires onBeat/onBar cleanly from live HTMLMediaElement time & falls back safely
+    const d = { phase: 1, beatClock: createBeatClock(1) };
+    let fakeT = 0;
+    const mockAudio = { getSpecialMusicTime: () => fakeT };
+    fakeT = DEUX_TRACK_GRID[1].dropOffset + 0.01;
+    let bc = updateBeatClock(d, mockAudio, 0.016);
+    assert.equal(bc.onBeat, true);
+    assert.equal(bc.onBar, true);
+    assert.equal(bc.beatIndex, 0);
+    fakeT += DEUX_TRACK_GRID[1].beatSec;
+    bc = updateBeatClock(d, mockAudio, 0.016);
+    assert.equal(bc.onBeat, true);
+    assert.equal(bc.onBar, false);
+    assert.equal(bc.beatIndex, 1);
+
+    // 3. Intro voice line triggers Fase 1 music swell cleanly on Deux's final sentence cue (13.55s)
+    const g = makeMockGame();
+    let fired = false;
+    const lines = getDeuxIntroLines({ onMusicCue: () => { fired = true; } });
+    const deuxLine = lines.find((l) => l.speaker === "DEUX");
+    assert.equal(deuxLine.voiceCues?.[0]?.t, DEUX_INTRO_MUSIC_CUE_SEC);
+    deuxLine.voiceCues[0].fn();
+    assert.equal(fired, true);
+
+    // 4. Start defeat triggers fadeStopSpecialTrack + deux_sub_collapse instead of abrupt pause
+    startDeuxBoss(g, { startPhase: 2, skipIntro: true });
+    g.enemies[0].hp = 1;
+    updateDeuxTick(g, 0.05, 0.05, 1.0);
+    for (let i = 0; i < 13; i++) registerDeuxClashClick(g);
+    assert.equal(g.deux.defeating, true);
+    assert.equal(g._log.fadeStops.length, 1);
+    assert.ok(g._log.sfx.includes("deux_sub_collapse"));
 });

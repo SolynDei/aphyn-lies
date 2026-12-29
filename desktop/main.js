@@ -6,7 +6,7 @@
 //  - Zero-dependency Discord Rich Presence IPC (configured via desktop/config.json discordClientId)
 //  - Beta Tester mode: loads local workspace files; exact denial message if missing!
 
-const { app, BrowserWindow, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, protocol } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
@@ -16,7 +16,23 @@ const { spawn } = require("child_process");
 const { DiscordRPC } = require("./discord-rpc.js");
 
 const BETA_DENIED_MSG = "no se encontraron permisos para participar en la beta";
-const APP_VERSION = require("./package.json").version || "3.9.2";
+const APP_VERSION = require("./package.json").version || "4.4.0";
+const BUNDLED_WWW_DIR = path.join(__dirname, "www");
+const OFFLINE_ORIGIN = "aphyn://app";
+
+// Register privileged fixed origin BEFORE app.whenReady() so localStorage saves persist forever & offline ES modules work!
+protocol.registerSchemesAsPrivileged([
+    {
+        scheme: "aphyn",
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            corsEnabled: true,
+            stream: true
+        }
+    }
+]);
 const config = readJsonSafe(path.join(__dirname, "config.json"), {
     discordClientId: "",
     repo: "SolynDei/aphyn-lies",
@@ -196,6 +212,61 @@ function downloadAndSwapExe(url) {
     return true;
 }
 
+function registerOfflineProtocol() {
+    protocol.handle("aphyn", (request) => {
+        try {
+            const urlObj = new URL(request.url);
+            const rawPath = decodeURIComponent(urlObj.pathname || "/");
+            const rel = rawPath === "/" || rawPath === "" ? "index.html" : rawPath.replace(/^\/+/, "");
+            const baseResolved = path.resolve(BUNDLED_WWW_DIR);
+            const full = path.resolve(baseResolved, rel);
+            if (!full.startsWith(baseResolved)) {
+                return new Response("Forbidden", { status: 403 });
+            }
+            if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+                return new Response("Not found", { status: 404 });
+            }
+            const ext = path.extname(full).toLowerCase();
+            const contentType = MIME[ext] || "application/octet-stream";
+            const stat = fs.statSync(full);
+            const range = request.headers.get("range");
+            if (range) {
+                const m = /bytes=(\d+)-(\d*)/.exec(range);
+                if (m) {
+                    const start = Math.min(stat.size - 1, parseInt(m[1], 10) || 0);
+                    const end = m[2] ? Math.min(stat.size - 1, parseInt(m[2], 10)) : stat.size - 1;
+                    const len = Math.max(0, end - start + 1);
+                    const buf = Buffer.alloc(len);
+                    const fd = fs.openSync(full, "r");
+                    try { fs.readSync(fd, buf, 0, len, start); } finally { fs.closeSync(fd); }
+                    return new Response(buf, {
+                        status: 206,
+                        headers: {
+                            "Content-Type": contentType,
+                            "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+                            "Accept-Ranges": "bytes",
+                            "Content-Length": String(len),
+                            "Access-Control-Allow-Origin": "*"
+                        }
+                    });
+                }
+            }
+            const data = fs.readFileSync(full);
+            return new Response(data, {
+                status: 200,
+                headers: {
+                    "Content-Type": contentType,
+                    "Accept-Ranges": "bytes",
+                    "Content-Length": String(stat.size),
+                    "Access-Control-Allow-Origin": "*"
+                }
+            });
+        } catch (err) {
+            return new Response("Error loading asset", { status: 500 });
+        }
+    });
+}
+
 async function loadTargetUrl(win) {
     if (getBetaEnabled()) {
         const betaDir = resolveValidBetaDir();
@@ -205,14 +276,20 @@ async function loadTargetUrl(win) {
             return { ok: true, mode: "beta", dir: betaDir };
         }
         saveBetaEnabled(false);
-        // Load official version and notify exact denial message!
-        win.loadURL(`${config.pagesUrl}?native=desktop`);
+        const fallbackUrl = fs.existsSync(path.join(BUNDLED_WWW_DIR, "index.html"))
+            ? `${OFFLINE_ORIGIN}/index.html?native=desktop`
+            : `${config.pagesUrl}?native=desktop`;
+        win.loadURL(fallbackUrl);
         win.webContents.once("did-finish-load", () => {
             win.webContents.executeJavaScript(`setTimeout(() => window.__aphynGame?.ui?.toast?.(${JSON.stringify(BETA_DENIED_MSG)}), 1200);`).catch(() => {});
         });
         return { ok: false, error: BETA_DENIED_MSG };
     }
     stopLocalBetaServer();
+    if (fs.existsSync(path.join(BUNDLED_WWW_DIR, "index.html"))) {
+        win.loadURL(`${OFFLINE_ORIGIN}/index.html?native=desktop`);
+        return { ok: true, mode: "offline" };
+    }
     win.loadURL(`${config.pagesUrl}?native=desktop`);
     return { ok: true, mode: "release" };
 }
@@ -271,6 +348,7 @@ ipcMain.handle("aphyn:installUpdate", (_ev, url) => downloadAndSwapExe(url));
 ipcMain.on("aphyn:presence", (_ev, data) => { rpc?.setActivity(data); });
 
 app.whenReady().then(() => {
+    registerOfflineProtocol();
     rpc = new DiscordRPC(config.discordClientId);
     rpc.start();
     rpc.setActivity({ details: "En el menú principal", state: "Listo para descender" });

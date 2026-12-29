@@ -11,6 +11,8 @@ import { loadSave, persistSave } from "./core/save.js";
 import {
     initFixed16x9Viewport, initDisplayGuards, bindInputs, syncMobileButtons, getMoveVector
 } from "./core/input.js";
+import { pickAutoAimTarget } from "./core/auto-aim.js";
+import { initAutoCacheUpdater } from "./core/cache-updater.js";
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
 import { VoxelMap } from "./engine/voxel-map.js";
@@ -87,6 +89,8 @@ class AphynLiesGame {
         this.keys = {};
         this.joy = { x: 0, y: 0, active: false };
         this.aimStick = { x: 0, y: 0, active: false, angle: 0 };
+        this._skillAimDir = null;
+        this._lastTouchVis = null;
         this.isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
         if (this.isTouch) {
             document.body.classList.add("is-mobile");
@@ -206,6 +210,7 @@ class AphynLiesGame {
         this.setupNativeHooks();
         this.refreshMenuButtons();
         this.syncSettingsUI();
+        initAutoCacheUpdater(this);
         this.syncCrtVisibility();
         bootStartupSequence(this);
 
@@ -245,10 +250,65 @@ class AphynLiesGame {
         persistSave(this.save);
     }
 
+    toggleAutoAim() {
+        if (!this.save.settings) this.save.settings = {};
+        const next = !this.save.settings.autoAim;
+        this.save.settings.autoAim = next;
+        persistSave(this.save);
+        this.syncAutoAimUI();
+        this.ui?.toast?.(next ? "Auto-Apuntar ACTIVADO [Q]" : "Auto-Apuntar DESACTIVADO", 1600);
+        this.audio?.beep?.(next ? 780 : 420, 0.04, "triangle", 0.028);
+    }
+
+    syncAutoAimUI() {
+        const on = Boolean(this.save.settings?.autoAim);
+        const chip = document.getElementById("hud-auto-chip");
+        if (chip) {
+            chip.classList.toggle("is-on", on);
+            chip.classList.toggle("hidden", !on || this.mode === "TITLE" || this.mode === "RESULT");
+        }
+        document.getElementById("mob-btn-auto")?.classList.toggle("is-on", on);
+        const setBtn = document.getElementById("set-autoaim-toggle");
+        if (setBtn) setBtn.textContent = on ? "ON" : "OFF";
+    }
+
+    syncViewportBleed() {
+        const el = document.getElementById("viewport-bleed");
+        if (!el) return;
+        const scaleMode = this.save.settings?.scaleMode || "expand";
+        let mood = "title";
+        if (this.mode === "SQUAD_PROLOGUE") mood = "squad";
+        else if (this.mode === "PROLOGUE") mood = "prologue";
+        else if (this.mode === "REFUGIO" || this.mode === "PASILLO" || this.mode === "INVERNADERO") mood = "refugio";
+        else if (this.mode === "COMBAT") {
+            if (this.arenaMode === "deux") mood = "deux";
+            else if (this.arenaMode === "theater") mood = "theater";
+            else if (this.arenaMode === "reality") mood = "reality";
+            else mood = "combat";
+        }
+        el.setAttribute("data-scale", scaleMode);
+        el.setAttribute("data-mood", mood);
+    }
+
     applyTouchVisibility() {
         const mode = this.save.settings?.touchMode || "auto";
-        const show = this.mode !== "TITLE" && this.mode !== "RESULT" && (mode === "on" || (mode === "auto" && this.isTouch));
-        document.getElementById("mobile-controls").classList.toggle("hidden", !show);
+        const overlayOpen = Boolean(
+            this.ui?.isBusy?.()
+            || this.isPauseMenuOpen?.()
+            || this.isConfirmOpen?.()
+            || this.isChangelogOpen?.()
+            || this.debug?.isOpen?.()
+            || !document.getElementById("settings-modal")?.classList.contains("hidden")
+            || this.isTransitioningRoom
+        );
+        const show = this.mode !== "TITLE" && this.mode !== "RESULT" && this.mode !== "DYING" && !overlayOpen
+            && (mode === "on" || (mode === "auto" && this.isTouch));
+        if (this._lastTouchVis !== show) {
+            this._lastTouchVis = show;
+            document.getElementById("mobile-controls")?.classList.toggle("hidden", !show);
+        }
+        this.syncAutoAimUI();
+        this.syncViewportBleed();
     }
 
     setupNativeHooks() {
@@ -977,6 +1037,7 @@ class AphynLiesGame {
                 this.ship.angle = Math.PI / 2;
             } else {
                 if (this.enemies.length > 0) this.updateEnemyVisibility();
+                const autoOn = Boolean(this.save.settings?.autoAim);
                 updateCombatLockOn(this);
                 if (this.aimStick.active) {
                     const stickAim = this.aimStick.angle - Math.PI / 2;
@@ -997,6 +1058,22 @@ class AphynLiesGame {
                     } else {
                         this.lockedEnemy = null;
                         this.ship.angle = this.aimStick.angle;
+                    }
+                } else if (autoOn) {
+                    const autoTarget = pickAutoAimTarget(this.ship, this.enemies);
+                    if (autoTarget) {
+                        this.lockedEnemy = autoTarget;
+                        this.ship.angle = Math.atan2(autoTarget.y - this.ship.y, autoTarget.x - this.ship.x) + Math.PI / 2;
+                    } else if (this.lockedEnemy) {
+                        this.ship.angle = Math.atan2(this.lockedEnemy.y - this.ship.y, this.lockedEnemy.x - this.ship.x) + Math.PI / 2;
+                    } else if (this.mouseView.active) {
+                        const mw = this.r2d.viewportToWorld(this.mouseView.x, this.mouseView.y);
+                        this.ship.angle = Math.atan2(mw.y - this.ship.y, mw.x - this.ship.x) + Math.PI / 2;
+                    } else if (moving) {
+                        let diff = (Math.atan2(mv.y, mv.x) + Math.PI / 2) - this.ship.angle;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        this.ship.angle += diff * Math.min(1, dt * 18);
                     }
                 } else if (this.lockedEnemy) {
                     this.ship.angle = Math.atan2(this.lockedEnemy.y - this.ship.y, this.lockedEnemy.x - this.ship.x) + Math.PI / 2;
@@ -1047,6 +1124,10 @@ class AphynLiesGame {
             }
             if ((this.nearestStation?.id || null) !== prevNearestId) {
                 this.syncHUD(false);
+        this.applyTouchVisibility();
+        if (this.frameCounter % 4 === 0 && (this.isTouch || this.save.settings?.touchMode === "on")) {
+            this.syncMobileButtons();
+        }
             }
             if (this.nearestStation) {
                 const nId = this.nearestStation.id;

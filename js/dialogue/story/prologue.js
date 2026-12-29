@@ -146,8 +146,8 @@ export function getIntroDialogue(save = null, onInstability = null) {
             voiceSrc: PROLOGUE_VOICES.refugioFirstLine,
             voiceLock: true,
             voiceVol: 1.18,
-            voiceDurationSec: 5.40,
-            voiceSegments: [{ t: 0.00, end: 5.30, text: "...Al fin dejas de temblar. Por poco no alcanzo a sacarte de esa sala." }],
+            voiceDurationSec: 4.90,
+            voiceSegments: [{ t: 0.00, end: 4.82, text: "...Al fin dejas de temblar. Por poco no alcanzo a sacarte de esa sala." }],
             text: "...Al fin dejas de temblar. Por poco no alcanzo a sacarte de esa sala."
         },
         {

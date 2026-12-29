@@ -161,10 +161,11 @@ export function drawDeuxLunarFloor(ctx, state, nowSec) {
         pRect(ctx, x, y, len, 2, i % 3 === 0 ? "rgba(255, 229, 150, 0.24)" : "rgba(216, 228, 248, 0.22)");
     }
 
-    // Crisp subtle holographic arena perimeter filaments so 360° bounds stay super clear!
+    // Crisp subtle holographic arena perimeter filaments pulsing gently on the 148.7 BPM beat!
+    const bp = d.beatPulse || 0;
     ctx.save();
-    ctx.strokeStyle = "rgba(156, 230, 242, 0.26)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(156, 230, 242, ${(0.24 + bp * 0.28).toFixed(2)})`;
+    ctx.lineWidth = 2 + bp * 1.6;
     ctx.setLineDash([18, 12]);
     ctx.strokeRect(-arenaW + 36, -arenaH + 48, (arenaW - 36) * 2, arenaH * 2 - 84);
     ctx.setLineDash([]);
@@ -230,10 +231,11 @@ export function drawDeuxSpaceFloor(ctx, state, nowSec) {
         ctx.restore();
     }
 
-    // Golden-cyan cosmic arena boundary frame
+    // Golden-cyan cosmic arena boundary frame pulsing gently on the 148.7 BPM beat!
+    const bp = d.beatPulse || 0;
     ctx.save();
-    ctx.strokeStyle = "rgba(229, 193, 88, 0.30)";
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = `rgba(229, 193, 88, ${(0.28 + bp * 0.30).toFixed(2)})`;
+    ctx.lineWidth = 2.2 + bp * 1.8;
     ctx.setLineDash([20, 12]);
     ctx.strokeRect(-arenaW + 36, -arenaH + 48, (arenaW - 36) * 2, arenaH * 2 - 84);
     ctx.setLineDash([]);

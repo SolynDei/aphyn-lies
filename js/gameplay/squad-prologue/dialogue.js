@@ -1,5 +1,5 @@
 // Squad Prologue «Escuadrón 04:17» — Continuous Comma-Linked Spanish LATAM Dialogue & Song-Synced Cues
-// 4 uninterrupted Fish Audio takes (Kindred Lamb, s3-pro-free, 1.22x-1.28x, Lunar Radio EQ, 96k mono MP3)
+// 4 uninterrupted Fish Audio takes (Furina @Papasoaa, s3-pro-free, 1.0x-1.28x, Angelic Radio EQ, 96k mono MP3)
 // with per-phrase Visual Novel swap inside a single persistent textbox (zero pop-in/out between lines!).
 // STRICT ZERO-SPOILER RULE: Never display Saphyniel, Aphyn (except final title), or Deux!
 // 100% DOM-free.
@@ -84,30 +84,30 @@ function unit(id, color, text, meta = null, extra = {}) {
 // 4 continuous comma-chained Spanish LATAM voice takes (exact ffprobe durations + RMS breath boundaries)
 // Opening block runs at natural 1.0x speed; t23/s3 keep crisp 1.22x-1.28x urgency.
 const BLOCK_S1 = centralBlock("central_s1_block", [
-    { t: 0.00,  end: 3.54,  portrait: "neutral", text: "«Escuadrón, la señal de video cayó hace tres minutos.»" },
-    { t: 3.72,  end: 6.03,  portrait: "neutral", text: "«Desde ahora transmito solo por audio.»" },
-    { t: 6.45,  end: 8.58,  portrait: "neutral", text: "«Confirmen estado en el perímetro exterior.»" },
-    { t: 9.00,  end: 12.33, portrait: "worried", text: "«Quedan dos minutos de turno, así que manténganse cerca.»" },
-    { t: 12.75, end: 15.51, portrait: "worried", text: "«No me hagan abrir un informe de pérdidas esta noche.»" },
-    { t: 16.11, end: 19.32, portrait: "serious", text: "«Antes de cruzar el límite, prueben propulsores y disparo.»" },
-    { t: 19.56, end: 22.60, portrait: "serious", text: "«Necesito sus sensores limpios por si algo sale mal.»" }
-], 22.92, 1.12);
+    { t: 0.00,  end: 3.24,  portrait: "neutral", text: "«Escuadrón, la señal de video cayó hace tres minutos.»" },
+    { t: 3.63,  end: 5.73,  portrait: "neutral", text: "«Desde ahora transmito solo por audio.»" },
+    { t: 6.06,  end: 8.13,  portrait: "neutral", text: "«Confirmen estado en el perímetro exterior.»" },
+    { t: 8.43,  end: 11.67, portrait: "worried", text: "«Quedan dos minutos de turno, así que manténganse cerca.»" },
+    { t: 12.00, end: 14.58, portrait: "worried", text: "«No me hagan abrir un informe de pérdidas esta noche.»" },
+    { t: 15.12, end: 18.27, portrait: "serious", text: "«Antes de cruzar el límite, prueben propulsores y disparo.»" },
+    { t: 18.54, end: 21.46, portrait: "serious", text: "«Necesito sus sensores limpios por si algo sale mal.»" }
+], 21.54, 1.12);
 
 const BLOCK_T23_PART1 = centralBlock("central_t23_part1", [
-    { t: 0.00, end: 1.24, portrait: "surprised", text: "«Perdí la señal de la Tierra.»" },
-    { t: 1.28, end: 3.92, portrait: "worried",   text: "«La antena principal está muda y no logro reconectar.»" }
-], 4.22, 1.12);
+    { t: 0.00, end: 1.32, portrait: "surprised", text: "«Perdí la señal de la Tierra.»" },
+    { t: 1.56, end: 4.21, portrait: "worried",   text: "«La antena principal está muda y no logro reconectar.»" }
+], 4.29, 1.12);
 
 const BLOCK_T23_PART2 = centralBlock("central_t23_part2", [
-    { t: 0.00, end: 3.78, portrait: "worried", text: "«El núcleo rechazó mi código y los sellos me están dejando afuera.»" },
-    { t: 3.96, end: 5.97, portrait: "serious", text: "«No disparen hacia la puerta del Búnker.»" },
-    { t: 6.18, end: 9.48, portrait: "worried", text: "«Si aún me copian, quédense juntos porque no quiero perder a nadie.»" }
-], 9.79, 1.13);
+    { t: 0.00, end: 3.39, portrait: "worried", text: "«El núcleo rechazó mi código y los sellos me están dejando afuera.»" },
+    { t: 3.72, end: 5.37, portrait: "serious", text: "«No disparen hacia la puerta del Búnker.»" },
+    { t: 5.73, end: 9.04, portrait: "worried", text: "«Si aún me copian, quédense juntos porque no quiero perder a nadie.»" }
+], 9.12, 1.13);
 
 const BLOCK_S3_ABORT = centralBlock("central_s3_abort", [
-    { t: 0.00, end: 2.14, portrait: "serious", text: "«¡Aborten el turno y aléjense del Búnker ahora mismo!»" },
-    { t: 2.22, end: 5.08, portrait: "serious", text: "«¡Repito, aborten, esto no es una falla de los drones!»" }
-], 5.38, 1.15);
+    { t: 0.00, end: 2.28, portrait: "serious", text: "«¡Aborten el turno y aléjense del Búnker ahora mismo!»" },
+    { t: 2.40, end: 5.44, portrait: "serious", text: "«¡Repito, aborten, esto no es una falla de los drones!»" }
+], 5.52, 1.15);
 
 export const SQUAD_VOICE_CLIPS = [
     BLOCK_S1.voiceSrc,

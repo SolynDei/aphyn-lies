@@ -10,8 +10,12 @@ android {
         applicationId "com.solyndei.aphynlies"
         minSdk 24
         targetSdk 34
-        versionCode 420
-        versionName "4.2"
+        versionCode 460
+        versionName "4.6.0"
+    }
+
+    androidResources {
+        noCompress 'mp3', 'wav'
     }
 
     signingConfigs {

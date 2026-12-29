@@ -16,6 +16,10 @@ import {
     seekTimelineTrack, getTimelineTime, stopTimelineTrack,
     preloadVoiceClips, stopVoiceClip, playRadioClick, playVoiceClip
 } from "./audio/media-playback.js";
+import {
+    syncSpecialVolume, preloadSpecialTrack, playSpecialTrack, stopSpecialTrack,
+    setSpecialMusicFilter, setSpecialMusicGain, fadeStopSpecialTrack, getSpecialMusicTime
+} from "./audio/special-music.js";
 import { PrologueAudioFx } from "./audio/prologue-fx.js";
 
 const UNIQUE_BGM = {
@@ -72,6 +76,13 @@ export class GameAudio {
         this.bgmAudio = null;
         this.bgmTrackGain = 0.7;
         this.specialAudio = null;
+        this.specialBaseVol = 0.56;
+        this.specialGainMult = 1.0;
+        this._specialSrc = "";
+        this._specialFilter = null;
+        this._specialGain = null;
+        this._specialPreload = null;
+        this._specialFadeTimer = null;
         this.timelineAudio = null;
         this.timelineBaseVol = 0.85;
         this.timelineDuckMult = 1.0;
@@ -113,7 +124,7 @@ export class GameAudio {
             this.bgmAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * this.bgmTrackGain));
         }
         if (this.specialAudio) {
-            this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * 0.85));
+            syncSpecialVolume(this);
         }
         this._syncTimelineVolume();
     }
@@ -128,7 +139,7 @@ export class GameAudio {
             this.bgmAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * this.bgmTrackGain));
         }
         if (this.specialAudio) {
-            this.specialAudio.volume = Math.max(0, Math.min(1, this.volume * this.musicVolume * 0.85));
+            syncSpecialVolume(this);
         }
         this._syncTimelineVolume();
     }
@@ -282,6 +293,7 @@ export class GameAudio {
             this.musicBus.gain.setTargetAtTime(target, this.ctx.currentTime, active && strong ? 0.08 : 0.12);
         }
         this._setTimelineDuck(active ? (strong ? 0.44 : 0.68) : 1.0);
+        if (this.specialAudio && !this.specialAudio._usingWebAudio) syncSpecialVolume(this);
     }
 
     _syncTimelineVolume() { syncTimelineVolume(this); }
@@ -439,8 +451,7 @@ export class GameAudio {
     playBgm(key, opts = {}) {
         const scoreKey = ADAPTIVE_SCORES[key] ? key : (key === "combat" ? "combat_f1" : "refugio");
         if (this.specialAudio) {
-            this.specialAudio.pause();
-            this.specialAudio = null;
+            stopSpecialTrack(this);
         }
         if (scoreKey === "menu" && typeof opts.intense === "boolean") {
             this.menuIntense = opts.intense;
@@ -479,19 +490,13 @@ export class GameAudio {
         if (!this.schedulerInterval) this.startSequencer();
     }
 
-    playSpecialTrack(src, vol = 0.52) {
-        this.stopSequencer();
-        this.stopUniqueBgm(0.3);
-        if (this.specialAudio) { this.specialAudio.pause(); this.specialAudio = null; }
-        if (!this.enabled) return;
-        try {
-            const a = new Audio(src);
-            a.loop = true;
-            a.volume = Math.min(1, vol * (this.volume / 0.55));
-            a.play().catch(() => {});
-            this.specialAudio = a;
-        } catch {}
-    }
+    preloadSpecialTrack(src) { preloadSpecialTrack(this, src); }
+    playSpecialTrack(src, vol = 0.52, opts = {}) { playSpecialTrack(this, src, vol, opts); }
+    stopSpecialTrack() { stopSpecialTrack(this); }
+    setSpecialMusicFilter(hz, rampSec = 0.35) { setSpecialMusicFilter(this, hz, rampSec); }
+    setSpecialMusicGain(mult, rampSec = 0.35) { setSpecialMusicGain(this, mult, rampSec); }
+    fadeStopSpecialTrack(fadeSec = 0.9, endFilterHz = 220) { fadeStopSpecialTrack(this, fadeSec, endFilterHz); }
+    getSpecialMusicTime() { return getSpecialMusicTime(this); }
 
     stopSequencer() {
         if (this.schedulerInterval) {

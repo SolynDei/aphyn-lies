@@ -302,6 +302,15 @@ export const GIFT_CATALOG = {
         portrait: "sad",
         desc: "Un reloj de turno con las manecillas congeladas en la misma hora exacta desde hace décadas.",
         reaction: "...Las 04:17. Todavía conserva esa hora. Déjalo en la escotilla y vuelve a tu puesto, por favor."
+    },
+    traje_gancho: {
+        id: "traje_gancho",
+        name: "Atuendo en el Gancho",
+        hearts: 2,
+        instability: 12,
+        portrait: "deadpan",
+        desc: "Un traje veraniego terrestre colgado en un gancho metálico, etiquetado por M3R como «Uniforme de Playa Oficial».",
+        reaction: "…¿Piloto? ¿Qué se supone exactamente que haga yo con esto detrás de un cristal lunar?"
     }
 };
 

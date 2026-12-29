@@ -8,6 +8,7 @@ import {
     DEUX_MP3_P2, DEUX_P2_HP, DEUX_DMG, DEUX_TIMINGS, DEUX_CAM_DEFAULTS,
     applySaphyResonanceBuff
 } from "./constants.js";
+import { getDeuxBeatSec, getDeuxBarSec } from "./beat-clock.js";
 import {
     shootDeux, spawnDeuxAfterimage, spawnDeuxClockBeams, spawnDeuxPhantomStrikes,
     spawnDeuxMirageAmbush, spawnDeuxDebrisDrop, spawnDeuxKatanaDash,
@@ -52,7 +53,12 @@ export function triggerDeuxPhase2Transition(g, boss) {
     g.r2d?.addShake?.(18);
     g.audio?.playSfx?.("glass");
     g.audio?.playSfx?.("seal");
-    if (g.audio?.specialAudio) {
+    g.audio?.preloadSpecialTrack?.(DEUX_MP3_P2);
+    // Continuous underwater tension bed throughout Coronation instead of dead silence!
+    if (typeof g.audio?.setSpecialMusicFilter === "function") {
+        g.audio.setSpecialMusicFilter(620, 0.95);
+        g.audio.setSpecialMusicGain?.(0.26, 0.95);
+    } else if (g.audio?.specialAudio) {
         try { g.audio.specialAudio.pause(); } catch {}
         g.audio.specialAudio = null;
     }
@@ -92,6 +98,8 @@ export function updateDeuxTransformation(g, d, boss, rawDt) {
             g.r2d?.spawnRing?.(g.ship.x, g.ship.y, "#6ee7ff", 190);
             g.r2d?.addShake?.(15);
             g.audio?.playSfx?.("crystal");
+            g.audio?.playSfx?.("deux_transition_riser", { dur: DEUX_TIMINGS.breakoutDurSec });
+            g.audio?.fadeStopSpecialTrack?.(DEUX_TIMINGS.breakoutDurSec * 0.72, 220);
         };
         const lines = getDeuxCoronationLines();
         if (g.ui?.showVN) {
@@ -150,8 +158,10 @@ export function finishDeuxPhase2Transition(g, boss) {
     g.r2d?.addFlash?.(0.65, "230, 248, 255");
     g.r2d?.addShake?.(22);
     g.r2d?.spawnRing?.(boss.x, boss.y, "#e5c158", 260);
-    // ~1.0s near-silent lunar vacuum pause right after shattering the bunker ceiling before Phase 2 MP3 starts!
-    d.vacuumHoldTimer = 1.0;
+    // ~0.45s tight lunar vacuum breath right after shattering bunker roof before slamming into Phase 2 drop!
+    d.vacuumHoldTimer = 0.45;
+    d.pendingAct = null;
+    d.pendingActWait = 0;
     g.audio?.playSfx?.("thunder");
     g.events?.emit?.("boss:presentation", {
         kicker: "SUPERFICIE LUNAR // ELEGIDO DE APHYN",
@@ -167,9 +177,26 @@ function switchPhase2Act(d, nextAct, audio = null) {
     d.act = nextAct;
     d.actTimer = 0;
     d.actStep = 0;
+    d.pendingAct = null;
+    d.pendingActWait = 0;
     const key = nextAct === "clock" ? "act_clock" : (nextAct === "fallen" ? "act_fallen" : "act_arsenal");
     const rl = DEUX_RADIO_LINES[key];
     if (rl) setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.0, audio, rl.voiceSrc);
+}
+
+function requestPhase2Act(d, nextAct, rawDt, audio = null) {
+    if (nextAct === "clash") {
+        d.act = "clash"; d.actTimer = 0; d.actStep = 0;
+        d.pendingAct = null; d.pendingActWait = 0;
+        return;
+    }
+    const bc = d.beatClock;
+    if (!bc || bc.onBar || d.pendingActWait >= getDeuxBarSec(d)) {
+        switchPhase2Act(d, nextAct, audio);
+        return;
+    }
+    d.pendingAct = nextAct;
+    d.pendingActWait += rawDt;
 }
 
 export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
@@ -208,13 +235,18 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
         if (!d.spaceAscentTimer) d.targetTilt = Math.sin(nowSec * 1.8) * 0.024;
 
         if (d.actStep === 0) {
-            spawnDeuxClockBeams(g, d, boss.x, boss.y, inSpace ? 3 : 2, 0.88 * speedUp);
-            boss.fireTimer = 1.15;
+            const bar = getDeuxBarSec(d);
+            spawnDeuxClockBeams(g, d, boss.x, boss.y, inSpace ? 3 : 2, (Math.PI / (bar * 2)) * (inSpace ? 1.25 : 1.0));
+            boss.fireTimer = getDeuxBeatSec(d) * 3;
             d.actStep = 1;
+        }
+        // Subtle 04:17 horological downbeat tick each bar during the Clock Act!
+        if (d.beatClock?.onBar && d.clockBeams.length > 0) {
+            g.audio?.playSfx?.("deux_clock_tick", { alt: (d.beatClock.barIndex % 2) === 1, intensity: 0.42 });
         }
         boss.fireTimer -= dt;
         if (boss.fireTimer <= 0) {
-            boss.fireTimer = 1.25 / speedUp;
+            boss.fireTimer = (getDeuxBeatSec(d) * 3) / speedUp;
             if (d.actStep % 3 === 0) {
                 spawnDeuxPhantomStrikes(g, d, inSpace ? 5 : 4);
             } else {
@@ -230,7 +262,9 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
         }
         if (d.actTimer >= DEUX_TIMINGS.clockActSec) {
             d.clockBeams = [];
-            switchPhase2Act(d, "fallen", g.audio);
+            // Snap cleanly onto the next bar downbeat when running continuously (instant if dt jumped past actSec!)
+            if (dt >= 0.5) switchPhase2Act(d, "fallen", g.audio);
+            else requestPhase2Act(d, "fallen", dt, g.audio);
         }
     } else if (d.act === "fallen") {
         // Act B — Coro de los Caídos: 360° seraphic sweep + Squadron Waves + Mirage Triangle + Orbital Debris!
@@ -245,7 +279,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
 
         boss.fireTimer -= dt;
         if (boss.fireTimer <= 0) {
-            boss.fireTimer = 1.55 / speedUp;
+            boss.fireTimer = getDeuxBarSec(d) / speedUp; // Exact 1-bar cadence (1.614s) @ 148.7 BPM!
             if (d.actStep === 1) {
                 spawnDeuxMirageAmbush(g, d, boss);
             } else {
@@ -264,7 +298,8 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
             d.actStep += 1;
         }
         if (d.actTimer >= DEUX_TIMINGS.fallenActSec) {
-            switchPhase2Act(d, "arsenal", g.audio);
+            if (dt >= 0.5) switchPhase2Act(d, "arsenal", g.audio);
+            else requestPhase2Act(d, "arsenal", dt, g.audio);
         }
     } else if (d.act === "arsenal") {
         // Act C1 — Arsenal Sobrecargado: 6-Lance Mass Perimeter Return + Spiral Orbital Bombardment!
@@ -275,7 +310,7 @@ export function updatePhase2Choreography(g, boss, d, dt, nowSec) {
 
         boss.fireTimer -= dt;
         if (boss.fireTimer <= 0) {
-            boss.fireTimer = 1.6 / speedUp;
+            boss.fireTimer = getDeuxBarSec(d) / speedUp; // Exact 1-bar cadence for 6-Lance / Mortar alternating!
             if (d.actStep % 2 === 0) {
                 spawnDeuxMassLanceRing(g, d, boss, inSpace ? 7 : 6);
             } else {

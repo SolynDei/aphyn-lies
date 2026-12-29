@@ -12,15 +12,21 @@ import {
 import { SKILLS_REGISTRY } from "../data/catalog.js";
 import { isEmoteWheelOpen, closeEmoteWheel } from "../ui/emotes-ui.js";
 import { isM3RShopOpen } from "../ui/m3r-shop-ui.js";
+import { isSaphyConsoleOpen, closeSaphyConsole, isMemoryCGOpen, closeMemoryCG } from "../ui/saphy-console-ui.js";
 import { registerDeuxClashClick } from "../gameplay/deux-boss.js";
+import { quantize8Way, nextScaleMode, computeViewportLayout } from "./auto-aim.js";
 
 export function initFixed16x9Viewport(g) {
     const vp = document.getElementById("game-viewport");
     const fit = () => {
         if (!vp) return;
-        const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        const { scale, bleedX, bleedY } = computeViewportLayout(window.innerWidth, window.innerHeight, 1280, 720);
         vp.style.transform = `translate(-50%, -50%) scale(${scale})`;
         window.__vpScale = scale;
+        document.documentElement.style.setProperty("--vp-scale", scale.toFixed(4));
+        document.documentElement.style.setProperty("--bleed-x", `${bleedX.toFixed(1)}px`);
+        document.documentElement.style.setProperty("--bleed-y", `${bleedY.toFixed(1)}px`);
+        g.syncViewportBleed?.();
     };
     fit();
     window.addEventListener("resize", fit);
@@ -163,6 +169,12 @@ export function bindInputs(g) {
             if (isEmoteWheelOpen()) {
                 e.preventDefault(); closeEmoteWheel(); return;
             }
+            if (isMemoryCGOpen()) {
+                e.preventDefault(); closeMemoryCG(g); return;
+            }
+            if (isSaphyConsoleOpen()) {
+                e.preventDefault(); closeSaphyConsole(); return;
+            }
             if (isDifficultyModalOpen() || isSlotsModalOpen() || isM3RShopOpen()) return;
             if (g.isConfirmOpen()) {
                 e.preventDefault(); g.closeConfirmModal(); return;
@@ -206,6 +218,13 @@ export function bindInputs(g) {
                     return;
                 }
             }
+        }
+        if (e.code === "KeyQ" && !e.repeat && !e.ctrlKey && !e.metaKey) {
+            if (g.ui.isBusy() || g.debug?.isOpen() || isEmoteWheelOpen() || g.isConfirmOpen() || isSlotsModalOpen() || isDifficultyModalOpen() || isM3RShopOpen() || g.isPauseMenuOpen() || g.isChangelogOpen() || !document.getElementById("settings-modal")?.classList.contains("hidden")) return;
+            if (g.mode === "TITLE" || g.mode === "RESULT") return;
+            e.preventDefault();
+            g.toggleAutoAim?.();
+            return;
         }
         if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey) {
             const on = g.audio.toggle();
@@ -334,6 +353,21 @@ export function bindInputs(g) {
     bindBusSlider("set-music-vol-range", "set-music-vol-label", "musicVolume", "setMusicVolume");
     bindBusSlider("set-sfx-vol-range", "set-sfx-vol-label", "sfxVolume", "setSfxVolume");
     bindBusSlider("set-voice-vol-range", "set-voice-vol-label", "voiceVolume", "setVoiceVolume");
+    document.getElementById("hud-auto-chip")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        g.toggleAutoAim?.();
+    });
+    document.getElementById("set-autoaim-toggle")?.addEventListener("click", () => {
+        g.toggleAutoAim?.();
+        g.syncSettingsUI();
+    });
+    document.getElementById("set-scale-mode")?.addEventListener("click", () => {
+        g.save.settings.scaleMode = nextScaleMode(g.save.settings?.scaleMode || "expand");
+        persistSave(g.save);
+        g.syncSettingsUI();
+        g.syncViewportBleed?.();
+    });
     document.getElementById("set-touch-mode").addEventListener("click", () => {
         const order = ["auto", "on", "off"];
         const cur = g.save.settings?.touchMode || "auto";
@@ -392,213 +426,276 @@ export function bindInputs(g) {
 }
 
 export function bindMobileTouch(g) {
-    // 1. INVISIBLE LEFT FLOATING MOVE PAD
-    const moveZone = document.getElementById("touch-move-zone");
-    const ghostPad = document.getElementById("ghost-pad");
-    const ghostNub = document.getElementById("ghost-nub");
-    const moveMaxR = 46;
-    let movePtrId = null;
-    let moveOriginX = 0, moveOriginY = 0;
+    // 1. 8-WAY PIXEL-ART D-PAD (left thumb, supports smooth continuous sliding across all 8 directions!)
+    const dpadZone = document.getElementById("mob-dpad-zone");
+    const dpadEl = document.getElementById("mob-dpad");
+    const dpadSegs = Array.from(dpadEl?.querySelectorAll(".dpad-seg") || []);
+    let dpadPtrId = null;
 
-    moveZone?.addEventListener("pointerdown", (e) => {
-        if (movePtrId !== null) return;
-        movePtrId = e.pointerId;
-        g.joy.active = true;
-        moveZone.setPointerCapture?.(movePtrId);
-        const rect = moveZone.getBoundingClientRect();
-        const sc = window.__vpScale || 1;
-        moveOriginX = e.clientX;
-        moveOriginY = e.clientY;
-        if (ghostPad) {
-            ghostPad.style.left = `${(e.clientX - rect.left) / sc}px`;
-            ghostPad.style.top = `${(e.clientY - rect.top) / sc}px`;
-            ghostPad.classList.add("active");
-        }
-        if (ghostNub) ghostNub.style.transform = "translate(-50%, -50%)";
-    });
-    moveZone?.addEventListener("pointermove", (e) => {
-        if (e.pointerId !== movePtrId) return;
-        const sc = window.__vpScale || 1;
-        let dx = (e.clientX - moveOriginX) / sc;
-        let dy = (e.clientY - moveOriginY) / sc;
-        const d = Math.hypot(dx, dy);
-        // Always move at 100% max speed (like PC WASD) as soon as thumb leaves small 6px deadzone!
-        if (d > 6) {
-            g.joy.x = dx / d;
-            g.joy.y = dy / d;
-        } else {
-            g.joy.x = 0;
-            g.joy.y = 0;
-        }
-        if (d > moveMaxR) { dx = (dx / d) * moveMaxR; dy = (dy / d) * moveMaxR; }
-        if (ghostNub) ghostNub.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-    });
-    const releaseMove = (e) => {
-        if (e.pointerId !== movePtrId) return;
-        movePtrId = null;
-        g.joy.active = false;
-        g.joy.x = 0; g.joy.y = 0;
-        ghostPad?.classList.remove("active");
-        if (ghostNub) ghostNub.style.transform = "translate(-50%, -50%)";
+    const setDpadVisual = (dir) => {
+        dpadSegs.forEach((el) => el.classList.toggle("is-active", el.dataset.dir === dir));
+        dpadEl?.classList.toggle("is-active", Boolean(dir));
     };
-    moveZone?.addEventListener("pointerup", releaseMove);
-    moveZone?.addEventListener("pointercancel", releaseMove);
 
-    // 2. RIGHT AIM & FIRE TWIN-STICK PAD (Deadzone + 1-Tap Interact + 2-Tap Skill!)
-    const aimZone = document.getElementById("aim-pad-zone");
-    const aimRing = document.getElementById("aim-pad-ring");
-    const aimNub = document.getElementById("aim-pad-nub");
-    const aimMaxR = 44;
-    const aimDeadzone = 15;
-    let aimPtrId = null;
-    let aimDownAt = 0;
-    let aimMovedOut = false;
-    let lastAimTapAt = 0;
+    const updateDpad = (clientX, clientY) => {
+        if (!dpadEl) return;
+        const rect = dpadEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const q = quantize8Way(clientX - cx, clientY - cy, 12);
+        g.joy.active = q.sector >= 0;
+        g.joy.x = q.x;
+        g.joy.y = q.y;
+        setDpadVisual(q.dir);
+    };
 
-    const updateAim = (clientX, clientY) => {
-        if (!aimZone) return;
-        const rect = aimZone.getBoundingClientRect();
-        const sc = window.__vpScale || 1;
-        let dx = (clientX - (rect.left + rect.width / 2)) / sc;
-        let dy = (clientY - (rect.top + rect.height / 2)) / sc;
+    dpadZone?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        if (dpadPtrId !== null) return;
+        dpadPtrId = e.pointerId;
+        dpadZone.setPointerCapture?.(dpadPtrId);
+        updateDpad(e.clientX, e.clientY);
+    });
+    dpadZone?.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== dpadPtrId) return;
+        updateDpad(e.clientX, e.clientY);
+    });
+    const releaseDpad = (e) => {
+        if (e.pointerId !== dpadPtrId) return;
+        dpadPtrId = null;
+        g.joy.active = false;
+        g.joy.x = 0;
+        g.joy.y = 0;
+        setDpadVisual(null);
+    };
+    dpadZone?.addEventListener("pointerup", releaseDpad);
+    dpadZone?.addEventListener("pointercancel", releaseDpad);
+
+    // 2. BUTTON [A] — PRIMARY ATTACK JOYSTICK-BUTTON (hold to fire / charge Lance, drag to aim manually!)
+    const btnA = document.getElementById("mob-btn-a");
+    const nubA = document.getElementById("mob-a-nub");
+    const stickMaxA = 24;
+    const stickDeadA = 10;
+    let ptrA = null;
+    let originAX = 0, originAY = 0;
+
+    const updateStickA = (clientX, clientY) => {
+        const dx = clientX - originAX;
+        const dy = clientY - originAY;
         const d = Math.hypot(dx, dy);
-        const clampedDx = d > aimMaxR ? (dx / d) * aimMaxR : dx;
-        const clampedDy = d > aimMaxR ? (dy / d) * aimMaxR : dy;
-        if (aimNub) aimNub.style.transform = `translate(calc(-50% + ${clampedDx}px), calc(-50% + ${clampedDy}px))`;
-
-        if (d > aimDeadzone) {
-            aimMovedOut = true;
+        const cx = d > stickMaxA ? (dx / d) * stickMaxA : dx;
+        const cy = d > stickMaxA ? (dy / d) * stickMaxA : dy;
+        if (nubA) nubA.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+        if (d > stickDeadA) {
             g.aimStick.active = true;
             g.aimStick.x = dx / d;
             g.aimStick.y = dy / d;
             g.aimStick.angle = Math.atan2(dy, dx) + Math.PI / 2;
-            if ((g.mode === "COMBAT" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent")) && !g.ui.isBusy()) {
-                g.isFiringPrimary = true;
-                aimRing?.classList.add("firing");
-            } else if (g.mode === "SQUAD_PROLOGUE" && !g.ui.isBusy()) {
-                g.isFiringPrimary = true;
-                aimRing?.classList.add("firing");
-            }
         } else {
-            // Inside deadzone: do NOT aim or fire!
             g.aimStick.active = false;
             g.aimStick.x = 0;
             g.aimStick.y = 0;
-            g.isFiringPrimary = false;
-            aimRing?.classList.remove("firing");
         }
     };
 
-    aimZone?.addEventListener("pointerdown", (e) => {
+    btnA?.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         g.audio.unlock();
-        if (aimPtrId !== null) return;
-        aimPtrId = e.pointerId;
-        aimZone.setPointerCapture?.(aimPtrId);
-        const now = performance.now();
-        aimDownAt = now;
-        aimMovedOut = false;
-
-        // Double-tap on Aim Joystick -> Fire Equipped Skill immediately!
-        if (now - lastAimTapAt <= 320) {
-            lastAimTapAt = 0;
-            aimMovedOut = true; // Prevent single-tap interact on release
-            if (g.mode === "COMBAT" && !g.ui.isBusy()) {
-                g.handleRightAction();
-            }
+        if (ptrA !== null) return;
+        ptrA = e.pointerId;
+        btnA.setPointerCapture?.(ptrA);
+        const rect = btnA.getBoundingClientRect();
+        originAX = rect.left + rect.width / 2;
+        originAY = rect.top + rect.height / 2;
+        btnA.classList.add("is-pressed");
+        if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
+        if (g.mode === "COMBAT" && g.arenaMode === "deux" && g.deux?.clash?.active) {
+            registerDeuxClashClick(g);
+            return;
         }
-        updateAim(e.clientX, e.clientY);
+        const canFire = g.mode === "COMBAT"
+            || g.mode === "SQUAD_PROLOGUE"
+            || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed);
+        if (canFire) g.isFiringPrimary = true;
+        updateStickA(e.clientX, e.clientY);
     });
-    aimZone?.addEventListener("pointermove", (e) => {
-        if (e.pointerId !== aimPtrId) return;
-        updateAim(e.clientX, e.clientY);
+    btnA?.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== ptrA) return;
+        updateStickA(e.clientX, e.clientY);
     });
-    const releaseAim = (e) => {
-        if (e.pointerId !== aimPtrId) return;
-        aimPtrId = null;
-        const wasQuickTap = !aimMovedOut && (performance.now() - aimDownAt) < 280;
-        g.aimStick.active = false;
-        g.aimStick.x = 0; g.aimStick.y = 0;
+    const releaseA = (e) => {
+        if (e.pointerId !== ptrA) return;
+        ptrA = null;
+        btnA?.classList.remove("is-pressed");
         g.isFiringPrimary = false;
-        aimRing?.classList.remove("firing");
-        if (aimNub) aimNub.style.transform = "translate(-50%, -50%)";
+        g.aimStick.active = false;
+        g.aimStick.x = 0;
+        g.aimStick.y = 0;
+        if (nubA) nubA.style.transform = "translate(0px, 0px)";
+    };
+    btnA?.addEventListener("pointerup", releaseA);
+    btnA?.addEventListener("pointercancel", releaseA);
 
-        // Single-tap on Aim Joystick -> Interact (or advance VN)!
-        if (wasQuickTap) {
-            lastAimTapAt = performance.now();
-            if (g.ui.isBusy()) {
-                g.ui.advanceVN();
-            } else if (g.mode !== "COMBAT" || (g.roomState?.cleared && (g.nearestStation || g.findNearestDoor(105)))) {
-                g.handleLeftAction();
+    // 3. BUTTON [B] — SKILL JOYSTICK-BUTTON (tap for instant skill, drag to aim direction for Dash/Railgun/Greatsword!)
+    const btnB = document.getElementById("mob-btn-b");
+    const nubB = document.getElementById("mob-b-nub");
+    const stickMaxB = 22;
+    const stickDeadB = 10;
+    let ptrB = null;
+    let originBX = 0, originBY = 0;
+    let bIsChargeSkill = false;
+
+    const updateStickB = (clientX, clientY) => {
+        const dx = clientX - originBX;
+        const dy = clientY - originBY;
+        const d = Math.hypot(dx, dy);
+        const cx = d > stickMaxB ? (dx / d) * stickMaxB : dx;
+        const cy = d > stickMaxB ? (dy / d) * stickMaxB : dy;
+        if (nubB) nubB.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+        if (d > stickDeadB) {
+            const nx = dx / d, ny = dy / d;
+            g._skillAimDir = { x: nx, y: ny };
+            g.aimStick.active = true;
+            g.aimStick.x = nx;
+            g.aimStick.y = ny;
+            g.aimStick.angle = Math.atan2(ny, nx) + Math.PI / 2;
+            g.ship.angle = g.aimStick.angle;
+        } else {
+            g._skillAimDir = null;
+            if (ptrA === null) {
+                g.aimStick.active = false;
+                g.aimStick.x = 0;
+                g.aimStick.y = 0;
             }
         }
     };
-    aimZone?.addEventListener("pointerup", releaseAim);
-    aimZone?.addEventListener("pointercancel", releaseAim);
 
-    // 3. SINGLE CONTEXTUAL BUTTON: SKILL (Combat · supports hold-to-charge Greatsword!) OR INTERACT
-    const mobActBtn = document.getElementById("mob-btn-action");
-    mobActBtn?.addEventListener("pointerdown", (e) => {
+    btnB?.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
         g.audio.unlock();
+        if (ptrB !== null) return;
+        ptrB = e.pointerId;
+        btnB.setPointerCapture?.(ptrB);
+        const rect = btnB.getBoundingClientRect();
+        originBX = rect.left + rect.width / 2;
+        originBY = rect.top + rect.height / 2;
+        btnB.classList.add("is-pressed");
         if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
         if (g.mode === "SQUAD_PROLOGUE") {
             g.squadDashPressed = true;
             return;
         }
-        if (g.mode === "COMBAT" || (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush"))) {
-            if (g.roomState.cleared && g.nearestStation && g.mode === "COMBAT") g.handleLeftAction();
-            else {
-                g.isHoldingSkill = true;
-                g.handleRightAction();
-            }
-        } else {
-            g.handleLeftAction();
+        bIsChargeSkill = g.getEquippedSkill?.() === "greatsword" && g.mode === "COMBAT";
+        updateStickB(e.clientX, e.clientY);
+        if (bIsChargeSkill) {
+            g.isHoldingSkill = true;
+            g.handleRightAction();
         }
     });
-    const releaseMobSkill = () => {
-        if (!g.isHoldingSkill) return;
-        g.isHoldingSkill = false;
-        g.handleRightRelease?.();
+    btnB?.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== ptrB) return;
+        updateStickB(e.clientX, e.clientY);
+    });
+    const releaseB = (e) => {
+        if (e.pointerId !== ptrB) return;
+        ptrB = null;
+        btnB?.classList.remove("is-pressed");
+        const canSkill = g.mode === "COMBAT"
+            || (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush" || (g.prologue?.stage === "vault" && g.prologue?.weaponPicked && !g.prologue?.doorSeqActive)));
+        if (bIsChargeSkill) {
+            bIsChargeSkill = false;
+            g.isHoldingSkill = false;
+            g.handleRightRelease?.();
+        } else if (canSkill && !g.ui.isBusy()) {
+            g.handleRightAction();
+        }
+        g._skillAimDir = null;
+        if (ptrA === null) {
+            g.aimStick.active = false;
+            g.aimStick.x = 0;
+            g.aimStick.y = 0;
+        }
+        if (nubB) nubB.style.transform = "translate(0px, 0px)";
     };
-    mobActBtn?.addEventListener("pointerup", releaseMobSkill);
-    mobActBtn?.addEventListener("pointercancel", releaseMobSkill);
+    btnB?.addEventListener("pointerup", releaseB);
+    btnB?.addEventListener("pointercancel", releaseB);
+
+    // 4. BUTTON [C] — CONTEXTUAL INTERACT (stations, doors, VN advance)
+    const btnC = document.getElementById("mob-btn-c");
+    btnC?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        btnC.classList.add("is-pressed");
+        if (g.ui.isBusy()) { g.ui.advanceVN(); return; }
+        g.handleLeftAction();
+    });
+    const releaseC = () => btnC?.classList.remove("is-pressed");
+    btnC?.addEventListener("pointerup", releaseC);
+    btnC?.addEventListener("pointercancel", releaseC);
+
+    // 5. BUTTON [AUTO] — DEDICATED AUTO-AIM TOGGLE
+    const btnAuto = document.getElementById("mob-btn-auto");
+    btnAuto?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        g.toggleAutoAim?.();
+    });
 }
 
 export function syncMobileButtons(g) {
     const isCombat = g.mode === "COMBAT";
     const sk = g.getEquippedSkill();
     const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
-    const actBtn = document.getElementById("mob-btn-action");
-    const actLbl = document.getElementById("mob-action-lbl");
-    const actIco = document.getElementById("mob-action-ico");
-    const aimZone = document.getElementById("aim-pad-zone");
-    if (aimZone) aimZone.classList.toggle("hidden", g.mode === "TITLE" || g.mode === "RESULT");
+    const btnA = document.getElementById("mob-btn-a");
+    const lblA = document.getElementById("mob-a-lbl");
+    const btnB = document.getElementById("mob-btn-b");
+    const lblB = document.getElementById("mob-b-lbl");
+    const icoB = document.getElementById("mob-b-ico");
+    const cdB = document.getElementById("mob-b-cd");
+    const btnC = document.getElementById("mob-btn-c");
+    const lblC = document.getElementById("mob-c-lbl");
+    const icoC = document.getElementById("mob-c-ico");
+    const btnAuto = document.getElementById("mob-btn-auto");
+
+    const canFire = isCombat || g.mode === "SQUAD_PROLOGUE" || (g.mode === "PROLOGUE" && g.prologue?.stage === "descent" && !g.prologue?.unarmed);
+    btnA?.classList.toggle("is-dim", !canFire);
+    if (lblA) lblA.textContent = g.mode === "SQUAD_PROLOGUE" ? "FUEGO" : "ATACAR";
+
     if (g.mode === "SQUAD_PROLOGUE") {
-        actBtn?.classList.remove("hidden");
-        if (actLbl) actLbl.textContent = "IMPULSO";
-        if (actIco) actIco.innerHTML = ICONS.shield || ICONS.play || "";
+        btnB?.classList.remove("hidden", "is-dim");
+        if (lblB) lblB.textContent = "IMPULSO";
+        if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
+        if (cdB) cdB.style.height = "0%";
     } else if (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush")) {
-        actBtn?.classList.remove("hidden");
-        if (actLbl) actLbl.textContent = "DASH";
-        if (actIco) actIco.innerHTML = ICONS.dash || ICONS.shield || "";
-    } else if (isCombat) {
-        if (g.roomState?.cleared && g.nearestStation) {
-            actBtn?.classList.remove("hidden");
-            if (actLbl) actLbl.textContent = "INTERACTUAR";
-            if (actIco) actIco.innerHTML = ICONS.play || "";
-        } else if (skCfg) {
-            actBtn?.classList.remove("hidden");
-            if (actLbl) actLbl.textContent = skCfg.shortName;
-            if (actIco) actIco.innerHTML = ICONS[skCfg.icon] || "";
-        } else {
-            actBtn?.classList.add("hidden");
-        }
+        btnB?.classList.remove("hidden", "is-dim");
+        if (lblB) lblB.textContent = "DASH";
+        if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
+    } else if (skCfg && (isCombat || (g.mode === "PROLOGUE" && g.prologue?.weaponPicked))) {
+        btnB?.classList.remove("hidden", "is-dim");
+        if (lblB) lblB.textContent = skCfg.shortName;
+        if (icoB) icoB.innerHTML = ICONS[skCfg.icon] || "";
+        const pct = Math.max(0, Math.min(1, g.ship?.skillReadyPct ?? 1));
+        if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
+        btnB?.classList.toggle("is-cooling", pct < 0.99);
     } else {
-        actBtn?.classList.remove("hidden");
-        if (actLbl) actLbl.textContent = "INTERACTUAR";
-        if (actIco) actIco.innerHTML = ICONS.play || "";
+        btnB?.classList.add("is-dim");
+        if (lblB) lblB.textContent = "—";
+        if (cdB) cdB.style.height = "0%";
     }
+
+    const canInteract = Boolean(
+        g.nearestStation
+        || (isCombat && g.roomState?.cleared && g.findNearestDoor?.(110))
+        || g.mode === "REFUGIO" || g.mode === "PASILLO" || g.mode === "INVERNADERO"
+    );
+    btnC?.classList.toggle("is-ready", Boolean(g.nearestStation || (isCombat && g.roomState?.cleared && g.findNearestDoor?.(110))));
+    btnC?.classList.toggle("is-dim", !canInteract && isCombat);
+    if (lblC) lblC.textContent = g.nearestStation ? "USAR" : (isCombat && g.roomState?.cleared && g.findNearestDoor?.(110) ? "SALIR" : "USAR");
+    if (icoC && !icoC.innerHTML) icoC.innerHTML = ICONS.play || "";
+
+    const autoOn = Boolean(g.save?.settings?.autoAim);
+    btnAuto?.classList.toggle("is-on", autoOn);
 }
 
 export function getMoveVector(g) {

@@ -46,14 +46,14 @@ export const STORY_CHAPTERS = [
                 speaker: "SAPHYNIEL",
                 portrait: "neutral",
                 voiceSrc: "assets/audio/voice/story/ch1_return.mp3",
-                voiceDurationSec: 27.27,
+                voiceDurationSec: 24.88,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00,  end: 6.60,  portrait: "neutral", text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables." },
-                    { t: 7.05,  end: 18.70, portrait: "serious", text: "Las Fichas de Turno que recogiste se quedaron abajo, pero las Flores Lunares y cualquier objeto de tu compartimento regresan contigo. Las piezas del Piso 1 ya se están replicando de nuevo." },
-                    { t: 19.25, end: 26.85, portrait: "neutral", text: "Usa la escotilla si necesitas reforzar tu casco antes de bajar otra vez. Mantener los niveles estables es tu única prioridad." }
+                    { t: 0.00,  end: 6.10,  portrait: "neutral", text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables." },
+                    { t: 6.51,  end: 17.27, portrait: "serious", text: "Las Fichas de Turno que recogiste se quedaron abajo, pero las Flores Lunares y cualquier objeto de tu compartimento regresan contigo. Las piezas del Piso 1 ya se están replicando de nuevo." },
+                    { t: 17.78, end: 24.80, portrait: "neutral", text: "Usa la escotilla si necesitas reforzar tu casco antes de bajar otra vez. Mantener los niveles estables es tu única prioridad." }
                 ],
                 text: "Integridad restaurada. El teletransporte de emergencia funcionó dentro de los márgenes aceptables.",
                 choices: [
@@ -88,14 +88,14 @@ export const STORY_CHAPTERS = [
                 speaker: "SAPHYNIEL",
                 portrait: "serious",
                 voiceSrc: "assets/audio/voice/story/ch2_theater.mp3",
-                voiceDurationSec: 23.12,
+                voiceDurationSec: 22.71,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00,  end: 5.85,  portrait: "serious", text: "Llegaste a la Zona 2... El Gran Teatro. No esperaba que limpiaras el Tablero tan rápido." },
-                    { t: 6.18,  end: 17.90, portrait: "worried", text: "Escucha: detrás de las cortinas de ese escenario hay extras descartados y chasis antiguos. Si ves figuras parecidas a tu modelo... ignóralas. Son utilería vieja que se quedó sin papel." },
-                    { t: 18.30, end: 22.75, portrait: "neutral", text: "Concéntrate en estabilizar el nivel y no te detengas a escanear chatarra vieja." }
+                    { t: 0.00,  end: 5.82,  portrait: "serious", text: "Llegaste a la Zona 2... El Gran Teatro. No esperaba que limpiaras el Tablero tan rápido." },
+                    { t: 6.15,  end: 17.81, portrait: "worried", text: "Escucha: detrás de las cortinas de ese escenario hay extras descartados y chasis antiguos. Si ves figuras parecidas a tu modelo... ignóralas. Son utilería vieja que se quedó sin papel." },
+                    { t: 18.20, end: 22.63, portrait: "neutral", text: "Concéntrate en estabilizar el nivel y no te detengas a escanear chatarra vieja." }
                 ],
                 text: "Llegaste a la Zona 2... El Gran Teatro. No esperaba que limpiaras el Tablero tan rápido.",
                 choices: [
@@ -130,14 +130,14 @@ export const STORY_CHAPTERS = [
                 speaker: "SAPHYNIEL",
                 portrait: "worried",
                 voiceSrc: "assets/audio/voice/story/ch3_reality.mp3",
-                voiceDurationSec: 30.49,
+                voiceDurationSec: 27.27,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00,  end: 5.65,  portrait: "worried", text: "Ya cruzaste hacia la Zona 3... La Realidad, camino a la Antena del Núcleo." },
-                    { t: 6.10,  end: 22.40, portrait: "sad",     text: "Escúchame un segundo, piloto. Ahí abajo el cielo es una proyección y los registros repiten ecos del año 2420. Si tu escáner lee cifras imposibles sobre días sin respuesta... ignóralo. Es interferencia de Aphyn." },
-                    { t: 23.05, end: 30.10, portrait: "serious", text: "¿No prefieres quedarte hoy arriba un rato? El Invernadero está tranquilo y los niveles del Piso 1 ya bastan por ahora..." }
+                    { t: 0.00,  end: 5.10,  portrait: "worried", text: "Ya cruzaste hacia la Zona 3... La Realidad, camino a la Antena del Núcleo." },
+                    { t: 5.51,  end: 20.23, portrait: "sad",     text: "Escúchame un segundo, piloto. Ahí abajo el cielo es una proyección y los registros repiten ecos del año 2420. Si tu escáner lee cifras imposibles sobre días sin respuesta... ignóralo. Es interferencia de Aphyn." },
+                    { t: 20.82, end: 27.19, portrait: "serious", text: "¿No prefieres quedarte hoy arriba un rato? El Invernadero está tranquilo y los niveles del Piso 1 ya bastan por ahora..." }
                 ],
                 text: "Ya cruzaste hacia la Zona 3... La Realidad, camino a la Antena del Núcleo.",
                 choices: [
@@ -174,7 +174,7 @@ export function getNormalEndingResetDialogue() {
             portrait: "happy",
             meta: "REFUGIO // EL MISMO MAÑANA",
             voiceSrc: "assets/audio/voice/story/ending_normal_saphy.mp3",
-            voiceDurationSec: 9.49,
+            voiceDurationSec: 8.68,
             voiceVol: 1.12,
             radioStatic: false,
             text: "...¡Oh, vaya! Al fin llega un piloto nuevo desde la Tierra. Bienvenido a la Base Relicario. Me alegra tanto volver a verte."

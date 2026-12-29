@@ -2,6 +2,7 @@
 
 import { persistSave, hasExistingSave, hasCompletedPrologueGlobally, getActiveSlot, getSlotLabel } from "../core/save.js";
 import { getDifficultySpec } from "../data/difficulty.js";
+import { getScaleModeLabel } from "../core/auto-aim.js";
 import { openDifficultyModal, closeDifficultyModal, closeSlotsModal, updateMenuSlotBadge } from "./slots-and-difficulty.js";
 import { closeM3RShop } from "./m3r-shop-ui.js";
 import { createBaseRunStats } from "../data/catalog.js";
@@ -478,6 +479,10 @@ export function syncSettingsUI(g) {
     if (bgmBtn) bgmBtn.textContent = (g.save.settings?.uniqueBgm === true) ? "MP3 ÚNICO" : "ORQUESTAL";
     const tm = g.save.settings?.touchMode || "auto";
     document.getElementById("set-touch-mode").textContent = tm === "on" ? "SIEMPRE" : (tm === "off" ? "OCULTO" : "AUTO");
+    const autoBtn = document.getElementById("set-autoaim-toggle");
+    if (autoBtn) autoBtn.textContent = g.save.settings?.autoAim ? "ON" : "OFF";
+    const scaleBtn = document.getElementById("set-scale-mode");
+    if (scaleBtn) scaleBtn.textContent = getScaleModeLabel(g.save.settings?.scaleMode || "expand");
     const crtBtn = document.getElementById("set-crt-toggle");
     if (crtBtn) crtBtn.textContent = (g.save.settings?.crtEnabled !== false) ? "ACTIVO" : "APAGADO";
     const vnBtn = document.getElementById("set-vn-classic-toggle");

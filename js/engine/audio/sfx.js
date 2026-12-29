@@ -530,6 +530,49 @@ export function playActionSfx(audio, name, opts = {}) {
             playNoiseAt(ctx, sfx, 0.06, 0.11 * v, 4200, now, "bandpass", 2.2);
             break;
         }
+        case "deux_clock_tick": {
+            // Horological 04:17 pendulum tick/tock (alternating timbre via opts.alt)
+            const alt = Boolean(opts.alt);
+            const hz = alt ? 1480 : 1960;
+            playNoiseAt(ctx, sfx, 0.022, 0.075 * v, alt ? 2600 : 3400, now, "bandpass", 3.6);
+            playToneAt(ctx, sfx, hz, 0.032, "triangle", 0.052 * v, now, hz * 0.62);
+            playToneAt(ctx, sfx, alt ? 210 : 255, 0.04, "sine", 0.040 * v, now, 95);
+            break;
+        }
+        case "deux_beat_pulse": {
+            // Deep subtle wooden-metal downbeat accent synced to 148.6/148.7 BPM
+            playToneAt(ctx, sfx, 92, 0.14, "sine", 0.11 * v, now, 42);
+            playNoiseAt(ctx, sfx, 0.045, 0.045 * v, 520, now, "lowpass", 1.1, 180);
+            break;
+        }
+        case "deux_transition_riser": {
+            // Cinematic filtered swell (~1.4s) bridging Coronation -> Roof Breakout & Moon -> Space!
+            const dur = Math.max(0.6, Math.min(2.8, Number(opts.dur) || 1.45));
+            playNoiseAt(ctx, sfx, dur, 0.15 * v, 280, now, "bandpass", 1.4, 3800);
+            playToneAt(ctx, sfx, 82, dur, "sawtooth", 0.075 * v, now, 440);
+            playToneAt(ctx, sfx, 164, dur, "triangle", 0.062 * v, now, 880);
+            playCelestaAt(ctx, 587.33, 0.55, 0.052 * v, sfx, now + Math.max(0.1, dur - 0.16), -0.15);
+            playCelestaAt(ctx, 880, 0.65, 0.058 * v, sfx, now + Math.max(0.1, dur - 0.08), 0.15);
+            break;
+        }
+        case "deux_clash_snap": {
+            // Horological time-stop click + harmonic steel sting right as Power Clash freezes time!
+            audio.duckBrief(0.45, 0.32);
+            playNoiseAt(ctx, sfx, 0.05, 0.16 * v, 4200, now, "highpass", 1.6);
+            playToneAt(ctx, sfx, 220, 0.24, "sawtooth", 0.12 * v, now, 46);
+            playToneAt(ctx, sfx, 1760, 0.32, "sine", 0.068 * v, now + 0.015, 880);
+            playCelestaAt(ctx, 1174.66, 0.42, 0.064 * v, sfx, now + 0.02, 0);
+            break;
+        }
+        case "deux_sub_collapse": {
+            // Emotional power-down sub drop + faint starlight shimmer (replaces abrupt audio stop!)
+            playToneAt(ctx, sfx, 128, 1.35, "sine", 0.18 * v, now, 28);
+            playToneAt(ctx, sfx, 256, 0.95, "triangle", 0.08 * v, now, 54);
+            playNoiseAt(ctx, sfx, 0.85, 0.12 * v, 1400, now, "lowpass", 0.9, 140);
+            playCelestaAt(ctx, 783.99, 1.2, 0.045 * v, sfx, now + 0.18, -0.2);
+            playCelestaAt(ctx, 523.25, 1.4, 0.038 * v, sfx, now + 0.45, 0.2);
+            break;
+        }
         case "teleport_recall": {
             playToneAt(ctx, sfx, 240, 0.58, "sine", 0.076, now, 1280);
             playToneAt(ctx, sfx, 360, 0.52, "triangle", 0.056, now, 1760);

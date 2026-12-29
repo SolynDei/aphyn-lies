@@ -68,6 +68,7 @@ export function interactGardenPlot(g, idx) {
         const { spec, amount: yieldFlores } = getPlotHarvestYield(p);
         p.stage = 0; p.seedType = "luna"; p.watered = false; p.wasWatered = false;
         g.save.flores += yieldFlores;
+        g.save.petals = (g.save.petals || 0) + 1;
         if (spec?.id === "aurora" || spec?.id === "eclipse") {
             if (!g.save.stats || typeof g.save.stats !== "object") g.save.stats = {};
             g.save.stats.rareHarvests = (g.save.stats.rareHarvests || 0) + 1;
@@ -79,7 +80,8 @@ export function interactGardenPlot(g, idx) {
         g.r2d?.spawnRing?.(sx, sy, spec.color, 68);
         g.r2d?.spawnParticles?.(sx, sy, spec.color, 16, 175);
         pushPickupPulse("flower", `+${yieldFlores}`, "flower");
-        g.ui?.toast?.(`Cosecha (${spec.name}): +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"}`);
+        pushPickupPulse("flower", "+1 PÉTALO", "gift");
+        g.ui?.toast?.(`Cosecha (${spec.name}): +${yieldFlores} ${yieldFlores === 1 ? "Flor" : "Flores"} · +1 Pétalo Lunar`);
     }
     rebuildRefugioStations(g);
     g.syncHUD?.(false);

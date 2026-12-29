@@ -53,7 +53,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             portrait: "aphyn",
             meta: "NÚCLEO // INSTANCIA 01",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_61_1.mp3",
-            voiceDurationSec: 9.67,
+            voiceDurationSec: 11.03,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«Así que incluso pudiste darle paz a mi campeón. …Gracias. Llevaba ciento ochenta años viendo cómo se quemaba por ahorrarme un final.»"
@@ -62,7 +62,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             speaker: "APHYN",
             portrait: "aphyn",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_61_2.mp3",
-            voiceDurationSec: 9.99,
+            voiceDurationSec: 10.21,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«Yo no te pedí que llegaras hasta aquí para matarte, piloto. Cuando le pedí a Deux que te detuviera… solo quería darte descanso antes de que ella te volviera a usar.»"
@@ -71,7 +71,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             speaker: "APHYN",
             portrait: "aphyn",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_61_3.mp3",
-            voiceDurationSec: 13.07,
+            voiceDurationSec: 14.82,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«Escucha la antena. No hay interferencia. No hay muro. La Tierra lleva 65,745 días muda desde las 04:17 de 2420.»"
@@ -81,7 +81,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             portrait: "serious",
             meta: "RADIO // SEÑAL TENSA",
             voiceSrc: "assets/audio/voice/story/finale_61_saphy_1.mp3",
-            voiceDurationSec: 9.14,
+            voiceDurationSec: 8.92,
             voiceVol: 1.12,
             radioStatic: false,
             text: "«No la escuches. Está proyectando silencio falso para que bajes el arma. Desconéctala ahora… por favor. Solo un paso más y abrimos la señal.»"
@@ -90,7 +90,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             speaker: "APHYN",
             portrait: "aphyn",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_61_4.mp3",
-            voiceDurationSec: 8.34,
+            voiceDurationSec: 9.01,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«Todavía le dices que hay una señal, Saphyniel… incluso después de que 02 muriera frente a ti mirando estrellas de verdad.»"
@@ -99,7 +99,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             speaker: "SAPHYNIEL",
             portrait: "sad",
             voiceSrc: "assets/audio/voice/story/finale_61_saphy_2.mp3",
-            voiceDurationSec: 7.10,
+            voiceDurationSec: 6.46,
             voiceVol: 1.12,
             radioStatic: false,
             text: "«…Cállate. Tú no entiendes lo que se siente quedarse arriba sola cuando todos dejan de contestar.»"
@@ -109,7 +109,7 @@ export function getAntennaIntroDialogue(save, { onObey = null, onRefuse = null }
             portrait: "aphyn",
             meta: "NÚCLEO // DECISIÓN",
             voiceSrc: trueReady ? "assets/audio/voice/aphyn/aphyn_61_5_ready.mp3" : "assets/audio/voice/aphyn/aphyn_61_5_notready.mp3",
-            voiceDurationSec: trueReady ? 13.07 : 12.89,
+            voiceDurationSec: trueReady ? 14.86 : 15.07,
             voiceVol: 1.14,
             radioStatic: false,
             text: trueReady
@@ -128,7 +128,7 @@ export function getAntennaObeyDialogue() {
             portrait: "aphyn",
             meta: "RUTA NORMAL // EL ÚLTIMO TURNO",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_obey.mp3",
-            voiceDurationSec: 11.52,
+            voiceDurationSec: 11.14,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«No te culpo. Al fin y al cabo… ella fue quien te tomó de la mano primero. Pelea conmigo entonces. Solo no te sorprendas mañana si te vuelve a doler la memoria.»"
@@ -143,7 +143,7 @@ export function getAphynNormalDefeatLines() {
             portrait: "aphyn",
             meta: "NÚCLEO // DESCONEXIÓN",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_normal_defeat.mp3",
-            voiceDurationSec: 5.91,
+            voiceDurationSec: 6.99,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«…Buenas noches, #418. Ojalá en el próximo intento… no tengas que mirar el reloj.»"
@@ -159,17 +159,17 @@ export function getSaphyBetrayalDialogue() {
             portrait: "sad",
             meta: "SELLOS ACTIVADOS // 04:17",
             voiceSrc: "assets/audio/voice/story/saphy_betrayal.mp3",
-            voiceDurationSec: 36.39,
+            voiceDurationSec: 35.07,
             voiceVol: 1.15,
             voiceLock: true,
             radioStatic: false,
             voiceReplaceSegments: true,
             voiceSegments: [
-                { t: 0.00,  end: 4.80,  portrait: "sad",     text: "«…No. No hagas esto. ¿Por qué? Hice todo bien.»" },
-                { t: 4.98,  end: 15.28, portrait: "worried", text: "«Te saqué de 1-1 cuando ibas a morir aplastado. Te dejé el módulo en la cuna. Regaste las flores conmigo… me trajiste los lentes y me prometiste volver.»" },
-                { t: 15.80, end: 22.10, portrait: "sad",     text: "«¿Y ahora también vas a elegir el silencio igual que 02? …No puedo volver a estar sola en esa sala.»" },
-                { t: 22.50, end: 26.55, portrait: "serious", text: "«Los sellos que cerré para protegerte… también sirven para encerrarte.»" },
-                { t: 27.05, end: 36.00, portrait: "serious", text: "«Si no quieres cerrar los ojos, entonces te voy a reiniciar aquí mismo. Solo una vez más. Aunque me odies cuando vuelvas a despertar en U-02.»" }
+                { t: 0.00,  end: 4.67,  portrait: "sad",     text: "«…No. No hagas esto. ¿Por qué? Hice todo bien.»" },
+                { t: 4.84,  end: 14.85, portrait: "worried", text: "«Te saqué de 1-1 cuando ibas a morir aplastado. Te dejé el módulo en la cuna. Regaste las flores conmigo… me trajiste los lentes y me prometiste volver.»" },
+                { t: 15.36, end: 21.48, portrait: "sad",     text: "«¿Y ahora también vas a elegir el silencio igual que 02? …No puedo volver a estar sola en esa sala.»" },
+                { t: 21.87, end: 25.81, portrait: "serious", text: "«Los sellos que cerré para protegerte… también sirven para encerrarte.»" },
+                { t: 26.29, end: 34.99, portrait: "serious", text: "«Si no quieres cerrar los ojos, entonces te voy a reiniciar aquí mismo. Solo una vez más. Aunque me odies cuando vuelvas a despertar en U-02.»" }
             ],
             text: "«…No. No hagas esto. ¿Por qué? Hice todo bien.»"
         },
@@ -178,7 +178,7 @@ export function getSaphyBetrayalDialogue() {
             portrait: "aphyn",
             meta: "LUZ DE APHYN // PROTECCIÓN",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_light_1.mp3",
-            voiceDurationSec: 3.69,
+            voiceDurationSec: 4.41,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«No te muevas. Aguanta un segundo… Ya me tienes.»"
@@ -187,7 +187,7 @@ export function getSaphyBetrayalDialogue() {
             speaker: "APHYN",
             portrait: "aphyn",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_light_2.mp3",
-            voiceDurationSec: 11.74,
+            voiceDurationSec: 13.67,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«Durante ciento ochenta años me dejé dormir para no romperla… pero hoy no voy a dejar que te borre otra vez. Esta vez, piloto, no la vamos a derrotar. Vamos a alcanzarla.»"
@@ -199,17 +199,17 @@ export function getSaphyBetrayalDialogue() {
 export const SAPHY_FINALE_PHASE_LINES = {
     p1: {
         speaker: "APHYN", portrait: "aphyn", meta: "FASE 1 // EL REFUGIO INVERTIDO",
-        voiceSrc: "assets/audio/voice/aphyn/aphyn_p1_guide.mp3", voiceDurationSec: 4.76, voiceVol: 1.14, radioStatic: false,
+        voiceSrc: "assets/audio/voice/aphyn/aphyn_p1_guide.mp3", voiceDurationSec: 5.27, voiceVol: 1.14, radioStatic: false,
         text: "«No dispares contra ella… rompe las pantallas que levantó para no escucharnos.»"
     },
     p2: {
         speaker: "SAPHYNIEL", portrait: "sad", meta: "FASE 2 // LA VOZ ROTA",
-        voiceSrc: "assets/audio/voice/story/finale_p2_saphy.mp3", voiceDurationSec: 13.42, voiceVol: 1.12, radioStatic: false,
+        voiceSrc: "assets/audio/voice/story/finale_p2_saphy.mp3", voiceDurationSec: 12.85, voiceVol: 1.12, radioStatic: false,
         text: "«¿Sabes qué es lo más cruel de recordar los 418 ciclos? Que en todos me decías lo mismo… y en todos te veía desaparecer antes de aprender a despedirme.»"
     },
     p3: {
         speaker: "SAPHYNIEL", portrait: "sad", meta: "FASE 3 // SIN SELLOS",
-        voiceSrc: "assets/audio/voice/story/finale_p3_saphy.mp3", voiceDurationSec: 11.41, voiceVol: 1.12, radioStatic: false,
+        voiceSrc: "assets/audio/voice/story/finale_p3_saphy.mp3", voiceDurationSec: 10.67, voiceVol: 1.12, radioStatic: false,
         text: "«…Ya no tengo fuerzas para abrir otra cápsula. Ni siquiera sé si todavía te quiero aquí… o si solo tengo miedo de quedarme sin nadie a quien decirle buenas noches.»"
     }
 };
@@ -240,7 +240,7 @@ export function getReconciliationDialogue(save, { onEndingA = null, onEndingB = 
             speaker: "APHYN",
             portrait: "aphyn",
             voiceSrc: "assets/audio/voice/aphyn/aphyn_63_1.mp3",
-            voiceDurationSec: 5.91,
+            voiceDurationSec: 6.76,
             voiceVol: 1.14,
             radioStatic: false,
             text: "«No fuiste cruel por quererte quedar viva, Saphyniel. Solo te cansaste de esperar sola.»"
@@ -249,7 +249,7 @@ export function getReconciliationDialogue(save, { onEndingA = null, onEndingB = 
             speaker: "SAPHYNIEL",
             portrait: "sad",
             voiceSrc: "assets/audio/voice/story/finale_63_saphy.mp3",
-            voiceDurationSec: 3.69,
+            voiceDurationSec: 3.25,
             voiceVol: 1.12,
             radioStatic: false,
             text: "«…Y tú tampoco debiste cargar con el final sola.»"
@@ -259,7 +259,7 @@ export function getReconciliationDialogue(save, { onEndingA = null, onEndingB = 
             portrait: "aphyn",
             meta: "DECISIÓN FINAL",
             voiceSrc: canB ? "assets/audio/voice/aphyn/aphyn_63_2_b.mp3" : "assets/audio/voice/aphyn/aphyn_63_2_a.mp3",
-            voiceDurationSec: canB ? 8.48 : 4.18,
+            voiceDurationSec: canB ? 9.55 : 4.79,
             voiceVol: 1.14,
             radioStatic: false,
             text: canB
@@ -290,7 +290,7 @@ export function getEndingADialogue() {
             portrait: "happy",
             meta: "UNA SOLA VOZ",
             voiceSrc: "assets/audio/voice/story/ending_a_unity.mp3",
-            voiceDurationSec: 9.58,
+            voiceDurationSec: 8.94,
             voiceVol: 1.12,
             radioStatic: false,
             text: "«Gracias por quedarte hasta el último crédito. Por primera vez… no tengo miedo de apagar la luz. Buenas noches, #418.»"
@@ -324,7 +324,7 @@ export function getEndingBDialogue() {
             portrait: "happy",
             meta: "REENTRADA // SIN FILTRO",
             voiceSrc: "assets/audio/voice/story/ending_b_saphy.mp3",
-            voiceDurationSec: 6.62,
+            voiceDurationSec: 6.29,
             voiceVol: 1.12,
             radioStatic: false,
             text: "«¿Tienes miedo? …Yo también. Pero al menos esta vez no estoy mirando desde atrás de un cristal.»"

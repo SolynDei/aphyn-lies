@@ -7,7 +7,7 @@ import { pRect, pEllipse, pCable, hash2 } from "./reality/helpers.js";
 import { DEUX_NORTH_WALL_Y } from "../../../gameplay/deux-boss/constants.js";
 import { drawDeuxLunarFloor, drawDeuxSpaceFloor, drawDeuxAscentFloor, drawPixelEarth } from "./deux-cosmos-floor.js";
 
-function drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec) {
+function drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec, beatPulse = 0) {
     const wallTop = -arenaH;
     const wallH = DEUX_NORTH_WALL_Y - wallTop;
     pRect(ctx, -arenaW, wallTop, arenaW * 2, wallH, "#090c14");
@@ -26,10 +26,10 @@ function drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec) {
             if (isCenter) {
                 const flicker = stage === 1 && hash2(Math.floor(nowSec * 14), 7) > 0.72;
                 ctx.save();
-                ctx.font = "bold 36px 'JetBrains Mono', monospace";
+                ctx.font = `bold ${Math.round(36 + beatPulse * 3)}px 'JetBrains Mono', monospace`;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillStyle = flicker ? "rgba(255, 92, 114, 0.92)" : "rgba(255, 198, 112, 0.90)";
+                ctx.fillStyle = flicker ? "rgba(255, 92, 114, 0.94)" : `rgba(255, 198, 112, ${(0.86 + beatPulse * 0.14).toFixed(2)})`;
                 ctx.fillText("04:17", bx + bayW / 2, wallTop + wallH / 2 + 1);
                 ctx.font = "bold 8px monospace";
                 ctx.fillStyle = "rgba(156, 230, 242, 0.68)";
@@ -189,6 +189,7 @@ function drawPhase1PlazaFloor(ctx, state, nowSec) {
     const { arenaW, arenaH } = state;
     const d = state.deux || {};
     const stage = d.backdropStage || 0;
+    const bp = d.beatPulse || 0;
     const roofBroken = Boolean(d.roofBroken || d.aftermath);
 
     pRect(ctx, -arenaW - 220, -arenaH - 180, (arenaW + 220) * 2, (arenaH + 180) * 2, "#05060b");
@@ -222,7 +223,7 @@ function drawPhase1PlazaFloor(ctx, state, nowSec) {
         }
     }
 
-    pEllipse(ctx, 0, 24, 148, 102, stage === 2 ? "rgba(229, 193, 88, 0.06)" : "rgba(110, 231, 255, 0.07)", 3);
+    pEllipse(ctx, 0, 24, 148 + bp * 8, 102 + bp * 5, stage === 2 ? `rgba(229, 193, 88, ${(0.05 + bp * 0.08).toFixed(2)})` : `rgba(110, 231, 255, ${(0.06 + bp * 0.08).toFixed(2)})`, 3);
     ctx.save();
     ctx.strokeStyle = stage === 2 ? "rgba(229, 193, 88, 0.25)" : "rgba(156, 230, 242, 0.22)";
     ctx.lineWidth = 2.5;
@@ -235,13 +236,13 @@ function drawPhase1PlazaFloor(ctx, state, nowSec) {
 
     drawFallenPilotRelics(ctx);
     if (roofBroken) drawBlownOpenLunarSkyWall(ctx, arenaW, arenaH, nowSec);
-    else drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec);
+    else drawPanoramic0417Wall(ctx, arenaW, arenaH, stage, nowSec, bp);
 
     ctx.strokeStyle = roofBroken ? "rgba(182, 224, 248, 0.55)" : (stage === 2 ? "#e5c158" : "#4d5e7a");
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5 + bp * 2;
     ctx.strokeRect(-arenaW + 3, DEUX_NORTH_WALL_Y + 3, arenaW * 2 - 6, arenaH - DEUX_NORTH_WALL_Y - 6);
     for (const [bx, by] of [[-arenaW + 18, DEUX_NORTH_WALL_Y + 18], [arenaW - 18, DEUX_NORTH_WALL_Y + 18], [-arenaW + 18, arenaH - 18], [arenaW - 18, arenaH - 18]]) {
-        pEllipse(ctx, bx, by, 10, 10, roofBroken ? "#9ce6f2" : (stage === 1 ? "#ff9b42" : "#6ee7ff"), 2);
+        pEllipse(ctx, bx, by, 10 + bp * 4, 10 + bp * 4, roofBroken ? "#9ce6f2" : (stage === 1 ? "#ff9b42" : "#6ee7ff"), 2);
         pRect(ctx, bx - 3, by - 3, 6, 6, "#ffffff");
     }
 

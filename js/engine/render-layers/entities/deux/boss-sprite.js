@@ -160,11 +160,12 @@ function drawSeraphMonitorWings(ctx, e, nowSec) {
     const dyingOff = Boolean(e.dying);
     const rot = e.faceAng ?? Math.PI;
 
-    // 1. Twin Counter-Rotating Astronomical Halo Rings w/ Cardinal Diamond Pips!
+    const bp = e._beatPulse || 0;
+    // 1. Twin Counter-Rotating Astronomical Halo Rings w/ Cardinal Diamond Pips (breathes subtly on beat!)
     ctx.save();
-    ctx.strokeStyle = dyingOff ? "rgba(120, 126, 142, 0.25)" : `rgba(229, 193, 88, ${(0.56 + Math.sin(nowSec * 6) * 0.22).toFixed(2)})`;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.arc(0, 0, 60, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = dyingOff ? "rgba(120, 126, 142, 0.25)" : `rgba(229, 193, 88, ${(0.52 + Math.sin(nowSec * 6) * 0.14 + bp * 0.28).toFixed(2)})`;
+    ctx.lineWidth = 2.6 + bp * 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 60 + bp * 4, 0, Math.PI * 2); ctx.stroke();
 
     ctx.rotate(nowSec * 0.65);
     ctx.strokeStyle = dyingOff ? "rgba(90, 96, 112, 0.18)" : "rgba(156, 230, 242, 0.42)";

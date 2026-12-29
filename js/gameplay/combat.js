@@ -42,6 +42,8 @@ export function startRun(g) {
     g.save.attempts += 1;
     const hasBribe = g.save.bribeActive;
     g.save.bribeActive = false;
+    const hasPetalBuff = Boolean(g.save.petalGiftBonusActive);
+    g.save.petalGiftBonusActive = false;
 
     if (Array.isArray(g.save.garden)) {
         for (const p of g.save.garden) {
@@ -58,6 +60,10 @@ export function startRun(g) {
     g.ship.offCd = 0; g.ship.defCd = 0;
     g.ship.gsCharging = false; g.ship.gsCharge = 0;
     g.wasSkillCooling = false;
+    if (hasPetalBuff) {
+        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 5.5);
+        g.ui?.toast?.("Pétalo Lunar: ánimo restaurado (+Escudo inicial)", 2800);
+    }
     g.events.emit("onRunStarted", { run: g.run });
     if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
 
@@ -514,7 +520,7 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
                 [{
                     speaker: "APHYN", portrait: "aphyn", meta: "NÚCLEO // DESCONEXIÓN",
                     voiceSrc: "assets/audio/voice/aphyn/aphyn_normal_defeat.mp3",
-                    voiceDurationSec: 5.91, voiceVol: 1.14, radioStatic: false,
+                    voiceDurationSec: 6.99, voiceVol: 1.14, radioStatic: false,
                     text: "«…Buenas noches, #418. Ojalá en el próximo intento… no tengas que mirar el reloj.»"
                 }],
                 "NÚCLEO // EL MISMO MAÑANA",

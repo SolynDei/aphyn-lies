@@ -3,15 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <link rel="icon" type="image/png" href="assets/img/icon.png">
     <title>APHYN LIES</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css">
-    <link rel="stylesheet" href="css/mobile.css">
+    <link rel="stylesheet" href="css/main.css?v=4.6.0">
+    <link rel="stylesheet" href="css/mobile.css?v=4.6.0">
 </head>
 <body>
+    <!-- FONDO AMBIENTAL SIN BORDES NEGROS (RELLENA PANTALLAS 20:9, 21:9, 4:3 SIN DAR VENTAJA DE VISIÓN) -->
+    <div id="viewport-bleed" class="viewport-bleed" data-scale="expand" data-mood="title" aria-hidden="true">
+        <div class="vb-grid"></div>
+        <div class="vb-glow"></div>
+        <div class="vb-frame"></div>
+    </div>
+
     <!-- ESCENARIO FIJO 16:9 (1280x720) INMUNE AL ZOOM DEL NAVEGADOR Y ESCALA DE WINDOWS -->
     <div id="game-viewport" class="game-viewport">
         <canvas id="game-canvas" width="1280" height="720"></canvas>
@@ -204,6 +214,7 @@
                     <div class="hud-chip heart" id="hud-hp-top" title="Vida"><span data-ico="heart"></span><span class="hp-x">×</span><span id="hud-hp-num">4</span></div>
                     <div class="hud-chip pact hidden" id="hud-pact-chip" title="Pactos de Descenso"><span data-ico="crown"></span><span id="hud-pact-val">PACTO ×0</span></div>
                     <div class="hud-chip hidden" id="hud-skill-chip"><span id="hud-skill-ico" data-ico="railgun"></span><span id="hud-skill-name">RAILGUN</span></div>
+                    <button type="button" class="hud-chip auto-chip hidden" id="hud-auto-chip" title="Auto-Apuntar (Q)"><span class="auto-dot"></span><span>AUTO</span><kbd>Q</kbd></button>
                 </div>
                 <div class="hud-quest-strip hud-peace-only hidden" id="hud-quest-strip" aria-live="polite">
                     <span class="hqs-kicker" id="hqs-kicker">MISIÓN</span>
@@ -251,41 +262,19 @@
                 </div>
             </div>
 
-            <!-- HUD INFERIOR: BENDICIONES (SOLO FUERA DE COMBATE) + MINIMAPA EN LA ORILLA -->
+            <!-- MINIMAPA GLOBAL (SUPERIOR DERECHA PARA TODOS LOS DISPOSITIVOS, BAJO MENÚ/PAUSA) -->
+            <div id="minimap-wrap" class="minimap-wrap hidden">
+                <div class="minimap-head">
+                    <span>MAPA</span>
+                    <span id="minimap-tag">ACTIVO</span>
+                </div>
+                <canvas id="minimap-canvas" width="160" height="104"></canvas>
+            </div>
+
+            <!-- HUD INFERIOR: BENDICIONES (SOLO FUERA DE COMBATE) -->
             <div class="hud-bottom">
                 <div class="hud-player-box hud-peace-only">
                     <div class="boons-row" id="hud-boons"></div>
-                </div>
-                <div id="minimap-wrap" class="minimap-wrap hidden">
-                    <div class="minimap-head">
-                        <span>MAPA</span>
-                        <span id="minimap-tag">ACTIVO</span>
-                    </div>
-                    <canvas id="minimap-canvas" width="160" height="104"></canvas>
-                </div>
-            </div>
-        </div>
-
-        <!-- CONTROLES TÁCTILES NATIVOS MÓVILES: CRUCETA INVISIBLE (MOVER) + CRUCETA APUNTAR/DISPARAR + HABILIDAD/INTERACTUAR -->
-        <div id="mobile-controls" class="mobile-controls hidden">
-            <div class="touch-move-zone" id="touch-move-zone" aria-label="Zona invisible de movimiento">
-                <div class="ghost-pad" id="ghost-pad">
-                    <div class="ghost-nub" id="ghost-nub"></div>
-                </div>
-            </div>
-            <div class="mob-right-cluster">
-                <button type="button" class="mob-btn action" id="mob-btn-action">
-                    <span id="mob-action-ico" data-ico="railgun"></span>
-                    <span id="mob-action-lbl">RAILGUN</span>
-                </button>
-                <div class="aim-pad-zone" id="aim-pad-zone" aria-label="Cruceta de apuntado y disparo">
-                    <div class="aim-pad-ring" id="aim-pad-ring">
-                        <span class="aim-tick n"></span>
-                        <span class="aim-tick s"></span>
-                        <span class="aim-tick e"></span>
-                        <span class="aim-tick w"></span>
-                        <div class="aim-pad-nub" id="aim-pad-nub"></div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -705,6 +694,20 @@
                         </div>
                         <button type="button" class="hud-btn" id="set-touch-mode">AUTO</button>
                     </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Auto-Apuntar [Q]</strong>
+                            <small>Fija al enemigo visible más cercano. Se pausa al apuntar manual.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-autoaim-toggle">OFF</button>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <strong>Escala de pantalla</strong>
+                            <small>Relleno ambiental sin bordes negros ni ventaja de visión.</small>
+                        </div>
+                        <button type="button" class="hud-btn" id="set-scale-mode">EXPANDIDO</button>
+                    </div>
                     <div class="setting-row" id="set-difficulty-row">
                         <div>
                             <strong>Dificultad de partida</strong>
@@ -917,6 +920,10 @@
             </div>
         </div>
 
+        <!-- CONSOLA DE SAPHYNIEL (5 PESTAÑAS) & VISOR CG DE RECUERDOS -->
+        <div id="saphy-console-modal" class="panel-modal hidden" aria-hidden="true"></div>
+        <div id="memory-cg-modal" class="memory-cg-modal hidden" aria-hidden="true"></div>
+
         <!-- MODAL DE MODO DEBUG (SE DESBLOQUEA CON CÓDIGO KONAMI Y SE ABRE CON [T]) -->
         <button type="button" id="debug-badge" class="debug-badge hidden" title="Abrir Menú Debug (T)">DEBUG [T]</button>
         <div id="debug-modal" class="panel-modal hidden" aria-hidden="true">
@@ -941,6 +948,51 @@
         </div>
     </div>
 
+    <!-- CONTROLES TÁCTILES PIXEL-ART MÓVILES (FUERA DE #game-viewport -> BORDES REALES + SAFE-AREA, CERO BORDES NEGROS) -->
+    <div id="mobile-controls" class="mobile-controls hidden" aria-label="Controles táctiles">
+        <div class="mob-dpad-zone" id="mob-dpad-zone" aria-label="Cruceta de 8 direcciones">
+            <div class="mob-dpad" id="mob-dpad">
+                <div class="dpad-cross-bg"></div>
+                <span class="dpad-seg dpad-n" data-dir="n"></span>
+                <span class="dpad-seg dpad-ne" data-dir="ne"></span>
+                <span class="dpad-seg dpad-e" data-dir="e"></span>
+                <span class="dpad-seg dpad-se" data-dir="se"></span>
+                <span class="dpad-seg dpad-s" data-dir="s"></span>
+                <span class="dpad-seg dpad-sw" data-dir="sw"></span>
+                <span class="dpad-seg dpad-w" data-dir="w"></span>
+                <span class="dpad-seg dpad-nw" data-dir="nw"></span>
+                <span class="dpad-center" id="dpad-center"></span>
+            </div>
+        </div>
+
+        <div class="mob-action-cluster">
+            <button type="button" class="mob-pill-auto" id="mob-btn-auto" aria-label="Activar o desactivar Auto-Apuntar">
+                <span class="auto-dot"></span>
+                <span id="mob-auto-lbl">AUTO</span>
+            </button>
+            <button type="button" class="mob-pad-btn mob-btn-c" id="mob-btn-c" aria-label="Botón C: Interactuar">
+                <span class="mob-key-tag">C</span>
+                <span class="mob-ico" id="mob-c-ico" data-ico="play"></span>
+                <span class="mob-lbl" id="mob-c-lbl">USAR</span>
+            </button>
+            <div class="mob-stick-btn mob-btn-b" id="mob-btn-b" role="button" aria-label="Botón B: Habilidad (arrastrar para apuntar)">
+                <div class="mob-cd-fill" id="mob-b-cd"></div>
+                <span class="mob-key-tag">B</span>
+                <div class="mob-stick-nub" id="mob-b-nub">
+                    <span class="mob-ico" id="mob-b-ico" data-ico="dash"></span>
+                </div>
+                <span class="mob-lbl" id="mob-b-lbl">DASH</span>
+            </div>
+            <div class="mob-stick-btn mob-btn-a" id="mob-btn-a" role="button" aria-label="Botón A: Ataque principal (arrastrar para apuntar)">
+                <span class="mob-key-tag">A</span>
+                <div class="mob-stick-nub" id="mob-a-nub">
+                    <span class="mob-ico" id="mob-a-ico" data-ico="up_damage"></span>
+                </div>
+                <span class="mob-lbl" id="mob-a-lbl">ATACAR</span>
+            </div>
+        </div>
+    </div>
+
     <!-- BLOQUEO HORIZONTAL OBLIGATORIO PARA TELÉFONOS EN VERTICAL -->
     <div id="orientation-guard" class="orientation-guard hidden" aria-hidden="true">
         <div class="orient-card">
@@ -956,6 +1008,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=4.6.0"></script>
 </body>
 </html>

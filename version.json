@@ -1,10 +1,4 @@
 {
-  "version": "4.2",
-  "tag": "v4.2",
-  "title": "Versión 4.2 — El Eco",
-  "exeAsset": "APHYN-LIES-Windows.exe",
-  "apkAsset": "APHYN-LIES-Android.apk",
-  "repo": "SolynDei/aphyn-lies",
-  "pagesUrl": "https://solyndei.github.io/aphyn-lies/",
-  "notes": "Rework cinematográfico de la Parte 2 del prólogo (Almacén 00-B, Cuna M-01, Sector 1-1 y Refugio Lunar) con voces serenas, despertar progresivo en 2 intentos, compuerta oeste sellada, panel de misión oculto en combate y nueva portada de notas de parche."
+  "version": "4.6.0",
+  "build": "20261228-2236"
 }

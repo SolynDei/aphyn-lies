@@ -3,12 +3,52 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v4.6",
+        date: "DIC 2026",
+        title: "Versión 4.6",
+        tagline: "APK de Android y EXE de Windows 100% offline con todos los archivos integrados, corrección de arranque en Android y auto-recarga de caché sin Ctrl+F5.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "FIX", text: "Empaquetado offline completo del juego (419 archivos, ~103 MB) dentro del APK de Android y el EXE portable de Windows usando orígenes seguros fijos (appassets.androidplatform.net y aphyn://app/) con guardados persistentes." },
+            { tag: "FIX", text: "Corrección del crash inmediato en Android 11+ (enableImmersiveFullscreen después de setContentView), retiro de REQUEST_INSTALL_PACKAGES para reducir falsos positivos de antivirus y validación de tamaño en GitHub Actions." },
+            { tag: "NUEVO", text: "Auto-recarga de caché sin Ctrl+F5 (version.json + cache-updater.js): detecta nuevas versiones al abrir o volver al juego en web y teléfonos, limpia caché y recarga solo en pantallas seguras." }
+        ]
+    },
+    {
+        version: "v4.5",
+        date: "DIC 2026",
+        title: "Versión 4.5",
+        tagline: "Controles táctiles pixel-art con botones A/B/C/AUTO y cruceta de 8 direcciones, Auto-Apuntar [Q], minimapa global arriba a la derecha y escalas sin bordes negros.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Cruceta pixel-art de 8 direcciones y botones semitransparentes A (palanquita ataque), B (palanquita habilidad/dash), C (interactuar contextual) y AUTO anclados al borde físico con safe-area-inset." },
+            { tag: "NUEVO", text: "Modo Auto-Apuntar activable con Q en PC o botón AUTO en teléfono: fija únicamente enemigos visibles dentro de la luz y cede al instante al apuntar manualmente." },
+            { tag: "MEJORA", text: "Minimapa reubicado globalmente a la esquina superior derecha (bajo Pausa/Emotes) y capa ambiental sin bordes negros (EXPANDIDO, CLÁSICO 16:9 y MARCO RELICARIO) sin ventaja de visión." }
+        ]
+    },
+    {
+        version: "v4.4",
+        date: "DIC 2026",
+        title: "Versión 4.4 — Ecos de la Fuente",
+        tagline: "Renovación completa de voces en español LATAM, rework de la Consola de Saphyniel con Recuerdos CG y ajedrez, Pétalos Lunares y mejoras de audio/ecos.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        changes: [
+            { tag: "NUEVO", text: "Recast completo de voces (171 clips sincronizados): Saphyniel recibe una voz más clara y serena, Aphyn hereda la voz anterior de Saphyniel con eco de cúpula lunar y Deux adopta una voz veterana limpia con solo eco." },
+            { tag: "NUEVO", text: "Rework de la Consola de Saphyniel en 5 pestañas: CONVERSAR (temas persistentes [NUEVO]/[LEÍDO] y líneas contextuales), DAR OBSEQUIO, RECUERDOS, JUGAR ALGO y ME SIENTO PERDIDO (brújula dinámica)." },
+            { tag: "NUEVO", text: "Pétalos Lunares: cada cosecha del Invernadero otorga +1 Pétalo Lunar aparte para regalar a Saphyniel sin gastar Flores de mejora, con escudo inicial simbólico y desbloqueo ágil del secreto de las flores." },
+            { tag: "NUEVO", text: "Galería RECUERDOS con 5 escenas CG a pantalla completa (incluyendo Atuendo en el Gancho); las reliquias repetidas se convierten en +2 Fichas M3R." },
+            { tag: "NUEVO", text: "Minijuego de ajedrez de Zona 1 (4 mates en 1) en JUGAR ALGO con pistas, comentarios de Saphyniel y recompensa en primera victoria." },
+            { tag: "MEJORA", text: "Bloqueo anti-skip en voces de historia/Saphyniel, arreglo de precarga y respaldo HTML en playEchoVoice (attempt1_echo y ecos), y base BeatClock/audio filtrado en Deux (14.58 s, solo Fases 1 y 2)." },
+            { tag: "MEJORA", text: "Retiro del soborno de 3 Flores, del botón «Olvídalo…» y de los tutoriales repetitivos dentro de ambient.js." }
+        ]
+    },
+    {
         version: "v4.3",
         date: "DIC 2026",
         title: "Versión 4.3 — El Ángel y la Chatarra",
         tagline: "Rework completo de la tienda de UNIDAD-M3R estilo diorama con Gachapon, dificultad y ranuras de guardado, historia doblada de Saphyniel y M3R (171 voces) y nueva caja de Visual Novel NieR × Relicario.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Tienda UNIDAD-M3R rediseñada como diorama acogedor de madera con foquitos navideños, foco colgante, artículos más grandes sobre repisa y mostrador, etiqueta -30% OFERTA plegada, máquina Gachapon animada con Fichas M3R, atuendos (incluyendo Don M3R Taquero y 04:17) y barra en el Refugio." },
             { tag: "NUEVO", text: "Interacciones compartidas y dobladas entre Saphyniel y UNIDAD-M3R: cruces únicos en Zona 1, Camerino, Nodos A y C (sin spoilers directos), bienvenida en el Refugio, reacción al traje 04:17, 8 susurros cortos al comprar regalos, cierre post-Deux y easter egg al romper los focos de la tienda en Zona 1." },

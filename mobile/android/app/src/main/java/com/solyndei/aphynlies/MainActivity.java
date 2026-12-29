@@ -2,67 +2,80 @@ package com.solyndei.aphynlies;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.DownloadManager;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String APP_VERSION = "4.2";
-    private static final String PAGES_URL = "https://solyndei.github.io/aphyn-lies/?native=android";
+    private static final String APP_VERSION = "4.6.0";
+    private static final String VIRTUAL_HOST = "appassets.androidplatform.net";
+    private static final String OFFLINE_URL = "https://" + VIRTUAL_HOST + "/index.html?native=android";
     private static final String PREFS = "aphyn_native_prefs";
     private static final String KEY_BETA = "beta_enabled";
     private static final String BETA_DENIED_MSG = "no se encontraron permisos para participar en la beta";
 
     private WebView webView;
     private SharedPreferences prefs;
-    private long activeDownloadId = -1L;
-    private BroadcastReceiver downloadReceiver;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try { requestWindowFeature(Window.FEATURE_NO_TITLE); } catch (Exception ignored) {}
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        enableImmersiveFullscreen();
 
-        webView = new WebView(this);
+        try {
+            webView = new WebView(this);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Android WebView no disponible.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         setContentView(webView);
+        // MUST run AFTER setContentView so DecorView / WindowInsetsController exist on Android 11–15!
+        webView.post(this::enableImmersiveFullscreen);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
-        s.setAllowFileAccessFromFileURLs(true);
-        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
         s.setUserAgentString(s.getUserAgentString() + " AphynLiesNative/" + APP_VERSION + " (Android)");
 
         webView.setBackgroundColor(0xFF08090C);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new OfflineAssetWebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new AndroidBridge(), "AphynAndroid");
 
-        registerUpdateReceiver();
         loadTargetMode();
     }
 
@@ -87,49 +100,101 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean(KEY_BETA, false).apply();
             Toast.makeText(this, BETA_DENIED_MSG, Toast.LENGTH_LONG).show();
         }
-        webView.loadUrl(PAGES_URL);
+        // 100% OFFLINE: served from bundled APK assets/www/ over secure HTTPS virtual origin!
+        webView.loadUrl(OFFLINE_URL);
     }
 
     private void enableImmersiveFullscreen() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController c = getWindow().getInsetsController();
-            if (c != null) {
-                c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            );
-        }
-    }
-
-    private void registerUpdateReceiver() {
-        downloadReceiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                if (id != activeDownloadId) return;
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                Uri uri = dm.getUriForDownloadedFile(id);
-                if (uri != null) {
-                    Intent install = new Intent(Intent.ACTION_VIEW);
-                    install.setDataAndType(uri, "application/vnd.android.package-archive");
-                    install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try { startActivity(install); } catch (Exception ignored) {}
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController c = getWindow().getInsetsController();
+                if (c != null) {
+                    c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                }
+            } else {
+                View decor = getWindow().getDecorView();
+                if (decor != null) {
+                    decor.setSystemUiVisibility(
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    );
                 }
             }
-        };
-        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(downloadReceiver, f, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(downloadReceiver, f);
+        } catch (Throwable ignored) {}
+    }
+
+    private static String getMimeType(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "application/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".ico")) return "image/x-icon";
+        if (p.endsWith(".mp3")) return "audio/mpeg";
+        if (p.endsWith(".wav")) return "audio/wav";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        if (p.endsWith(".webp")) return "image/webp";
+        return "application/octet-stream";
+    }
+
+    private class OfflineAssetWebViewClient extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri uri = request.getUrl();
+            if (uri == null || !VIRTUAL_HOST.equalsIgnoreCase(uri.getHost())) {
+                return super.shouldInterceptRequest(view, request);
+            }
+            String rawPath = uri.getPath();
+            if (rawPath == null || rawPath.isEmpty() || "/".equals(rawPath)) {
+                rawPath = "/index.html";
+            }
+            // Strip leading slashes and block path traversal
+            String clean = rawPath.replaceAll("^/+", "");
+            if (clean.contains("..")) {
+                return new WebResourceResponse(
+                    "text/plain", "UTF-8", 403, "Forbidden",
+                    new HashMap<>(), new ByteArrayInputStream("Forbidden".getBytes(StandardCharsets.UTF_8))
+                );
+            }
+            String assetPath = "www/" + clean;
+            try {
+                AssetManager am = getAssets();
+                InputStream stream = am.open(assetPath);
+                String mime = getMimeType(clean);
+                String encoding = (mime.startsWith("text/") || mime.equals("application/javascript") || mime.equals("application/json") || mime.equals("image/svg+xml"))
+                    ? "UTF-8"
+                    : null;
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Access-Control-Allow-Origin", "*");
+                headers.put("Cache-Control", "no-store");
+                return new WebResourceResponse(mime, encoding, 200, "OK", headers, stream);
+            } catch (IOException e) {
+                return new WebResourceResponse(
+                    "text/plain", "UTF-8", 404, "Not Found",
+                    new HashMap<>(), new ByteArrayInputStream(("Not found: " + clean).getBytes(StandardCharsets.UTF_8))
+                );
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri uri = request.getUrl();
+            if (uri == null) return false;
+            if (VIRTUAL_HOST.equalsIgnoreCase(uri.getHost()) || "file".equalsIgnoreCase(uri.getScheme())) {
+                return false;
+            }
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Exception ignored) {}
+            return true;
         }
     }
 
@@ -164,14 +229,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean downloadAndInstallUpdate(String apkUrl) {
             if (apkUrl == null || !apkUrl.startsWith("https://")) return false;
+            // Opens official release URL in system browser so APK avoids risky REQUEST_INSTALL_PACKAGES flag!
             try {
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(apkUrl));
-                req.setTitle("APHYN LIES Update");
-                req.setDescription("Descargando nueva versión...");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, "APHYN-LIES-Update.apk");
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                activeDownloadId = dm.enqueue(req);
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
                 return true;
             } catch (Exception e) {
                 return false;
@@ -196,10 +258,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (downloadReceiver != null) {
-            try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {}
+        if (webView != null) {
+            try { webView.destroy(); } catch (Exception ignored) {}
         }
-        if (webView != null) webView.destroy();
         super.onDestroy();
     }
 }

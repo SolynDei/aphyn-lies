@@ -9,99 +9,15 @@ import { unlockNewAchievements } from "../../data/achievements.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
 import { openM3RShop } from "../../ui/m3r-shop-ui.js";
-import {
-    getRefugioHubGreeting, getRefugioBribeDialogue, getRefugioNoGiftsDialogue,
-    resolveRefugioDialogue, getRefugioNotification
-} from "../../dialogue/refugio.js";
-import { getGiftReactionScene } from "../../dialogue/reactions/gifts.js";
-import {
-    getFirstShopMeetingLines, getShopIntroLines, getShopReturnLines,
-    getShopBrokeLines, getShopPurchaseLines
-} from "../../dialogue/shop.js";
-import { rebuildRefugioStations, refreshRefugioNotif } from "./refugio.js";
+import { openSaphyConsole } from "../../ui/saphy-console-ui.js";
+import { rebuildRefugioStations } from "./refugio.js";
 
 export function openSaphynielPanel(g) {
-    const giftCount = g.save.gifts.length;
-    const bribeText = g.save.bribeActive ? "Ofrecer 3 Flores (Soborno activo)" : `Ofrecer 3 Flores (${g.save.flores}/3)`;
-    const greet = getRefugioHubGreeting(g.save);
-    const notif = getRefugioNotification(g.save);
-    const talkLabel = notif ? `Hablar con Saphyniel [${notif.badge}]` : "Hablar con Saphyniel";
-
-    g.ui.showVN([{
-        speaker: "SAPHYNIEL",
-        portrait: greet.portrait,
-        text: greet.text,
-        choices: [
-            {
-                label: talkLabel,
-                onPick: () => setTimeout(() => {
-                    const ev = resolveRefugioDialogue(g.save, true, (pts) => g.notifyInstability(pts));
-                    if (ev?.lines?.length) {
-                        g.ui.showVN(ev.lines, ev.meta || "SAPHYNIEL // ENLACE", () => refreshRefugioNotif(g), { affinity: g.save.affinity || 0 });
-                    }
-                }, 10)
-            },
-            {
-                label: bribeText,
-                onPick: () => {
-                    if (g.save.bribeActive) {
-                        setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("active"), "SOBORNO ACTIVO"), 10);
-                        return;
-                    }
-                    if (g.save.flores < 3) {
-                        setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("no_flowers"), "FLORES INSUFICIENTES"), 10);
-                        return;
-                    }
-                    g.save.flores -= 3; g.save.bribeActive = true;
-                    g.save.stats.flowersGiven = (g.save.stats.flowersGiven || 0) + 3;
-                    persistSave(g.save); g.syncHUD(); g.audio.playSfx("crystal");
-                    setTimeout(() => g.ui.showVN(getRefugioBribeDialogue("accepted"), "SOBORNO ACEPTADO", () => refreshRefugioNotif(g)), 10);
-                }
-            },
-            {
-                label: `Regalar un Obsequio (${giftCount})`,
-                onPick: () => {
-                    if (giftCount <= 0) {
-                        setTimeout(() => g.ui.showVN(getRefugioNoGiftsDialogue(), "SIN OBSEQUIOS"), 10);
-                    } else setTimeout(() => openGiftPickerPanel(g), 10);
-                }
-            },
-            { label: "Olvídalo...", onPick: () => {} }
-        ]
-    }], "REFUGIO // ENLACE ACTIVO", null, { affinity: g.save.affinity || 0 });
+    openSaphyConsole(g, "talk");
 }
 
 export function openGiftPickerPanel(g) {
-    const giftCounts = {};
-    g.save.gifts.forEach((id) => { giftCounts[id] = (giftCounts[id] || 0) + 1; });
-    const cards = [];
-    Object.entries(giftCounts).forEach(([id, count]) => {
-        const gift = GIFT_CATALOG[id];
-        if (!gift) return;
-        cards.push({
-            tagHtml: `${iconHtml("gift")} RELIQUIA (x${count})`,
-            title: `Regalar ${gift.name}`, desc: gift.desc,
-            costHtml: `${iconHtml("gift")} ENTREGAR`,
-            onSelect: () => {
-                const idx = g.save.gifts.indexOf(id);
-                if (idx >= 0) g.save.gifts.splice(idx, 1);
-                const scene = getGiftReactionScene(id, gift, g.save);
-                g.save.affinity += gift.hearts;
-                if (!g.save.stats.giftsGiven) g.save.stats.giftsGiven = {};
-                g.save.stats.giftsGiven[id] = true;
-                const instDelta = addInstability(g.save, gift.instability || 8);
-                persistSave(g.save); g.syncHUD(); g.ui.closePanel(); g.audio.playSfx("seal");
-                if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
-                if (instDelta > 0) g.notifyInstability(instDelta);
-                else g.notifyBondShift();
-                g.ui.showVN(scene.lines, scene.meta || "RELIQUIA ENTREGADA", () => refreshRefugioNotif(g), { affinity: g.save.affinity || 0 });
-            }
-        });
-    });
-    g.ui.openPanel({
-        kicker: `${iconHtml("gift")} ELEGIR OBSEQUIO`,
-        title: "ENTREGAR RELIQUIA", desc: "Selecciona qué Obsequio quieres enviar por la escotilla.", cards
-    });
+    openSaphyConsole(g, "gifts");
 }
 
 export function openFlowersPanel(g) {

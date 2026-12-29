@@ -244,6 +244,9 @@ export function playVoiceClip(audio, src, { volMult = 1.0, fallbackDurSec = 5.0,
 
     const playDecoded = (buf) => {
         if (stopped || !audio.ctx || !audio.voiceBus) return;
+        if (audio.ctx.state === "suspended") {
+            try { audio.ctx.resume?.().catch?.(() => {}); } catch {}
+        }
         totalDur = buf.duration || totalDur;
         srcNode = audio.ctx.createBufferSource();
         srcNode.buffer = buf;
@@ -268,7 +271,7 @@ export function playVoiceClip(audio, src, { volMult = 1.0, fallbackDurSec = 5.0,
             el.addEventListener("ended", () => finishOnce(true), { once: true });
             el.addEventListener("error", () => finishOnce(false), { once: true });
             wallStartMs = performance.now();
-            el.play().catch(() => {});
+            el.play().catch(() => finishOnce(false));
         } catch {
             finishOnce(false);
         }

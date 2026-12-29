@@ -288,8 +288,11 @@ export function fireDashSkill(g) {
 
     const mv = g.getMoveVector();
     const mLen = Math.hypot(mv.x, mv.y);
-    const dx = mLen > 0.08 ? mv.x / mLen : Math.sin(g.ship.angle);
-    const dy = mLen > 0.08 ? mv.y / mLen : -Math.cos(g.ship.angle);
+    const dirOverride = g._skillAimDir && Math.hypot(g._skillAimDir.x, g._skillAimDir.y) > 0.1
+        ? g._skillAimDir
+        : null;
+    const dx = dirOverride ? dirOverride.x : (mLen > 0.08 ? mv.x / mLen : Math.sin(g.ship.angle));
+    const dy = dirOverride ? dirOverride.y : (mLen > 0.08 ? mv.y / mLen : -Math.cos(g.ship.angle));
     const startX = g.ship.x, startY = g.ship.y;
 
     const speed = isPhase ? 840 : 710;

@@ -5,10 +5,12 @@
 import { HP_PER_HEART } from "../../data/enemies-config.js";
 import { createBaseRunStats } from "../../data/catalog.js";
 
-// Temporary MP3s using Aphyn's Phase 1 & Phase 2 tracks — swap to deux_fase1/2.mp3 when ready!
+// Only Fase 1 (148.6 BPM) & Fase 2 (148.7 BPM) are used for Deux (Fase 3 is reserved for the secret finale!).
 export const DEUX_MP3_P1 = "assets/audio/bgm/boss-music-fase1.mp3";
 export const DEUX_MP3_P2 = "assets/audio/bgm/boss-music-fase2.mp3";
 export const DEUX_INTRO_BOOM_MP3 = "assets/audio/boom.mp3";
+export const DEUX_INTRO_MUSIC_CUE_SEC = 14.58; // Exact breath before Deux's final sentence in deux_intro.mp3
+export const DEUX_P2_START_OFFSET = 2.38;      // Lands cleanly on Fase 2's full drop (2.45s)
 export const DEUX_BEAT_MARKS = [12, 24, 36, 48, 60];
 
 export const DEUX_W = 680;
@@ -150,6 +152,15 @@ export function createDeuxState(phase = 1, skipIntro = false) {
         introT: 0,
         introStage: 0,
         introDialogueShown: false,
+        introMusicStarted: false,
+        introClockTimer: 0.25,
+        introClockAlt: false,
+        p2Preloaded: isP2,
+        pendingAct: null,
+        pendingActWait: 0,
+        beatClock: null,
+        beatPulse: 0,
+        barPulse: 0,
         crackBeatTimer: 0,
         spaceAscentActive: false,
         spaceAscentT: 0,

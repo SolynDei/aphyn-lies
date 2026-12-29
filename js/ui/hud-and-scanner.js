@@ -741,7 +741,7 @@ export function renderScannerOverlay(g) {
 export function updateCombatLockOn(g) {
     const uiOpen = g.ui.isBusy() || !document.getElementById("settings-modal").classList.contains("hidden");
     if (!g.mouseView.active || uiOpen || g.mode !== "COMBAT" || g.enemies.length === 0) {
-        g.lockedEnemy = null;
+        if (!g.save?.settings?.autoAim) g.lockedEnemy = null;
         return;
     }
     const mw = g.r2d.viewportToWorld(g.mouseView.x, g.mouseView.y);
@@ -821,7 +821,7 @@ export function renderCustomCursor(g, dt, nowSec) {
 
     const rotDeg = ((nowSec * (locked ? 165 : 95)) % 360).toFixed(1);
     const r = g.reticleRad.toFixed(1);
-    const col = locked ? "#ff4858" : "#f4f2ea";
+    const col = locked ? (g.save?.settings?.autoAim ? "#6ee7ff" : "#ff4858") : "#f4f2ea";
     const subCol = locked ? "#f4f2ea" : "#dcd6c2";
 
     // Persistent hollow white cooldown circle beside the 3-vector triangle (matches real game & Squad Prologue Dash!)

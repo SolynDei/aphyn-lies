@@ -137,6 +137,7 @@ export function makeDefaultStats() {
         lampsBroken: 0,
         barrelsExploded: 0,
         flowersGiven: 0,
+        petalsGiven: 0,
         shopBuys: 0,
         minigamesCleared: 0,
         secretsBroken: 0,
@@ -174,9 +175,14 @@ export const DEFAULT_SAVE = {
     instability: 0,            // Pilot Divergence / Software Instability (0..100)
     lastDeath: null,
     flores: 2,
+    petals: 0,
     gifts: [],
     affinity: 0,
     bribeActive: false,
+    petalGiftBonusActive: false,
+    topicsRead: {},
+    memoriesUnlocked: {},
+    chessPuzzlesSolved: {},
     unlockedGreenhouse: false, // Unlocked ONLY with Flowers (4 Flores) via Flower Chute!
     unlockedWing: false,       // Armory — Unlocked ONLY with Flowers (6 Flores) via Flower Chute!
     unlockedLounge: false,     // South Resting Lounge — NO Flowers needed! Opened remotely by Saphyniel during restoration briefing!
@@ -217,6 +223,8 @@ export const DEFAULT_SAVE = {
         sfxVolume: 0.88,
         voiceVolume: 0.90,
         touchMode: "auto",
+        autoAim: false,
+        scaleMode: "expand",
         crtEnabled: true,
         classicVnBox: false,
         uniqueBgm: false
@@ -362,12 +370,15 @@ function parseSavePayload(raw) {
 
         const rawSettings = toPlainObj(parsed.settings);
         const validTouchModes = new Set(["auto", "on", "off"]);
+        const validScaleModes = new Set(["expand", "classic", "frame"]);
         const settings = {
             volume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.volume, base.settings.volume))),
             musicVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.musicVolume, base.settings.musicVolume))),
             sfxVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.sfxVolume, base.settings.sfxVolume))),
             voiceVolume: Math.max(0, Math.min(1, toFiniteNum(rawSettings.voiceVolume, base.settings.voiceVolume))),
             touchMode: validTouchModes.has(rawSettings.touchMode) ? rawSettings.touchMode : base.settings.touchMode,
+            autoAim: Boolean(rawSettings.autoAim),
+            scaleMode: validScaleModes.has(rawSettings.scaleMode) ? rawSettings.scaleMode : base.settings.scaleMode,
             crtEnabled: rawSettings.crtEnabled === undefined ? base.settings.crtEnabled : Boolean(rawSettings.crtEnabled),
             classicVnBox: Boolean(rawSettings.classicVnBox),
             uniqueBgm: Boolean(rawSettings.uniqueBgm)
@@ -459,8 +470,13 @@ function parseSavePayload(raw) {
             highestFloor: Math.max(1, toNonNegInt(parsed.highestFloor, 1)),
             instability: Math.max(0, Math.min(100, toFiniteNum(parsed.instability, 0))),
             flores: parsed.flores === undefined ? base.flores : toNonNegInt(parsed.flores, 0),
+            petals: toNonNegInt(parsed.petals, 0),
             affinity: toNonNegInt(parsed.affinity, 0),
             bribeActive: Boolean(parsed.bribeActive),
+            petalGiftBonusActive: Boolean(parsed.petalGiftBonusActive),
+            topicsRead: { ...toPlainObj(parsed.topicsRead) },
+            memoriesUnlocked: { ...toPlainObj(parsed.memoriesUnlocked) },
+            chessPuzzlesSolved: { ...toPlainObj(parsed.chessPuzzlesSolved) },
             unlockedGreenhouse: Boolean(parsed.unlockedGreenhouse),
             unlockedWing: Boolean(parsed.unlockedWing),
             unlockedLounge: Boolean(parsed.unlockedLounge || refugioQuest.micFound || refugioQuest.micInstalled || refugioQuest.locatorGiven),

@@ -10,7 +10,8 @@ import { persistSave } from "../../core/save.js";
 import { unlockNewAchievements } from "../../data/achievements.js";
 import { pushPickupPulse } from "../../ui/hud-and-scanner.js";
 import { enterDeuxAftermath } from "../boss-aftermath.js";
-import { DEUX_MP3_P1, DEUX_INTRO_BOOM_MP3, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
+import { DEUX_MP3_P1, DEUX_MP3_P2, DEUX_INTRO_BOOM_MP3, DEUX_CAM_DEFAULTS, DEUX_TIMINGS } from "./constants.js";
+import { resetBeatClock, DEUX_TRACK_GRID } from "./beat-clock.js";
 import { setDeuxRadioLine } from "./attacks.js";
 import {
     DEUX_P1_TITLE_CARD, DEUX_RADIO_LINES,
@@ -23,6 +24,9 @@ export function startDeuxIntro(g, d, boss) {
     d.introT = 0;
     d.introStage = 0;
     d.introDialogueShown = false;
+    d.introMusicStarted = false;
+    d.introClockTimer = 0.25;
+    d.introClockAlt = false;
     boss.x = 0;
     boss.y = -152;
     boss.faceAng = -Math.PI / 2; // Facing north toward the giant frozen 04:17 monitor wall!
@@ -52,7 +56,13 @@ export function finishDeuxIntro(g, d, boss) {
     }
     d.impactFrame = 0.18;
     g.r2d?.addShake?.(8);
-    g.audio?.playSpecialTrack?.(DEUX_MP3_P1, 0.56);
+    resetBeatClock(d, 1);
+    // Seamlessly reuse DEUX_MP3_P1 if already swelling beneath Deux's final sentence, or start immediately!
+    g.audio?.playSpecialTrack?.(DEUX_MP3_P1, 0.58, {
+        filterHz: 20000,
+        targetGainMult: 1.0,
+        fadeInSec: d.introMusicStarted ? 0.42 : 0
+    });
     g.events?.emit?.("boss:presentation", DEUX_P1_TITLE_CARD);
     g.audio?.playOneShot?.(DEUX_INTRO_BOOM_MP3, 1.0);
 }
@@ -60,6 +70,16 @@ export function finishDeuxIntro(g, d, boss) {
 export function updateDeuxIntro(g, d, boss, rawDt) {
     d.introT += rawDt;
     if (boss && boss.bowTimer > 0) boss.bowTimer = Math.max(0, boss.bowTimer - rawDt);
+
+    // Subtle 04:17 horological pendulum tick locked to half-time of Fase 1 (148.6 BPM) until music enters!
+    if (!d.introMusicStarted) {
+        d.introClockTimer -= rawDt;
+        if (d.introClockTimer <= 0) {
+            d.introClockTimer += DEUX_TRACK_GRID[1].beatSec * 2;
+            g.audio?.playSfx?.("deux_clock_tick", { alt: d.introClockAlt, intensity: 0.65 });
+            d.introClockAlt = !d.introClockAlt;
+        }
+    }
 
     // Shot 2: Glide down onto scarred MK-02 chassis + turn + respectful knight bow!
     if (d.introStage === 0 && d.introT >= DEUX_TIMINGS.introWallPanSec) {
@@ -92,7 +112,19 @@ export function updateDeuxIntro(g, d, boss, rawDt) {
         d.introDialogueShown = true;
         const lines = getDeuxIntroLines({
             save: g.save,
-            onInstability: (pts) => g.notifyInstability?.(pts)
+            onInstability: (pts) => g.notifyInstability?.(pts),
+            onMusicCue: () => {
+                if (d.introMusicStarted || !d.introActive) return;
+                d.introMusicStarted = true;
+                // Begin Fase 1 softly beneath Deux's final sentence so its 3.06s natural swell peaks right on cue!
+                g.audio?.playSpecialTrack?.(DEUX_MP3_P1, 0.58, {
+                    filterHz: 950,
+                    fadeInSec: 3.0,
+                    targetGainMult: 0.62
+                });
+                g.audio?.setSpecialMusicFilter?.(4200, 3.0);
+                g.audio?.playSfx?.("deux_beat_pulse", { intensity: 0.72 });
+            }
         });
         if (g.ui?.showVN) {
             g.ui.showVN(lines, "PLAZA 04:17 // MODELO MK-02", () => finishDeuxIntro(g, d, boss));
@@ -111,6 +143,9 @@ export function triggerDeuxCrackBeat(g, d, boss) {
     g.r2d?.addFlash?.(0.45, "255, 196, 130");
     g.r2d?.addShake?.(16);
     g.audio?.playSfx?.("glass");
+    g.audio?.playSfx?.("deux_clash_snap");
+    g.audio?.setSpecialMusicFilter?.(1150, 0.22);
+    g.audio?.setSpecialMusicGain?.(0.76, 0.20);
     const rl = DEUX_RADIO_LINES.p1_50;
     setDeuxRadioLine(d, rl.speaker, rl.text, rl.color, 4.2, g.audio, rl.voiceSrc);
 }
@@ -162,6 +197,9 @@ export function triggerDeuxSpaceAscent(g, d, boss) {
     g.r2d?.addFlash?.(0.45, "210, 232, 255");
     g.r2d?.addShake?.(16);
     g.audio?.playSfx?.("thunder");
+    // Keep Fase 2 continuous: submerge softly under LPF during the 3 ascent lines!
+    g.audio?.setSpecialMusicFilter?.(680, 0.75);
+    g.audio?.setSpecialMusicGain?.(0.32, 0.65);
 }
 
 function finishDeuxSpaceAscent(g, d, boss) {
@@ -189,6 +227,10 @@ function finishDeuxSpaceAscent(g, d, boss) {
     g.r2d?.addFlash?.(0.62, "205, 228, 255");
     g.r2d?.addShake?.(20);
     g.audio?.playSfx?.("thunder");
+    g.audio?.playOneShot?.(DEUX_INTRO_BOOM_MP3, 0.96);
+    // Slam Fase 2 wide open on orbital breach!
+    g.audio?.setSpecialMusicFilter?.(20000, 0.28);
+    g.audio?.setSpecialMusicGain?.(1.0, 0.26);
     g.events?.emit?.("boss:presentation", {
         kicker: "ÓRBITA PROFUNDA // SIN GRAVEDAD",
         name: "DEUX DEI",
@@ -218,6 +260,9 @@ export function updateDeuxSpaceAscent(g, d, boss, rawDt) {
             g.r2d?.addFlash?.(0.45, "156, 230, 242");
             g.r2d?.addShake?.(15);
             g.audio?.playSfx?.("crystal");
+            g.audio?.playSfx?.("deux_transition_riser", { dur: DEUX_TIMINGS.spaceBreachSec });
+            g.audio?.setSpecialMusicFilter?.(5200, DEUX_TIMINGS.spaceBreachSec);
+            g.audio?.setSpecialMusicGain?.(0.82, DEUX_TIMINGS.spaceBreachSec);
         };
         const lines = getDeuxSpaceAscentLines();
         if (g.ui?.showVN) g.ui.showVN(lines, "ASCENSO ORBITAL // 04:17", beginBreach);
@@ -284,8 +329,11 @@ export function startDeuxDefeat(g, boss) {
         g.ship.y = 32;
         g.ship.angle = Math.PI / 2;
     }
-    // Silence immediately — NO huge explosion!
-    if (g.audio?.specialAudio) {
+    // Emotional low-pass collapse + sub-drop instead of abrupt digital cut!
+    g.audio?.playSfx?.("deux_sub_collapse");
+    if (g.audio?.fadeStopSpecialTrack) {
+        g.audio.fadeStopSpecialTrack(1.15, 180);
+    } else if (g.audio?.specialAudio) {
         try { g.audio.specialAudio.pause(); } catch {}
         g.audio.specialAudio = null;
     }

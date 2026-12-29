@@ -54,7 +54,9 @@ export function startDeuxClash(g, boss, { isFinal = false } = {}) {
     d.targetLetterbox = isFinal ? 0.88 : 0.72;
     g.r2d?.addShake?.(isFinal ? 15 : 11);
     g.r2d?.addFlash?.(0.26, isP2 ? "255, 229, 150" : "156, 230, 242");
-    g.audio?.playSfx?.("enemy_sniper_lock");
+    g.audio?.playSfx?.("deux_clash_snap");
+    g.audio?.setSpecialMusicFilter?.(1450, 0.25);
+    g.audio?.setSpecialMusicGain?.(0.82, 0.20);
     g.ui?.toast?.(isFinal ? "¡ÚLTIMO CHOQUE EN EL ESPACIO! ¡PULSA CLIC RÁPIDO!" : "¡CHOQUE DE PODERES! PULSA CLIC O ESPACIO");
     return true;
 }
@@ -102,6 +104,10 @@ export function updateDeuxClash(g, d, rawDt) {
     cl.t += rawDt;
     cl.pulse = Math.max(0, cl.pulse - rawDt * 4.5);
     cl.progress = Math.max(0, cl.progress - cl.pushback * rawDt);
+    // Open filter brightness dynamically as player pushes Deux back toward victory!
+    const dynHz = 1350 + Math.pow(Math.max(0, Math.min(1, cl.progress)), 1.5) * 18650;
+    g.audio?.setSpecialMusicFilter?.(dynHz, 0.12);
+    g.audio?.setSpecialMusicGain?.(0.82 + cl.progress * 0.26, 0.12);
     d.camTarget = {
         x: (cl.progress - 0.5) * 110,
         y: 0,
@@ -127,6 +133,8 @@ export function resolveDeuxClash(g, playerWon) {
 
     if (playerWon) {
         d.impactFrame = wasFinal ? 0.34 : 0.24;
+        g.audio?.setSpecialMusicFilter?.(20000, 0.18);
+        g.audio?.setSpecialMusicGain?.(1.0, 0.18);
         g.r2d?.addFlash?.(wasFinal ? 0.7 : 0.5, "230, 250, 255");
         g.r2d?.addShake?.(wasFinal ? 22 : 18);
         g.r2d?.addChroma?.(10);
@@ -147,6 +155,8 @@ export function resolveDeuxClash(g, playerWon) {
         g.ui?.toast?.("¡CHOQUE GANADO! VENTANA DE DAÑO ABIERTA");
     } else {
         g.r2d?.addFlash?.(0.38, "255, 72, 92");
+        g.audio?.setSpecialMusicFilter?.(20000, 0.55);
+        g.audio?.setSpecialMusicGain?.(1.0, 0.45);
         g.r2d?.addShake?.(15);
         g.r2d?.spawnRing?.(g.ship.x, g.ship.y, "#ff5c72", 150);
         g.audio?.playSfx?.("enemy_mortar_boom");

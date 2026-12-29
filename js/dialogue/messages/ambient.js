@@ -28,6 +28,7 @@ const WARM_GREETINGS = [
     { portrait: "neutral",   text: "Canal abierto. Tómate el tiempo que necesites aquí arriba antes de volver a bajar." }
 ];
 
+// Channel 4 — Warm, non-tutorial character banter & greetings (guides moved to ME SIENTO PERDIDO!)
 export function getRefugioHubGreeting(save) {
     const aff = save?.affinity || 0;
     const pool = aff >= 4 ? WARM_GREETINGS : (aff >= 2 ? MID_GREETINGS : COLD_GREETINGS);
@@ -41,9 +42,9 @@ export function getRefugioBribeDialogue(status = "accepted") {
         return [{ speaker: "SAPHYNIEL", portrait: "smug", text: "Ya tenemos un trato activo para tu próximo descenso. No seas impaciente." }];
     }
     if (status === "no_flowers") {
-        return [{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "¿Sin 3 Flores? Cultiva algunas en el Invernadero o tráemelas del Búnker primero." }];
+        return [{ speaker: "SAPHYNIEL", portrait: "deadpan", text: "Con un Pétalo Lunar del Invernadero basta. No hace falta gastar tus Flores." }];
     }
-    return [{ speaker: "SAPHYNIEL", portrait: "happy", text: "Hmm... qué aroma tan dulce tienen estas Flores. Trato hecho: empezarás tu siguiente descenso con +25% de daño." }];
+    return [{ speaker: "SAPHYNIEL", portrait: "happy", text: "Hmm... qué aroma tan dulce tiene este Pétalo Lunar. Saldrás con ánimo y un escudo ligero extra." }];
 }
 
 export function getRefugioNoGiftsDialogue() {
@@ -54,14 +55,14 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
     const aff = save?.affinity || 0;
     const div = getDivergenceTier(save);
 
-    // Affinity 0-1: Cold, distant operational exchanges
+    // Affinity 0-1: Cold, distant operational exchanges (zero dry system tutorials!)
     if (aff < 2) {
         const coldPool = [
             [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: "neutral",
-                    text: "Los registros indican actividad constante en el Piso 1. Si no purgas el Tablero con regularidad, las piezas se saturan y bloquean el acceso.",
+                    text: "Las cuatro cámaras del Refugio permanecen encendidas por protocolo del Relicario. No requieren tu atención.",
                     choices: [
                         {
                             label: div === "low" ? "«Recibido. Mantendré los niveles estables.»" : "«¿Cuánto tiempo llevas vigilando esto sola?»",
@@ -78,76 +79,14 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                 {
                     speaker: "SAPHYNIEL",
                     portrait: "serious",
-                    text: "Recuerda revisar la Armería si consigues suficientes Flores o méritos. Un chasis sin mejoras no aguantará los pisos profundos."
+                    text: "Si necesitas saber qué falta por reparar o hacia dónde bajar, revisa la pestaña «ME SIENTO PERDIDO». Este canal es solo para el turno."
                 }
             ],
             [
                 {
                     speaker: "SAPHYNIEL",
                     portrait: "neutral",
-                    text: "Las cuatro cámaras del Refugio permanecen encendidas por protocolo del Relicario. No requieren tu atención."
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "serious",
-                    text: "Los pedestales de la Armería responden únicamente a Flores Lunares o méritos de sector. Elige el módulo armamentístico que mejor cubra tus carencias.",
-                    choices: [
-                        {
-                            label: "«Entendido. Adaptaré el armamento al sector.»",
-                            replyPortrait: "neutral",
-                            reply: "Correcto. Cada arma tiene un perfil balístico distinto."
-                        },
-                        {
-                            label: "«¿Quién diseñó esos pedestales en el ala este?»",
-                            onPick: () => { addInstability(save, 5); onInstability?.(5); },
-                            replyPortrait: "serious",
-                            reply: "Equipo estándar del Relicario para intercambio modular. No requiere análisis adicional."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "neutral",
-                    text: "Las Habilidades Lunares consumen piezas de sector para ensamblarse. Una vez equipadas, permiten romper formaciones densas sin gastar munición principal.",
-                    choices: [
-                        {
-                            label: "«Buscaré las piezas faltantes en los cofres.»",
-                            replyPortrait: "neutral",
-                            reply: "Procede. Un módulo secundario operativo eleva tus probabilidades de retorno."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "serious",
-                    text: "Si activas Pactos de Descenso en el altar del Salón Central, la presión hostil aumentará junto con el rendimiento de Oro y Flores.",
-                    choices: [
-                        {
-                            label: "«Ajustaré el calor según la incursión.»",
-                            replyPortrait: "neutral",
-                            reply: "Decisión prudente. No actives más carga de la que tu chasis pueda soportar."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "neutral",
-                    text: "Entre sectores profundos pueden abrirse Brechas de Vuelo. Si destruyes los pilares bloqueados y recoges sus orbes de datos, obtendrás recursos extra.",
-                    choices: [
-                        {
-                            label: "«Mantendré los propulsores listos.»",
-                            replyPortrait: "neutral",
-                            reply: "Asegura una trayectoria limpia y evita impactos innecesarios."
-                        }
-                    ]
+                    text: "Otro ciclo en calma tras el vidrio. Al menos las luces no están parpadeando hoy."
                 }
             ]
         ];
@@ -156,7 +95,7 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
         return pick;
     }
 
-    // Affinity 2-3: Dry humor, sarcasm, subtle warmth
+    // Affinity 2-3: Dry humor, sarcasm, subtle warmth (zero system tutorials!)
     if (aff < 4) {
         const midPool = [
             [
@@ -211,78 +150,6 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         }
                     ]
                 }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "smug",
-                    text: "Si ya abriste la Armería, echa un vistazo a los pedestales de armas. No te quedes atado al Pulso Estándar solo por costumbre.",
-                    choices: [
-                        {
-                            label: "«El Pulso sigue siendo fiable.»",
-                            replyPortrait: "neutral",
-                            reply: "Fiable sí, emocionante no mucho. Prueba otra arma cuando reúnas Flores."
-                        },
-                        {
-                            label: "«¿Cuál te gusta más ver en acción?»",
-                            onPick: () => { addInstability(save, 5); onInstability?.(5); },
-                            replyPortrait: "neutral",
-                            reply: "La Lanza tiene un trazo muy limpio desde las cámaras. Aunque todas cumplen bien su función."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "neutral",
-                    text: "Esas Habilidades Lunares que ensamblamos con piezas del Búnker tienen un brillo bastante particular... ¿sientes el cambio cuando activas una?",
-                    choices: [
-                        {
-                            label: "«Sí, el chasis responde al instante.»",
-                            replyPortrait: "happy",
-                            reply: "Bien. No es poca cosa mantener módulos tan antiguos funcionando así de fino."
-                        },
-                        {
-                            label: "«Solo es otro sistema de combate.»",
-                            replyPortrait: "smug",
-                            reply: "Qué seco eres a veces. Y aun así te salva el pellejo en cada sala."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "smug",
-                    text: "El Altar de Pactos de Descenso está ahí si te parece que el Búnker se volvió demasiado fácil. Pero luego no te quejes si M3R te cobra Tarifa de Turno.",
-                    choices: [
-                        {
-                            label: "«Un poco de calor extra viene bien.»",
-                            replyPortrait: "smug",
-                            reply: "Presumido. Al menos ese multiplicador de recompensas te llenará los bolsillos."
-                        },
-                        {
-                            label: "«Prefiero bajar sin pactos por ahora.»",
-                            replyPortrait: "neutral",
-                            reply: "Sensato. Ya tendrás tiempo de ponerte a prueba."
-                        }
-                    ]
-                }
-            ],
-            [
-                {
-                    speaker: "SAPHYNIEL",
-                    portrait: "surprised",
-                    text: "Esas Brechas de Vuelo entre los pisos profundos parecen circuitos de emergencia... pero con bastante más chatarra flotando en medio.",
-                    choices: [
-                        {
-                            label: "«Los orbes de datos valen la maniobra.»",
-                            replyPortrait: "happy",
-                            reply: "Totalmente. Y si pasas sin un rasguño, el bono de salida sabe aún mejor."
-                        }
-                    ]
-                }
             ]
         ];
         const pick = midPool[banterCursor % midPool.length];
@@ -322,68 +189,6 @@ export function getAmbientRefugioBanter(save, onInstability = null) {
                         label: "«Prometo esquivar mejor.»",
                         replyPortrait: "smug",
                         reply: "Más te vale... que te estoy vigilando desde todas las esquinas."
-                    }
-                ]
-            }
-        ],
-        [
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "happy",
-                text: "Cuando pasas por los pedestales de la Armería y cambias de arma, el brillo de la sala hasta me anima el turno aquí arriba.",
-                choices: [
-                    {
-                        label: "«¿Tienes algún pedestal favorito?»",
-                        onPick: () => { addInstability(save, 5); onInstability?.(5); },
-                        replyPortrait: "happy",
-                        reply: "Cualquiera que te traiga de vuelta entero al Refugio. Aunque ver despejar balas en limpio siempre impresiona."
-                    },
-                    {
-                        label: "«Seguiré probando combinaciones nuevas.»",
-                        replyPortrait: "smug",
-                        reply: "Eso espero. ¡Sorpréndeme en el próximo descenso!"
-                    }
-                ]
-            }
-        ],
-        [
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "happy",
-                text: "Me encanta ver cómo las Habilidades Lunares responden cuando estás rodeado. Es como si tu nave y las piezas antiguas hablaran el mismo idioma.",
-                choices: [
-                    {
-                        label: "«Nos cubren la espalda cuando más importa.»",
-                        replyPortrait: "happy",
-                        reply: "Exacto... y mientras pueda ajustar los sistemas desde aquí, nunca vas a bajar sin respaldo."
-                    }
-                ]
-            }
-        ],
-        [
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "worried",
-                text: "Si vas a activar Pactos de Descenso antes de bajar, prométeme que revisarás bien tus mejoras primero. Quiero que vuelvas con Flores, no con el chasis humeando.",
-                choices: [
-                    {
-                        label: "«Trato hecho. Volveré entero.»",
-                        replyPortrait: "happy",
-                        reply: "Más te vale... estaré pendiente del monitor en todo momento."
-                    }
-                ]
-            }
-        ],
-        [
-            {
-                speaker: "SAPHYNIEL",
-                portrait: "happy",
-                text: "Cuando cruzas una Brecha de Vuelo entre sectores, tu trazado parece una estrella fugaz en mi radar. Qué limpio despejas esos pilares.",
-                choices: [
-                    {
-                        label: "«Con tu guía del enlace es más fácil.»",
-                        replyPortrait: "happy",
-                        reply: "Tú haces la parte difícil allá abajo. Pero... gracias por decirlo."
                     }
                 ]
             }

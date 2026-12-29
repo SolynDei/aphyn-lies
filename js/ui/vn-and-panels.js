@@ -157,6 +157,8 @@ export class UIController {
             || !document.getElementById("codex-modal")?.classList.contains("hidden")
             || !document.getElementById("bestiary-modal")?.classList.contains("hidden")
             || !document.getElementById("m3r-shop-modal")?.classList.contains("hidden")
+            || !document.getElementById("saphy-console-modal")?.classList.contains("hidden")
+            || !document.getElementById("memory-cg-modal")?.classList.contains("hidden")
             || this.isLogOpen();
     }
 
@@ -348,13 +350,30 @@ export class UIController {
         this.vnVoiceReplaceBuilt = replaceMode ? built : null;
         const fallbackDur = Math.max(0.5, Number(cur.voiceDurationSec) || 5.0);
         this.vnTyping = true;
-        this.vnVoiceLocked = Boolean(cur.voiceLock);
+        const isProtectedVoice = Boolean(
+            cur.voiceSrc && /^(SAPHYNIEL|ENLACE CENTRAL|APHYN|DEUX|\?\?\?)/i.test(String(speaker || "").trim())
+        );
+        this.vnVoiceLocked = Boolean(cur.voiceLock || isProtectedVoice);
         this.vnOverlay.classList.toggle("vn-voice-locked", this.vnVoiceLocked);
+        this._updateFootHint();
         this.vnOverlay.classList.add("vn-speaking");
         this.vnText.classList.add("typing");
 
         let activeSegIdx = -1;
         let finished = false;
+        const firedCues = new Set();
+        const cues = Array.isArray(cur.voiceCues) ? cur.voiceCues : null;
+        const fireDueCues = (t) => {
+            if (!cues) return;
+            for (let ci = 0; ci < cues.length; ci++) {
+                if (firedCues.has(ci)) continue;
+                const cue = cues[ci];
+                if (cue && t >= (Number(cue.t) || 0)) {
+                    firedCues.add(ci);
+                    if (typeof cue.fn === "function") cue.fn(t);
+                }
+            }
+        };
         const finishSync = () => {
             if (finished) return;
             finished = true;
@@ -389,6 +408,7 @@ export class UIController {
         const tick = () => {
             if (finished) return;
             const t = handle ? handle.getTime() : 0;
+            fireDueCues(t);
             const dur = Math.max(0.5, handle?.getDuration?.() || fallbackDur);
             if (this.vnVoiceProgFill) {
                 this.vnVoiceProgFill.style.width = `${Math.max(0, Math.min(100, (t / dur) * 100)).toFixed(1)}%`;

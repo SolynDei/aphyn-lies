@@ -53,7 +53,7 @@ export function getSaphyPowerWakeupDialogue(onPanToMonitoring, onPanBack) {
             silhouettePortrait: "neutral",
             meta: "SAPHYNIEL // SOLO AUDIO",
             voiceSrc: "assets/audio/voice/story/rest_wakeup_intro_a.mp3",
-            voiceDurationSec: 11.24,
+            voiceDurationSec: 10.44,
             voiceVol: 1.12,
             voiceLock: true,
             radioStatic: false,
@@ -64,7 +64,7 @@ export function getSaphyPowerWakeupDialogue(onPanToMonitoring, onPanBack) {
             portrait: "audio_only",
             silhouettePortrait: "serious",
             voiceSrc: "assets/audio/voice/story/rest_wakeup_intro_b.mp3",
-            voiceDurationSec: 11.04,
+            voiceDurationSec: 10.30,
             voiceVol: 1.12,
             voiceLock: true,
             radioStatic: false,
@@ -110,17 +110,17 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             meta: hasVideo ? "MONITOREO // RESTAURACIÓN" : "SOLO AUDIO // RESTAURACIÓN",
             ...(hasVideo && !hasMic ? {
                 voiceSrc: "assets/audio/voice/story/rest_briefing_video_only.mp3",
-                voiceDurationSec: 10.49,
+                voiceDurationSec: 9.48,
                 voiceVol: 1.12,
                 radioStatic: false
             } : (!hasVideo && hasMic ? {
                 voiceSrc: "assets/audio/voice/story/rest_briefing_mic_only.mp3",
-                voiceDurationSec: 6.80,
+                voiceDurationSec: 6.21,
                 voiceVol: 1.12,
                 radioStatic: false
             } : (!hasVideo && !hasMic ? {
                 voiceSrc: "assets/audio/voice/story/rest_briefing_none.mp3",
-                voiceDurationSec: 16.35,
+                voiceDurationSec: 15.08,
                 voiceVol: 1.12,
                 radioStatic: false
             } : {}))),
@@ -140,7 +140,7 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             portrait: portrait("neutral"),
             meta: "COMPUERTA SUR // DESBLOQUEO REMOTO",
             voiceSrc: "assets/audio/voice/story/rest_lounge_door_1.mp3",
-            voiceDurationSec: 8.75,
+            voiceDurationSec: 8.14,
             voiceVol: 1.12,
             radioStatic: false,
             text: "La compuerta de la Zona de Descanso al sur sigue cerrada. Esa no requiere Flores; déjame liberar su cierre magnético ahora mismo...",
@@ -150,7 +150,7 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             speaker: "SAPHYNIEL",
             portrait: portrait("serious"),
             voiceSrc: "assets/audio/voice/story/rest_lounge_door_2.mp3",
-            voiceDurationSec: 6.10,
+            voiceDurationSec: 5.81,
             voiceVol: 1.12,
             radioStatic: false,
             text: "Listo, la compuerta sur ya está abierta. Entra por allí para recoger el micrófono cuando puedas.",
@@ -180,7 +180,7 @@ export function getMonitoringBriefingDialogue(save, callbacks = {}) {
             speaker: "SAPHYNIEL",
             portrait: portrait("neutral"),
             voiceSrc: "assets/audio/voice/story/rest_lounge_idle_hint.mp3",
-            voiceDurationSec: 11.81,
+            voiceDurationSec: 11.41,
             voiceVol: 1.12,
             radioStatic: false,
             text: "Mientras tanto, la Escotilla de Flores ya funciona para reforzar tu chasis. El orden en que repares el monitor o el micrófono no importa, pero el cable de energía es indispensable."
@@ -197,13 +197,13 @@ export function getCableInstalledDialogue(save) {
             portrait: p,
             meta: "ENERGÍA // RESTABLECIDA AL 100%",
             voiceSrc: "assets/audio/voice/story/rest_cable_ok.mp3",
-            voiceDurationSec: 16.68,
+            voiceDurationSec: 15.61,
             voiceVol: 1.12,
             radioStatic: false,
             voiceReplaceSegments: true,
             voiceSegments: [
-                { t: 0.00, end: 8.70, text: "Cable de energía conectado... ¡Por fin! Los generadores del Refugio y las cámaras de vigilancia acaban de estabilizarse al cien por ciento." },
-                { t: 8.85, end: 16.30, text: "A partir de ahora la estación tiene potencia estable. Completa lo que falte de video o micrófono para abrir el enlace completo." }
+                { t: 0.00, end: 8.29, text: "Cable de energía conectado... ¡Por fin! Los generadores del Refugio y las cámaras de vigilancia acaban de estabilizarse al cien por ciento." },
+                { t: 8.43, end: 15.53, text: "A partir de ahora la estación tiene potencia estable. Completa lo que falte de video o micrófono para abrir el enlace completo." }
             ],
             text: "Cable de energía conectado... ¡Por fin! Los generadores del Refugio y las cámaras de vigilancia acaban de estabilizarse al cien por ciento."
         }
@@ -218,7 +218,7 @@ export function getTvRepairedDialogue(save) {
             portrait: "surprised",
             meta: "MONITOR LED // VIDEO EN LÍNEA",
             voiceSrc: "assets/audio/voice/story/rest_tv_ok.mp3",
-            voiceDurationSec: 6.87,
+            voiceDurationSec: 6.54,
             voiceVol: 1.12,
             radioStatic: false,
             text: "*fzzzt...* ¿Ya dio imagen el panel LED? ...Bien, al fin puedes verme en el monitor y no solo escuchar estática."
@@ -229,7 +229,7 @@ export function getTvRepairedDialogue(save) {
             voiceSrc: hasMic
                 ? "assets/audio/voice/story/rest_tv_ok_2_mic.mp3"
                 : "assets/audio/voice/story/rest_tv_ok_2_nomic.mp3",
-            voiceDurationSec: hasMic ? 5.27 : 5.35,
+            voiceDurationSec: hasMic ? 4.91 : 4.97,
             voiceVol: 1.12,
             radioStatic: false,
             text: hasMic
@@ -248,7 +248,7 @@ export function getMicInstalledDialogue(save) {
             portrait: p("surprised"),
             meta: "MICRÓFONO // AUDIO BIDIRECCIONAL",
             voiceSrc: "assets/audio/voice/story/rest_mic_ok.mp3",
-            voiceDurationSec: 5.53,
+            voiceDurationSec: 4.99,
             voiceVol: 1.12,
             radioStatic: false,
             text: "Probando canal de retorno... Sí, ahora te recibo con claridad, unidad.",
@@ -276,14 +276,14 @@ export function getLocatorGrantedDialogue() {
             portrait: "neutral",
             meta: "RESTAURACIÓN COMPLETA // LOCALIZADOR",
             voiceSrc: "assets/audio/voice/story/rest_locator.mp3",
-            voiceDurationSec: 27.25,
+            voiceDurationSec: 25.28,
             voiceVol: 1.12,
             radioStatic: false,
             voiceReplaceSegments: true,
             voiceSegments: [
-                { t: 0.00,  end: 9.85,  portrait: "neutral", text: "Energía al máximo, panel LED operativo y canal de voz estable. Hiciste un trabajo sorprendentemente limpio para ser una unidad recién activada." },
-                { t: 10.10, end: 19.10, portrait: "serious", text: "Toma esto por la escotilla: un Localizador de Nivel. Sin él, yo no puedo rastrear en qué habitación segura o de tienda te encuentras allá abajo." },
-                { t: 19.45, end: 26.85, portrait: "neutral", text: "A partir de tu próximo descenso, nos encontraremos en persona en las habitaciones de tienda de cada nivel para supervisar la purga." }
+                { t: 0.00,  end: 9.24,  portrait: "neutral", text: "Energía al máximo, panel LED operativo y canal de voz estable. Hiciste un trabajo sorprendentemente limpio para ser una unidad recién activada." },
+                { t: 9.48, end: 17.93, portrait: "serious", text: "Toma esto por la escotilla: un Localizador de Nivel. Sin él, yo no puedo rastrear en qué habitación segura o de tienda te encuentras allá abajo." },
+                { t: 18.25, end: 25.20, portrait: "neutral", text: "A partir de tu próximo descenso, nos encontraremos en persona en las habitaciones de tienda de cada nivel para supervisar la purga." }
             ],
             text: "Energía al máximo, panel LED operativo y canal de voz estable.",
             choices: [

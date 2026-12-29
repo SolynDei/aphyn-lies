@@ -5,13 +5,13 @@
 // 100% DOM-free & headless-testable in Node.js!
 
 import { VoxelMap } from "../engine/voxel-map.js";
-import { DEUX_MP3_P2 } from "./deux-boss/constants.js";
 import {
-    DEUX_MP3_P1, DEUX_BEAT_MARKS,
+    DEUX_MP3_P1, DEUX_MP3_P2, DEUX_INTRO_BOOM_MP3, DEUX_P2_START_OFFSET, DEUX_BEAT_MARKS,
     DEUX_W, DEUX_H, DEUX_WALL_PAD, DEUX_NORTH_WALL_Y, DEUX_P1_HP, DEUX_P2_HP,
     DEUX_CAM_DEFAULTS,
     createDeuxBossEntity, createDeuxState, ensureDeuxRun, applySaphyResonanceBuff
 } from "./deux-boss/constants.js";
+import { resetBeatClock, updateBeatClock } from "./deux-boss/beat-clock.js";
 import { resolveDeuxCoverCollision, hitDeuxCover, checkDeuxParryOnHit, hitDeuxEchoPods } from "./deux-boss/arena.js";
 import { updateDeuxHazards, triggerDeuxSlowRain, setDeuxRadioLine } from "./deux-boss/attacks.js";
 import { startDeuxClash, registerDeuxClashClick, updateDeuxClash } from "./deux-boss/clash.js";
@@ -74,13 +74,20 @@ export function startDeuxBoss(g, { startPhase = 1, skipIntro = false } = {}) {
     };
 
     if (phase === 1 && !skipIntro) {
-        if (g.audio?.specialAudio) {
+        if (g.audio?.stopSpecialTrack) g.audio.stopSpecialTrack();
+        else if (g.audio?.specialAudio) {
             try { g.audio.specialAudio.pause(); } catch {}
             g.audio.specialAudio = null;
         }
+        g.audio?.preloadSpecialTrack?.(DEUX_MP3_P1);
         startDeuxIntro(g, g.deux, boss);
     } else {
-        g.audio?.playSpecialTrack?.(phase === 2 ? DEUX_MP3_P2 : DEUX_MP3_P1, 0.56);
+        resetBeatClock(g.deux, phase);
+        g.audio?.playSpecialTrack?.(phase === 2 ? DEUX_MP3_P2 : DEUX_MP3_P1, 0.58, {
+            startAt: phase === 2 ? DEUX_P2_START_OFFSET : 0,
+            filterHz: 20000,
+            targetGainMult: 1.0
+        });
         g.events?.emit?.("boss:presentation", {
             kicker: phase === 2 ? "SUPERFICIE LUNAR // ELEGIDO DE APHYN" : "ZONA 3 // EL ÚLTIMO ANTES DE TI",
             name: phase === 2 ? "DEUX DEI" : "DEUX",
@@ -118,13 +125,28 @@ export function updateDeuxTick(g, dt, rawDt, nowSec) {
     if (d.impactFrame > 0) d.impactFrame = Math.max(0, d.impactFrame - rawDt);
     if (d.breakoutFlash > 0) d.breakoutFlash = Math.max(0, d.breakoutFlash - rawDt * 1.15);
     if (d.slowRainTimer > 0) d.slowRainTimer = Math.max(0, d.slowRainTimer - rawDt);
-    // ~1.0s silent lunar vacuum beat right after shattering bunker roof before starting Phase 2 MP3!
+    // ~0.45s dramatic lunar vacuum beat right after shattering bunker roof before slamming into Phase 2 drop!
     if (d.vacuumHoldTimer > 0 && !d.transforming && !d.defeating) {
         d.vacuumHoldTimer = Math.max(0, d.vacuumHoldTimer - rawDt);
         if (d.vacuumHoldTimer <= 0) {
-            g.audio?.playSpecialTrack?.(DEUX_MP3_P2, 0.58);
+            resetBeatClock(d, 2);
+            g.audio?.playSpecialTrack?.(DEUX_MP3_P2, 0.60, {
+                startAt: DEUX_P2_START_OFFSET,
+                filterHz: 20000,
+                targetGainMult: 1.0
+            });
+            g.audio?.playOneShot?.(DEUX_INTRO_BOOM_MP3, 0.92);
         }
     }
+
+    // Update live 148.6 / 148.7 BPM beat clock during active combat (used for sync attacks & pulsing visuals!)
+    if (!d.introActive && !d.transforming && !d.defeating && d.vacuumHoldTimer <= 0) {
+        updateBeatClock(d, g.audio, rawDt);
+    } else {
+        d.beatPulse = Math.max(0, (d.beatPulse || 0) - rawDt * 4.5);
+        d.barPulse = Math.max(0, (d.barPulse || 0) - rawDt * 2.5);
+    }
+    if (boss) boss._beatPulse = d.beatPulse || 0;
 
     // 2. Defeat cinematic
     if (d.defeating) {
@@ -139,13 +161,15 @@ export function updateDeuxTick(g, dt, rawDt, nowSec) {
         return;
     }
 
-    // 4. Mid-fight cinematic camera release (50% Crack)
+    // 4. Mid-fight cinematic camera release (50% Crack) + open low-pass filter back up!
     if (d.crackBeatTimer > 0) {
         d.crackBeatTimer = Math.max(0, d.crackBeatTimer - rawDt);
         if (d.crackBeatTimer <= 0 && !d.clash?.active && !d.transforming) {
             d.camTarget = { x: 0, y: 0, zoom: DEUX_CAM_DEFAULTS.p1Zoom };
             d.targetTilt = 0;
             d.targetLetterbox = 0;
+            g.audio?.setSpecialMusicFilter?.(20000, 0.45);
+            g.audio?.setSpecialMusicGain?.(1.0, 0.35);
         }
     }
 

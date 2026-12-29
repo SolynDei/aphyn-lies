@@ -76,12 +76,22 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
     );
     const shouldSparkAttempt1 = triggerDialogue && !g.save.metIntro && !shouldWakeSaphyNow
         && (g.save.attempts || 0) === 1 && !g.save.attempt1EchoSeen;
+    if (shouldWakeSaphyNow) {
+        g.audio?.preloadVoiceClips?.([
+            REFUGIO_VOICES.monitoringWakeup,
+            "assets/audio/voice/story/rest_wakeup_intro_a.mp3",
+            "assets/audio/voice/story/rest_wakeup_intro_b.mp3"
+        ]);
+    } else if (shouldSparkAttempt1) {
+        g.audio?.preloadVoiceClips?.([REFUGIO_VOICES.attempt1Echo]);
+    }
     if (!g.save.refugioRoomsSeen) g.save.refugioRoomsSeen = { central: true, monitoring: false, lounge: false, greenhouse: false, armory: false };
     g.save.refugioRoomsSeen.central = true;
     if (fromBestiary) g.save.refugioRoomsSeen.armory = true;
     g.camPanTarget = null;
     g.camPanHighlightMonitoring = false;
     g.powerFlickerAlpha = 0;
+    g._attempt1EchoPlayedThisVisit = false;
 
     rebuildRefugioStations(g, Boolean(g.save.metIntro));
 
@@ -127,10 +137,14 @@ export function enterRefugio(g, triggerDialogue = false, withReconstruct = false
 }
 
 export function startAttempt1DoorEcho(g) {
-    if (g.save) {
-        g.save.attempt1EchoSeen = true;
-        persistSave(g.save);
-    }
+    if (g._attempt1EchoPlayedThisVisit) return;
+    g._attempt1EchoPlayedThisVisit = true;
+    const markSeen = () => {
+        if (g.save && !g.save.attempt1EchoSeen) {
+            g.save.attempt1EchoSeen = true;
+            persistSave(g.save);
+        }
+    };
     g.audio?.prologueFx?.playCrtSpark?.();
     g.r2d?.spawnParticles?.(-394, 0, "#9ce6f2", 14, 130);
     g.r2d?.spawnRing?.(-394, 0, "#9ce6f2", 68);
@@ -139,9 +153,15 @@ export function startAttempt1DoorEcho(g) {
     });
     setTimeout(() => { g.powerFlickerAlpha = 0; }, 600);
     setTimeout(() => {
-        if (g.mode !== "REFUGIO") return;
-        g.audio?.prologueFx?.playEchoVoice?.(REFUGIO_VOICES.attempt1Echo, 0.96);
+        if (g.mode !== "REFUGIO") { g._attempt1EchoPlayedThisVisit = false; return; }
         g.ui?.toast?.(ATTEMPT1_ECHO_TEXT, 4200);
+        if (typeof g.audio?.prologueFx?.playEchoVoice === "function") {
+            g.audio.prologueFx.playEchoVoice(REFUGIO_VOICES.attempt1Echo, 0.96, {
+                onStarted: markSeen
+            });
+        } else {
+            markSeen();
+        }
     }, 340);
 }
 

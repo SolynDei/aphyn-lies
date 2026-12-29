@@ -17,13 +17,13 @@ export const WORLD_REACTION_EVENTS = [
                 speaker: "SAPHYNIEL",
                 portrait: "worried",
                 voiceSrc: "assets/audio/voice/story/ev_secret_wall.mp3",
-                voiceDurationSec: 13.60,
+                voiceDurationSec: 13.23,
                 voiceVol: 1.12,
                 radioStatic: false,
                 voiceReplaceSegments: true,
                 voiceSegments: [
-                    { t: 0.00, end: 6.72,  portrait: "worried", text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga." },
-                    { t: 7.18, end: 13.20, portrait: "serious", text: "Los archivos que quedaron ahí dentro llevan siglos corrompidos. No le des crédito a registros obsoletos." }
+                    { t: 0.00, end: 6.69,  portrait: "worried", text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga." },
+                    { t: 7.15, end: 13.15, portrait: "serious", text: "Los archivos que quedaron ahí dentro llevan siglos corrompidos. No le des crédito a registros obsoletos." }
                 ],
                 text: "Vi en las cámaras que abriste uno de los muros sellados del Búnker. Esas cámaras están fuera de tu ruta de purga.",
                 choices: [
@@ -59,7 +59,7 @@ export const WORLD_REACTION_EVENTS = [
                     portrait: warm ? "smug" : "neutral",
                     meta: `EVENTO // ALUMBRADO (${save.stats?.lampsBroken || 0})`,
                     voiceSrc: warm ? "assets/audio/voice/story/ev_lamps_warm.mp3" : "assets/audio/voice/story/ev_lamps_cold.mp3",
-                    voiceDurationSec: warm ? 7.39 : 6.83,
+                    voiceDurationSec: warm ? 6.88 : 6.54,
                     voiceVol: 1.12,
                     radioStatic: false,
                     text: warm
@@ -97,7 +97,7 @@ export const WORLD_REACTION_EVENTS = [
                 speaker: "SAPHYNIEL",
                 portrait: "serious",
                 voiceSrc: "assets/audio/voice/story/ev_title_egg.mp3",
-                voiceDurationSec: 6.90,
+                voiceDurationSec: 6.18,
                 voiceVol: 1.12,
                 radioStatic: false,
                 text: "...Tu módulo de enlace registró una manipulación rara en el código de identificación del sistema antes de conectar.",
@@ -131,7 +131,7 @@ export const WORLD_REACTION_EVENTS = [
                 speaker: "SAPHYNIEL",
                 portrait: "deadpan",
                 voiceSrc: "assets/audio/voice/story/ev_cam_egg.mp3",
-                voiceDurationSec: 8.08,
+                voiceDurationSec: 7.56,
                 voiceVol: 1.12,
                 radioStatic: false,
                 text: "La próxima vez que toques el lente óptico del enlace seis veces seguidas, voy a silenciar tu canal de retorno un minuto.",
@@ -165,7 +165,7 @@ export const WORLD_REACTION_EVENTS = [
                     speaker: "SAPHYNIEL",
                     portrait: close ? "happy" : (warm ? "smug" : "serious"),
                     voiceSrc: close ? "assets/audio/voice/story/ev_synergy_close.mp3" : (warm ? "assets/audio/voice/story/ev_synergy_warm.mp3" : "assets/audio/voice/story/ev_synergy_cold.mp3"),
-                    voiceDurationSec: close ? 10.20 : (warm ? 8.22 : 9.21),
+                    voiceDurationSec: close ? 9.17 : (warm ? 7.76 : 8.97),
                     voiceVol: 1.12,
                     radioStatic: false,
                     text: close
@@ -211,7 +211,7 @@ export const WORLD_REACTION_EVENTS = [
                     speaker: "SAPHYNIEL",
                     portrait: close ? "happy" : (warm ? "surprised" : "neutral"),
                     voiceSrc: close ? "assets/audio/voice/story/ev_rare_flower_close.mp3" : (warm ? "assets/audio/voice/story/ev_rare_flower_warm.mp3" : "assets/audio/voice/story/ev_rare_flower_cold.mp3"),
-                    voiceDurationSec: close ? 10.65 : (warm ? 9.35 : 10.35),
+                    voiceDurationSec: close ? 10.32 : (warm ? 8.69 : 10.00),
                     voiceVol: 1.12,
                     radioStatic: false,
                     text: close
@@ -259,7 +259,7 @@ export const WORLD_REACTION_EVENTS = [
                     portrait: close ? "worried" : (warm ? "surprised" : "serious"),
                     meta: `EVENTO // PACTOS (${count})`,
                     voiceSrc: close ? "assets/audio/voice/story/ev_pact_close.mp3" : (warm ? "assets/audio/voice/story/ev_pact_warm.mp3" : "assets/audio/voice/story/ev_pact_cold.mp3"),
-                    voiceDurationSec: close ? 9.40 : (warm ? 9.32 : 9.00),
+                    voiceDurationSec: close ? 9.35 : (warm ? 8.93 : 9.01),
                     voiceVol: 1.12,
                     radioStatic: false,
                     text: close
@@ -307,7 +307,7 @@ export const WORLD_REACTION_EVENTS = [
                     speaker: "SAPHYNIEL",
                     portrait: close ? "happy" : (warm ? "smug" : "neutral"),
                     voiceSrc: close ? "assets/audio/voice/story/ev_breach_close.mp3" : (warm ? "assets/audio/voice/story/ev_breach_warm.mp3" : "assets/audio/voice/story/ev_breach_cold.mp3"),
-                    voiceDurationSec: close ? 9.90 : (warm ? 7.09 : 7.96),
+                    voiceDurationSec: close ? 8.90 : (warm ? 6.74 : 7.49),
                     voiceVol: 1.12,
                     radioStatic: false,
                     text: close

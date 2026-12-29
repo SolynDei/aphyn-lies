@@ -7,6 +7,7 @@
 
 import { DEUX_W, DEUX_H, DEUX_WALL_PAD, DEUX_NORTH_WALL_Y, DEUX_DMG, DEUX_CLASH_CFG } from "./constants.js";
 import { hitDeuxCover, breakCoversAlongLaser } from "./arena.js";
+import { getDeuxBeatSec, getDeuxBarSec } from "./beat-clock.js";
 
 export function setDeuxRadioLine(d, speaker, text, color = "#9ce6f2", dur = 4.2, audio = null, voiceSrc = null) {
     if (!d) return;
@@ -34,6 +35,7 @@ export function spawnDeuxAfterimage(d, boss, color = "#6ee7ff") {
 }
 
 export function spawnDeuxLance(g, d, boss, targetX, targetY) {
+    const beat = getDeuxBeatSec(d);
     const ang = Math.atan2(targetY - boss.y, targetX - boss.x);
     d.lances.push({
         x: boss.x + Math.cos(ang) * 28,
@@ -43,7 +45,7 @@ export function spawnDeuxLance(g, d, boss, targetX, targetY) {
         ang,
         state: "out",
         t: 0,
-        holdDur: 0.36,
+        holdDur: beat * 1.5, // Locks return onto beat grid (~0.606s @ 148.6 BPM)
         hitPlayerOut: false,
         hitPlayerBack: false
     });
@@ -51,6 +53,7 @@ export function spawnDeuxLance(g, d, boss, targetX, targetY) {
 }
 
 export function spawnDeuxMassLanceRing(g, d, boss, count = 6) {
+    const beat = getDeuxBeatSec(d);
     for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count + (d.actStep * 0.26);
         const px = Math.max(-DEUX_W + 56, Math.min(DEUX_W - 56, Math.cos(a) * (DEUX_W - 92)));
@@ -64,7 +67,7 @@ export function spawnDeuxMassLanceRing(g, d, boss, count = 6) {
             ang: outAng,
             state: "out",
             t: 0,
-            holdDur: 0.85, // All 6 pin & glow around perimeter before snapping back together!
+            holdDur: beat * 2, // All 6 pin & snap back together on the beat (~0.807s)
             hitPlayerOut: false,
             hitPlayerBack: false
         });
@@ -74,6 +77,7 @@ export function spawnDeuxMassLanceRing(g, d, boss, count = 6) {
 }
 
 export function spawnDeuxKatanaDash(g, d, boss, targetX, targetY, isEcho = false) {
+    const beat = getDeuxBeatSec(d);
     const minY = d.phase === 2 ? -DEUX_H + 56 : DEUX_NORTH_WALL_Y + 46;
     const dx = targetX - boss.x;
     const dy = targetY - boss.y;
@@ -84,7 +88,7 @@ export function spawnDeuxKatanaDash(g, d, boss, targetX, targetY, isEcho = false
 
     d.katanaLines.push({
         x1: boss.x, y1: boss.y, x2, y2, ang,
-        warn: isEcho ? 0.45 : 0.62,
+        warn: isEcho ? beat : beat * 2, // Slash lands sharply on beat 2/3!
         t: 0,
         state: "warn",
         isEcho,
@@ -114,12 +118,14 @@ export function spawnDeuxPodPair(g, d, boss) {
 }
 
 export function spawnDeuxMortarRing(g, d, cx, cy, count = 5, radius = 140) {
+    const beat = getDeuxBeatSec(d);
     const minY = d.phase === 2 ? -DEUX_H + 64 : DEUX_NORTH_WALL_Y + 60;
     for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count + (d.actStep * 0.3);
         const mx = Math.max(-DEUX_W + 76, Math.min(DEUX_W - 76, cx + Math.cos(a) * radius));
         const my = Math.max(minY, Math.min(DEUX_H - 76, cy + Math.sin(a) * radius));
-        d.mortars.push({ x: mx, y: my, r: 58, t: 0, warn: 1.02, hitDone: false });
+        // Undertale-style rhythmic ripple: each mortar blooms half a beat after the previous!
+        d.mortars.push({ x: mx, y: my, r: 58, t: 0, warn: beat * 2 + i * (beat * 0.5), hitDone: false });
     }
     g.audio?.playSfx?.("enemy_mortar_launch");
 }
@@ -131,27 +137,33 @@ export function spawnDeuxLaser(d, g, pos, warn = 0.8, dur = 1.18, dmg = DEUX_DMG
 
 // === PHASE 2 SIGNATURE ATTACKS ===
 
-export function spawnDeuxClockBeams(g, d, cx, cy, handCount = 2, rotSpeed = 0.92) {
+export function spawnDeuxClockBeams(g, d, cx, cy, handCount = 2, rotSpeed = null) {
+    const beat = getDeuxBeatSec(d);
+    const bar = getDeuxBarSec(d);
+    // Locked to 90° every 2 bars at 148.7 BPM when caller omits explicit speed!
+    const omega = rotSpeed ?? (Math.PI / (bar * 2));
     d.clockBeams = [];
     const baseAng = Math.random() * Math.PI;
     for (let i = 0; i < handCount; i++) {
         d.clockBeams.push({
             cx, cy,
             ang: baseAng + (Math.PI * 2 * i) / handCount,
-            rotSpeed: (d.cycleCount % 2 === 0 ? 1 : -1) * rotSpeed,
+            rotSpeed: (d.cycleCount % 2 === 0 ? 1 : -1) * omega,
             len: 760,
-            warn: 0.90,
-            dur: 4.4,
+            warn: beat * 2,
+            dur: bar * 3, // Holds cleanly across 3 musical bars!
             t: 0,
             hitCd: 0
         });
     }
+    g.audio?.playSfx?.("deux_clock_tick", { alt: false });
     g.audio?.playSfx?.("enemy_sniper_lock");
 }
 
 export function spawnDeuxPhantomStrikes(g, d, count = 4) {
     if (!g.ship) return;
-    triggerDeuxSlowRain(g, 1.9);
+    const beat = getDeuxBeatSec(d);
+    triggerDeuxSlowRain(g, beat * 4.5);
     const vx = g.ship.vx || 0;
     const vy = g.ship.vy || 0;
     for (let i = 0; i < count; i++) {
@@ -160,10 +172,11 @@ export function spawnDeuxPhantomStrikes(g, d, count = 4) {
             g.ship.x + vx * (0.14 * i) + (i === 0 ? 0 : Math.cos(spreadA) * (88 + i * 26))));
         const py = Math.max(-DEUX_H + 70, Math.min(DEUX_H - 70,
             g.ship.y + vy * (0.14 * i) + (i === 0 ? 0 : Math.sin(spreadA) * (76 + i * 20))));
+        // Sequential beat-locked lightning strikes (beats 2, 3, 4, 5...)!
         d.phantomStrikes.push({
             x: px, y: py, r: 46,
             ang: g.ship.angle || 0,
-            t: 0, warn: 0.95 + i * 0.10,
+            t: 0, warn: beat * (2 + i),
             hitDone: false
         });
     }
@@ -171,6 +184,8 @@ export function spawnDeuxPhantomStrikes(g, d, count = 4) {
 
 export function spawnDeuxMirageAmbush(g, d, boss) {
     if (!g.ship || !boss) return;
+    const beat = getDeuxBeatSec(d);
+    const winSec = beat * 3; // Exact 3-beat window before clones slash on beat 4!
     d.mirageClones = [];
     const baseA = Math.random() * Math.PI * 2;
     const rad = 225;
@@ -181,7 +196,7 @@ export function spawnDeuxMirageAmbush(g, d, boss) {
     boss.x = bx;
     boss.y = by;
     boss.faceAng = Math.atan2(g.ship.y - by, g.ship.x - bx);
-    boss.mirageWindow = 1.15;
+    boss.mirageWindow = winSec;
     boss.mirageStartHp = boss.hp;
 
     for (let k = 1; k <= 2; k++) {
@@ -193,24 +208,26 @@ export function spawnDeuxMirageAmbush(g, d, boss) {
             tx: g.ship.x - Math.cos(a) * 160,
             ty: g.ship.y - Math.sin(a) * 160,
             ang: Math.atan2(g.ship.y - cy, g.ship.x - cx),
-            t: 0, warn: 1.15,
+            t: 0, warn: winSec,
             dashed: false, hitDone: false
         });
     }
     g.r2d?.spawnRing?.(boss.x, boss.y, "#ffe596", 110);
+    g.audio?.playSfx?.("deux_beat_pulse");
     g.audio?.playSfx?.("enemy_sniper_lock");
 }
 
 export function spawnDeuxDebrisDrop(g, d, count = 3) {
+    const beat = getDeuxBeatSec(d);
     for (let i = 0; i < count; i++) {
         const tx = (Math.random() * 2 - 1) * (DEUX_W - 140);
         const ty = (Math.random() * 2 - 1) * (DEUX_H - 110);
-        // Falls straight down from overhead (never enters sideways from the right edge!)
+        // Falls straight down from overhead on rhythmic subdivisions (never enters sideways!)
         d.debrisDrops.push({
             tx, ty,
             startX: tx + (Math.random() - 0.5) * 28,
             startY: ty - 380,
-            r: 52, t: 0, warn: 1.08 + i * 0.14,
+            r: 52, t: 0, warn: beat * 2 + i * (beat * 0.75),
             hitDone: false
         });
     }
@@ -322,7 +339,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
                 kl.hitSlash = true;
                 g.damagePlayer?.("Corte de Deux", DEUX_DMG.katanaSlash);
             }
-        } else if (kl.state === "active" && kl.t >= 0.56) {
+        } else if (kl.state === "active" && kl.t >= getDeuxBeatSec(d) * 1.5) {
             kl.state = "explode";
             kl.t = 0;
             g.audio?.playSfx?.("greatsword_detonate");
@@ -331,7 +348,7 @@ export function updateDeuxHazards(g, d, dt, rawDt, boss) {
                 kl.hitExplode = true;
                 g.damagePlayer?.("Eco de Corte", DEUX_DMG.katanaTrail);
             }
-        } else if (kl.state === "explode" && kl.t >= 0.32) {
+        } else if (kl.state === "explode" && kl.t >= getDeuxBeatSec(d) * 0.85) {
             d.katanaLines.splice(i, 1);
         }
     }

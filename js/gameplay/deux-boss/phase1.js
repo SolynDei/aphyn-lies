@@ -3,7 +3,8 @@
 // Echo Pods, Parry/Guard-Break Stance, 50% Crack (Echoes + Perforating Railgun + 04:17), 25% Clash!
 // 100% DOM-free.
 
-import { DEUX_W, DEUX_H, DEUX_WALL_PAD, DEUX_NORTH_WALL_Y, DEUX_DMG } from "./constants.js";
+import { DEUX_W, DEUX_H, DEUX_WALL_PAD, DEUX_NORTH_WALL_Y, DEUX_DMG, DEUX_MP3_P2 } from "./constants.js";
+import { getDeuxBeatSec } from "./beat-clock.js";
 import {
     shootDeux, spawnDeuxAfterimage, spawnDeuxLance, spawnDeuxKatanaDash,
     spawnDeuxPodPair, spawnDeuxMortarRing, spawnDeuxLaser, triggerDeuxSlowRain
@@ -32,6 +33,12 @@ function startTacticalDash(d, boss, targetX, targetY) {
 
 export function updatePhase1AI(g, boss, d, dt, nowSec) {
     const pct = boss.hp / Math.max(1, boss.maxHp);
+
+    // Preload Fase 2 silently ahead of Coronation transition so there is zero hitch!
+    if (pct <= 0.42 && !d.p2Preloaded) {
+        d.p2Preloaded = true;
+        g.audio?.preloadSpecialTrack?.(DEUX_MP3_P2);
+    }
 
     // 50% Crack Shift -> Cracked LED subfloor, Echo shots, Perforating Railgun & 04:17 slow-mo!
     if (pct <= 0.5 && !d.hit50) {
@@ -99,9 +106,14 @@ export function updatePhase1AI(g, boss, d, dt, nowSec) {
     boss.x = Math.max(-DEUX_W + DEUX_WALL_PAD, Math.min(DEUX_W - DEUX_WALL_PAD, boss.x));
     boss.y = Math.max(DEUX_NORTH_WALL_Y + 34, Math.min(DEUX_H - DEUX_WALL_PAD, boss.y));
 
-    // 4. Structured Readable Attack Deck!
+    // 4. Structured Readable Attack Deck quantized softly to 148.6 BPM beat grid!
     boss.actionTimer -= dt;
     if (boss.actionTimer > 0) return;
+    const beat = getDeuxBeatSec(d);
+    const bc = d.beatClock;
+    const waitedPastBeat = boss.actionTimer <= -(beat * 0.65);
+    // Keep immediate trigger when tests force actionTimer=0 on first call, otherwise snap to nearest onBeat!
+    if (bc && bc.beatIndex >= 0 && !bc.onBeat && !waitedPastBeat && boss.actionIdx > 0) return;
 
     const deck = d.hit50 ? P1_CRACKED_DECK : P1_DECK;
     const move = deck[boss.actionIdx % deck.length];
@@ -156,8 +168,8 @@ export function updatePhase1AI(g, boss, d, dt, nowSec) {
         g.ui?.toast?.("¡DEUX EN GUARDIA! FLANQUÉALO O USA CRÍTICO");
     } else if (move === "railgun_pierce") {
         const useVert = Math.abs(g.ship.x - boss.x) < Math.abs(g.ship.y - boss.y);
-        spawnDeuxLaser(d, g, useVert ? g.ship.x : g.ship.y, 0.92, 1.28, DEUX_DMG.laser, useVert ? "v" : "h");
-        boss.actionTimer = 1.48 * pace;
+        spawnDeuxLaser(d, g, useVert ? g.ship.x : g.ship.y, beat * 2, beat * 3.5, DEUX_DMG.laser, useVert ? "v" : "h");
+        boss.actionTimer = beat * 3.5 * pace;
     } else if (move === "mortar_ring") {
         spawnDeuxMortarRing(g, d, g.ship.x, g.ship.y, d.hit25 ? 6 : 5, 138);
         boss.actionTimer = 1.35 * pace;

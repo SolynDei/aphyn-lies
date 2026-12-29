@@ -64,14 +64,6 @@ body.is-mobile .ew-node {
     min-width: 80px;
     padding: 8px 10px 7px;
 }
-body.is-mobile .mob-btn.action {
-    width: 96px;
-    height: 96px;
-}
-body.is-mobile .aim-pad-zone {
-    width: 168px;
-    height: 168px;
-}
 body.is-mobile .vn-choice-btn {
     padding: 12px 28px 12px 20px;
     font-size: 15.5px;
@@ -79,11 +71,15 @@ body.is-mobile .vn-choice-btn {
 body.is-mobile .upg-tile {
     padding: 7px 6px 8px;
 }
-
-/* Keep minimap safely above mobile twin-stick controls so HUD & controls never overlap */
+/* Minimap stays cleanly in top-right corner under Menu/Pausa (zero collision with bottom A/B/C pad!) */
 body.is-mobile .minimap-wrap {
     right: 14px;
-    bottom: 204px;
+    top: 54px;
+    bottom: auto;
+}
+body.is-mobile .hud-pickup-feed {
+    top: 54px;
+    right: 192px;
 }
 
 /* Mobile HUD top/bottom wrapping, #hud-pact-chip & #hud-boons clearance from #mobile-controls / #hud-right */

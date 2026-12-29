@@ -366,11 +366,21 @@ export class PrologueAudioFx {
     }
 
     // Plays dry whisper voice MP3 through ethereal ConvolverNode (2.4 s) + gentle 0.38 s delay!
-    // Graceful fallback: delicate low glass crystal pulse if MP3 missing or audio blocked.
-    playEchoVoice(src, volMult = 0.95) {
+    // Uses preload cache, unlocks/resumes AudioContext, falls back to HTML <audio> before crystal pulse.
+    playEchoVoice(src, volMult = 0.95, { onStarted = null, onEnded = null } = {}) {
+        this.ga?.unlock?.();
         const ctx = this.ctx;
+        if (ctx && ctx.state === "suspended") {
+            try { ctx.resume?.().catch?.(() => {}); } catch {}
+        }
+        let startedNotified = false;
+        const notifyStart = () => {
+            if (startedNotified) return;
+            startedNotified = true;
+            onStarted?.();
+        };
         const fallbackPulse = () => {
-            if (!ctx || !this.ga.sfxBus) return;
+            if (!ctx || !this.ga.sfxBus) { onEnded?.(); return; }
             const now = ctx.currentTime;
             [392, 587.33].forEach((f, i) => {
                 const o = ctx.createOscillator();
@@ -383,46 +393,95 @@ export class PrologueAudioFx {
                 o.connect(g); g.connect(this.ga.sfxBus);
                 o.start(now + i * 0.15); o.stop(now + 2.3 + i * 0.15);
             });
+            setTimeout(() => onEnded?.(), 1800);
         };
-        if (!ctx || !this.ga?.voiceBus || !src || typeof fetch !== "function") {
+        const playHtmlFallback = () => {
+            if (!src || typeof Audio === "undefined") { fallbackPulse(); return; }
+            try {
+                const el = new Audio(src);
+                el.preload = "auto";
+                el.volume = Math.max(0, Math.min(1, (this.ga?.volume ?? 0.9) * (this.ga?.voiceVolume ?? 0.9) * volMult));
+                el.addEventListener("ended", () => {
+                    if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
+                    onEnded?.();
+                }, { once: true });
+                el.addEventListener("error", () => {
+                    fallbackPulse();
+                    if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
+                }, { once: true });
+                el.play().then(notifyStart).catch(() => {
+                    fallbackPulse();
+                    if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
+                });
+            } catch {
+                fallbackPulse();
+                if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
+            }
+        };
+        if (!src) {
             fallbackPulse();
             return;
         }
+        if (!ctx || !this.ga?.voiceBus || typeof ctx.decodeAudioData !== "function") {
+            playHtmlFallback();
+            return;
+        }
         this.duckVaultDrone(0.014, 0.45);
+        const startDecoded = (buf) => {
+            if (this.disposed) return;
+            if (ctx.state === "suspended") {
+                try { ctx.resume?.().catch?.(() => {}); } catch {}
+            }
+            const s = ctx.createBufferSource();
+            s.buffer = buf;
+
+            const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 180;
+            const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6200;
+
+            const dry = ctx.createGain(); dry.gain.value = 0.88 * volMult;
+            const conv = ctx.createConvolver(); conv.buffer = this._buildEchoImpulse(ctx, 2.4, 2.5);
+            const wet = ctx.createGain(); wet.gain.value = 0.52 * volMult;
+
+            const delay = ctx.createDelay(1.0); delay.delayTime.value = 0.38;
+            const fb = ctx.createGain(); fb.gain.value = 0.24;
+            const dWet = ctx.createGain(); dWet.gain.value = 0.26 * volMult;
+
+            s.connect(hp); hp.connect(lp);
+            lp.connect(dry); dry.connect(this.ga.voiceBus);
+            lp.connect(conv); conv.connect(wet); wet.connect(this.ga.voiceBus);
+            lp.connect(delay); delay.connect(fb); fb.connect(delay);
+            delay.connect(dWet); dWet.connect(this.ga.voiceBus);
+
+            s.onended = () => {
+                if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
+                onEnded?.();
+            };
+            s.start(ctx.currentTime + 0.02);
+            notifyStart();
+        };
+        const cached = this.ga?._voiceCache?.get?.(src);
+        if (cached?.buffer) {
+            startDecoded(cached.buffer);
+            return;
+        }
+        if (cached?.raw) {
+            ctx.decodeAudioData(cached.raw.slice(0))
+                .then((buf) => { this.ga?._voiceCache?.set?.(src, { buffer: buf, raw: null }); startDecoded(buf); })
+                .catch(playHtmlFallback);
+            return;
+        }
+        if (typeof fetch !== "function") {
+            playHtmlFallback();
+            return;
+        }
         fetch(src)
             .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("404"))))
-            .then((ab) => ctx.decodeAudioData(ab))
+            .then((ab) => ctx.decodeAudioData(ab.slice(0)))
             .then((buf) => {
-                if (this.disposed) return;
-                const s = ctx.createBufferSource();
-                s.buffer = buf;
-
-                const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 210;
-                const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5400;
-
-                const dry = ctx.createGain(); dry.gain.value = 0.72 * volMult;
-                const conv = ctx.createConvolver(); conv.buffer = this._buildEchoImpulse(ctx, 2.4, 2.5);
-                const wet = ctx.createGain(); wet.gain.value = 0.56 * volMult;
-
-                const delay = ctx.createDelay(1.0); delay.delayTime.value = 0.38;
-                const fb = ctx.createGain(); fb.gain.value = 0.24;
-                const dWet = ctx.createGain(); dWet.gain.value = 0.28 * volMult;
-
-                s.connect(hp); hp.connect(lp);
-                lp.connect(dry); dry.connect(this.ga.voiceBus);
-                lp.connect(conv); conv.connect(wet); wet.connect(this.ga.voiceBus);
-                lp.connect(delay); delay.connect(fb); fb.connect(delay);
-                delay.connect(dWet); dWet.connect(this.ga.voiceBus);
-
-                s.onended = () => {
-                    if (!this.disposed) this.duckVaultDrone(0.044, 0.85);
-                };
-                s.start(ctx.currentTime + 0.02);
+                this.ga?._voiceCache?.set?.(src, { buffer: buf, raw: null });
+                startDecoded(buf);
             })
-            .catch(() => {
-                fallbackPulse();
-                setTimeout(() => { if (!this.disposed) this.duckVaultDrone(0.044, 0.85); }, 1800);
-            });
+            .catch(playHtmlFallback);
     }
 
     dispose() {

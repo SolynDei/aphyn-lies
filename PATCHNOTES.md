@@ -4,7 +4,32 @@
 
 ---
 
-## Versión 4.3 — El Ángel y la Chatarra *(Actual)*
+## Versión 4.6 *(Actual)*
+- **CORRECCIÓN** **APK Android y EXE Windows 100% sin internet**: empaquetado completo del juego (`419 archivos`, ~103 MB) dentro de ambos instaladores mediante `scripts/prepare-offline-bundle.mjs` y orígenes seguros fijos (`https://appassets.androidplatform.net/` y `aphyn://app/`) con guardados persistentes y sin abrir puertos.
+- **CORRECCIÓN** **Crash de arranque en Android 11+ y falsos positivos de antivirus**: `enableImmersiveFullscreen()` movido después de `setContentView()`, retiro de `REQUEST_INSTALL_PACKAGES` y verificación automática de tamaño mínimo en GitHub Actions.
+- **NUEVO** **Auto-recarga de caché sin `Ctrl+F5`**: `version.json` + detector automático que limpia caché/Service Workers y recarga al abrir o volver a la app en pantallas seguras (ideal para teléfonos).
+
+---
+
+## Versión 4.5
+- **NUEVO** **Controles táctiles pixel-art (`A`, `B`, `C`, `AUTO`) + cruceta de 8 direcciones**: semitransparentes y anclados con `safe-area-inset-*`; `A` y `B` funcionan como botones palanquita para apuntar ataque y habilidades (`Dash`, `Railgun`, `Bengala`, `Greatsword`), `C` interactúa de forma contextual y `AUTO` alterna el auto-apuntado.
+- **NUEVO** **Modo Auto-Apuntar (`Q` en PC / botón `AUTO` en móvil)**: fija únicamente enemigos visibles dentro de la luz con override manual instantáneo al apuntar.
+- **MEJORA** **Minimapa global arriba a la derecha** en PC y móvil (bajo Pausa/Emotes, sin chocar con el feed ni los controles) y **escalas sin bordes negros** (`EXPANDIDO` | `CLÁSICO 16:9` | `MARCO RELICARIO`) sin dar ventaja de visión.
+
+---
+
+## Versión 4.4 — Ecos de la Fuente
+- **NUEVO** **Nuevo elenco de voces en español LATAM (`171` clips sincronizados)**: recast completo de **Saphyniel** (más clara, serena y fácil de escuchar), **Aphyn** (hereda la voz anterior de Saphyniel con eco de cúpula lunar) y **Deux** (voz veterana limpia con solo eco, sin filtro robótico ni estática).
+- **NUEVO** **Rework completo de la Consola de Saphyniel (5 pestañas)**: `CONVERSAR` (hasta 3 temas persistentes `[NUEVO]`/`[LEÍDO]` + indicador dorado y líneas contextuales), `DAR OBSEQUIO`, `RECUERDOS`, `JUGAR ALGO` y `ME SIENTO PERDIDO` (brújula dinámica según tu progreso).
+- **NUEVO** **Pétalos Lunares**: cada cosecha del Invernadero entrega `+1 Pétalo Lunar` aparte (sin gastar Flores de mejora) para regalar a Saphyniel, subir afinidad, activar un escudo inicial simbólico y desbloquear antes el secreto de las flores.
+- **NUEVO** **Galería `RECUERDOS` con 5 escenas CG a pantalla completa**: `Lentes de Laboratorio`, `Reloj Detenido 04:17`, `Cinta Blanca`, `Flor de Cristal` y **`Atuendo en el Gancho`**; las reliquias repetidas se convierten en `+2 Fichas M3R`.
+- **NUEVO** **Minijuego de ajedrez de Zona 1**: 4 puzzles de mate en 1 integrados en `JUGAR ALGO`, con pistas, comentarios de Saphyniel y recompensa de primera victoria.
+- **MEJORA** **Audio de historia y `Deux`**: bloqueo anti-skip automático en voces de historia/Saphyniel, corrección de `playEchoVoice` (precarga, resume de `AudioContext` y respaldo `<audio>` para `attempt1_echo` y ecos), y base musical filtrada/`BeatClock` en `Deux` sincronizada a `14.58 s` (solo Fases 1 y 2).
+- **MEJORA** Limpieza del menú anterior de la consola (fuera el soborno de 3 Flores, el botón «Olvídalo…» y los tutoriales secos de `ambient.js`).
+
+---
+
+## Versión 4.3 — El Ángel y la Chatarra
 - **NUEVO** **Tienda UNIDAD-M3R (Diorama pixel art)**: mostrador y estantería de madera con foquitos navideños, foco colgante, sprites ampliados al ras, etiqueta `-30% OFERTA` plegada, máquina Gachapon animada con **Fichas M3R**, atuendos desbloqueables (incluyendo **Don M3R Taquero** y **`04:17`**) y barra de cafetería en el Refugio.
 - **NUEVO** **Interacciones compartidas Saphyniel y M3R**: cruces únicos en Zona 1, Camerino, Nodos A y C (sin nombrar directamente a Deux/MK-02), bienvenida en el Refugio, reacción al traje `04:17`, 8 susurros cortos doblados al comprar regalos, cierre post-Deux y easter egg al romper todos los focos de la tienda de Zona 1 (5 voces distintas).
 - **NUEVO** **Rework Visual Novel NieR × Relicario**: temas reales por personaje (Saphyniel siempre en azul y dorado, **SAN-TIER 67** con retícula, M3R, Deux, Aphyn), elecciones numeradas `1–4` en lista o rejilla `2×2`, barra de progreso de audio y opción **«Caja de textos original»** en Ajustes.
