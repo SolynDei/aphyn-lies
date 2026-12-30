@@ -1,5 +1,5 @@
 // HUD Synchronization, Boss Bar, Location Whisper & Resource Pulse Feed
-import { SKILLS_REGISTRY } from "../../data/catalog.js";
+import { SKILLS_REGISTRY, WEAPONS_REGISTRY, isWeaponTwoButton } from "../../data/catalog.js";
 import { HP_PER_HEART } from "../../data/enemies-config.js";
 import { ICONS, iconHtml, iconMarkup } from "../icons.js";
 import { decryptText } from "../reactbits.js";
@@ -315,15 +315,36 @@ export function syncHUD(g, animateTitle = false) {
     if (pactChip) pactChip.classList.toggle("hidden", !(pactHeat > 0));
     if (pactVal && pactHeat > 0) pactVal.textContent = `PACTO ×${pactHeat}`;
 
-    // Equipped 1-slot skill badge: HIDDEN entirely when no skill is unlocked yet!
+    // Equipped 1-slot skill badge (1B) OR active weapon M2 / SELLADA · 2B indicator (2B; Sobrepeso archived!)
+    const wepId = g.save?.equippedWeapon || "pulse";
+    const wepCfg = WEAPONS_REGISTRY[wepId] || WEAPONS_REGISTRY.pulse;
+    const isTwoB = isWeaponTwoButton(wepId);
     const sk = g.getEquippedSkill();
     const skCfg = sk ? SKILLS_REGISTRY[sk] : null;
     const skChip = document.getElementById("hud-skill-chip");
     const skIco = document.getElementById("hud-skill-ico");
     const skName = document.getElementById("hud-skill-name");
-    if (skChip) skChip.classList.toggle("hidden", !skCfg);
-    if (skIco && skCfg) skIco.innerHTML = ICONS[skCfg.icon] || "";
-    if (skName && skCfg) skName.textContent = skCfg.shortName;
+    if (skChip) {
+        skChip.classList.toggle("hidden", !isTwoB && !skCfg);
+        skChip.classList.toggle("is-sealed-2b", isTwoB);
+        if (isTwoB) {
+            skChip.title = skCfg
+                ? `SELLADA · 2B: ${wepCfg.name} usa M2 «${wepCfg.m2Label}». Habilidad ${skCfg.shortName} en reserva.`
+                : `Arma 2B: ${wepCfg.name} usa M2 «${wepCfg.m2Label}».`;
+        } else {
+            skChip.title = skCfg ? `${skCfg.name} (M2)` : "";
+        }
+    }
+    if (isTwoB) {
+        if (skIco) skIco.innerHTML = ICONS[wepId === "saphyros" ? "gold" : (wepId === "scarf" ? "shield" : (wepId === "shotgun" ? "emp" : "dash"))] || ICONS.lock || "";
+        if (skName) {
+            const m2Lbl = wepCfg?.m2Label || "M2";
+            skName.textContent = skCfg ? `${m2Lbl} · SELLADA 2B` : `${m2Lbl} · 2B`;
+        }
+    } else {
+        if (skIco && skCfg) skIco.innerHTML = ICONS[skCfg.icon] || "";
+        if (skName && skCfg) skName.textContent = skCfg.shortName;
+    }
 
     // Compact peace-only Mission Strip (auto-hidden during combat and silent prologue!)
     const qStrip = document.getElementById("hud-quest-strip");

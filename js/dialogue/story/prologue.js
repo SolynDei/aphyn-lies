@@ -75,7 +75,7 @@ export function getCradleObserveLine() {
             speaker: "OBSERVACIÓN",
             portrait: "none",
             meta: "CUNA M-01 // EQUIPAMIENTO",
-            text: "Cuna M-01. Módulo de pulso calibrado e impulso lateral. La bandeja está limpia... como si alguien lo hubiera dejado listo para ti."
+            text: "Cuna M-01. Módulo de pulso calibrado. Tu propulsor de Paso ([ESPACIO] / [SHIFT]) ya responde en línea. La bandeja está limpia... como si alguien lo hubiera dejado listo para ti."
         }
     ];
 }

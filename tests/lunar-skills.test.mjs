@@ -170,10 +170,10 @@ function makeIgnoredFoes(x = 20, y = -60) {
     ];
 }
 
-test("RARITIES.lunar exists and SKILL_TREES covers all 6 SKILLS_REGISTRY entries with 2 branches each", () => {
+test("RARITIES.lunar exists and SKILL_TREES covers all 6 auxiliary skills plus Paso (dash) constellation with 2 branches each", () => {
     assert.ok(RARITIES.lunar && RARITIES.lunar.id === "lunar");
     const skillIds = Object.keys(SKILLS_REGISTRY);
-    assert.deepEqual(skillIds.sort(), ["chrono", "dash", "emp", "flare", "greatsword", "railgun", "shield"]);
+    assert.deepEqual(skillIds.sort(), ["chrono", "emp", "flare", "greatsword", "railgun", "shield"]);
 
     const expectedMods = {
         dash: ["dash_afterimage", "dash_phase"],
@@ -185,7 +185,7 @@ test("RARITIES.lunar exists and SKILL_TREES covers all 6 SKILLS_REGISTRY entries
         chrono: ["chrono_warp", "chrono_shatter"]
     };
 
-    for (const sk of skillIds) {
+    for (const sk of [...skillIds, "dash"]) {
         const tree = SKILL_TREES[sk];
         assert.ok(Array.isArray(tree), `Missing SKILL_TREES[${sk}]`);
         assert.equal(tree.length, 2, `Expected 2 lunar branches for ${sk}`);

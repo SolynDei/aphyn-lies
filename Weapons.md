@@ -390,3 +390,35 @@ Sistema de créditos **1:1 Flores ↔ Fichas** (reembolso 100% gratis a Fichas).
 * **Umbrales de Hemorragia vs Jefes:** en `Deux` (`13,500–26,000 HP`), el tope de **`460`** hace que *Lanza* detone Hemorragia rapidísimo en Z3 comparado con Z1 (`460` vs `3,300 HP`).
 * **Hackeo de `Pod 9J`:** en Zona 3 (`390–930 HP` → resistencia `585–1,395`), el Pod necesita `21–50` dardos sin mejoras de `accuracy` o `pod_overclock` — conviene revisar esa escalabilidad en el rework.
 
+---
+
+## 9. Actualización vigente — Niveles `5D` y `6` (`v0.6.0+`)
+
+> Las secciones `1–8` conservan la línea base histórica de `v5.0`. Esta sección resume el estado **real actual** en código tras completar `N5F`, `N5C`, `N5D` y **`Nivel 6` (`6A–6D`)**.
+
+### 9.1 Reparto final `4 × 1B` vs. `4 × 2B`
+
+| Control | Arma | `M1` | `M2` (clic derecho / botón táctil `B`) | Notas |
+|---|---|---|---|---|
+| **`1B`** | `Pulso Estándar` | Ráfaga equilibrada | Habilidad auxiliar (`6` módulos `M2`) | Base inicial |
+| **`1B`** | `Lanza del Augurio` | Tridente de carga + Hemorragia | Habilidad auxiliar | `procCoeff` escalado por carga |
+| **`1B`** | `Contrato Virtuoso` | Tajo rompe-balas en cono | Habilidad auxiliar | Reclasificada a `1B` en `6B` |
+| **`1B`** | `Pod 9J` | Dardos perseguidores + Hackeo | Habilidad auxiliar | Resistencia `sqrt` escalada |
+| **`2B`** | `Escopeta de Fragmentos` | Abanico de `5` fragmentos | **«Culatazo»** (`2.4 s` CD, `28` daño base, empuje `360`, rompe balas) | Bloquea `M2` auxiliar |
+| **`2B`** | `Bufanda Real` | **Barrido de Seda** (`0` cargas) / **Liberación Real** (`> 0` cargas) | **Parry Real** (reseteo CD en Parry Perfecto, refleja balas) | `M1`/`M2` separados en `6B` |
+| **`2B`** | `Rifle Saphyros` | Vector óptico / **Haloshot** (si hay monedas) | **«Haloshot»** (sin CD, `10` Oro/moneda, máx. `5`, vida **`2.0 s`**) | Tiro inicial remoto de Saphyniel sin daño; solo daña la salida de la última moneda, crítico garantizado `×(1 + 0.45n)`, **`301` clips de voz** (`26` propios `sp_halo_*`) |
+| **`2B`** | `Interceptor MK. 02-B` | Minigun rotativa (`6` dmg, `0.072 s`, `procCoeff: 0.24`, `A.PHEM`) | **«Viraje 02-B»** (`3.2 s` CD; cerca = giro `180°` + cámara lenta; lejos = camuflaje `3.2 s` + `+55%` emboscada) | Única `1/1` (`Módulo Interceptor MK. 02-B` en M3R Z3) |
+
+### 9.2 `Paso` global y `Sobrepeso` archivada
+* **`Paso` (`ESPACIO` / `SHIFT` en PC · `BOTÓN PASO` en móvil · `doubleTapDpadDash` opcional apagado por defecto):** desacoplado por completo de `SKILLS_REGISTRY` (quedan `6` habilidades auxiliares `M2` y `6` pedestales en la Armería). `SKILL_CONSTELLATIONS.dash` sigue activa como **«Constelación de Paso»** (`dash_phase` y `dash_afterimage` dentro de `tryGlobalDash()`).
+* **`Sobrepeso` archivada (`6B`):** ya no cae en cofres élite ni dispara habilidades ocultas; el sprite `chip_sobrepeso` permanece conservado para referencia futura. Los `8` adaptadores raros (`RARE_CONVERSION_MODULES`) solo desbloquean la `3.ª` ranura de taller y tienen sus etiquetas `1B`/`2B` alineadas.
+* **Señales UI (`6C–6D`):** `#hud-skill-chip` marca `SELLADA 2B` en armas `2B`, los pedestales de habilidades muestran `EN RESERVA (2B)`, el botón móvil `B` refleja `CULATAZO` / `PARRY` / `HALOSHOT` / `VIRAJE`, y el Códice muestra `1B`/`2B` + **Constelación de Paso (`SIEMPRE ACTIVA`)**.
+
+### 9.3 Curva final de jefes (`N5D`)
+* **Zona 1 — Rey + Reina:** **`6,000 HP`** (`2,600 + 3,400`; `floor > 1`: `3,400 + 4,400`).
+* **Zona 2 — La Princesa:** **`9,200 HP`** (`5,600` núcleo + `2 × 1,800` brazos).
+* **Zona 3 — Élites de Pilar (`×3.4`):** `1,326 / 1,649 / 2,040 HP`.
+* **Zona 3 — Deux:** **`32,000 HP`** (`11,500` F1 + `20,500` F2; `SAN-TIER 67` calibrado a `11,500`).
+* **Aphyn (temporal):** **`18,000 HP`** (Normal) / **`26,000 HP`** (Verdad).
+
+

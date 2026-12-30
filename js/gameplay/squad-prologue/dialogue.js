@@ -37,9 +37,9 @@ export const INTERACTIVE_TUTORIALS = {
     },
     dash: {
         stepLabel: "CALIBRACIÓN 3 / 3",
-        title: "IMPULSO LATERAL (ESQUIVA)",
-        pc: { keys: ["SHIFT", "CLIC DER"], alt: "cualquiera", desc: "Ejecuta un pulso lateral invulnerable para esquivar embestidas." },
-        touch: { keys: ["BOTÓN IMPULSO"], alt: "", desc: "Pulsa el botón lateral para esquivar ataques." }
+        title: "PASO (ESQUIVA INVULNERABLE)",
+        pc: { keys: ["ESPACIO", "SHIFT"], alt: "cualquiera", desc: "Ejecuta Paso (esquiva invulnerable) para evadir embestidas." },
+        touch: { keys: ["BOTÓN PASO"], alt: "", desc: "Pulsa el botón PASO (o doble toque en cruceta si lo activas en Ajustes)." }
     }
 };
 

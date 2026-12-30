@@ -851,6 +851,9 @@ export function getBuildCodexModel(run, equippedWeapon = "pulse", equippedSkill 
             spriteId: `mod_${wId}`,
             name: reg?.name || wId.toUpperCase(),
             shortName: reg?.shortName || wId.toUpperCase(),
+            controlMode: reg?.controlMode === "2B" ? "2B" : "1B",
+            m2Label: reg?.m2Label || null,
+            m2Tag: reg?.m2Tag || null,
             tag: reg?.tag || "",
             unlockZone: reg?.unlockZone || 1,
             isEquipped,
@@ -870,19 +873,21 @@ export function getBuildCodexModel(run, equippedWeapon = "pulse", equippedSkill 
     });
 
     const skills = Object.entries(SKILL_TREES).map(([sId, mods]) => {
+        const isPassivePaso = sId === "dash";
         const reg = SKILLS_REGISTRY[sId];
-        const isEquipped = Boolean(equippedSkill && sId === equippedSkill);
+        const isEquipped = isPassivePaso ? true : Boolean(equippedSkill && sId === equippedSkill);
         const pickedMod = mods.find((m) => m.id === pickedSkillMod) || null;
         const constellation = getSkillConstellationModel(safeRun, sId);
         const unlockedCount = getSkillUnlockedNodes(safeRun, sId).length;
         return {
             id: sId,
+            isPassivePaso,
             spriteId: `lun_${sId}`,
-            name: reg?.name || sId.toUpperCase(),
-            shortName: reg?.shortName || sId.toUpperCase(),
-            tag: reg?.tag || "",
-            icon: reg?.icon || sId,
-            zoneExclusive: reg?.zoneExclusive || 1,
+            name: isPassivePaso ? "Constelación de Paso" : (reg?.name || sId.toUpperCase()),
+            shortName: isPassivePaso ? "PASO" : (reg?.shortName || sId.toUpperCase()),
+            tag: isPassivePaso ? "SIEMPRE ACTIVA · ESPACIO / SHIFT" : (reg?.tag || ""),
+            icon: isPassivePaso ? "dash" : (reg?.icon || sId),
+            zoneExclusive: isPassivePaso ? 1 : (reg?.zoneExclusive || 1),
             isEquipped,
             pickedModId: pickedMod ? pickedMod.id : null,
             constellation,

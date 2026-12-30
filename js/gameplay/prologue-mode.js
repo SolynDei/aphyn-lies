@@ -96,7 +96,7 @@ function buildVaultStations(pr) {
             x: VAULT_W - 52, y: 0,
             color: unlocked ? "#6ee7ff" : "#ff5c72",
             shortLabel: unlocked ? "ACCESO // 1-1" : "COMPUERTA SELLADA",
-            label: unlocked ? "CRUZAR HACIA EL SECTOR 1-1" : "RECOGE EL MÓDULO DE PULSO + DASH"
+            label: unlocked ? "CRUZAR HACIA EL SECTOR 1-1" : "RECOGE EL MÓDULO DE PULSO"
         },
         // Player's freshly opened cryo pod U-02
         { id: "vault_pod_02", propKind: "vault_pod_marker", x: -80,  y: -128, color: "#6ee7ff", shortLabel: `CÁPSULA ${PLAYER_POD_LABEL} · ACTIVA`, label: "EXAMINAR" },
@@ -124,7 +124,7 @@ function buildVaultStations(pr) {
             icon: "dash",
             x: 225, y: 36,
             color: "#e5c158",
-            shortLabel: "CUNA M-01 · PULSO + DASH",
+            shortLabel: "CUNA M-01 · PULSO",
             label: "EQUIPAR MÓDULO"
         });
     }
@@ -187,8 +187,6 @@ export function collectVaultWeapon(g) {
         if (!g.save.unlockedWeapons.includes("pulse")) g.save.unlockedWeapons.push("pulse");
         g.save.equippedWeapon = "pulse";
         if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
-        if (!g.save.unlockedSkills.includes("dash")) g.save.unlockedSkills.push("dash");
-        g.save.equippedSkill = "dash";
         persistSave(g.save);
     }
 
@@ -292,8 +290,6 @@ export function enterPrologueDescent(g) {
 
     if (g.save) {
         if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
-        if (!g.save.unlockedSkills.includes("dash")) g.save.unlockedSkills.push("dash");
-        if (!g.save.equippedSkill) g.save.equippedSkill = "dash";
         if (!g.save.equippedWeapon) g.save.equippedWeapon = "pulse";
     }
 
@@ -458,8 +454,6 @@ export function pickupPrologueWeapon(g) {
     g.ui.toast("Enlace calibrado · Acceso al Búnker listo al norte");
 
     if (!Array.isArray(g.save.unlockedSkills)) g.save.unlockedSkills = [];
-    if (!g.save.unlockedSkills.includes("dash")) g.save.unlockedSkills.push("dash");
-    if (!g.save.equippedSkill) g.save.equippedSkill = "dash";
     g.save.prologueDone = true;
     g.save.lastSafeZone = { type: "refugio", door: null, claimed: false };
     persistSave(g.save);

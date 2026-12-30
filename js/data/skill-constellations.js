@@ -7,7 +7,7 @@
 import { SKILL_TREES } from "./builds-core-trees.js";
 
 const SKILL_NODE_TEMPLATES = {
-    dash: { name: "DASH", root: "Aceleración Inicial", cA: "Impulso Ágil", cB: "Impulso Firme", core: "Estela Reactiva", sA: "Ojo de Viento", sB: "Casco de Fase", cat: "Resonador de Paso", apex: "Vórtice de Fase" },
+    dash: { name: "PASO", root: "Aceleración Inicial", cA: "Impulso Ágil", cB: "Impulso Firme", core: "Estela Reactiva", sA: "Ojo de Viento", sB: "Casco de Fase", cat: "Resonador de Paso", apex: "Vórtice de Fase" },
     railgun: { name: "RAILGUN", root: "Condensador Base", cA: "Carga Rápida", cB: "Carga Densa", core: "Núcleo Resonante", sA: "Mira Lunar", sB: "Blindaje de Riel", cat: "Acelerador Óptico", apex: "Rayo Absoluto" },
     shield: { name: "ESCUDO", root: "Malla Lunar", cA: "Malla Fluida", cB: "Malla Pesada", core: "Prisma Activo", sA: "Reflejo Crítico", sB: "Coraza de Plata", cat: "Eco de Égida", apex: "Égida Total" },
     flare: { name: "BENGALA", root: "Mecha de Plata", cA: "Ignición Ágil", cB: "Ignición Viva", core: "Pulso Fotónico", sA: "Destello Preciso", sB: "Resplandor Tibio", cat: "Lente Solar", apex: "Sol Cautivo" },

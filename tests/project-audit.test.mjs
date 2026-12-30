@@ -53,17 +53,17 @@ test("Every file in js/gameplay/, js/data/, and js/dialogue/ is 100% DOM-free", 
     assert.deepEqual(leaks, [], `DOM/window leak detected in: ${leaks.join(", ")}`);
 });
 
-test("Changelog latest version matches v0.6.0", () => {
-    assert.equal(PATCH_NOTES[0]?.version, "v0.6.0");
-    assert.equal(LATEST_PATCH?.version, "v0.6.0");
+test("Changelog latest version matches v0.6.1", () => {
+    assert.equal(PATCH_NOTES[0]?.version, "v0.6.1");
+    assert.equal(LATEST_PATCH?.version, "v0.6.1");
 });
 
 test("SKILLS_REGISTRY <-> SKILL_TREES and WEAPONS_REGISTRY <-> WEAPON_TREES have complete coverage", () => {
     const skillIds = Object.keys(SKILLS_REGISTRY).sort();
     const skillTreeIds = Object.keys(SKILL_TREES).sort();
-    assert.deepEqual(skillTreeIds, skillIds);
-    for (const id of skillIds) {
-        assert.equal(SKILL_TREES[id].length, 2, `Expected 2 base branches for skill ${id}`);
+    assert.deepEqual(skillTreeIds, [...skillIds, "dash"].sort());
+    for (const id of skillTreeIds) {
+        assert.equal(SKILL_TREES[id].length, 2, `Expected 2 base branches for skill/constellation ${id}`);
     }
 
     const weaponIds = Object.keys(WEAPONS_REGISTRY).sort();

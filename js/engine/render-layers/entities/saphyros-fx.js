@@ -241,9 +241,329 @@ function drawFloorImpactCrater(ctx, imp, nowSec) {
     ctx.restore();
 }
 
+// High-craft Relicario Halo-Coin pixel sprite (obsidian ink + bronze 3D edge + champagne face + sapphire crescent!)
+function drawHaloCoinSprite(ctx, cx, cy, spin, blink, lifeFrac) {
+    const cVal = Math.cos(spin || 0);
+    const flipW = Math.max(0.24, Math.abs(cVal));
+    const sideDir = cVal >= 0 ? 1 : -1;
+    const r = 8;
+    const cw = Math.max(3, Math.round(r * 2 * flipW));
+    const ch = r * 2;
+    const ox = -Math.round(cw / 2);
+    const oy = -r;
+    const edgeCol = blink ? PAL.R : PAL.O;
+    const rimCol = blink ? "#ff8c9e" : PAL.Y;
+    const faceCol = blink ? PAL.W : PAL.G;
+
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+
+    // Outer stepped 3D edge depth visible while turning
+    const depth = flipW < 0.82 ? (flipW < 0.48 ? 2 : 1) : 0;
+    if (depth > 0) {
+        const dx = -sideDir * depth;
+        px(ctx, ox + dx - 1, oy + 2, cw + 2, ch - 4, PAL.K);
+        px(ctx, ox + dx, oy + 1, cw, ch - 2, edgeCol);
+    }
+
+    // Crisp octagonal obsidian outline silhouette
+    px(ctx, ox + 2, oy - 1, Math.max(1, cw - 4), ch + 2, PAL.K);
+    px(ctx, ox + 1, oy, Math.max(1, cw - 2), ch, PAL.K);
+    px(ctx, ox - 1, oy + 2, cw + 2, ch - 4, PAL.K);
+
+    // Beveled Relicario gold coin body
+    px(ctx, ox + 1, oy, Math.max(1, cw - 2), ch, edgeCol);
+    px(ctx, ox, oy + 2, cw, ch - 4, edgeCol);
+    px(ctx, ox + 1, oy + 1, Math.max(1, cw - 2), ch - 2, rimCol);
+
+    // Inner bright champagne specular plate + top-left crescent shine
+    if (cw >= 6) {
+        px(ctx, ox + 2, oy + 2, Math.max(1, cw - 4), ch - 4, faceCol);
+        px(ctx, ox + 2, oy + 1, Math.max(1, cw - 4), 2, PAL.W);
+        px(ctx, ox + 2, oy + ch - 3, Math.max(1, cw - 4), 2, edgeCol);
+
+        // Engraved Saphyniel sapphire halo-diamond emblem in the center of the coin!
+        if (cw >= 9) {
+            px(ctx, -2, -3, 4, 6, PAL.S);
+            px(ctx, -1, -4, 2, 8, PAL.D);
+            px(ctx, -1, -2, 2, 4, PAL.B);
+            px(ctx, -1, -2, 1, 2, PAL.C);
+            px(ctx, 0, -1, 1, 1, PAL.W);
+        } else {
+            px(ctx, -1, -3, 2, 6, PAL.B);
+            px(ctx, -1, -1, 1, 2, PAL.W);
+        }
+    } else {
+        // Crisp gleaming edge-on flash bar!
+        px(ctx, ox + 1, oy + 1, Math.max(1, cw - 2), ch - 2, PAL.W);
+        px(ctx, ox + 1, oy + 4, Math.max(1, cw - 2), ch - 8, PAL.C);
+    }
+
+    // Sweet-spot star glint popping smoothly as coin turns into the light!
+    if (Math.abs(Math.sin(spin * 2)) > 0.72 || lifeFrac > 0.85) {
+        drawPixelStar(ctx, Math.round(cw * 0.42) * sideDir, -r + 1, 5, PAL.G, "#ffffff", null);
+    }
+    ctx.restore();
+}
+
+// 3-Stage Signature Pixel Beam: Saphyniel Sapphire Entry -> Gold Coin Ricochets -> Lethal Rail + V-Cone Finisher!
+function drawHaloshotChainFx(ctx, ch, nowSec) {
+    const pts = ch.pts || [];
+    if (pts.length < 2) return;
+    const u = Math.max(0, ch.life / ch.maxLife);
+    const legDelay = ch.legDelay || 0.052;
+    const ov = Boolean(ch.overcharged);
+    const isMega = ch.coinCount >= 3 || ov;
+
+    ctx.save();
+    for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const segAge = ch.age - i * legDelay;
+        if (segAge < 0) continue;
+
+        const isEntry = a.kind === "saphy_origin";
+        const isLethal = i === pts.length - 2;
+        const segFade = Math.max(0, Math.min(1, u * 1.18));
+        const flashBoost = Math.max(0, 1 - segAge / 0.16);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) continue;
+        const ang = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(ang);
+
+        if (isEntry) {
+            // Non-lethal Saphyniel remote entry lance (pure crisp sapphire-cyan!)
+            const w = (2.6 + flashBoost * 3.0) * Math.max(0.3, segFade);
+            ctx.fillStyle = `rgba(9, 11, 18, ${(segFade * 0.62).toFixed(3)})`;
+            drawTaperedRibbon(ctx, 0, len, 0.5, w * 1.65, w * 1.9, 0.8);
+            ctx.fillStyle = `rgba(56, 189, 248, ${(segFade * 0.90).toFixed(3)})`;
+            drawTaperedRibbon(ctx, 0, len, 0.2, w * 0.85, w * 1.1, 0.82);
+            ctx.fillStyle = `rgba(252, 250, 242, ${(segFade * 0.98).toFixed(3)})`;
+            drawTaperedRibbon(ctx, len * 0.25, len, 0, w * 0.35, w * 0.45, 0.85);
+        } else if (!isLethal) {
+            // Non-lethal coin-to-coin braided Relicario gold ricochet arc!
+            const w = (3.4 + i * 0.55 + flashBoost * 2.8) * Math.max(0.32, segFade);
+            ctx.strokeStyle = `rgba(9, 11, 18, ${(segFade * 0.80).toFixed(3)})`;
+            ctx.lineWidth = w * 2.2;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+
+            ctx.strokeStyle = `rgba(255, 224, 118, ${(segFade * 0.96).toFixed(3)})`;
+            ctx.lineWidth = w * 1.2;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+
+            // Delicate crackling gold energy wave spiraling between coins
+            if (segFade > 0.2 && len > 18) {
+                const segs = Math.max(6, Math.floor(len / 18));
+                ctx.strokeStyle = `rgba(156, 230, 242, ${(segFade * 0.72).toFixed(3)})`;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                for (let k = 0; k <= segs; k++) {
+                    const t = k / segs;
+                    const env = Math.sin(t * Math.PI);
+                    const py = Math.sin(t * 14 - nowSec * 34 + i * 2) * w * 1.15 * env;
+                    if (k === 0) ctx.moveTo(t * len, py);
+                    else ctx.lineTo(t * len, py);
+                }
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = `rgba(252, 250, 242, ${(segFade * 0.99).toFixed(3)})`;
+            ctx.lineWidth = Math.max(1.2, w * 0.48);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.stroke();
+        } else {
+            // LETHAL final Haloshot rail beam + iconic sweeping supersonic V Mach cone + sniper ogive!
+            const prog = Math.min(1, segAge / 0.065);
+            const tipX = len * (prog < 1 ? (1 - Math.pow(1 - prog, 2.4)) : 1);
+            const wBase = (isMega ? 16 : 12) * (0.42 + Math.pow(segFade, 0.65) * 0.58);
+
+            ctx.fillStyle = `rgba(168, 120, 40, ${(segFade * 0.48).toFixed(3)})`;
+            drawTaperedRibbon(ctx, -4, tipX + 4, 1.2, wBase * 1.18, 0.8, 0.45);
+            ctx.fillStyle = `rgba(255, 224, 118, ${(segFade * 0.94).toFixed(3)})`;
+            drawTaperedRibbon(ctx, 0, tipX + 2, 0.8, wBase * 0.56, 0.6, 0.55);
+            ctx.fillStyle = `rgba(156, 230, 242, ${(segFade * 0.72).toFixed(3)})`;
+            drawTaperedRibbon(ctx, 0, tipX, 0.4, wBase * 0.30, 0.4, 0.6);
+            ctx.fillStyle = `rgba(252, 250, 242, ${(segFade * 0.99).toFixed(3)})`;
+            drawTaperedRibbon(ctx, 0, tipX, 0.2, wBase * 0.16, 0.3, 0.66);
+
+            // Single iconic V-shockwave pinned to the lethal slug nose!
+            if (segAge < 0.22) {
+                const headFade = Math.max(0, 1 - segAge / 0.22);
+                const noseX = tipX + 6;
+                const coneBack = Math.min(Math.max(48, noseX + 12), isMega ? 190 : 148);
+                const coneSpread = (isMega ? 46 : 34) * (0.9 + 0.25 * (1 - headFade));
+
+                ctx.fillStyle = `rgba(255, 232, 142, ${(headFade * 0.28).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.moveTo(noseX + 2, 0);
+                ctx.lineTo(noseX - coneBack, -coneSpread);
+                ctx.lineTo(noseX - coneBack * 0.72, 0);
+                ctx.lineTo(noseX - coneBack, coneSpread);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(9, 11, 18, ${(headFade * 0.60).toFixed(3)})`;
+                ctx.lineWidth = 4.2;
+                ctx.beginPath();
+                ctx.moveTo(noseX - coneBack, -coneSpread);
+                ctx.lineTo(noseX - 2, 0);
+                ctx.lineTo(noseX - coneBack, coneSpread);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(255, 232, 142, ${(headFade * 0.98).toFixed(3)})`;
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(noseX - coneBack, -coneSpread);
+                ctx.lineTo(noseX - 2, 0);
+                ctx.lineTo(noseX - coneBack, coneSpread);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(252, 250, 242, ${(headFade * 0.98).toFixed(3)})`;
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(noseX - coneBack * 0.76, -coneSpread * 0.76);
+                ctx.lineTo(noseX - 2, 0);
+                ctx.lineTo(noseX - coneBack * 0.76, coneSpread * 0.76);
+                ctx.stroke();
+
+                drawPixelSniperSlug(ctx, noseX, ov, true, headFade);
+            }
+        }
+        ctx.restore();
+    }
+
+    // Coin-bounce vertex optical aperture flares + crisp x1..x5 pops!
+    for (let i = 1; i < pts.length; i++) {
+        const p = pts[i];
+        const hitAge = ch.age - (i - 1) * legDelay;
+        if (hitAge < 0) continue;
+        const hitFade = Math.max(0, Math.min(1, u * 1.15));
+        const flash = Math.max(0, 1 - hitAge / 0.24);
+
+        if (p.kind === "coin") {
+            const cIdx = p.idx || 0;
+            // Expanding crisp pixel-ring on ricochet impact
+            if (flash > 0) {
+                ctx.strokeStyle = cIdx === 0
+                    ? `rgba(156, 230, 242, ${(flash * 0.92).toFixed(3)})`
+                    : `rgba(255, 232, 142, ${(flash * 0.92).toFixed(3)})`;
+                ctx.lineWidth = 2.0 * flash;
+                ctx.beginPath();
+                ctx.arc(Math.round(p.x), Math.round(p.y), 10 + (1 - flash) * (24 + cIdx * 6), 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = hitFade;
+            drawPixelStar(ctx, p.x, p.y, (8 + cIdx * 2.5) * (0.65 + flash * 0.7), cIdx === 0 ? PAL.C : PAL.G, PAL.W, PAL.K);
+            if (cIdx >= 1 || flash > 0.2) {
+                ctx.save();
+                ctx.translate(Math.round(p.x), Math.round(p.y));
+                ctx.rotate(Math.PI / 4);
+                drawPixelStar(ctx, 0, 0, (5 + cIdx * 1.5) * hitFade, PAL.B, PAL.G, null);
+                ctx.restore();
+            }
+            // Crisp ascending x1..x5 counter pop
+            const multTag = `×${cIdx + 1}`;
+            const popY = Math.round(p.y - 16 - Math.min(14, hitAge * 36));
+            ctx.font = "900 10px monospace";
+            ctx.textAlign = "center";
+            ctx.fillStyle = PAL.K;
+            ctx.fillText(multTag, Math.round(p.x) + 1, popY + 1);
+            ctx.fillStyle = cIdx === ch.coinCount - 1 ? PAL.W : PAL.G;
+            ctx.fillText(multTag, Math.round(p.x), popY);
+        } else if (p.kind === "target") {
+            ctx.globalAlpha = Math.min(1, hitFade * 1.2);
+            drawPixelStar(ctx, p.x, p.y, (16 + ch.coinCount * 2.8) * hitFade, PAL.G, PAL.W, PAL.K);
+            ctx.save();
+            ctx.translate(Math.round(p.x), Math.round(p.y));
+            ctx.rotate(Math.PI / 4);
+            drawPixelStar(ctx, 0, 0, (10 + ch.coinCount * 1.8) * hitFade, PAL.C, PAL.G, null);
+            ctx.restore();
+        }
+    }
+    ctx.restore();
+}
+
 export function drawSaphyrosWorldFx(ctx, state, nowSec) {
     const ship = state.ship;
     const drag = ship?.saphyDrag;
+
+    // 0. Haloshot spinning Relicario Halo-Coins + 3-stage Saphyniel ricochet chains!
+    if (state.haloshotChains?.length) {
+        for (const ch of state.haloshotChains) {
+            drawHaloshotChainFx(ctx, ch, nowSec);
+        }
+    }
+
+    if (state.saphyrosCoins?.length) {
+        const coins = state.saphyrosCoins;
+        // Faint dashed preview path hinting how M1 will jump across all active coins
+        if (coins.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 232, 142, 0.28)";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 5]);
+            ctx.lineDashOffset = -nowSec * 36;
+            ctx.beginPath();
+            coins.forEach((c, idx) => {
+                const cy = c.y - (c.z || 0) * 0.45;
+                if (idx === 0) ctx.moveTo(c.x, cy);
+                else ctx.lineTo(c.x, cy);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+
+        for (let i = 0; i < coins.length; i++) {
+            const c = coins[i];
+            const cy = Math.round(c.y - (c.z || 0) * 0.45);
+            const lifeFrac = Math.max(0, Math.min(1, c.life / Math.max(0.1, c.maxLife)));
+            const urgent = c.life < 0.55;
+            const blink = urgent && Math.floor(nowSec * 22) % 2 === 0;
+
+            ctx.save();
+            // Glittering coin-toss trail motes
+            if (Array.isArray(c.trail) && c.trail.length > 1) {
+                for (let t = 0; t < c.trail.length - 1; t++) {
+                    const tp = c.trail[t];
+                    const ta = ((t + 1) / c.trail.length) * 0.48 * lifeFrac;
+                    ctx.globalAlpha = ta;
+                    px(ctx, tp.x - 1, tp.y - 1, 2, 2, t % 2 === 0 ? PAL.G : PAL.C);
+                }
+                ctx.globalAlpha = 1;
+            }
+
+            // Grounded elliptical shadow scaling gently with coin height
+            const shScale = Math.max(0.45, 1 - (c.z || 0) / 145);
+            ctx.fillStyle = `rgba(9, 11, 18, ${(0.46 * shScale).toFixed(2)})`;
+            ctx.beginPath(); ctx.ellipse(Math.round(c.x), Math.round(c.y + 5), 8.5 * shScale, 3.4 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Crisp countdown lifetime ring around the Halo-Coin (gold -> amber -> crimson!)
+            const ringR = 13 + (i === 0 ? Math.sin(nowSec * 10) * 1.4 : 0);
+            ctx.strokeStyle = "rgba(9, 11, 18, 0.50)";
+            ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(Math.round(c.x), cy, ringR, 0, Math.PI * 2); ctx.stroke();
+
+            ctx.strokeStyle = urgent ? PAL.R : (lifeFrac > 0.45 ? PAL.G : "#f59e0b");
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(Math.round(c.x), cy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lifeFrac);
+            ctx.stroke();
+
+            // Sculpted Relicario Halo-Coin spinning in 3D pixel art!
+            drawHaloCoinSprite(ctx, c.x, cy, c.spin, blink, lifeFrac);
+
+            // Subtle sapphire corner brackets pinning the active M1 lock targets
+            if (i === 0) {
+                drawCornerBrackets(ctx, Math.round(c.x) - 12, cy - 12, 24, 24, PAL.C, PAL.G);
+            }
+            ctx.restore();
+        }
+    }
 
     // 1. Pixel-art floor impact craters where Saphyros rounds slammed into the deck
     if (state.saphyrosImpacts?.length) {
@@ -489,7 +809,7 @@ export function drawSaphyrosWorldFx(ctx, state, nowSec) {
             // Golden Lethal Tip Sweet-Spot Zone centered at (x1, y1) matching EXACT gameplay tipRadius!
             ctx.save();
             ctx.translate(Math.round(drag.x1), Math.round(drag.y1));
-            ctx.fillStyle = "rgba(255, 232, 142, 0.08)";
+            ctx.fillStyle = "rgba(255, 232, 142, 0.09)";
             ctx.beginPath(); ctx.arc(0, 0, tipR, 0, Math.PI * 2); ctx.fill();
 
             ctx.strokeStyle = "rgba(255, 232, 142, 0.56)";
@@ -498,6 +818,21 @@ export function drawSaphyrosWorldFx(ctx, state, nowSec) {
             ctx.lineDashOffset = -nowSec * 24;
             ctx.beginPath(); ctx.arc(0, 0, tipR, 0, Math.PI * 2); ctx.stroke();
             ctx.setLineDash([]);
+
+            // Twin counter-rotating sapphire & champagne optical lens arcs framing the tip sweet spot
+            ctx.save();
+            ctx.rotate(nowSec * 1.4);
+            ctx.strokeStyle = "rgba(156, 230, 242, 0.72)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, 0, tipR - 5, -0.45, 0.45); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, tipR - 5, Math.PI - 0.45, Math.PI + 0.45); ctx.stroke();
+            ctx.restore();
+
+            // Cardinal precision crosshair hairlines
+            px(ctx, -tipR - 3, 0, 5, 1, PAL.G);
+            px(ctx, tipR - 2, 0, 5, 1, PAL.G);
+            px(ctx, 0, -tipR - 3, 1, 5, PAL.G);
+            px(ctx, 0, tipR - 2, 1, 5, PAL.G);
 
             // Rotating crisp pixel reticle corner ticks inside the lethal tip
             const innerR = 11 + Math.sin(nowSec * 11) * 1.4;
@@ -600,6 +935,22 @@ export function drawSaphyrosReloadBar(ctx, ship, nowSec) {
     }
 
     drawCornerBrackets(ctx, bx - 1, by - 1, w + 2, h + 2, r.jamFlash > 0 ? PAL.R : (inSweet ? PAL.W : PAL.G), r.jamFlash > 0 ? "#8c1532" : PAL.O);
+
+    // Sculpted Relicario brass end-caps with sapphire rivets
+    px(ctx, bx - 7, by - 2, 5, h + 4, PAL.K);
+    px(ctx, bx - 6, by - 1, 3, h + 2, PAL.Y);
+    px(ctx, bx - 5, by + 1, 1, h - 2, PAL.C);
+    px(ctx, bx + w + 2, by - 2, 5, h + 4, PAL.K);
+    px(ctx, bx + w + 3, by - 1, 3, h + 2, PAL.Y);
+    px(ctx, bx + w + 4, by + 1, 1, h - 2, PAL.C);
+
+    // Glint pulse sweeping across the golden sweet-spot window
+    if (!r.jammed) {
+        const sx = Math.round(bx + w * r.perfectStart);
+        const sw = Math.max(4, Math.round(w * (r.perfectEnd - r.perfectStart)));
+        const gx = sx + Math.round(((nowSec * 38) % Math.max(4, sw)));
+        px(ctx, gx, by, 2, h, "rgba(255, 255, 255, 0.72)");
+    }
 
     // Sculpted pixel-art bolt diamond needle riding the rail
     const nx = Math.round(bx + w * Math.max(0, Math.min(1, r.t)));

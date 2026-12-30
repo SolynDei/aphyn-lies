@@ -14,13 +14,16 @@ import {
 import { pickAutoAimTarget } from "./core/auto-aim.js";
 import { resolveTouchComfort, triggerHaptic } from "./core/touch-comfort.js";
 import { getTreeStageInfo } from "./data/flowers.js";
-import { updateScarfPhysics, resetScarfRuntime } from "./gameplay/royal-scarf.js";
+import { updateScarfPhysics, resetScarfRuntime, isScarfEquipped, handleScarfParryPress } from "./gameplay/royal-scarf.js";
 import { isInterceptorEquipped, updateInterceptorTick, resetInterceptorRuntime, fireInterceptorM2 } from "./gameplay/interceptor.js";
+import { isSaphyrosEquipped } from "./gameplay/saphyros.js";
+import { throwHaloshotCoin } from "./gameplay/haloshot.js";
+import { fireShotgunBash } from "./gameplay/weapons.js";
 import { initAutoCacheUpdater } from "./core/cache-updater.js";
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
 import { VoxelMap } from "./engine/voxel-map.js";
-import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY, getExploreSpeedMult } from "./data/catalog.js";
+import { SKILL_COOLDOWNS, SKILLS_REGISTRY, WEAPONS_REGISTRY, getExploreSpeedMult, isWeaponTwoButton } from "./data/catalog.js";
 import { getRealityMusicKey } from "./data/music-scores.js";
 import { HP_PER_HEART, getZoneDamageMult } from "./data/enemies-config.js";
 import { UIController } from "./ui/vn-and-panels.js";
@@ -68,6 +71,7 @@ import {
 } from "./gameplay/prologue-mode.js";
 import { SquadPrologue, PROLOGUE_MUSIC_SRC } from "./gameplay/squad-prologue/index.js";
 import { GLOBAL_DASH_TUNING } from "./gameplay/squad-prologue/config.js";
+import { hasSkillNode } from "./data/skill-constellations.js";
 import { SQUAD_VOICE_CLIPS } from "./gameplay/squad-prologue/dialogue.js";
 import { bindSquadPrologueUi, renderSquadPrologueUi, hideSquadPrologueUi } from "./ui/squad-prologue-ui.js";
 import { renderPrologueFxUi, hidePrologueFxUi } from "./ui/prologue-cinematic-ui.js";
@@ -156,6 +160,8 @@ class AphynLiesGame {
         this.saphyrosImpacts = [];
         this.saphyrosCasings = [];
         this.saphyrosEchoes = [];
+        this.saphyrosCoins = [];
+        this.haloshotChains = [];
         this.wateringFx = [];
         this.irrigationPulse = 0;
         this.realityHazards = [];
@@ -426,6 +432,8 @@ class AphynLiesGame {
         this.saphyrosImpacts = [];
         this.saphyrosCasings = [];
         this.saphyrosEchoes = [];
+        this.saphyrosCoins = [];
+        this.haloshotChains = [];
         this.wateringFx = [];
         this.irrigationPulse = 0;
         this.realityHazards = [];
@@ -552,29 +560,41 @@ class AphynLiesGame {
         const inMuseum = this.mode === "REFUGIO" && Boolean(this.inRefugioMuseum);
         if ((this.mode !== "COMBAT" && !inMuseum && !inPrologueDash) || this.ship.dead || this.isTransitioningRoom) return false;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive || this.deux?.defeating)) return false;
-        // When Dash is the equipped primary skill, unify [SHIFT] with Right-Click skill!
-        if (this.getEquippedSkill() === "dash") {
-            if (this.ship.offCd > 0 && !this.debug?.flags?.instantCd) return false;
-            cancelDanceEmote(this);
-            fireEquippedSkill(this);
-            return true;
-        }
-        if ((this.globalDashCd || 0) > 0) return false;
+        if ((this.globalDashCd || 0) > 0 && !this.debug?.flags?.instantCd) return false;
         const mv = this.getMoveVector();
         const mLen = Math.hypot(mv.x, mv.y);
         const dx = mLen > 0.08 ? mv.x / mLen : Math.sin(this.ship.angle);
         const dy = mLen > 0.08 ? mv.y / mLen : -Math.cos(this.ship.angle);
-        this.ship.dashVx = dx * GLOBAL_DASH_TUNING.speed;
-        this.ship.dashVy = dy * GLOBAL_DASH_TUNING.speed;
-        this.ship.iFrames = Math.max(this.ship.iFrames || 0, GLOBAL_DASH_TUNING.iFrames);
-        this.ship.scaleX = 1.24; this.ship.scaleY = 0.78;
+        const isPhase = hasSkillNode(this.run, "dash", "dash_phase") || this.run?.skillMod === "dash_phase";
+        const isCryo = hasSkillNode(this.run, "dash", "dash_afterimage") || this.run?.skillMod === "dash_afterimage";
+        const startX = this.ship.x, startY = this.ship.y;
+        const speed = isPhase ? 840 : GLOBAL_DASH_TUNING.speed;
+        this.ship.dashVx = dx * speed;
+        this.ship.dashVy = dy * speed;
+        const iDur = (isPhase ? 0.44 : GLOBAL_DASH_TUNING.iFrames) + (this.run?.shieldDurBonus || 0) * 0.25;
+        this.ship.iFrames = Math.max(this.ship.iFrames || 0, iDur);
+        if (isPhase) this.ship.dashPhaseTimer = 0.26;
+        this.ship.scaleX = isPhase ? 1.32 : 1.24; this.ship.scaleY = isPhase ? 0.72 : 0.78;
         const dashCdMult = Math.max(0.60, Math.min(1.10, this.run?.defCdMult || 1));
-        this.globalDashCd = GLOBAL_DASH_TUNING.cooldown * dashCdMult;
-        this.r2d?.spawnRing?.(this.ship.x, this.ship.y, "#6ee7ff", 46);
-        this.r2d?.spawnParticles?.(this.ship.x, this.ship.y, "#9ce6f2", 7, 155);
-        this.audio?.beep?.(340, 0.06, "triangle", 0.025);
+        this.globalDashCd = this.debug?.flags?.instantCd ? 0 : (GLOBAL_DASH_TUNING.cooldown * dashCdMult);
+        this.r2d?.spawnRing?.(startX, startY, isCryo ? "#9ce6f2" : "#6ee7ff", isCryo ? 96 : 46);
+        this.r2d?.spawnParticles?.(startX, startY, isCryo ? "#d8f8ff" : "#9ce6f2", isCryo ? 14 : 7, 155);
+        this.audio?.beep?.(isPhase ? 460 : 340, 0.06, "triangle", 0.025);
         triggerHaptic("dash", this.save?.settings);
         notifyDashProc(this);
+        if (isCryo) {
+            const cryoR = 112;
+            const dmg = Math.round(1.65 * HP_PER_HEART * (this.run?.damageMult || 1));
+            for (const e of (this.enemies || [])) {
+                if (!e || e.isAlly || e.museumDisplay || e.broken || e.dying || e.invuln || e.hp <= 0) continue;
+                const ex = e.x - startX, ey = e.y - startY;
+                const d = Math.hypot(ex, ey);
+                if (d <= cryoR + (e.radius || 16)) {
+                    const len = d || 1;
+                    damageEnemy(this, e, dmg, false, ex / len, ey / len, { isSkillHit: true, procCoeff: 0.75 });
+                }
+            }
+        }
         return true;
     }
     damagePrologueShip(dmg = 1) { damagePrologueShip(this, dmg); }
@@ -713,7 +733,7 @@ class AphynLiesGame {
                 if (picked) { interactPrologueStation(this, picked); return; }
                 if (pr.stage === "vault" && !pr.weaponPicked) {
                     this.audio.beep(190, 0.05, "square", 0.025);
-                    this.ui.toast("Recoge el Módulo de Pulso + Dash en la Cuna M-01");
+                    this.ui.toast("Recoge el Módulo de Pulso en la Cuna M-01");
                 }
                 return;
             }
@@ -798,9 +818,20 @@ class AphynLiesGame {
         const inMuseum = this.mode === "REFUGIO" && Boolean(this.inRefugioMuseum);
         if (this.mode !== "COMBAT" && !inMuseum && !canPrologueSkill) return;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive)) return;
-        if (isInterceptorEquipped(this) && !canPrologueSkill) {
+        const eqWep = this.save?.equippedWeapon || "pulse";
+        if (isWeaponTwoButton(eqWep) && !canPrologueSkill) {
             cancelDanceEmote(this);
-            fireInterceptorM2(this);
+            if (eqWep === "shotgun") {
+                fireShotgunBash(this);
+            } else if (isScarfEquipped(this)) {
+                handleScarfParryPress(this);
+            } else if (isSaphyrosEquipped(this)) {
+                const mw = this.r2d?.viewportToWorld?.(this.mouseView?.x ?? 640, this.mouseView?.y ?? 360)
+                    || { x: this.ship.x + Math.cos((this.ship.angle || 0) - Math.PI / 2) * 120, y: this.ship.y + Math.sin((this.ship.angle || 0) - Math.PI / 2) * 120 };
+                throwHaloshotCoin(this, mw.x, mw.y, this._lastNowSec || (performance.now() / 1000));
+            } else if (isInterceptorEquipped(this)) {
+                fireInterceptorM2(this);
+            }
             return;
         }
         if (!this.getEquippedSkill()) return;
@@ -810,6 +841,7 @@ class AphynLiesGame {
 
     handleRightRelease() {
         if (this.mode !== "COMBAT" && !(this.mode === "REFUGIO" && this.inRefugioMuseum)) return;
+        if (isWeaponTwoButton(this.save?.equippedWeapon || "pulse")) return;
         releaseEquippedSkill(this);
     }
 
@@ -1471,6 +1503,8 @@ class AphynLiesGame {
             saphyrosWallMarks: this.saphyrosWallMarks,
             saphyrosImpacts: this.saphyrosImpacts,
             saphyrosCasings: this.saphyrosCasings,
+            saphyrosCoins: this.saphyrosCoins,
+            haloshotChains: this.haloshotChains,
             wateringFx: this.wateringFx,
             irrigationPulse: this.irrigationPulse,
             greenhouseTreeLevel: getTreeStageInfo(this.save?.greenhouseTree?.xp || 0).level,

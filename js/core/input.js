@@ -9,7 +9,7 @@ import {
     isDifficultyModalOpen,
     updateMenuSlotBadge
 } from "../ui/slots-and-difficulty.js";
-import { SKILLS_REGISTRY } from "../data/catalog.js";
+import { SKILLS_REGISTRY, WEAPONS_REGISTRY, isWeaponTwoButton } from "../data/catalog.js";
 import { isEmoteWheelOpen, closeEmoteWheel } from "../ui/emotes-ui.js";
 import { isM3RShopOpen } from "../ui/m3r-shop-ui.js";
 import { isSaphyConsoleOpen, closeSaphyConsole, isMemoryCGOpen, closeMemoryCG } from "../ui/saphy-console-ui.js";
@@ -437,6 +437,12 @@ export function bindInputs(g) {
         g.syncSettingsUI();
         if (next) triggerHaptic("tap", g.save.settings);
     });
+    document.getElementById("set-dpad-doubletap-toggle")?.addEventListener("click", () => {
+        g.save.settings.doubleTapDpadDash = !g.save.settings?.doubleTapDpadDash;
+        persistSave(g.save);
+        g.syncSettingsUI();
+        g.audio?.beep?.(g.save.settings.doubleTapDpadDash ? 640 : 420, 0.035, "triangle", 0.025);
+    });
     document.getElementById("set-crt-toggle").addEventListener("click", () => {
         g.save.settings.crtEnabled = !(g.save.settings?.crtEnabled !== false);
         persistSave(g.save);
@@ -492,6 +498,7 @@ export function bindMobileTouch(g) {
     const dpadEl = document.getElementById("mob-dpad");
     const dpadSegs = Array.from(dpadEl?.querySelectorAll(".dpad-seg") || []);
     let dpadPtrId = null;
+    let lastDpadTapMs = 0;
 
     const setDpadVisual = (dir) => {
         dpadSegs.forEach((el) => el.classList.toggle("is-active", el.dataset.dir === dir));
@@ -517,6 +524,16 @@ export function bindMobileTouch(g) {
         dpadPtrId = e.pointerId;
         dpadZone.setPointerCapture?.(dpadPtrId);
         updateDpad(e.clientX, e.clientY);
+        if (g.save?.settings?.doubleTapDpadDash && !g.ui?.isBusy?.()) {
+            const nowMs = performance.now();
+            if (nowMs - lastDpadTapMs > 30 && nowMs - lastDpadTapMs <= 270) {
+                lastDpadTapMs = 0;
+                if (g.mode === "SQUAD_PROLOGUE") g.squadDashPressed = true;
+                else g.tryGlobalDash?.();
+            } else {
+                lastDpadTapMs = nowMs;
+            }
+        }
     });
     dpadZone?.addEventListener("pointermove", (e) => {
         if (e.pointerId !== dpadPtrId) return;
@@ -668,7 +685,7 @@ export function bindMobileTouch(g) {
             g.squadDashPressed = true;
             return;
         }
-        bIsChargeSkill = !isInterceptorEquipped(g) && g.getEquippedSkill?.() === "greatsword" && isCombatActive(g);
+        bIsChargeSkill = !isWeaponTwoButton(g.save?.equippedWeapon || "pulse") && g.getEquippedSkill?.() === "greatsword" && isCombatActive(g);
         updateStickB(e.clientX, e.clientY);
         if (bIsChargeSkill) {
             g.isHoldingSkill = true;
@@ -760,22 +777,46 @@ export function syncMobileButtons(g) {
 
     if (g.mode === "SQUAD_PROLOGUE") {
         btnB?.classList.remove("hidden", "is-dim");
-        if (lblB) lblB.textContent = "IMPULSO";
+        if (lblB) lblB.textContent = "PASO";
         if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
         if (cdB) cdB.style.height = "0%";
     } else if (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush")) {
         btnB?.classList.remove("hidden", "is-dim");
-        if (lblB) lblB.textContent = "DASH";
+        if (lblB) lblB.textContent = "PASO";
         if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
-    } else if (isCombat && isInterceptorEquipped(g)) {
+    } else if (isCombat && isWeaponTwoButton(g.save?.equippedWeapon || "pulse")) {
+        const wId = g.save?.equippedWeapon || "pulse";
+        const wCfg = WEAPONS_REGISTRY[wId] || {};
         btnB?.classList.remove("hidden", "is-dim");
-        if (lblB) lblB.textContent = "VIRAJE";
-        if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
-        const maxCd = Math.max(0.1, getInterceptorSpec(g).m2Cooldown || 3.2);
-        const rem = Math.max(0, g.ship?.interceptorM2Cd || 0);
-        const pct = Math.max(0, Math.min(1, 1 - rem / maxCd));
-        if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
-        btnB?.classList.toggle("is-cooling", pct < 0.99);
+        if (lblB) lblB.textContent = wCfg.m2Label || "M2";
+        if (wId === "shotgun") {
+            if (icoB) icoB.innerHTML = ICONS.emp || ICONS.shield || "";
+            const maxCd = Math.max(0.1, wCfg.bashCooldown || 2.4);
+            const rem = Math.max(0, g.ship?.shotgunBashCd || 0);
+            const pct = Math.max(0, Math.min(1, 1 - rem / maxCd));
+            if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
+            btnB?.classList.toggle("is-cooling", pct < 0.99);
+        } else if (wId === "scarf") {
+            if (icoB) icoB.innerHTML = ICONS.shield || "";
+            const maxCd = Math.max(0.1, wCfg.whiffCooldown || 0.54);
+            const rem = Math.max(0, g.ship?.scarfParryCd || 0);
+            const pct = Math.max(0, Math.min(1, 1 - rem / maxCd));
+            if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
+            btnB?.classList.toggle("is-cooling", pct < 0.99);
+        } else if (wId === "saphyros") {
+            if (icoB) icoB.innerHTML = ICONS.gold || ICONS.boon || "";
+            if (cdB) cdB.style.height = "0%";
+            const noGold = (g.run?.gold || 0) < (wCfg.haloshotCost || 10) && !(g.saphyrosCoins?.length > 0);
+            btnB?.classList.toggle("is-dim", noGold);
+            btnB?.classList.remove("is-cooling");
+        } else {
+            if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
+            const maxCd = Math.max(0.1, getInterceptorSpec(g).m2Cooldown || 3.2);
+            const rem = Math.max(0, g.ship?.interceptorM2Cd || 0);
+            const pct = Math.max(0, Math.min(1, 1 - rem / maxCd));
+            if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
+            btnB?.classList.toggle("is-cooling", pct < 0.99);
+        }
     } else if (skCfg && (isCombat || (g.mode === "PROLOGUE" && g.prologue?.weaponPicked))) {
         btnB?.classList.remove("hidden", "is-dim");
         if (lblB) lblB.textContent = skCfg.shortName;

@@ -33,7 +33,9 @@ test("getBuildCodexModel computes families, synergies, weapon trees, and skill t
     }
 
     assert.equal(emptyModel.skills.length, 7);
-    assert.equal(emptyModel.skills.filter((s) => s.isEquipped).length, 0);
+    assert.equal(emptyModel.skills.filter((s) => s.isEquipped && !s.isPassivePaso).length, 0);
+    assert.equal(emptyModel.skills.find((s) => s.id === "dash")?.isPassivePaso, true);
+    assert.equal(emptyModel.skills.find((s) => s.id === "dash")?.isEquipped, true);
     for (const s of emptyModel.skills) {
         assert.equal(s.pickedModId, null);
     }

@@ -173,8 +173,8 @@ test("Saphyros supports Viktor-E vector drag, wall penetration with cooling scar
 });
 
 test("Saphyros Priority Voice Director handles adaptive cooldown, shuffle bags, LRU anti-repeat & bosses", () => {
-    assert.equal(SAPHYROS_VOICE_CLIPS.length, 275);
-    assert.equal(SAPHYROS_VOICE_CATEGORIES.length, 31);
+    assert.equal(SAPHYROS_VOICE_CLIPS.length, 301);
+    assert.equal(SAPHYROS_VOICE_CATEGORIES.length, 35);
     assert.equal(RECENT_LRU_SIZE, 28);
     assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_lref_spree"));
     assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_lref_baron"));

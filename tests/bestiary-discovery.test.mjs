@@ -209,11 +209,11 @@ test("Bestiary door sits inside Armería, integrates seamlessly inside Refugio &
     assert.equal(door.propKind, "sealed_gate");
     assert.equal(door.horizontal, true);
 
-    // Expanded Armory holds all 8 real weapon pedestals (incl. Saphyros, Bufanda Real & Interceptor) & 7 skill pedestals inside 472..1152 mat!
+    // Expanded Armory holds all 8 real weapon pedestals (incl. Saphyros, Bufanda Real & Interceptor) & 6 auxiliary skill pedestals inside 472..1152 mat (Dash moved to global Paso)!
     const wepPeds = g.stations.filter((s) => s.propKind === "armory_weapon");
     const skPeds = g.stations.filter((s) => s.propKind === "armory_skill");
     assert.equal(wepPeds.length, 8);
-    assert.equal(skPeds.length, 7);
+    assert.equal(skPeds.length, 6);
     assert.equal(wepPeds.filter((s) => s.mysterySlot).length, 0);
     assert.ok(wepPeds.some((s) => s.id === "ped_wep_saphyros" && !s.unlocked && !s.mysterySlot));
     assert.ok(wepPeds.some((s) => s.id === "ped_wep_scarf" && !s.unlocked && !s.mysterySlot));

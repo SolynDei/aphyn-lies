@@ -489,6 +489,8 @@ export function syncSettingsUI(g) {
     if (toL) toL.textContent = `${toPct}%`;
     const hapBtn = document.getElementById("set-haptics-toggle");
     if (hapBtn) hapBtn.textContent = g.save.settings?.haptics !== false ? "ACTIVO" : "APAGADO";
+    const dtBtn = document.getElementById("set-dpad-doubletap-toggle");
+    if (dtBtn) dtBtn.textContent = g.save.settings?.doubleTapDpadDash ? "ACTIVO" : "APAGADO";
     g.applyTouchComfort?.();
     const autoBtn = document.getElementById("set-autoaim-toggle");
     if (autoBtn) autoBtn.textContent = g.save.settings?.autoAim ? "ON" : "OFF";

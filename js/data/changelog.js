@@ -7,12 +7,29 @@
 
 export const PATCH_NOTES = [
     {
+        version: "v0.6.1",
+        date: "DIC 2026",
+        title: "Versión 0.6.1",
+        tagline: "Rework de controles 4×1B / 4×2B, Paso desacoplado con Constelación de Paso, Haloshot en Saphyros (26 voces + VFX pixel-art + SFX estilo Midas Prime), señales 2B claras y Sobrepeso archivada.",
+        banner: "assets/img/patchnotes_banner.jpg",
+        isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Rifle Saphyros M2 «Haloshot» (sin CD, 10 Oro/moneda, máx. 5 monedas giratorias, duración 2.0 s): con monedas activas, M1 lanza el tiro inicial remoto de Saphyniel desde un punto aleatorio fuera de pantalla (sin daño previo); solo el disparo saliendo de la última moneda aplica crítico garantizado creciente ×(1 + 0.45n)." },
+            { tag: "NUEVO", text: "VFX pixel-art mejorados de Saphyros (monedas Relicario 3D con aro de tiempo, cadena en 3 etapas con cono V único, arcos ópticos en Punta Crítica y remates de latón en Recarga Activa), 4 SFX metálicos inspirados en Midas Prime y 26 voces nuevas de Haloshot (275→301)." },
+            { tag: "NUEVO", text: "Reparto real 4×1B (Pulso, Lanza, Contrato Virtuoso, Pod 9J) vs. 4×2B (Escopeta M2 Culatazo, Bufanda Real M1 Barrido/Liberación + M2 Parry, Saphyros M2 Haloshot, Interceptor M2 Viraje 02-B); dash movido a Paso global (Espacio / Shift / botón móvil PASO) con Constelación de Paso siempre activa y doble toque opcional en cruceta." },
+            { tag: "MEJORA", text: "Señales claras 1B/2B: insignia SELLADA 2B en el HUD, EN RESERVA (2B) en pedestales de la Armería, botón táctil B sincronizado (CULATAZO / PARRY / HALOSHOT / VIRAJE), Códice actualizado, tutorial del prólogo alineado, Sobrepeso archivada y adaptadores raros 1B/2B corregidos." },
+            { tag: "MEJORA", text: "Escalado de mejoras en M2 completado: Culatazo, Barrido de Seda y Saphyros (spm_optics/spm_flint) ahora aplican critChance y bonificaciones de módulos/proyectiles." },
+            { tag: "FIX", text: "Eliminado import duplicado de damageEnemy en main.js que impedía iniciar el juego y conectadas las monedas/cadenas de Haloshot al renderizador." },
+            { tag: "FIX", text: "Se solucionaron varios bugs." },
+            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+        ]
+    },
+    {
         version: "v0.6.0",
         date: "DIC 2026",
         title: "Versión 0.6.0 — \"Bendita Bendita Bendita Armeria!\"",
         tagline: "Rework integral de builds N0→N5D: 8 familias (32 bendiciones), 28 Dúos, 87 sprites 16×16, Interceptor MK. 02-B, Paso desacoplado, Escotilla A/B con Silueta, 16 obsequios comunes, +162 voces y balance final de jefes.",
         banner: "assets/img/patchnotes_banner.jpg",
-        isLatest: true,
         changes: [
             { tag: "NUEVO", text: "Rework completo de Builds (N0→N5D): 8 familias × 4 roles (32 bendiciones), 28 Dúos reales, 8 Chips apilables con motor procCoeff anti-bucles y Tarjetas Relicario ilustradas con sprite 48×48." },
             { tag: "NUEVO", text: "Nueva arma Interceptor MK. 02-B (+ reliquia única Módulo Interceptor MK. 02-B en M3R Zona 3 tras Llave Alada): minigun rotativa con A.PHEM (rompe escudos, silencia disparos, borra balas y detona daño EM) y M2 Viraje 02-B dual (180° en corto / camuflaje + emboscada en largo), pedestal propio y 4 SFX." },
@@ -21,9 +38,7 @@ export const PATCH_NOTES = [
             { tag: "NUEVO", text: "Saphyros renovado (estela V única, Punta Crítica 1:1 y pixel-art Relicario), +140 voces nuevas de Saphyros (135→275) y +22 voces faltantes de Saphyniel en Zona 2 y epílogos." },
             { tag: "NUEVO", text: "Obsequios de 3 niveles (16 comunes con buff único + 23 sprites 16×16, coste doble Oro + Flores en únicos/recuerdo), extras del Bestiario (3 placas de trofeo + rondas ×2/×3) y Rich Text seguro en tarjetas, Códice y pausa." },
             { tag: "MEJORA", text: "Balance 5D: curva de jefes Rey+Reina 6,000 → La Princesa 9,200 → Deux 32,000 (SAN-TIER 67 en 11,500), Élites de Pilar ×3.4, Aphyn temporal 18,000/26,000, ajuste de DPS base de Interceptor y prefijo 0. en todas las versiones." },
-            { tag: "FIX", text: "Modales móviles convertidos de vw/vh a %, coreografía de Vals de Nieve pulida, alineación de textos/valores en bendiciones y limpieza de código muerto BOONS_CATALOG." },
-            { tag: "FIX", text: "Se solucionaron varios bugs." },
-            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+            { tag: "FIX", text: "Modales móviles convertidos de vw/vh a %, coreografía de Vals de Nieve pulida, alineación de textos/valores en bendiciones y limpieza de código muerto BOONS_CATALOG." }
         ]
     },
     {

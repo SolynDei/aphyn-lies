@@ -7,7 +7,7 @@ import { tryScarfInterceptHit } from "../royal-scarf.js";
 import { SKILLS_REGISTRY } from "../../data/catalog.js";
 import { COMMON_GIFT_CATALOG, rollCommonGiftId } from "../../data/common-gifts.js";
 import { rollProcChipChoices, addChipToRun, getChipCount, computeHyperbolicDR } from "../../data/proc-items.js";
-import { rollRareRelicDrop, applyRareConversionToRun, grantSobrepeso } from "../../data/rare-relics.js";
+import { rollRareRelicDrop, applyRareConversionToRun } from "../../data/rare-relics.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../../data/flowers.js";
 import { HP_PER_HEART, getZoneDamageMult } from "../../data/enemies-config.js";
 import { CHEST_TIER_META, resolveChestTier } from "../../data/chest-sprites.js";
@@ -342,21 +342,18 @@ export function openRewardChest(g) {
         }
     }
 
-    // Rare Experimental Relics (Nivel 5C: Sobrepeso or 1B <-> 2B adapter in elite chests!)
+    // Rare 3rd workshop slot adapter in elite chests (Nivel 6B: Sobrepeso archived!)
     if (isElite && Math.random() < 0.28) {
         const rareDrop = rollRareRelicDrop(g.run, g.save?.equippedWeapon || "pulse");
-        if (rareDrop) {
-            const isSobr = rareDrop.kind === "sobrepeso";
-            const rTitle = isSobr ? rareDrop.relic.title : rareDrop.mod.title;
-            const rSprite = isSobr ? "chip_sobrepeso" : "boon_chip";
+        if (rareDrop?.kind === "conversion") {
+            const rTitle = rareDrop.mod.title;
             g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "chip", "#f0b965", () => {
-                if (isSobr) grantSobrepeso(g.run);
-                else applyRareConversionToRun(g.run, rareDrop.mod.id);
+                applyRareConversionToRun(g.run, rareDrop.mod.id);
                 g.audio.playSfx("loot_epic_chime");
-                pushPickupPulse(rSprite, rTitle, "boon");
-                g.ui?.toast?.(isSobr ? "Reliquia rara: ¡Sobrepeso!" : `Conversión rara: ${rTitle} (3.ª ranura de taller)`);
+                pushPickupPulse("boon_chip", rTitle, "boon");
+                g.ui?.toast?.(`Ampliación rara: ${rTitle} (3.ª ranura de taller)`);
                 g.syncHUD(false);
-            }, { ...nextArc(1), sprite: rSprite, rarity: "epic", size: 30 });
+            }, { ...nextArc(1), sprite: "boon_chip", rarity: "epic", size: 30 });
         }
     }
 

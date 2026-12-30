@@ -4,8 +4,6 @@
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
 import { getWeaponModuleBonuses } from "../data/weapon-modules.js";
 import { triggerHaptic } from "../core/touch-comfort.js";
-import { notifySobrepesoTrigger } from "../data/rare-relics.js";
-import { fireEquippedSkill } from "./skills.js";
 import { damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 
@@ -343,7 +341,6 @@ export function tryScarfInterceptHit(g, { heavy = false, attacker = null, bullet
         );
         g.audio?.playSfx?.("scarf_parry_perfect", { combo: g.ship.scarfCombo, isMax: nowMax });
         triggerHaptic("heavy", g.save?.settings);
-        notifySobrepesoTrigger(g, "scarf_perfect", { fireAux: () => { fireEquippedSkill(g); return true; } });
     } else {
         g.ship.scarfParryCd = getScarfSpec().blockCooldown || 0.30;
         g.ship.scarfCombo = 0;
@@ -396,21 +393,69 @@ export function tryScarfInterceptHit(g, { heavy = false, attacker = null, bullet
     return { blocked: true, perfect, charges: g.ship.scarfCharges, isMax: nowMax };
 }
 
-export function handleScarfPress(g) {
+// Fast crimson silk lash on M1 when at 0 charges so M1 is always responsive!
+export function fireScarfSweep(g) {
+    if (!g?.ship) return false;
+    ensureScarfState(g.ship);
+    if ((g.ship.scarfSweepCd || 0) > 0) return false;
+    const spec = getScarfSpec();
+    const wBon = getWeaponModuleBonuses(g.run, "scarf");
+    const rate = Math.max(0.45, Math.min(1.2, (g.run?.fireRateMult || 1) * (wBon.fireRateMult || 1)));
+    g.ship.scarfSweepCd = Math.max(0.15, (spec.sweepCooldown || 0.34) * rate);
+
+    const aimAng = (g.ship.angle || 0) - Math.PI / 2;
+    const projMult = 1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45;
+    const range = Math.round((spec.sweepRange || 98) * projMult * (wBon.releaseRangeMult || 1));
+    const arcHalf = (spec.sweepArc || 1.42) * 0.5;
+    const critChance = (g.run?.critChance || 0) + (wBon.critChance || 0);
+    const isCrit = Math.random() < critChance;
+    const kbForce = Math.round(115 * (wBon.knockbackMult || 1));
+    const dmg = Math.round((spec.sweepDamage || 20) * (g.run?.damageMult || 1) * (wBon.dmgMult || 1) * (isCrit ? 1.5 : 1));
+    const swingDir = g.ship.scarfSwingDir || 1;
+    g.ship.scarfSwingDir = -swingDir;
+
+    for (const e of (g.enemies || [])) {
+        if (!e || e.isAlly || e.museumDisplay || e.broken || e.dying || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
+        const ex = e.x - g.ship.x, ey = e.y - g.ship.y;
+        const d = Math.hypot(ex, ey);
+        if (d > range + (e.radius || 16)) continue;
+        const angDiff = Math.abs(Math.atan2(Math.sin(Math.atan2(ey, ex) - aimAng), Math.cos(Math.atan2(ey, ex) - aimAng)));
+        if (angDiff <= arcHalf || d < (e.radius || 16) + 28) {
+            const len = d || 1;
+            damageEnemy(g, e, dmg, isCrit, ex / len, ey / len, { procCoeff: 0.72 });
+            if (!e.bossTitle) {
+                e.kbX = (e.kbX || 0) + (ex / len) * kbForce;
+                e.kbY = (e.kbY || 0) + (ey / len) * kbForce;
+            }
+        }
+    }
+    g.ship.scaleX = 1.18;
+    g.ship.scaleY = 0.84;
+    g.r2d?.spawnSlashArc?.(g.ship.x, g.ship.y, aimAng, range, arcHalf * 2, swingDir, isCrit ? "#ffe88e" : "#ff5c72");
+    g.audio?.playSfx?.("scarf_whiff");
+    return true;
+}
+
+// 2B M1: Unleash Royal Release if charges > 0, else perform fast Barrido de Seda!
+export function handleScarfPrimaryPress(g) {
     if (!g?.ship || !isScarfEquipped(g)) return false;
     ensureScarfState(g.ship);
-    g.ship.scarfHolding = true;
-    g.ship.scarfHoldTime = 0;
-
-    // Attacking OUTSIDE the parry cooldown (or after a whiff) with charges -> instant Royal Release!
-    if (g.ship.scarfParryTimer <= 0 && g.ship.scarfParryCd > 0 && g.ship.scarfPostParryGrace <= 0 && g.ship.scarfCharges > 0) {
+    if (g.ship.scarfPostParryGrace > 0) return false;
+    if ((g.ship.scarfCharges || 0) > 0) {
         return fireRoyalRelease(g);
     }
-    // Ready -> raise Royal Guard Parry stance immediately!
-    if (g.ship.scarfParryTimer <= 0 && g.ship.scarfParryCd <= 0) {
-        return startScarfParry(g);
-    }
-    return false;
+    return fireScarfSweep(g);
+}
+
+// 2B M2: Dedicated Royal Guard Parry stance!
+export function handleScarfParryPress(g) {
+    if (!g?.ship || !isScarfEquipped(g)) return false;
+    ensureScarfState(g.ship);
+    return startScarfParry(g);
+}
+
+export function handleScarfPress(g) {
+    return handleScarfPrimaryPress(g);
 }
 
 export function handleScarfRelease(g) {
@@ -429,6 +474,7 @@ export function handleScarfRelease(g) {
 export function updateScarfWeapon(g, dt) {
     if (!g?.ship) return;
     ensureScarfState(g.ship);
+    if ((g.ship.scarfSweepCd || 0) > 0) g.ship.scarfSweepCd = Math.max(0, g.ship.scarfSweepCd - dt);
     if (g.ship.scarfParryTimer > 0) {
         g.ship.scarfParryElapsed += dt;
         g.ship.scarfParryTimer = Math.max(0, g.ship.scarfParryTimer - dt);

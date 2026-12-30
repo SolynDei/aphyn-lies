@@ -12,9 +12,10 @@ export { COMMON_GIFT_CATALOG, COMMON_GIFT_IDS, rollCommonGiftId };
 export const WEAPONS_REGISTRY = {
     pulse: {
         id: "pulse",
+        controlMode: "1B",
         name: "Pulso Estándar",
         shortName: "PULSO",
-        tag: "ARMA // EQUILIBRADA",
+        tag: "ARMA 1B // EQUILIBRADA",
         desc: "Disparos versátiles con ligera dispersión base (mejora con Precisión Óptica).",
         fireInterval: 0.34,
         bulletSpeed: 520,
@@ -32,10 +33,13 @@ export const WEAPONS_REGISTRY = {
     },
     shotgun: {
         id: "shotgun",
+        controlMode: "2B",
+        m2Label: "CULATAZO",
+        m2Tag: "M2 · EMPUJE",
         name: "Escopeta de Fragmentos",
         shortName: "ESCOPETA",
-        tag: "ARMA // DEMOLICIÓN",
-        desc: "Abanico de 5 fragmentos a corta distancia que destroza muros de píxeles.",
+        tag: "ARMA 2B // DEMOLICIÓN",
+        desc: "Abanico de 5 fragmentos a corta distancia que destroza muros de píxeles. M2 «Culatazo»: onda de choque frontal que empuja enemigos y rompe proyectiles cercanos.",
         fireInterval: 0.62,
         bulletSpeed: 470,
         damage: 14,
@@ -46,6 +50,11 @@ export const WEAPONS_REGISTRY = {
         wallCarveR: 22,
         radius: 3.4,
         life: 0.62,
+        bashCooldown: 2.4,
+        bashDamage: 28,
+        bashRange: 118,
+        bashArc: 1.9,
+        bashKnockback: 360,
         flowerCost: 5,
         unlockZone: 1,
         unlockHint: "Disponible en Zona 1 (5 Flores)",
@@ -53,9 +62,10 @@ export const WEAPONS_REGISTRY = {
     },
     lance: {
         id: "lance",
+        controlMode: "1B",
         name: "Lanza del Augurio",
         shortName: "LANZA",
-        tag: "ARMA // TRIDENTE · HEMORRAGIA",
+        tag: "ARMA 1B // TRIDENTE · HEMORRAGIA",
         desc: "1 tridente colosal de carga libre. Atraviesa enemigos, acumula Hemorragia y detona al chocar o agotar penetración (explotando sobre cada enemigo golpeado).",
         isLance: true,
         chargeTime: 0.96,
@@ -76,9 +86,10 @@ export const WEAPONS_REGISTRY = {
     },
     katana: {
         id: "katana",
+        controlMode: "1B",
         name: "Contrato Virtuoso",
         shortName: "CONTRATO",
-        tag: "ARMA // KATANA · ROMPE BALAS",
+        tag: "ARMA 1B // KATANA · ROMPE BALAS",
         desc: "Katana de corte en cono frontal que destruye todo tipo de proyectiles enemigos. Más proyectiles amplían el tamaño del tajo.",
         isKatana: true,
         fireInterval: 0.42,
@@ -93,9 +104,10 @@ export const WEAPONS_REGISTRY = {
     },
     pod: {
         id: "pod",
+        controlMode: "1B",
         name: "Pod 9J",
         shortName: "POD 9J",
-        tag: "ARMA // POD 9J · HACKEO",
+        tag: "ARMA 1B // POD 9J · HACKEO",
         desc: "Te orbita el Pod 9J disparando dardos perseguidores en secuencia (más proyectiles = mayor cadencia). Hackea al superar el 150% de la vida del enemigo.",
         isPod: true,
         fireInterval: 0.30,
@@ -116,10 +128,13 @@ export const WEAPONS_REGISTRY = {
     },
     saphyros: {
         id: "saphyros",
+        controlMode: "2B",
+        m2Label: "HALOSHOT",
+        m2Tag: "M2 · 10 ORO",
         name: "Rifle Saphyros",
         shortName: "SAPHYROS",
-        tag: "ARMA // FRANCOTIRADOR ÓPTICO",
-        desc: "Alineador óptico remoto de Saphyniel. Arrastra para trazar el corte (atraviesa muros y escudos). Todas las mejoras de Flores la potencian (Proyectiles amplía el cargador a 1/2/3 tiros) y la Recarga Activa dorada activa Sobrecarga Óptica.",
+        tag: "ARMA 2B // FRANCOTIRADOR ÓPTICO",
+        desc: "Alineador óptico remoto de Saphyniel. Arrastra para trazar el corte (atraviesa muros y escudos). M2 «Haloshot» (sin CD, 10 Oro, máx. 5 monedas): lanza monedas al aire; tu siguiente M1 rebota por todas con crítico garantizado creciente.",
         isSaphyros: true,
         damage: 96,
         overchargeMult: 1.48,
@@ -130,6 +145,10 @@ export const WEAPONS_REGISTRY = {
         perfectWindowEnd: 0.72,
         jamPenalty: 0.62,
         beamWidth: 20,
+        haloshotCost: 10,
+        haloshotMaxCoins: 5,
+        haloshotCoinLife: 2.0,
+        haloshotCritStep: 0.45,
         fireInterval: 0.14,
         flowerCost: 0,
         unlockZone: 3,
@@ -139,15 +158,22 @@ export const WEAPONS_REGISTRY = {
     },
     scarf: {
         id: "scarf",
+        controlMode: "2B",
+        m2Label: "PARRY",
+        m2Tag: "M2 · GUARDIA",
         name: "Bufanda Real",
         shortName: "BUFANDA",
-        tag: "ARMA // GUARDIA REAL · PARRY",
-        desc: "Bufanda carmesí con efecto de viento acoplada a la nave. Su ataque básico ejecuta un Parry con enfriamiento (se reinicia al clavar Parry Perfecto y acumula cargas). Ataca fuera del Parry o mantén pulsado para desatar Liberación Real.",
+        tag: "ARMA 2B // GUARDIA REAL · PARRY",
+        desc: "Bufanda carmesí con efecto de viento acoplada a la nave. M1 ejecuta Barrido de Seda (o Liberación Real si tienes cargas). M2 ejecuta Parry Real con enfriamiento que se reinicia al clavar Parry Perfecto.",
         isScarf: true,
         parryDuration: 0.25,
         perfectWindow: 0.16,
         whiffCooldown: 0.54,
         blockCooldown: 0.30,
+        sweepCooldown: 0.34,
+        sweepDamage: 20,
+        sweepRange: 98,
+        sweepArc: 1.42,
         maxCharges: 5,
         baseReleaseDmg: 68,
         chargeDmgStep: 42,
@@ -162,9 +188,12 @@ export const WEAPONS_REGISTRY = {
     },
     interceptor: {
         id: "interceptor",
+        controlMode: "2B",
+        m2Label: "VIRAJE",
+        m2Tag: "M2 · 02-B",
         name: "Interceptor MK. 02-B",
         shortName: "INTERCEPTOR",
-        tag: "ARMA // MINIGUN · A.PHEM",
+        tag: "ARMA 2B // MINIGUN · A.PHEM",
         desc: "Módulo rotativo oculto de Saphyniel. Ráfagas ligeras de alta cadencia y bajo proc que acumulan A.PHEM (al 100% rompe escudos, silencia disparos y borra balas enemigas). M2 «Viraje 02-B»: cerca gira 180° a la espalda con parálisis en cámara lenta; lejos activa camuflaje y buff de emboscada de 1 s tras atacar.",
         isInterceptor: true,
         damage: 6,
@@ -191,6 +220,14 @@ export const WEAPONS_REGISTRY = {
     }
 };
 
+export function getWeaponControlMode(weaponId) {
+    return WEAPONS_REGISTRY[weaponId]?.controlMode === "2B" ? "2B" : "1B";
+}
+
+export function isWeaponTwoButton(weaponId) {
+    return getWeaponControlMode(weaponId) === "2B";
+}
+
 export function canUnlockWeaponInZone(weapon, save) {
     if (!weapon || typeof weapon !== "object") {
         return { allowed: false, reqZone: 1, hint: "" };
@@ -214,18 +251,6 @@ export function canUnlockWeaponInZone(weapon, save) {
 }
 
 export const SKILLS_REGISTRY = {
-    dash: {
-        id: "dash",
-        name: "Impulso Vectorial",
-        shortName: "DASH",
-        icon: "dash",
-        tag: "MOVILIDAD // PRINCIPAL",
-        cooldown: 1.65,
-        unlockMode: "starter",
-        zoneExclusive: 1,
-        unlockHint: "Habilidad principal equipada desde el inicio",
-        desc: "Propulsor rápido con breve invulnerabilidad para esquivar proyectiles y reposicionarte ([CLIC DER] / [SHIFT])."
-    },
     railgun: {
         id: "railgun",
         name: "Railgun Perforadora",

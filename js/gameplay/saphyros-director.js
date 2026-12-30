@@ -57,6 +57,10 @@ export function resetSaphyrosRunFlags(g) {
         g.ship.saphyOvercharged = false;
         g.ship.saphyDrag = null;
     }
+    if (g) {
+        g.saphyrosCoins = [];
+        g.haloshotChains = [];
+    }
 }
 
 export function getAdaptiveGlobalCooldown(lastDurSec = 1.0) {
@@ -185,6 +189,7 @@ export function resolveSaphyrosLegendaryContext(eventCat, ctx = {}) {
     if (eventCat === "elite") return ["elite", "baron"];
     if (eventCat === "miss") return hasLiveHostiles ? ["miss"] : null;
     if (eventCat === "jam") return ["jam"];
+    if (eventCat.startsWith("haloshot_")) return null;
     return null;
 }
 
@@ -229,7 +234,7 @@ export function pickSaphyrosVoiceClip(g, eventCat, ctx = {}, nowSec = 0, rng = M
     }
 
     // 1B. Multi-trigger standard REFERENCE upgrade roll if legendary didn't fire
-    if (useCat === eventCat && eventCat !== "boss_princess" && eventCat !== "boss_deux") {
+    if (useCat === eventCat && eventCat !== "boss_princess" && eventCat !== "boss_deux" && !eventCat.startsWith("haloshot_")) {
         const refSpec = SAPHYROS_VOICE_CAT_MAP.ref;
         const refReady = nowSec >= (dir.catReadyAt.ref || -999);
         const refKeys = getRefTriggerKeys(eventCat, fullCtx);

@@ -176,9 +176,10 @@ test("Nivel 5C: createBaseRunStats applies Escotilla A/B bonuses & live combat e
     assert.ok(rareOrEpicLuck > rareOrEpicBase, "Suerte de Salida must improve rare/epic odds");
 });
 
-test("Nivel 5C: rare 1B<->2B conversions unlock 3rd module slot & Sobrepeso auto-fires aux skill (+50% CD)", () => {
+test("Nivel 5C -> 6B: rare 3rd workshop slot adapters work cleanly and Sobrepeso is archived", () => {
     assert.equal(RARE_CONVERSION_MODULES.length, 8);
     assert.equal(SOBREPESO_RELIC.id, "chip_sobrepeso");
+    assert.equal(SOBREPESO_RELIC.archived, true);
 
     const run = createBaseRunStats({});
     assert.equal(getEffectiveMaxWeaponModules(run, "saphyros"), 2);
@@ -191,9 +192,8 @@ test("Nivel 5C: rare 1B<->2B conversions unlock 3rd module slot & Sobrepeso auto
     assert.equal(rollWeaponModuleChoices(run, "saphyros", 1).length, 1);
     assert.equal(equipWeaponModule(run, "spm_coil"), true);
 
-    assert.equal(grantSobrepeso(run), true);
-    assert.equal(grantSobrepeso(run), false, "Sobrepeso is unique 1/1 per run");
-
+    // Sobrepeso is archived in 6B: never grants, never triggers aux skill, never drops from elite chests
+    assert.equal(grantSobrepeso(run), false);
     let auxCalls = 0;
     const g = {
         run,
@@ -203,12 +203,10 @@ test("Nivel 5C: rare 1B<->2B conversions unlock 3rd module slot & Sobrepeso auto
     };
     const fireAux = () => { auxCalls++; g.ship.offCd = 6; return true; };
     assert.equal(notifySobrepesoTrigger(g, "saphyros_tip", { fireAux }), false);
+    assert.equal(notifySobrepesoTrigger(g, "saphyros_tip", { fireAux }), false);
     assert.equal(auxCalls, 0);
-    assert.equal(notifySobrepesoTrigger(g, "saphyros_tip", { fireAux }), true);
-    assert.equal(auxCalls, 1);
-    assert.equal(g.ship.offCd, 9, "Auto-fired aux skill must incur +50% cooldown surcharge");
 
-    // Once both owned, rollRareRelicDrop returns null
-    const freshDrop = rollRareRelicDrop(run, "saphyros");
-    assert.equal(freshDrop, null);
+    // Once weapon adapter is owned, rollRareRelicDrop returns null (Sobrepeso excluded)
+    assert.equal(rollRareRelicDrop(run, "saphyros"), null);
+    assert.equal(rollRareRelicDrop(createBaseRunStats({}), "saphyros")?.kind, "conversion");
 });

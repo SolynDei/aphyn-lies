@@ -479,6 +479,11 @@ body[data-scale="classic"] .game-viewport {
     border-color: rgba(229, 169, 76, 0.58);
     background: rgba(36, 18, 22, 0.92);
 }
+.hud-chip.is-sealed-2b {
+    color: #e5c158;
+    border: 1.5px dashed rgba(229, 193, 88, 0.62);
+    background: rgba(18, 20, 30, 0.90);
+}
 .hud-chip.heart .hp-x { color: var(--dim); font-size: 10px; }
 .hud-chip.hp-warn-3 { border-color: #e5c158; color: #e5c158; }
 .hud-chip.hp-warn-2 { border-color: #ff7b3b; color: #ff7b3b; }

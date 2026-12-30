@@ -8,7 +8,19 @@
 
 ---
 
-## Versión 0.6.0 — "Bendita Bendita Bendita Armeria!" *(Actual)*
+## Versión 0.6.1 *(Actual)*
+- **NUEVO** **`Rifle Saphyros` `M2` — «Haloshot»:** sin cooldown, **`10` de Oro** por moneda (máx. **`5` monedas giratorias**, duración **`2.0 s`** con aro de cuenta regresiva); mientras haya monedas activas, `M1` encadena todas tras un tiro inicial remoto de **Saphyniel** desde un punto aleatorio fuera de pantalla (sin daño previo), y solo el disparo saliendo de la última moneda aplica **crítico garantizado creciente (`×(1 + 0.45n)`)**.
+- **NUEVO** **VFX, SFX metálicos y `26` voces exclusivas de `Haloshot` (`275 → 301`):** monedas Relicario esculpidas con borde 3D y emblema de zafiro, cadena en 3 etapas con cono `V` supersónico y pops `×1..×5`, mira de Punta Crítica con arcos giratorios, remates de latón en la barra de Recarga Activa, `4` SFX metálicos inspirados en *Midas Prime* y **`26` líneas de voz** de Saphyniel (`haloshot_coin`, `haloshot_hit`, `haloshot_chain`, `haloshot_broke`).
+- **NUEVO** **Rework de controles `4 × 1B` vs. `4 × 2B` y `Paso` global:** `dash` pasa a ser **`Paso`** (`ESPACIO` / `SHIFT` / `BOTÓN PASO`, con opción `doubleTapDpadDash` apagada por defecto) conservando la **Constelación de Paso** siempre activa; **`1B`** (`Pulso`, `Lanza`, `Contrato Virtuoso`, `Pod 9J`) dejan `M2` auxiliar libre (`6` habilidades y `6` pedestales), y **`2B`** (`Escopeta` `M2` **Culatazo**, `Bufanda Real` `M1` Barrido/Liberación + `M2` **Parry**, `Saphyros` `M2` **Haloshot**, `Interceptor` `M2` **Viraje 02-B**) usan su `M2` propio.
+- **MEJORA** **Señales claras `1B / 2B`, Códice y archivo de `Sobrepeso`:** `#hud-skill-chip` marca **`SELLADA 2B`**, los pedestales de Armería indican **`EN RESERVA (2B)`**, el botón táctil `B` muestra `CULATAZO`/`PARRY`/`HALOSHOT`/`VIRAJE`, el Códice etiqueta `1B`/`2B` + **Constelación de Paso (`SIEMPRE ACTIVA`)**, `Sobrepeso` queda archivada y los adaptadores raros de 3.ª ranura alinean sus etiquetas `1B`/`2B`.
+- **MEJORA** **Escalado completo de mejoras en `M2`:** `Culatazo`, `Barrido de Seda` y `getSaphyrosSpec` (`spm_optics`/`spm_flint`) ahora aplican correctamente `critChance` y bonificaciones de módulos/proyectiles; tutorial del prólogo actualizado a `ESPACIO`/`SHIFT`/`BOTÓN PASO`.
+- **CORRECCIÓN** Eliminado import duplicado de `damageEnemy` en `js/main.js` que impedía abrir el juego, y conectados `saphyrosCoins`/`haloshotChains` al renderizador para mostrar monedas y cadenas correctamente.
+- **CORRECCIÓN** Se solucionaron varios bugs.
+- **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
+
+---
+
+## Versión 0.6.0 — "Bendita Bendita Bendita Armeria!"
 - **NUEVO** **Rework completo de Builds y Mejoras (`N0 → N5D`):** **`8` familias × `4` roles = `32` bendiciones**, **`28` Dúos reales**, **`8` Chips de Impacto apilables** con motor `procCoeff` anti-bucles y **Tarjetas Relicario ilustradas** con cabecera por origen (*SAPHY*, *LUNA*, *MÓDULO*, *CHIP*) y sprite `48×48`.
 - **NUEVO** **Nueva arma `Interceptor MK. 02-B` (+ reliquia única `Módulo Interceptor MK. 02-B`):** vendida `1/1` por `UNIDAD-M3R` en Zona 3 (`440` Oro + `12` Flores tras `Llave Alada`); **minigun rotativa** de bajo `procCoeff` (`0.24`) con pasiva **`A.PHEM`** (al `100%` rompe escudos, silencia disparos, limpia balas y detona daño EM) y **`M2` «Viraje 02-B»** dual (cerca: giro `180°` a la espalda con parálisis en cámara lenta y `+35%` vuln.; lejos: camuflaje `3.2 s` + `1.0 s` de emboscada `+55%` daño), con pedestal propio en Armería, `3` Aspectos, `6` Módulos y `4` SFX nuevos.
 - **NUEVO** **`Paso` desacoplado, Aspectos `A/B/C`, `6` Módulos por arma y Constelaciones de `10` nodos:** `Paso` independiente (`Shift` / `Espacio` / botón móvil `D`), **`48` Módulos combinables** (hasta `2`, o `3` con adaptadores raros `1B↔2B`) y **`70` nodos lunares** (`7` constelaciones × `10` nodos).
@@ -18,8 +30,6 @@
 - **NUEVO** **Rich Text en builds y `snowman_duet` pulido:** tokens y palabras clave coloreadas con mini-sprites en tarjetas, Códice y pausa; además de coreografía/cámara renovadas en `Vals de Nieve` y documentación completa en `Weapons.md` / `REWORK_BUILDS.md`.
 - **MEJORA** **Balance integral `Nivel 5D` y migración de numeración `0.x`:** curva de jefes estrictamente creciente (**Rey+Reina `6,000 HP` → La Princesa `9,200 HP` → Deux `32,000 HP`**, `SAN-TIER 67` sincronizado a `11,500`, **Élites de Pilar `×3.4`**, **Aphyn temporal `18,000/26,000`**), ajuste de DPS base de `Interceptor`, umbrales de Hemorragia escalados, Hackeo por raíz cuadrada y prefijo `0.` en todas las versiones publicadas.
 - **CORRECCIÓN** Modales móviles convertidos de `vw`/`vh` a `%`, correcciones de texto en módulos/bendiciones (`saphyros_relay`, `scarf_bastion`, `shield_reflect`, `chrono_warp`), eliminación de tope oculto en arcos eléctricos y código muerto `BOONS_CATALOG`.
-- **CORRECCIÓN** Se solucionaron varios bugs.
-- **NUEVO** Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión.
 
 ---
 

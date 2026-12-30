@@ -33,6 +33,10 @@ export const SAPHYROS_VOICE_CATEGORIES = [
     { id: "lore",           label: "Lore Relicario y vínculo",  priority: 3, cdSec: 16.0, chance: 0.38, desc: "Mantenimiento lunar, M3R, lámparas y afinidad." },
     { id: "boss_princess",  label: "Jefe · La Princesa",        priority: 5, cdSec: 999,  chance: 1.00, desc: "Una vez por combate al golpear a La Princesa." },
     { id: "boss_deux",      label: "Jefe · Deux",               priority: 5, cdSec: 999,  chance: 1.00, desc: "Una vez por combate al golpear a Deux." },
+    { id: "haloshot_coin",  label: "Haloshot · Lanzar moneda",  priority: 2, cdSec: 7.5,  chance: 0.42, desc: "Lanzar moneda dorada (M2 · 10 de Oro)." },
+    { id: "haloshot_hit",   label: "Haloshot · Rebote (×1–2)",  priority: 4, cdSec: 4.5,  chance: 0.85, desc: "Impacto de Haloshot rebotando en 1–2 monedas." },
+    { id: "haloshot_chain", label: "Haloshot · Cadena (×3–5)",  priority: 5, cdSec: 3.5,  chance: 1.00, desc: "Impacto encadenando 3–5 monedas doradas." },
+    { id: "haloshot_broke", label: "Haloshot · Sin oro",        priority: 3, cdSec: 8.0,  chance: 0.72, desc: "Intentar lanzar moneda con menos de 10 de Oro." },
     { id: "ref",            label: "Referencias emblemáticas",  priority: 4, cdSec: 18.0, chance: 0.22, desc: "Guiños cortos y largos integrados en múltiples categorías." },
     { id: "legendary_ref",  label: "Referencias legendarias",   priority: 5, cdSec: 26.0, chance: 0.26, desc: "Guiños míticos de Valorant, LoL, anime y cultura geek." }
 ];
@@ -386,7 +390,41 @@ export const SAPHYROS_VOICE_CLIPS = [
     clip("sp_lref_360",          "legendary_ref", "¿Un 360? Qué pereza.", "[soft] ¿Un 360? Qué pereza.", 3.67, { tag: "MLG / CoD", triggers: ["tip_streak", "long_shot"] }),
     clip("sp_lref_buttstock",    "legendary_ref", "¡Más cerca y culatazo!", "[surprised] ¡Más cerca y culatazo!", 2.45, { tag: "FPS clásico", triggers: ["close_range"] }),
     clip("sp_lref_floor",        "legendary_ref", "El suelo no te hizo nada.", "[soft] El suelo no te hizo nada.", 1.86, { tag: "Meta · Humor", triggers: ["idle_shot", "miss"] }),
-    clip("sp_lref_operator_eco", "legendary_ref", "¿Cuatro mil setecientos créditos? La mía es de zafiro.", "[happy] ¿Cuatro mil setecientos créditos? La mía es de zafiro.", 4.32, { tag: "Valorant · Operator", triggers: ["overcharge", "long_shot", "wallbang", "boss_kill"] })
+    clip("sp_lref_operator_eco", "legendary_ref", "¿Cuatro mil setecientos créditos? La mía es de zafiro.", "[happy] ¿Cuatro mil setecientos créditos? La mía es de zafiro.", 4.32, { tag: "Valorant · Operator", triggers: ["overcharge", "long_shot", "wallbang", "boss_kill"] }),
+
+    // 16. Haloshot — Moneda al aire (8)
+    clip("sp_halo_coin_1",  "haloshot_coin",  "Moneda al aire.", "[happy] Moneda al aire.", 1.45, { tag: "Haloshot" }),
+    clip("sp_halo_coin_2",  "haloshot_coin",  "Diez de oro… que cuente.", "[soft] Diez de oro… que cuente.", 2.22, { tag: "Haloshot" }),
+    clip("sp_halo_coin_3",  "haloshot_coin",  "Toma, cambio.", "[happy] Toma, cambio.", 1.36, { tag: "Haloshot" }),
+    clip("sp_halo_coin_4",  "haloshot_coin",  "Brillo en el aire.", "[calm] Brillo en el aire.", 1.44, { tag: "Haloshot" }),
+    clip("sp_halo_coin_5",  "haloshot_coin",  "Arriba.", "[calm] Arriba.", 0.86, { tag: "Haloshot" }),
+    clip("sp_halo_coin_6",  "haloshot_coin",  "Propina lunar.", "[happy] Propina lunar.", 1.50, { tag: "Haloshot" }),
+    clip("sp_halo_coin_7",  "haloshot_coin",  "Un favor dorado.", "[soft] Un favor dorado.", 1.64, { tag: "Haloshot" }),
+    clip("sp_halo_coin_8",  "haloshot_coin",  "A ver esa puntería.", "[happy] A ver esa puntería.", 1.57, { tag: "Haloshot" }),
+
+    // 17. Haloshot — Rebote ×1–2 (7)
+    clip("sp_halo_hit_1",   "haloshot_hit",   "¡Ring!", "[excited] ¡Ring!", 0.94, { tag: "Haloshot" }),
+    clip("sp_halo_hit_2",   "haloshot_hit",   "¡Rebote perfecto!", "[happy] ¡Rebote perfecto!", 1.83, { tag: "Haloshot" }),
+    clip("sp_halo_hit_3",   "haloshot_hit",   "Dinero bien gastado.", "[calm] Dinero bien gastado.", 1.69, { tag: "Haloshot" }),
+    clip("sp_halo_hit_4",   "haloshot_hit",   "Ni lo vio venir.", "[happy] Ni lo vio venir.", 1.51, { tag: "Haloshot" }),
+    clip("sp_halo_hit_5",   "haloshot_hit",   "Puro brillo.", "[soft] Puro brillo.", 1.31, { tag: "Haloshot" }),
+    clip("sp_halo_hit_6",   "haloshot_hit",   "Tiro de esquina.", "[calm] Tiro de esquina.", 1.19, { tag: "Haloshot" }),
+    clip("sp_halo_hit_7",   "haloshot_hit",   "Qué sonido tan fino.", "[happy] Qué sonido tan fino.", 2.04, { tag: "Haloshot" }),
+
+    // 18. Haloshot — Cadena ×3–5 (6)
+    clip("sp_halo_chain_1", "haloshot_chain", "¡Tres al hilo! Qué sonido.", "[excited] ¡Tres al hilo! Qué sonido.", 2.62, { tag: "Haloshot · ×3" }),
+    clip("sp_halo_chain_2", "haloshot_chain", "¡Cuatro monedas… impecable!", "[excited] ¡Cuatro monedas… impecable!", 2.73, { tag: "Haloshot · ×4" }),
+    clip("sp_halo_chain_3", "haloshot_chain", "¡Jackpot de cinco!", "[excited] ¡Jackpot de cinco!", 2.03, { tag: "Haloshot · ×5" }),
+    clip("sp_halo_chain_4", "haloshot_chain", "¡Eso fue puro oro!", "[happy] ¡Eso fue puro oro!", 1.92, { tag: "Haloshot · Cadena" }),
+    clip("sp_halo_chain_5", "haloshot_chain", "¡Un Haloshot de museo!", "[excited] ¡Un Haloshot de museo!", 2.09, { tag: "Haloshot · Cadena" }),
+    clip("sp_halo_chain_6", "haloshot_chain", "Moneda tras moneda… me encanta.", "[happy] Moneda tras moneda… me encanta.", 3.02, { tag: "Haloshot · Cadena" }),
+
+    // 19. Haloshot — Sin oro (5)
+    clip("sp_halo_broke_1", "haloshot_broke", "Sin oro, piloto.", "[calm] Sin oro, piloto.", 1.51, { tag: "Haloshot · Sin oro" }),
+    clip("sp_halo_broke_2", "haloshot_broke", "¿Ni diez monedas? Tacaño.", "[happy] ¿Ni diez monedas? Tacaño.", 2.73, { tag: "Haloshot · Sin oro" }),
+    clip("sp_halo_broke_3", "haloshot_broke", "Bolsillos vacíos… toca farmear.", "[soft] Bolsillos vacíos… toca farmear.", 3.03, { tag: "Haloshot · Sin oro" }),
+    clip("sp_halo_broke_4", "haloshot_broke", "M3R nos dejó secos.", "[soft] M3R nos dejó secos.", 2.74, { tag: "Haloshot · Sin oro" }),
+    clip("sp_halo_broke_5", "haloshot_broke", "Sin cambio no hay truco.", "[calm] Sin cambio no hay truco.", 1.91, { tag: "Haloshot · Sin oro" })
 ];
 
 export const SAPHYROS_VOICE_BY_CAT = (() => {

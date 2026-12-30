@@ -8,12 +8,11 @@
 
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
 import { getWeaponModuleBonuses } from "../data/weapon-modules.js";
-import { notifySobrepesoTrigger } from "../data/rare-relics.js";
-import { fireEquippedSkill } from "./skills.js";
 import { getEffectiveFireRateMult } from "./weapons.js";
 import { damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 import { ensureSaphyrosDirector, triggerSaphyrosVoice } from "./saphyros-director.js";
+import { hasActiveHaloshotCoins, fireHaloshot, updateHaloshotTick } from "./haloshot.js";
 
 export function isSaphyrosEquipped(g) {
     return Boolean(g?.save?.equippedWeapon === "saphyros");
@@ -56,7 +55,7 @@ export function getSaphyrosSpec(g) {
         perfectStart: Math.max(0.24, winMid - winHalf),
         perfectEnd: Math.min(0.90, winMid + winHalf),
         dmgBonusFromProj: 1 + bonusProj * 0.10, // light bonus punch alongside bigger mag
-        accCritBonus: accRank * 0.07, // +7% crit chance per rank (up to +35%)
+        accCritBonus: accRank * 0.07 + (wBon.critChance || 0), // +7% crit/rank + spm_optics/spm_flint modules!
         wallbangMult: 1 + bonusPierce * 0.25 + wBon.wallbangBonus, // Perforación -> +25%/nv damage through walls!
         chainBonusPerHit: bonusPierce * 0.12 // +12%/nv ramping cut damage per enemy pierced
     };
@@ -161,6 +160,10 @@ export function beginSaphyrosDrag(g, worldX, worldY) {
         return trySaphyrosActiveReload(g);
     }
     if ((g.ship.saphyCycleTimer || 0) > 0) return false;
+    // Haloshot rule: if coins are spinning in the air, M1 shoots the nearest coin instead of tracing a vector!
+    if (hasActiveHaloshotCoins(g)) {
+        return fireHaloshot(g, worldX, worldY, g._lastNowSec || 0);
+    }
     syncSaphyrosMagazine(g);
     g.ship.saphyDrag = {
         active: true,
@@ -287,7 +290,6 @@ export function trySaphyrosActiveReload(g) {
                     : (dir.perfectStreak === 3 ? "streak_3"
                         : (dir.perfectStreak === 2 ? "streak_2" : "perfect"))));
         triggerSaphyrosVoice(g, stCat, { streak: dir.perfectStreak }, g._lastNowSec || 0);
-        notifySobrepesoTrigger(g, "saphyros_reload", { fireAux: () => { fireEquippedSkill(g); return true; } });
         return true;
     }
     // Early click -> brief optical jam + reset streak!
@@ -461,7 +463,6 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
         if (!isEcho) {
             g.hitStop = Math.max(g.hitStop || 0, overcharged ? 0.056 : 0.036);
             g.audio?.playSfx?.("saphyros_tip_crit", { overcharged });
-            notifySobrepesoTrigger(g, "saphyros_tip", { fireAux: () => { fireEquippedSkill(g); return true; } });
         }
     }
     if (g.arenaMode === "deux" && g.deux?.echoPods?.length) {
@@ -661,4 +662,7 @@ export function updateSaphyrosTick(g, dt, nowSec = 0) {
             if (g.saphyrosWallMarks[i].life <= 0) g.saphyrosWallMarks.splice(i, 1);
         }
     }
+
+    // Haloshot spinning Relicario coins & golden ricochet chain beams
+    updateHaloshotTick(g, dt);
 }

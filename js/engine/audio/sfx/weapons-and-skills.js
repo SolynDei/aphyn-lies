@@ -355,6 +355,68 @@ export function playSfxGroup(audio, ctx, sfx, name, now, v, opts) {
             playCelestaAt(ctx, 659.25, 0.28, 0.038, sfx, now + 0.07, 0.15);
             break;
         }
+
+        // ==================== ESCOPETA M2: CULATAZO ====================
+        case "shotgun_bash": {
+            const p = randRange(0.95, 1.06);
+            audio.duckBrief(0.55, 0.16);
+            playToneAt(ctx, sfx, 112 * p, 0.20, "sine", 0.22, now, 36);
+            playNoiseAt(ctx, sfx, 0.14, 0.24, 2100 * p, now, "bandpass", 1.2, 420);
+            playToneAt(ctx, sfx, 340 * p, 0.075, "sawtooth", 0.08, now, 110);
+            playNoiseAt(ctx, sfx, 0.045, 0.14, 4200 * p, now + 0.012, "highpass", 1.4);
+            break;
+        }
+
+        // ==================== SAPHYROS M2: HALOSHOT (MIDAS PRIME-INSPIRED METALLIC) ====================
+        case "haloshot_coin": {
+            // Crisp thumb-flick + forged brass-silver inharmonic coin partials rising per coin count (1..5)!
+            const count = Math.max(1, Math.min(5, Number(opts.count) || 1));
+            const pitch = Math.pow(2, (count - 1) * 1.15 / 12) * randRange(0.985, 1.015);
+            // Thumb snap transient
+            playNoiseAt(ctx, sfx, 0.024, 0.13, 6400 * pitch, now, "highpass", 1.8);
+            playToneAt(ctx, sfx, 980 * pitch, 0.026, "triangle", 0.06, now, 2150 * pitch);
+            // Layered inharmonic coin ring (brass + silver detuned beating partials!)
+            playToneAt(ctx, sfx, 2580 * pitch, 0.42, "sine", 0.082, now + 0.004, 2610 * pitch);
+            playToneAt(ctx, sfx, 2591 * pitch, 0.36, "sine", 0.048, now + 0.004, 2622 * pitch);
+            playToneAt(ctx, sfx, 3980 * pitch, 0.30, "triangle", 0.042, now + 0.006, 4040 * pitch);
+            playToneAt(ctx, sfx, 5640 * pitch, 0.22, "sine", 0.028, now + 0.008, 5690 * pitch);
+            playCelestaAt(ctx, 2093.0 * pitch, 0.38, 0.036, sfx, now + 0.006, (count - 3) * 0.14);
+            break;
+        }
+        case "haloshot_ricochet": {
+            // Iconic escalating Midas Prime / Marksman metallic PING-CRACK across every chained coin!
+            const count = Math.max(1, Math.min(5, Number(opts.count) || 1));
+            const overcharged = Boolean(opts.overcharged);
+            const scale = [1396.91, 1567.98, 1760.0, 2093.0, 2637.02]; // F6 -> G6 -> A6 -> C7 -> E7
+            audio.duckBrief(count >= 4 ? 0.26 : 0.42, 0.18 + count * 0.075);
+            for (let i = 0; i < count; i++) {
+                const t = now + i * 0.052;
+                const hz = scale[Math.min(scale.length - 1, i)];
+                // Razor bullet-off-coin metallic crack
+                playNoiseAt(ctx, sfx, 0.034, 0.16 + i * 0.015, 5200 + i * 420, t, "bandpass", 2.2, 2600);
+                // Resonant twin-detuned gold bell ping
+                playToneAt(ctx, sfx, hz, 0.34 + i * 0.06, "triangle", 0.095 + i * 0.01, t, hz * 0.996);
+                playToneAt(ctx, sfx, hz * 1.502, 0.26 + i * 0.04, "sine", 0.062, t + 0.004, hz * 1.495);
+                playToneAt(ctx, sfx, hz * 2.01, 0.18, "sine", 0.036, t + 0.006, hz * 2.00);
+            }
+            // Final thunderous railgun snap & golden jackpot chord!
+            const tEnd = now + (count - 1) * 0.052;
+            playToneAt(ctx, sfx, overcharged ? 92 : 124, 0.36, "sine", overcharged ? 0.24 : 0.18, tEnd, 32);
+            playNoiseAt(ctx, sfx, 0.11, 0.22, 3400, tEnd, "bandpass", 1.1, 680);
+            if (count >= 3 || overcharged) {
+                playCelestaAt(ctx, 2093.0, 0.62, 0.068, sfx, tEnd + 0.018, -0.18);
+                playCelestaAt(ctx, 2637.02, 0.68, 0.072, sfx, tEnd + 0.045, 0.18);
+                if (count >= 5) {
+                    playCelestaAt(ctx, 3135.96, 0.80, 0.078, sfx, tEnd + 0.075, 0);
+                }
+            }
+            break;
+        }
+        case "haloshot_no_gold": {
+            playToneAt(ctx, sfx, 560, 0.065, "triangle", 0.065, now, 310);
+            playNoiseAt(ctx, sfx, 0.04, 0.07, 1600, now + 0.01, "bandpass", 2.0, 820);
+            break;
+        }
         default:
             return false;
     }

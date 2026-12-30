@@ -156,7 +156,7 @@ function renderWeaponsTab(model) {
                         <span class="px-ico codex-syn-ico">${buildPixelSpriteSvg(w.spriteId || "mod_pulse", { size: 26, animated: false })}</span>
                         <div>
                             <strong>${esc(w.name.toUpperCase())}</strong>
-                            <small>ZONA ${w.unlockZone} · ${esc(w.tag)} · MÓDULOS ${w.pickedModulesCount || 0}/${w.maxModules || 2}</small>
+                            <small>ZONA ${w.unlockZone} · ${esc(w.controlMode || "1B")}${w.m2Label ? ` (M2: ${esc(w.m2Label)})` : " (M2 AUXILIAR)"} · MÓDULOS ${w.pickedModulesCount || 0}/${w.maxModules || 2}</small>
                         </div>
                     </div>
                     ${w.isEquipped ? `<span class="codex-eq-badge">EQUIPADA</span>` : ""}
@@ -207,7 +207,9 @@ function renderSkillsTab(model) {
                             <small>ZONA ${s.zoneExclusive} · ${esc(s.tag)} · NODOS ${s.unlockedCount || 0}/7</small>
                         </div>
                     </div>
-                    ${s.isEquipped ? `<span class="codex-eq-badge is-lunar">EQUIPADA</span>` : ""}
+                    ${s.isPassivePaso
+                        ? `<span class="codex-eq-badge is-lunar">SIEMPRE ACTIVA</span>`
+                        : (s.isEquipped ? `<span class="codex-eq-badge is-lunar">EQUIPADA</span>` : "")}
                 </div>
                 <div class="codex-branch-pair">${modsHtml}</div>
                 ${constHtml}

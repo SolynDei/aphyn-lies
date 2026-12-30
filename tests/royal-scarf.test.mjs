@@ -14,6 +14,8 @@ import {
     startScarfParry,
     tryScarfInterceptHit,
     handleScarfPress,
+    handleScarfPrimaryPress,
+    handleScarfParryPress,
     handleScarfRelease,
     updateScarfWeapon,
     fireRoyalRelease
@@ -84,9 +86,10 @@ test("Parry Perfect resets cooldown, accumulates charges, and reflects bullets",
     assert.equal(g.ship.scarfCharges, 1);
     assert.equal(bullet.friendly, true, "Perfect parry should reflect enemy bullet");
 
-    // Anti-mash grace prevents accidental charge dump immediately after perfect parry
-    assert.equal(handleScarfPress(g), true);
+    // Anti-mash grace prevents accidental charge dump immediately after perfect parry; M2 re-enters parry cleanly!
+    assert.equal(handleScarfPrimaryPress(g), false);
     assert.equal(g.ship.scarfCharges, 1);
+    assert.equal(handleScarfParryPress(g), true);
     assert.ok(g.ship.scarfParryTimer > 0);
 });
 

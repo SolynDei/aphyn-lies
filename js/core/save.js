@@ -198,15 +198,15 @@ export const DEFAULT_SAVE = {
     llaveAladaBought: false,   // Unique 1-of-1 Zona 3 M3R purchase that unlocks Saphyros Memory CG + Rifle!
     unlockedLounge: false,     // South Resting Lounge — NO Flowers needed! Opened remotely by Saphyniel during restoration briefing!
     unlockedWeapons: ["pulse"],// Hades II-style Armory physical weapon pedestals
-    skillProgV2: true,         // Progression v2: Start with Dash primary skill; Railgun unlocks from Zona 1-1 Miniboss!
-    unlockedSkills: ["dash"],  // Dash unlocked from start; Railgun unlocks after Zona 1-1 Miniboss; others via skillParts
+    skillProgV2: true,         // Progression v2: Paso is natural (Espacio/Shift/D); Railgun unlocks from Zona 1-1 Miniboss!
+    unlockedSkills: [],        // Railgun unlocks after Zona 1-1 Miniboss; others via skillParts
     skillParts: makeDefaultSkillParts(),
     refugioPower: 0,           // 0 = Dark/Unpowered (flashlight), 1 = Auxiliary power (Saphy woke), 2 = Full power (Cable installed)
     refugioRoomsSeen: makeDefaultRoomsSeen(),
     refugioQuest: makeDefaultRefugioQuest(),
     titleSecretFound: false,
     equippedWeapon: "pulse",   // Future-ready weapon registry slot ("pulse" | "shotgun" | "lance")
-    equippedSkill: "dash",     // Primary starter skill!
+    equippedSkill: null,       // Auxiliary M2 skill (null until Railgun or another module is unlocked)
     seeds: 1,
     seedBag: { luna: 1, aurora: 0, eclipse: 0 },
     garden: makeEmptyGarden(),
@@ -240,6 +240,7 @@ export const DEFAULT_SAVE = {
         touchScale: 1,
         touchOpacity: 1,
         haptics: true,
+        doubleTapDpadDash: false,
         autoAim: false,
         scaleMode: "expand",
         crtEnabled: true,
@@ -328,13 +329,15 @@ function parseSavePayload(raw) {
 
         const isV2 = Boolean(parsed.skillProgV2);
         const rawUnlocked = isV2 && Array.isArray(parsed.unlockedSkills)
-            ? [...new Set(parsed.unlockedSkills.filter((s) => typeof s === "string" && s.length > 0))]
+            ? [...new Set(parsed.unlockedSkills.filter((s) => typeof s === "string" && s.length > 0 && s !== "dash"))]
             : [];
-        const unlockedSkills = rawUnlocked.includes("dash") ? rawUnlocked : ["dash", ...rawUnlocked];
-        const rawEquippedSkill = isV2 && typeof parsed.equippedSkill === "string" ? parsed.equippedSkill : null;
+        const unlockedSkills = rawUnlocked;
+        const rawEquippedSkill = isV2 && typeof parsed.equippedSkill === "string" && parsed.equippedSkill !== "dash"
+            ? parsed.equippedSkill
+            : null;
         const equippedSkill = (rawEquippedSkill && unlockedSkills.includes(rawEquippedSkill))
             ? rawEquippedSkill
-            : (unlockedSkills[0] || "dash");
+            : (unlockedSkills.includes("railgun") ? "railgun" : (unlockedSkills[0] || null));
 
         const defaultParts = makeDefaultSkillParts();
         const rawParts = isV2 ? toPlainObj(parsed.skillParts) : {};
@@ -399,6 +402,7 @@ function parseSavePayload(raw) {
             touchScale: clampTouchScale(rawSettings.touchScale, base.settings.touchScale),
             touchOpacity: clampTouchOpacity(rawSettings.touchOpacity, base.settings.touchOpacity),
             haptics: rawSettings.haptics === undefined ? base.settings.haptics : Boolean(rawSettings.haptics),
+            doubleTapDpadDash: Boolean(rawSettings.doubleTapDpadDash),
             autoAim: Boolean(rawSettings.autoAim),
             scaleMode: validScaleModes.has(rawSettings.scaleMode) ? rawSettings.scaleMode : base.settings.scaleMode,
             crtEnabled: rawSettings.crtEnabled === undefined ? base.settings.crtEnabled : Boolean(rawSettings.crtEnabled),

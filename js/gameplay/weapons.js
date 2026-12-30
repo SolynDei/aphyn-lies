@@ -11,8 +11,7 @@ import { addEnemy, damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 import { updateScarfWeapon } from "./royal-scarf.js";
 import { fireInterceptorShot, getInterceptorSpec } from "./interceptor.js";
-import { notifySobrepesoTrigger } from "../data/rare-relics.js";
-import { fireEquippedSkill } from "./skills.js";
+import { hasRareConversionForWeapon } from "../data/rare-relics.js";
 
 export function getEffectiveFireRateMult(g) {
     let mult = g?.run?.fireRateMult || 1;
@@ -240,7 +239,6 @@ export function fireKatanaSlash(g) {
     g.ship.scaleY = 0.8;
     g.r2d.addCameraPunch(nx, ny, 2.4);
     g.r2d.spawnSlashArc(g.ship.x, g.ship.y, baseAng, range, arc, swingDir, isCrit ? "#ffffff" : "#dcd6c2");
-    notifySobrepesoTrigger(g, "katana_slash", { fireAux: () => { fireEquippedSkill(g); return true; } });
     g.audio.playSfx("shot_katana", { crit: isCrit });
 
     // 1. Destroy all enemy projectiles inside the slash cone
@@ -491,8 +489,79 @@ export function firePrimaryWeapon(g) {
     g.events.emit("onPrimaryFired", { weapon: wep });
 }
 
+// Escopeta de Fragmentos M2: «Culatazo» (wide close-range knockback & bullet-break shockwave!)
+export function fireShotgunBash(g) {
+    if (!g?.ship) return false;
+    if ((g.ship.shotgunBashCd || 0) > 0 && !g.debug?.flags?.instantCd) return false;
+    const wep = WEAPONS_REGISTRY.shotgun;
+    const wBon = getWeaponModuleBonuses(g.run, "shotgun");
+    const effRate = getEffectiveFireRateMult(g);
+    const cdMult = Math.max(0.65, g.run?.offCdMult || 1);
+    g.ship.shotgunBashCd = g.debug?.flags?.instantCd ? 0 : Math.max(0.95, (wep.bashCooldown || 2.4) * effRate * cdMult);
+
+    const baseAng = (g.ship.angle || 0) - Math.PI / 2;
+    const nx = Math.cos(baseAng), ny = Math.sin(baseAng);
+    const range = Math.round((wep.bashRange || 118) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.45));
+    const arcHalf = (wep.bashArc || 1.9) * 0.5;
+    const extraKb = hasRareConversionForWeapon(g.run, "shotgun") ? 1.5 : 1.0;
+    const kbForce = Math.round((wep.bashKnockback || 360) * extraKb * (wBon.knockbackMult || 1));
+    const critChance = (g.run?.critChance || 0) + (wBon.critChance || 0);
+    const isCrit = Math.random() < critChance;
+    const dmg = Math.round((wep.bashDamage || 28) * (g.run?.damageMult || 1) * (wBon.dmgMult || 1) * (isCrit ? 1.5 : 1));
+
+    // Shatter close-range enemy projectiles caught inside the shockwave!
+    if (Array.isArray(g.bullets)) {
+        for (let i = g.bullets.length - 1; i >= 0; i--) {
+            const b = g.bullets[i];
+            if (!b || b.friendly) continue;
+            const bx = b.x - g.ship.x, by = b.y - g.ship.y;
+            const d = Math.hypot(bx, by);
+            if (d > range + (b.radius || 4)) continue;
+            const angDiff = Math.abs(Math.atan2(Math.sin(Math.atan2(by, bx) - baseAng), Math.cos(Math.atan2(by, bx) - baseAng)));
+            if (angDiff <= arcHalf + 0.14 || d < 36) {
+                g.r2d?.spawnParticles?.(b.x, b.y, "#ff9b42", 5, 165);
+                g.bullets.splice(i, 1);
+            }
+        }
+    }
+
+    // Blast & shove hostile enemies heavily
+    for (const e of (g.enemies || [])) {
+        if (!e || e.isAlly || e.museumDisplay || e.broken || e.dying || e.hp <= 0 || (e.jumpOffset || 0) > 22) continue;
+        const ex = e.x - g.ship.x, ey = e.y - g.ship.y;
+        const d = Math.hypot(ex, ey);
+        if (d > range + (e.radius || 16)) continue;
+        const angDiff = Math.abs(Math.atan2(Math.sin(Math.atan2(ey, ex) - baseAng), Math.cos(Math.atan2(ey, ex) - baseAng)));
+        if (angDiff <= arcHalf || d < (e.radius || 16) + 34) {
+            const len = d || 1;
+            const ux = ex / len, uy = ey / len;
+            damageEnemy(g, e, dmg, isCrit, ux, uy, { procCoeff: 0.90 });
+            if (!e.bossTitle) {
+                e.kbX = (e.kbX || 0) + ux * kbForce;
+                e.kbY = (e.kbY || 0) + uy * kbForce;
+                e.stunTimer = Math.max(e.stunTimer || 0, 0.32);
+            }
+        }
+    }
+
+    g.voxelMap?.damageRadius?.(g.ship.x + nx * 64, g.ship.y + ny * 64, 24, 1, 14);
+    g.ship.scaleX = 1.28;
+    g.ship.scaleY = 0.76;
+    g.hitStop = Math.max(g.hitStop || 0, 0.032);
+    g.r2d?.addCameraPunch?.(-nx, -ny, 5.2);
+    g.r2d?.addShake?.(7.2);
+    g.r2d?.spawnRing?.(g.ship.x + nx * 38, g.ship.y + ny * 38, "#ff9b42", 82);
+    g.r2d?.spawnSlashArc?.(g.ship.x, g.ship.y, baseAng, range, arcHalf * 2, 1, "#ffb970");
+    g.r2d?.spawnDirectionalBurst?.(g.ship.x + nx * 24, g.ship.y + ny * 24, nx, ny, "#ff9b42", 14, 230);
+    g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 28, "CULATAZO", "#ffb970", false);
+    g.audio?.playSfx?.("shotgun_bash");
+    g.events?.emit?.("onPrimaryFired", { weapon: wep, isBash: true });
+    return true;
+}
+
 export function updatePrimaryWeaponInput(g, dt) {
     g.ship.fireTimer = Math.max(0, g.ship.fireTimer - dt);
+    if ((g.ship.shotgunBashCd || 0) > 0) g.ship.shotgunBashCd = Math.max(0, g.ship.shotgunBashCd - dt);
     const activeWep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
     if (activeWep.isSaphyros) {
         g.ship.lanceCharging = false;

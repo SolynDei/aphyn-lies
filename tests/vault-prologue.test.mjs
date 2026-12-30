@@ -34,7 +34,7 @@ function makeStubGame() {
         cam: { x: 0, y: 0 },
         ship: { x: 0, y: 0, vx: 0, vy: 0, dashVx: 0, dashVy: 0, angle: 0, iFrames: 0, offCd: 0, fireTimer: 0, dead: false },
         pod: { x: 0, y: 0, orbitAng: 0, recoil: 0 },
-        save: { unlockedWeapons: ["pulse"], unlockedSkills: ["dash"], equippedWeapon: "pulse", equippedSkill: "dash", upgrades: {}, refugioPower: 0 },
+        save: { unlockedWeapons: ["pulse"], unlockedSkills: [], equippedWeapon: "pulse", equippedSkill: null, upgrades: {}, refugioPower: 0 },
         run: null,
         enemies: [],
         pendingSpawns: [],
@@ -60,21 +60,18 @@ function makeStubGame() {
     };
 }
 
-test("Dash is the primary starter skill with 2 lunar branches and executes via fireEquippedSkill", () => {
-    assert.ok(SKILLS_REGISTRY.dash);
-    assert.equal(SKILLS_REGISTRY.dash.unlockMode, "starter");
+test("Dash is decoupled from M2 SKILLS_REGISTRY and lives on SKILL_TREES.dash (Constelación de Paso)", () => {
+    assert.equal(SKILLS_REGISTRY.dash, undefined);
+    assert.equal(Object.keys(SKILLS_REGISTRY).length, 6);
     assert.equal(SKILL_TREES.dash.length, 2);
 
     const g = makeStubGame();
     g.run = { damageMult: 1, defCdMult: 1, offCdMult: 1, shieldDurBonus: 0, skillMod: "dash_phase" };
     fireEquippedSkill(g);
-    assert.ok(g.ship.dashVx > 700, "dash_phase should launch player fast");
-    assert.ok(g.ship.dashPhaseTimer > 0.2, "dash_phase should enable bullet-erasing phase window");
-    assert.ok(g.ship.iFrames > 0.35);
-    assert.ok(g.ship.offCd > 1.0);
+    assert.equal(g.ship.dashVx, 0, "M2 fireEquippedSkill must not trigger Paso/dash anymore");
 });
 
-test("Almacén 00-B runs capsule wake-up, locks door until Pulso+Dash pickup, pans camera to open door, and spawns broken Zona 3 wrecks", () => {
+test("Almacén 00-B runs capsule wake-up, locks door until Pulso pickup, pans camera to open door, and spawns broken Zona 3 wrecks", () => {
     makeStorage();
     const g = makeStubGame();
     startPlayablePrologue(g);
@@ -103,13 +100,13 @@ test("Almacén 00-B runs capsule wake-up, locks door until Pulso+Dash pickup, pa
     interactPrologueStation(g, lockedDoor);
     assert.equal(g.prologue.stage, "vault");
 
-    // Collect Pulso + Dash module -> triggers camera pan & door opening sequence
+    // Collect Pulso module -> triggers camera pan & door opening sequence (without granting dash as M2 skill)
     collectVaultWeapon(g);
     assert.equal(g.prologue.weaponPicked, true);
     assert.equal(g.prologue.unarmed, false);
     assert.equal(g.prologue.doorSeqActive, true);
-    assert.equal(g.save.unlockedSkills.includes("dash"), true);
-    assert.equal(g.save.equippedSkill, "dash");
+    assert.equal(g.save.unlockedSkills.includes("dash"), false);
+    assert.equal(g.save.equippedSkill, null);
     assert.equal(g.stations.find((s) => s.id === "vault_exit").unlocked, true);
 
     let maxCamX = -999;

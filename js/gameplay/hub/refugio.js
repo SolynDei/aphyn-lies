@@ -588,22 +588,24 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
     }
 
     const curSk = g.getEquippedSkill();
+    const curWepTwoB = Boolean(WEAPONS_REGISTRY[curWep]?.controlMode === "2B");
+    const curWepM2Lbl = WEAPONS_REGISTRY[curWep]?.m2Label || "M2";
     const unlockedSkills = Array.isArray(g.save.unlockedSkills) ? g.save.unlockedSkills : [];
     const partsMap = g.save.skillParts || {};
     const skLayout = [
-        ["dash", 536, 395],
-        ["railgun", 628, 395],
-        ["shield", 720, 395],
-        ["flare", 812, 395],
-        ["greatsword", 904, 395],
-        ["emp", 996, 395],
-        ["chrono", 1088, 395]
+        ["railgun", 552, 395],
+        ["shield", 656, 395],
+        ["flare", 760, 395],
+        ["greatsword", 864, 395],
+        ["emp", 968, 395],
+        ["chrono", 1072, 395]
     ];
     skLayout.forEach(([sId, sx, sy]) => {
         const sk = SKILLS_REGISTRY[sId];
         if (!sk) return;
         const owned = unlockedSkills.includes(sId);
         const eq = owned && curSk === sId;
+        const reserve2B = curWepTwoB && owned;
         const curParts = sk.partKey ? (partsMap[sk.partKey] || 0) : 0;
         const canAssemble = !owned && sk.unlockMode === "parts" && curParts >= (sk.partsReq || 3);
 
@@ -617,12 +619,20 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         } else {
             subLbl = sk.unlockHint || "SE DESBLOQUEA AVANZANDO EN ZONA 1";
         }
+        if (reserve2B) {
+            subLbl += ` · EN RESERVA (arma 2B equipada: M2 «${curWepM2Lbl}»).`;
+        }
+
+        const statusTag = reserve2B
+            ? (eq ? " [EN RESERVA (2B)]" : " [RESERVA 2B]")
+            : (eq ? " [ACTIVO]" : (canAssemble ? " [ENSAMBLAR]" : (!owned ? " [BLOQUEADO]" : "")));
 
         list.push({
             id: `ped_sk_${sId}`, skillId: sId, propKind: "armory_skill",
-            unlocked: owned, canAssemble, equipped: eq, icon: owned ? sk.icon : "lock", x: sx, y: sy,
-            color: eq ? "#e5c158" : (canAssemble ? "#6ee7ff" : (owned ? "#dcd6c2" : "#6c7082")),
-            shortLabel: `MÓDULO ${sk.shortName}${eq ? " [ACTIVO]" : (canAssemble ? " [ENSAMBLAR]" : (!owned ? " [BLOQUEADO]" : ""))}`,
+            unlocked: owned, canAssemble, equipped: eq, reserve2B,
+            icon: owned ? sk.icon : "lock", x: sx, y: sy,
+            color: reserve2B ? "#8f7d4a" : (eq ? "#e5c158" : (canAssemble ? "#6ee7ff" : (owned ? "#dcd6c2" : "#6c7082"))),
+            shortLabel: `MÓDULO ${sk.shortName}${statusTag}`,
             label: subLbl
         });
     });

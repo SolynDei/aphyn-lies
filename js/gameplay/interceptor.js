@@ -7,8 +7,6 @@ import { getWeaponProcCoeff } from "../data/status-effects.js";
 import { triggerHaptic } from "../core/touch-comfort.js";
 import { damageEnemy } from "./combat.js";
 import { getBuildVisualTheme } from "../data/builds.js";
-import { notifySobrepesoTrigger } from "../data/rare-relics.js";
-import { fireEquippedSkill } from "./skills.js";
 
 export function isInterceptorEquipped(g) {
     return (g?.save?.equippedWeapon || "pulse") === "interceptor";
@@ -185,7 +183,6 @@ export function fireInterceptorShot(g) {
         g.ship.lastSeenY = g.ship.y || 0;
         g.r2d?.spawnRing?.(g.ship.x, g.ship.y, "#ff2644", 56);
         g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 28, "¡EMBOSCADA +DMG!", "#ffdbe0", true);
-        notifySobrepesoTrigger(g, "interceptor_ambush", { fireAux: () => { fireEquippedSkill(g); return true; } });
     }
 
     const baseAng = (g.ship.angle || 0) - Math.PI / 2;
