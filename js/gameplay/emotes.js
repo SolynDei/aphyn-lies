@@ -84,6 +84,159 @@ export function clearShipEmotePose(ship) {
     ship.emoteScaleY = 1;
 }
 
+// Pure DOM-free cinematic choreography timeline for `snowman_duet`
+// Synced to a 42.0s / 105 BPM swung arc (recommended cut 0:35 -> 1:17):
+//   0.0 - 13.5s: BUILD  (Pre-chorus sway, gentle push-in zoom, spotlight fades in)
+//  13.5 - 30.5s: CHORUS (Drop! Dynamic beat zooms, 4 Dutch-angle cuts, twirl & snow flurry)
+//  30.5 - 42.0s: TAG    (Romantic pull-back, gentle leveling & final heart flourish)
+export const DUET_TIMELINE = {
+    bpm: 105,
+    beatDur: 60 / 105,
+    buildEnd: 13.5,
+    chorusEnd: 30.5,
+    loopDur: 42.0
+};
+
+export function getSnowmanDuetChoreography(t = 0) {
+    const safeT = Math.max(0, Number(t) || 0);
+    const loopT = safeT % DUET_TIMELINE.loopDur;
+    const beat = DUET_TIMELINE.beatDur;
+    const bar = beat * 3;
+    const beatPos = (loopT / beat) % 1;
+    const beatPulse = Math.pow(Math.max(0, 1 - beatPos * 2.2), 2);
+    const wAng = (loopT / bar) * Math.PI * 2;
+    const fadeIn = Math.min(1, safeT / 0.9);
+
+    let phase = "build";
+    let zoom = 1.06;
+    let tiltDeg = 0;
+    let panX = 0;
+    let panY = -6;
+    let dimAlpha = 0.56 * fadeIn;
+    let spotIntensity = fadeIn;
+    let shipOffX = -18, shipOffY = 0, shipRot = 0, shipSx = 1, shipSy = 1;
+    let holoOffX = 24, holoOffY = 0, holoRot = 0, holoFlip = 1, holoSx = 1, holoSy = 1;
+    let snowBoost = 1;
+    let heartBurst = false;
+
+    if (loopT < DUET_TIMELINE.buildEnd) {
+        // Phase A: Pre-chorus rising build
+        phase = "build";
+        const u = loopT / DUET_TIMELINE.buildEnd;
+        const ease = u * u * (3 - 2 * u);
+        zoom = 1.04 + ease * 0.22 + beatPulse * 0.02;
+        tiltDeg = Math.sin(wAng * 0.5) * (1.8 + ease * 1.4);
+        panX = Math.sin(wAng * 0.25) * 10;
+        panY = -6 - ease * 6;
+        dimAlpha = (0.34 + ease * 0.24) * fadeIn;
+
+        const sway = Math.sin(wAng * 0.5);
+        const stepHop = Math.abs(Math.sin(wAng * 1.5)) * (5 + ease * 3);
+        shipOffX = -19 + sway * 11;
+        shipOffY = -stepHop;
+        shipRot = sway * 0.18;
+        holoOffX = 23 - sway * 11;
+        holoOffY = -stepHop;
+        holoRot = -sway * 0.13;
+        snowBoost = 1 + ease * 0.6;
+    } else if (loopT < DUET_TIMELINE.chorusEnd) {
+        // Phase B: Chorus Drop — 4 distinct rhythmic angles + lively partner bounce & twirl!
+        phase = "chorus";
+        const cT = loopT - DUET_TIMELINE.buildEnd;
+        const shotIdx = Math.floor(cT / (beat * 4)) % 4;
+        const shotU = (cT % (beat * 4)) / (beat * 4);
+        const angleTable = [
+            { z: 1.38, deg: -5.8, px: -14, py: -10 }, // Close-up left Dutch tilt
+            { z: 1.18, deg:  2.2, px:   0, py: -12 }, // Beat-bounce wide center
+            { z: 1.42, deg:  5.8, px:  14, py:  -8 }, // Close-up right Dutch tilt
+            { z: 1.28, deg: -3.6, px:   2, py:  -4 }  // Pull-swing transition
+        ];
+        const cur = angleTable[shotIdx];
+        const drift = Math.sin(shotU * Math.PI);
+        zoom = cur.z + beatPulse * 0.065 + drift * 0.03;
+        tiltDeg = cur.deg + Math.sin(wAng * 0.5) * 1.4;
+        panX = cur.px + Math.sin(wAng * 0.5) * 6;
+        panY = cur.py - beatPulse * 4;
+        dimAlpha = 0.68;
+        spotIntensity = 1.0 + beatPulse * 0.18;
+        snowBoost = 2.0;
+
+        // Partner choreography: energetic figure-8 hop with crisp twirl on shots 1 & 3!
+        if (shotIdx === 1 && shotU >= 0.25 && shotU < 0.85) {
+            const tw = (shotU - 0.25) / 0.6;
+            const arc = Math.sin(tw * Math.PI);
+            shipOffX = -17 + Math.sin(tw * Math.PI * 2) * 10;
+            shipOffY = -arc * 14;
+            shipRot = tw * Math.PI * 2;
+            shipSx = 1 + arc * 0.08; shipSy = 1 - arc * 0.06;
+            holoOffX = 24 - Math.sin(tw * Math.PI * 2) * 10;
+            holoOffY = -arc * 16;
+            holoFlip = Math.cos(tw * Math.PI * 2) >= 0 ? 1 : -1;
+            holoSx = Math.max(0.28, Math.abs(Math.cos(tw * Math.PI * 2)));
+            holoRot = Math.sin(tw * Math.PI * 2) * 0.18;
+        } else if (shotIdx === 3 && shotU >= 0.35 && shotU < 0.90) {
+            const tw = (shotU - 0.35) / 0.55;
+            const arc = Math.sin(tw * Math.PI);
+            shipOffX = -20 + Math.cos(tw * Math.PI * 2) * 11;
+            shipOffY = -arc * 12;
+            shipRot = -tw * Math.PI * 2;
+            holoOffX = 26 - Math.cos(tw * Math.PI * 2) * 11;
+            holoOffY = -arc * 14;
+            holoFlip = Math.cos(tw * Math.PI * 2) >= 0 ? 1 : -1;
+            holoSx = Math.max(0.28, Math.abs(Math.cos(tw * Math.PI * 2)));
+            holoRot = -Math.sin(tw * Math.PI * 2) * 0.18;
+            heartBurst = true;
+        } else {
+            const hop = Math.abs(Math.sin((cT / beat) * Math.PI)) * 10;
+            const sway = Math.sin((cT / (beat * 2)) * Math.PI);
+            shipOffX = -18 + sway * 13;
+            shipOffY = -hop;
+            shipRot = sway * 0.28;
+            shipSx = 1 + (0.09 - (hop / 10) * 0.12);
+            shipSy = 1 + ((hop / 10) * 0.12 - 0.06);
+            holoOffX = 24 - sway * 13;
+            holoOffY = -hop * 1.08;
+            holoRot = -sway * 0.16;
+            holoSx = 1 + beatPulse * 0.05;
+            holoSy = 1 - beatPulse * 0.05;
+        }
+    } else {
+        // Phase C: Tag Outro — tender pull-back & final heart flourish
+        phase = "tag";
+        const u = (loopT - DUET_TIMELINE.chorusEnd) / (DUET_TIMELINE.loopDur - DUET_TIMELINE.chorusEnd);
+        const ease = u * u * (3 - 2 * u);
+        zoom = 1.32 - ease * 0.24 + beatPulse * 0.025;
+        tiltDeg = Math.sin(wAng * 0.5) * 2.6 * (1 - ease * 0.65);
+        panX = Math.sin(wAng * 0.5) * 8 * (1 - ease);
+        panY = -8 + ease * 2;
+        dimAlpha = 0.66 - ease * 0.20;
+        spotIntensity = 1.05 - ease * 0.12;
+        snowBoost = 1.4 - ease * 0.4;
+        heartBurst = u < 0.7;
+
+        const sway = Math.sin(wAng * 0.5);
+        const hop = Math.abs(Math.sin(wAng)) * 6 * (1 - ease * 0.4);
+        shipOffX = -17 + sway * 8 * (1 - ease * 0.3);
+        shipOffY = -hop;
+        shipRot = sway * 0.14 * (1 - ease * 0.4);
+        holoOffX = 22 - sway * 8 * (1 - ease * 0.3);
+        holoOffY = -hop;
+        holoRot = -sway * 0.10 * (1 - ease * 0.4);
+    }
+
+    return {
+        phase, loopT, beatPulse, snowBoost, heartBurst,
+        zoom,
+        tilt: (tiltDeg * Math.PI) / 180,
+        tiltDeg,
+        panX, panY,
+        dimAlpha,
+        spotIntensity,
+        shipOffX, shipOffY, shipRot, shipSx, shipSy,
+        holoOffX, holoOffY, holoRot, holoFlip, holoSx, holoSy
+    };
+}
+
 const DANCE_PATTERNS = {
     spin:           { step: 0.28, notes: [523, 659, 784, 1047, 784, 659], wave: "triangle" },
     sway:           { step: 0.34, notes: [440, 523, 659, 523, 392, 494, 587, 494], wave: "sine" },
@@ -357,26 +510,13 @@ export function updateEmoteTick(g, dt, moving = false, firing = false) {
             break;
         }
         case "snowman_duet": {
-            // Exact 96 BPM 3/4 waltz duet choreography synced to `winter_waltz_16bit.mp3`!
-            // Bar = 1.875s -> 4-bar phrase = 7.5s: sway -> lift -> partner twirl -> gentle bounce!
-            const barDur = 1.875;
-            const phrasePos = (t % (barDur * 4)) / barDur;
-            const wAng = (t / barDur) * Math.PI * 2;
-            if (phrasePos >= 2.0 && phrasePos < 3.0) {
-                const u = phrasePos - 2.0;
-                const spin = Math.sin(u * Math.PI);
-                ox = -18 + Math.sin(wAng) * 8;
-                oy = -Math.sin(u * Math.PI) * 12;
-                rot = u * Math.PI * 2;
-                sx = 1 + spin * 0.08;
-                sy = 1 - spin * 0.06;
-            } else {
-                ox = -16 + Math.sin(wAng * 0.5) * 12;
-                oy = -Math.abs(Math.sin(wAng * 1.5)) * 7;
-                rot = Math.cos(wAng * 0.5) * 0.22;
-                sx = 1 + Math.sin(wAng * 3) * 0.04;
-                sy = 1 - Math.sin(wAng * 3) * 0.04;
-            }
+            // Synced to the 42s / 105 BPM swung choreography timeline (0:35 -> 1:17 cut!)
+            const ch = getSnowmanDuetChoreography(t);
+            ox = ch.shipOffX;
+            oy = ch.shipOffY;
+            rot = ch.shipRot;
+            sx = ch.shipSx;
+            sy = ch.shipSy;
             break;
         }
         case "wave": case "peace": {

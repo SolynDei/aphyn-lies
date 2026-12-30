@@ -429,7 +429,7 @@ export function computeBestiaryStats(kind, levelIndex = 0) {
         dmgAtLevel = Math.round(meta.dmgHearts * HP_PER_HEART * getZoneDamageMult(3, selR) * 0.5);
     }
 
-    const hackResistance = Math.max(40, Math.round(hpAtLevel * 1.5));
+    const hackResistance = Math.max(40, Math.round(10 + 9.5 * Math.sqrt(Math.max(1, hpAtLevel))));
     return {
         name: cfg.name,
         radius: cfg.radius || 18,
@@ -438,6 +438,6 @@ export function computeBestiaryStats(kind, levelIndex = 0) {
         hackResistance,
         hackLabel: meta?.category === "boss"
             ? "RESISTENTE (INVOCA ALIADO)"
-            : `${hackResistance} PTS (150% VIDA)`
+            : `${hackResistance} PTS (ESCALA √HP)`
     };
 }

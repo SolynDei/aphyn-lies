@@ -354,5 +354,45 @@ export const UPGRADE_SPRITES = {
             "...KKQQQQQQKK...",
             ".....KKKKKK....."
         ]
+    },
+
+    up_silueta: {
+        anim: "glint",
+        rows: [
+            "................",
+            ".....KKKKKK.....",
+            "...KKQQQQQQKK...",
+            "..KQFFCCCCFFQK..",
+            ".KQFCZKKKKZCFQK.",
+            "KQFCCKWWWWKCCFQK",
+            "KQFCKWCBBWKCCFQK",
+            "KQFCKWBWWBKCCFQK",
+            "KQFCKWCBBWKCCFQK",
+            "KQFCCKHHHHKCCFQK",
+            ".KQFCZKKKKZCFQK.",
+            "..KQFFCCCCFFQK..",
+            "...KKQQQQQQKK...",
+            ".....KKKKKK.....",
+            "................",
+            "................"
+        ],
+        glint: [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "......W.........",
+            ".......CW.......",
+            "......W.W.......",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................"
+        ]
     }
 };

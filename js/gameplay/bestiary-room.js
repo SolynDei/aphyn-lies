@@ -163,6 +163,45 @@ export function getBestiaryProgress(save) {
     return { seen, defeated, total: ALL_BESTIARY_ENTRIES.length };
 }
 
+export const ARMORY_TROPHY_META = {
+    1: { zone: 1, code: "ZONA I",   name: "EL TABLERO",      x: 640, y: 92, accent: "#e5c158", velvet: "#1a2442" },
+    2: { zone: 2, code: "ZONA II",  name: "EL GRAN TEATRO",  x: 812, y: 92, accent: "#ff7e98", velvet: "#3d1628" },
+    3: { zone: 3, code: "ZONA III", name: "LA REALIDAD",     x: 984, y: 92, accent: "#9ce6f2", velvet: "#112b3d" }
+};
+
+export function getZoneBestiaryProgress(save, zone = 1) {
+    const z = Number(zone) || 1;
+    // Aphyn stays sealed until her true boss battle is implemented, so all 3 plaques are earnable today.
+    const entries = ALL_BESTIARY_ENTRIES.filter((e) => e.zone === z && !(z === 3 && e.kind === "aphyl"));
+    let seen = 0;
+    let defeated = 0;
+    let totalKills = 0;
+    const missing = [];
+    for (const entry of entries) {
+        const st = getBestiaryEntryState(save, entry.kind);
+        const cnt = getBestiaryDefeatCount(save, entry.kind);
+        totalKills += cnt;
+        if (st === "defeated") { seen++; defeated++; }
+        else {
+            if (st === "seen") seen++;
+            missing.push({ kind: entry.kind, state: st });
+        }
+    }
+    const meta = ARMORY_TROPHY_META[z] || ARMORY_TROPHY_META[1];
+    return {
+        zone: z,
+        code: meta.code,
+        name: meta.name,
+        seen,
+        defeated,
+        total: entries.length,
+        totalKills,
+        complete: entries.length > 0 && defeated >= entries.length,
+        sealedNote: z === 3 ? "El registro final de Aphyn permanece sellado aparte." : null,
+        missing
+    };
+}
+
 export function markEnemySeen(save, kind) {
     if (!save || !kind || !BESTIARY_KIND_SET.has(kind)) return false;
     if (!save.enemiesSeen || typeof save.enemiesSeen !== "object") save.enemiesSeen = {};
@@ -231,7 +270,7 @@ export const SANTIER_HP_MODES = {
     immortal: { id: "immortal", label: "INMORTAL",          shortTag: "∞ INMORTAL", hp: 99999, immortal: true,  desc: "Nunca se rompe · ideal para probar DPS, combos y Hemorragia sin interrupciones." },
     low:      { id: "low",      label: "POCA VIDA",         shortTag: "800 HP",     hp: 800,   immortal: false, desc: "800 HP · equivalente a un enemigo común resistente." },
     medium:   { id: "medium",   label: "MEDIANA VIDA",      shortTag: "3,200 HP",   hp: 3200,  immortal: false, desc: "3,200 HP · equivalente a un minijefe de Zona 1 o 2." },
-    boss:     { id: "boss",     label: "MUCHA VIDA (JEFE)", shortTag: "13,500 HP",  hp: 13500, immortal: false, desc: "13,500 HP · iguala la vida de un jefe principal de campaña." }
+    boss:     { id: "boss",     label: "MUCHA VIDA (JEFE)", shortTag: "11,500 HP",  hp: 11500, immortal: false, desc: "11,500 HP · iguala la vida calibrada de Deux Fase 1." }
 };
 
 export function resolveSantierHpMode(modeId) {
@@ -559,9 +598,11 @@ function buildMuseumStationsAndShowcase(g, entries, terminalPos, santierPos, inc
     }
 
     const dummy = g.bestiary?.dummy;
-    const liveList = [];
-    if (g.bestiary?.duelEnemy) liveList.push(g.bestiary.duelEnemy);
-    if (dummy && !g.bestiary?.duelEnemy) liveList.push(dummy);
+    const rawDuel = Array.isArray(g.bestiary?.duelEnemies) && g.bestiary.duelEnemies.length
+        ? g.bestiary.duelEnemies
+        : (g.bestiary?.duelEnemy ? [g.bestiary.duelEnemy] : []);
+    const liveList = rawDuel.filter((e) => e && e.hp > 0);
+    if (dummy && !liveList.length) liveList.push(dummy);
     return { stations, showcaseEnemies, enemies: [...liveList, ...showcaseEnemies] };
 }
 
@@ -659,7 +700,7 @@ export function setBestiaryHoloKind(g, kind) {
     g.r2d?.spawnRing?.(hx, hy, "#6ee7ff", 66);
 }
 
-export function startBestiaryDuel(g, kind, levelIndex = 0) {
+export function startBestiaryDuel(g, kind, levelIndex = 0, count = 1) {
     if (!g?.bestiary || !kind) return false;
     const meta = getBestiaryEntryMeta(kind);
     if (!meta) return false;
@@ -682,34 +723,44 @@ export function startBestiaryDuel(g, kind, levelIndex = 0) {
         return false;
     }
 
+    const safeCount = Math.max(1, Math.min(3, Math.floor(Number(count) || 1)));
     g.realityHazards = [];
     g.bullets = [];
     g.pendingSpawns = [];
     if (g.run) g.run.hp = g.run.maxHp;
-    const serial = kind.startsWith("pilot_") ? rollUniqueSerial({ enemies: [] }, kind) : null;
     const hx = g.bestiary.holoX ?? BESTIARY_HOLO_POS.x;
     const hy = g.bestiary.holoY ?? BESTIARY_HOLO_POS.y;
-    const duel = {
-        kind,
-        x: hx, y: hy - 35,
-        vx: 0, vy: 0, kbX: 0, kbY: 0,
-        squashX: 1, squashY: 1, hitFlash: 0, stunTimer: 0,
-        radius: stats.radius,
-        hp: stats.hpAtLevel,
-        maxHp: stats.hpAtLevel,
-        fireTimer: 0.9, actionTimer: 1.0,
-        telegraph: 0, heavyWindup: 0, dashTimer: 0, jumpTimer: 0, jumpOffset: 0,
-        faceAng: Math.PI / 2, aimX: 0, aimY: 1,
-        orbitDir: 1,
-        hasLOS: true, visibleInLight: true,
-        isBestiaryDuel: true,
-        bossTitle: meta.category === "boss" ? stats.name : null,
-        serialCode: serial?.serialCode || null,
-        displayName: serial?.displayName || stats.name
-    };
+    const offsets = safeCount === 1
+        ? [[0, -35]]
+        : (safeCount === 2 ? [[-88, -40], [88, -40]] : [[0, -78], [-98, -6], [98, -6]]);
+    const duelList = [];
+    for (let i = 0; i < safeCount; i++) {
+        const [ox, oy] = offsets[i];
+        const serial = kind.startsWith("pilot_") ? rollUniqueSerial({ enemies: duelList }, kind) : null;
+        duelList.push({
+            kind,
+            x: hx + ox, y: hy + oy,
+            vx: 0, vy: 0, kbX: 0, kbY: 0,
+            squashX: 1, squashY: 1, hitFlash: 0, stunTimer: 0,
+            radius: stats.radius,
+            hp: stats.hpAtLevel,
+            maxHp: stats.hpAtLevel,
+            fireTimer: 0.8 + i * 0.28, actionTimer: 0.9 + i * 0.24,
+            telegraph: 0, heavyWindup: 0, dashTimer: 0, jumpTimer: 0, jumpOffset: 0,
+            faceAng: Math.PI / 2, aimX: 0, aimY: 1,
+            orbitDir: i % 2 === 0 ? 1 : -1,
+            hasLOS: true, visibleInLight: true,
+            isBestiaryDuel: true,
+            bossTitle: meta.category === "boss" ? stats.name : null,
+            serialCode: serial?.serialCode || null,
+            displayName: serial?.displayName || stats.name
+        });
+    }
     g.bestiary.activeKind = kind;
     g.bestiary.holoKind = kind;
-    g.bestiary.duelEnemy = duel;
+    g.bestiary.duelWaveCount = safeCount;
+    g.bestiary.duelEnemies = duelList;
+    g.bestiary.duelEnemy = duelList[0] || null;
     if (g.roomState) g.roomState.cleared = false;
     if (g.arenaMode === "refugio") {
         g.ship.x = hx;
@@ -718,10 +769,12 @@ export function startBestiaryDuel(g, kind, levelIndex = 0) {
         g.ship.x = 0; g.ship.y = 265;
     }
     rebuildCurrentMuseum(g);
-    g.r2d?.spawnRing?.(duel.x, duel.y, "#ff5c72", 95);
+    for (const d of duelList) g.r2d?.spawnRing?.(d.x, d.y, "#ff5c72", 90);
     g.audio?.playSfx?.("door_lock");
     g.syncHUD?.(false);
-    g.ui?.toast?.(`DUELO 1 vs 1: ${duel.displayName} (${stats.hpAtLevel} HP)`);
+    g.ui?.toast?.(safeCount === 1
+        ? `DUELO 1 vs 1: ${duelList[0].displayName} (${stats.hpAtLevel} HP)`
+        : `RONDA ×${safeCount}: ${stats.name} (${stats.hpAtLevel} HP c/u)`);
     return true;
 }
 
@@ -729,6 +782,8 @@ export function stopBestiaryDuel(g, announce = false) {
     if (!g.bestiary) return;
     g.bestiary.activeKind = null;
     g.bestiary.duelEnemy = null;
+    g.bestiary.duelEnemies = [];
+    g.bestiary.duelWaveCount = 0;
     g.realityHazards = [];
     g.bullets = [];
     g.pendingSpawns = [];
@@ -908,13 +963,30 @@ function tickSantierDummy(g, dt) {
     }
 }
 
+function pruneBestiaryDuelWave(g) {
+    const b = g?.bestiary;
+    if (!b) return;
+    const raw = Array.isArray(b.duelEnemies) && b.duelEnemies.length
+        ? b.duelEnemies
+        : (b.duelEnemy ? [b.duelEnemy] : []);
+    if (!raw.length) return;
+    const alive = raw.filter((e) => e && g.enemies.includes(e) && e.hp > 0);
+    b.duelEnemies = alive;
+    b.duelEnemy = alive[0] || null;
+    if (alive.length === 0) {
+        const waveN = b.duelWaveCount || raw.length || 1;
+        stopBestiaryDuel(g, false);
+        g.audio?.playSfx?.("crystal");
+        g.r2d?.spawnRing?.(b.holoX ?? BESTIARY_HOLO_POS.x, b.holoY ?? BESTIARY_HOLO_POS.y, "#ffe88e", 105);
+        g.ui?.toast?.(waveN > 1 ? `¡Ronda ×${waveN} completada! Museo en modo exhibición` : "Duelo finalizado · Museo en modo exhibición");
+    }
+}
+
 export function updateRefugioMuseumTick(g, dt) {
     if (!g.bestiary || !g.inRefugioMuseum) return;
     updateRealityHazards(g, dt);
     tickSantierDummy(g, dt);
-    if (g.bestiary.duelEnemy && (!g.enemies.includes(g.bestiary.duelEnemy) || g.bestiary.duelEnemy.hp <= 0)) {
-        stopBestiaryDuel(g, true);
-    }
+    pruneBestiaryDuelWave(g);
 }
 
 export function updateBestiaryTick(g, dt) {
@@ -930,10 +1002,8 @@ export function updateBestiaryTick(g, dt) {
 
     tickSantierDummy(g, dt);
 
-    // If duel enemy was defeated, automatically return to peaceful museum mode!
-    if (g.bestiary.duelEnemy && (!g.enemies.includes(g.bestiary.duelEnemy) || g.bestiary.duelEnemy.hp <= 0)) {
-        stopBestiaryDuel(g, true);
-    }
+    // If all duel/wave enemies were defeated, celebrate & return to peaceful museum mode!
+    pruneBestiaryDuelWave(g);
 
     // Walking right into the Exit Door behind you always stops duel and leaves!
     if (g.doorGraceTimer <= 0 && Math.hypot(g.ship.x - BESTIARY_EXIT_POS.x, g.ship.y - BESTIARY_EXIT_POS.y) < 46) {

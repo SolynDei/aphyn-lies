@@ -2,7 +2,10 @@
 // 100% DOM-free & headless-testable.
 
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
+import { getWeaponModuleBonuses } from "../data/weapon-modules.js";
 import { triggerHaptic } from "../core/touch-comfort.js";
+import { notifySobrepesoTrigger } from "../data/rare-relics.js";
+import { fireEquippedSkill } from "./skills.js";
 import { damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 
@@ -22,14 +25,16 @@ export function getScarfMaxCharges(g) {
     const base = getScarfSpec().maxCharges || 5;
     const bonusProj = Math.min(2, g?.run?.bonusProjectiles || 0);
     const modBonus = g?.run?.weaponMod === "scarf_judgment" ? 2 : 0;
-    return base + bonusProj + modBonus;
+    const wModBonus = getWeaponModuleBonuses(g?.run, "scarf").maxChargeBonus || 0;
+    return base + bonusProj + modBonus + wModBonus;
 }
 
 export function getScarfPerfectWindow(g) {
     const base = getScarfSpec().perfectWindow || 0.16;
     const accBonus = Math.max(0, 1 - (g?.run?.accuracyFactor ?? 1)) * 0.08;
     const modBonus = g?.run?.weaponMod === "scarf_bastion" ? 0.06 : 0;
-    return Math.min(0.28, base + accBonus + modBonus);
+    const wModBonus = getWeaponModuleBonuses(g?.run, "scarf").perfectWinBonus || 0;
+    return Math.min(0.28, base + accBonus + modBonus + wModBonus);
 }
 
 export function getScarfParryDuration(g) {
@@ -219,14 +224,20 @@ export function fireRoyalRelease(g) {
 
     const aimAng = (g.ship.angle || 0) - Math.PI / 2;
     const dirX = Math.cos(aimAng), dirY = Math.sin(aimAng);
+    const wBon = getWeaponModuleBonuses(g.run, "scarf");
     const projMult = 1 + ((g.run?.projSpeedMult || 1) - 1) * 0.65;
-    const range = Math.round(spec.releaseRange * projMult * (isMax ? 1.24 : (0.86 + charges * 0.08)));
+    const range = Math.round(spec.releaseRange * projMult * wBon.releaseRangeMult * (isMax ? 1.24 : (0.86 + Math.min(charges, 5) * 0.08)));
     const arcHalf = (spec.releaseArc * 0.5) * (isMax ? 1.25 : 1) * (1 + (g.run?.bonusProjectiles || 0) * 0.08 + (isJudgment ? 0.16 : 0));
     const perCharge = spec.chargeDmgStep * (isJudgment ? 1.30 : 1);
-    const rawDmg = (spec.baseReleaseDmg + (charges - 1) * perCharge)
+    // Safety curve (REWORK_BUILDS §3.4): main slash scales up to 5 charges; charges 6+ fire independent 45% echo slashes!
+    const coreCharges = Math.min(charges, 5);
+    const echoCount = Math.max(0, charges - 5);
+    const rawDmg = (spec.baseReleaseDmg + (coreCharges - 1) * perCharge)
         * (g.run?.damageMult || 1)
+        * wBon.releaseDmgMult
         * (isMax ? spec.maxBonusMult : 1);
     const dmg = Math.round(rawDmg);
+    const echoSlashDmg = Math.max(1, Math.round(dmg * 0.45));
 
     // 1. Shatter ALL enemy bullets caught inside the Royal Release cone!
     if (Array.isArray(g.bullets)) {
@@ -259,7 +270,10 @@ export function fireRoyalRelease(g) {
         }
         for (const { e, ex, ey, d } of hitList) {
             const len = d || 1;
-            damageEnemy(g, e, dmg, isMax || charges >= 3, ex / len, ey / len);
+            damageEnemy(g, e, dmg, isMax || charges >= 3, ex / len, ey / len, { procCoeff: isMax ? 2.40 : 1.00 });
+            for (let ec = 0; ec < echoCount; ec++) {
+                damageEnemy(g, e, echoSlashDmg, false, ex / len, ey / len, { isChainHit: true, procCoeff: 0.45 });
+            }
             if (!e.bossTitle) {
                 e.kbX = (e.kbX || 0) + (ex / len) * (isMax ? 380 : 250);
                 e.kbY = (e.kbY || 0) + (ey / len) * (isMax ? 380 : 250);
@@ -329,11 +343,28 @@ export function tryScarfInterceptHit(g, { heavy = false, attacker = null, bullet
         );
         g.audio?.playSfx?.("scarf_parry_perfect", { combo: g.ship.scarfCombo, isMax: nowMax });
         triggerHaptic("heavy", g.save?.settings);
+        notifySobrepesoTrigger(g, "scarf_perfect", { fireAux: () => { fireEquippedSkill(g); return true; } });
     } else {
         g.ship.scarfParryCd = getScarfSpec().blockCooldown || 0.30;
         g.ship.scarfCombo = 0;
         if (g.run?.weaponMod === "scarf_bastion") {
             g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 1.8);
+            const waveR = 135;
+            const waveDmg = Math.round(32 * (g.run?.damageMult || 1));
+            g.r2d?.spawnRing?.(g.ship.x, g.ship.y, "#e5c158", waveR);
+            for (const fo of (g.enemies || [])) {
+                if (!fo || fo.isAlly || fo.museumDisplay || fo.broken || fo.dying || fo.hp <= 0) continue;
+                const fx = fo.x - g.ship.x, fy = fo.y - g.ship.y;
+                const fd = Math.hypot(fx, fy);
+                if (fd <= waveR + (fo.radius || 16)) {
+                    const fl = fd || 1;
+                    damageEnemy(g, fo, waveDmg, false, fx / fl, fy / fl, { isChainHit: true });
+                    if (!fo.bossTitle) {
+                        fo.kbX = (fo.kbX || 0) + (fx / fl) * 220;
+                        fo.kbY = (fo.kbY || 0) + (fy / fl) * 220;
+                    }
+                }
+            }
         }
         g.hitStop = 0.04;
         g.r2d?.addShake?.(5.5);

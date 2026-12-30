@@ -3,12 +3,17 @@
 import { PATCH_NOTES, LATEST_PATCH } from "../data/changelog.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, COMBAT_PERM_TUNING } from "../data/catalog.js";
 import { WEAPON_TREES, SKILL_TREES } from "../data/builds.js";
+import { getOwnedWeaponModules, MAX_WEAPON_MODULES } from "../data/weapon-modules.js";
+import { getSkillUnlockedNodes } from "../data/skill-constellations.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { getDifficultySpec } from "../data/difficulty.js";
 import { getActiveSlot, getSlotLabel } from "../core/save.js";
 import { renderTacticalMinimap, buildMapLegendHtml, formatPauseMapTitle } from "./hud/minimap-core.js";
 import { iconHtml } from "./icons.js";
 import { openBuildCodex } from "./build-codex.js";
+import { buildPixelSpriteSvg } from "../data/pixel-sprites.js";
+import { resolveBoonSpriteFromLabel } from "./boon-picker-ui.js";
+import { renderRichText } from "../data/rich-text.js";
 
 let bound = false;
 
@@ -152,19 +157,24 @@ export function openPauseMenu(g) {
         ? Object.values(SKILL_TREES).flat().find((m) => m.id === g.run.skillMod) || null
         : null;
     const loadoutEl = document.getElementById("pause-loadout");
+    const curWepId = g.save?.equippedWeapon || "pulse";
+    const ownedWepMods = getOwnedWeaponModules(g.run, curWepId);
+    const skNodesCount = skId ? getSkillUnlockedNodes(g.run, skId).length : 0;
+    const wepSprite = buildPixelSpriteSvg(`mod_${curWepId}`, { size: 18, animated: false });
+    const skSprite = sk ? buildPixelSpriteSvg(`lun_${skId}`, { size: 18, animated: false }) : iconHtml("lock");
     if (loadoutEl) {
         loadoutEl.innerHTML = `
             <div class="pause-load-card">
-                <small>ARMA PRINCIPAL</small>
-                <strong>${iconHtml("railgun")}<span>${wep.name.toUpperCase()}</span></strong>
+                <small>ARMA PRINCIPAL · MÓD. ${ownedWepMods.length}/${MAX_WEAPON_MODULES}</small>
+                <strong><span class="px-ico pause-load-ico">${wepSprite}</span><span>${wep.name.toUpperCase()}</span></strong>
                 <span>${wep.tag}</span>
-                ${wepMod ? `<div class="pause-load-badge is-hammer">★ ${wepMod.title}</div>` : ""}
+                ${wepMod ? `<div class="pause-load-badge is-hammer"><span class="px-ico">${buildPixelSpriteSvg(`mod_${wepMod.weaponId}`, { size: 13, animated: false })}</span> ${wepMod.title}</div>` : ""}
             </div>
             <div class="pause-load-card">
-                <small>HABILIDAD EQUIPADA</small>
-                <strong>${iconHtml(sk ? sk.icon : "lock")}<span>${sk ? sk.name.toUpperCase() : "SIN HABILIDAD"}</span></strong>
+                <small>HABILIDAD · NODOS ${skNodesCount}/7</small>
+                <strong><span class="px-ico pause-load-ico">${skSprite}</span><span>${sk ? sk.name.toUpperCase() : "SIN HABILIDAD"}</span></strong>
                 <span>${sk ? `${sk.tag} · ${sk.cooldown}s` : "Desbloquéala en el Búnker"}</span>
-                ${skMod ? `<div class="pause-load-badge is-lunar">☾ ${skMod.title}</div>` : ""}
+                ${skMod ? `<div class="pause-load-badge is-lunar"><span class="px-ico">${buildPixelSpriteSvg(`lun_${skMod.skillId}`, { size: 13, animated: false })}</span> ${skMod.title}</div>` : ""}
             </div>
         `;
     }
@@ -236,7 +246,11 @@ export function openPauseMenu(g) {
             return "";
         };
         boonsEl.innerHTML = list.length
-            ? list.map((b) => `<span class="pause-boon-pill${boonPillCls(b)}">${b}</span>`).join("")
+            ? list.map((b) => {
+                const spId = resolveBoonSpriteFromLabel(b, { weaponId: curWepId, skillId: skId });
+                const spHtml = `<span class="px-ico pause-boon-ico">${buildPixelSpriteSvg(spId, { size: 14, animated: false })}</span>`;
+                return `<span class="pause-boon-pill${boonPillCls(b)}">${spHtml}<span>${renderRichText(b, { autoKeywords: true, maxIconsPerKey: 0 })}</span></span>`;
+            }).join("")
             : `<span style="font-family:var(--font-ui);font-size:12.5px;color:var(--dim);">Aún no hay mejoras temporales en esta incursión.</span>`;
     }
 

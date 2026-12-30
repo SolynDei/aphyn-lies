@@ -5,6 +5,7 @@ import { ACHIEVEMENTS_REGISTRY } from "../data/achievements.js";
 import { sanitizeDifficulty, getDifficultySpec } from "../data/difficulty.js";
 import { clampTouchScale, clampTouchOpacity } from "./touch-comfort.js";
 import { DEFAULT_FAVORITE_EMOTES, sanitizeFavoriteEmotes } from "../data/emotes-catalog.js";
+import { ensureEscotillaState } from "../data/escotilla.js";
 
 const SAVE_KEY = "aphyn_lies_save_v1";
 const META_KEY = "aphyn_lies_meta_v1";
@@ -160,6 +161,7 @@ export function makeDefaultStats() {
         cameraEggCommented: false,
         secretWallCommented: false,
         giftsGiven: {},
+        commonGiftsGiven: 0,
         endingsSeen: [] // "normal" (future secret endings pending design)
     };
 }
@@ -185,6 +187,7 @@ export const DEFAULT_SAVE = {
     affinity: 0,
     bribeActive: false,
     petalGiftBonusActive: false,
+    activeGiftBuffs: [],
     topicsRead: {},
     memoriesUnlocked: {},
     chessPuzzlesSolved: {},
@@ -262,8 +265,10 @@ export const DEFAULT_SAVE = {
         startGold: 0,
         light: 0,
         nightVision: 0,
+        silueta: 0,
         radar: 0
-    }
+    },
+    escotillaAB: {}
 };
 
 export function makeDefaultSave() {
@@ -491,6 +496,9 @@ function parseSavePayload(raw) {
             affinity: toNonNegInt(parsed.affinity, 0),
             bribeActive: Boolean(parsed.bribeActive),
             petalGiftBonusActive: Boolean(parsed.petalGiftBonusActive),
+            activeGiftBuffs: Array.isArray(parsed.activeGiftBuffs)
+                ? [...new Set(parsed.activeGiftBuffs.filter((id) => typeof id === "string" && id.length > 0))].slice(0, 3)
+                : [],
             topicsRead: { ...toPlainObj(parsed.topicsRead) },
             memoriesUnlocked: { ...toPlainObj(parsed.memoriesUnlocked) },
             chessPuzzlesSolved: { ...toPlainObj(parsed.chessPuzzlesSolved) },
@@ -534,10 +542,12 @@ function parseSavePayload(raw) {
             m3rCapsulesOpened: toNonNegInt(parsed.m3rCapsulesOpened, 0),
             m3rLoyaltyClaimed: toNonNegInt(parsed.m3rLoyaltyClaimed, 0),
             llaveAladaBought: Boolean(parsed.llaveAladaBought),
+            moduloInterceptorBought: Boolean(parsed.moduloInterceptorBought),
             settings,
             upgradeTokens: toNonNegInt(parsed.upgradeTokens, 0),
             upgradeSpentTotal: toNonNegInt(upgradeSpentTotal, 0),
             upgrades: mergedUpgrades,
+            escotillaAB: toPlainObj(parsed.escotillaAB),
             gifts: Array.isArray(parsed.gifts) ? parsed.gifts.filter((g) => g !== null && g !== undefined) : [],
             unlockedWeapons,
             seeds,
@@ -564,6 +574,7 @@ export function loadSave(slotIdx = null) {
     try {
         const raw = localStorage.getItem(getSlotStorageKey(idx));
         const loaded = parseSavePayload(raw);
+        ensureEscotillaState(loaded);
         if (!raw) {
             const meta = loadMeta();
             if (meta.settings) loaded.settings = { ...loaded.settings, ...meta.settings };

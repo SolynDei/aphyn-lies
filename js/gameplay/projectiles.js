@@ -4,6 +4,7 @@
 
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
 import { applyEnemyHack, applyBleedBuildup } from "./weapons.js";
+import { applyAphemBuildup } from "./interceptor.js";
 import { damageEnemy, damagePlayer } from "./combat.js";
 import { tryScarfInterceptHit } from "./royal-scarf.js";
 import { damageTheaterObstacle } from "./theater-mode.js";
@@ -197,7 +198,7 @@ export function updateBullets(g, dt) {
                     b.hitIds?.add(e);
                     b.markedEnemies?.add(e);
                     const bl = Math.hypot(b.vx, b.vy) || 1;
-                    damageEnemy(g, e, b.dmg, Boolean(b.fullCharged || b.isCritShot), b.vx / bl, b.vy / bl);
+                    damageEnemy(g, e, b.dmg, Boolean(b.fullCharged || b.isCritShot), b.vx / bl, b.vy / bl, { procCoeff: b.procCoeff ?? 1.2, procChainMask: b.procChainMask });
                     applyBleedBuildup(g, e, b.bleedAmt || b.dmg, b.dmg);
                     if (b.pierceLeft <= 0) {
                         detonateLance();
@@ -347,10 +348,13 @@ export function updateBullets(g, dt) {
                         g.r2d.spawnParticles(b.x, b.y, "#6ee7ff", 6, 150);
                         g.audio.playSfx("parry");
                     }
-                    damageEnemy(g, e, finalDmg, !shielded && isCritHit, b.vx / bl, b.vy / bl);
+                    damageEnemy(g, e, finalDmg, !shielded && isCritHit, b.vx / bl, b.vy / bl, { procCoeff: b.procCoeff ?? 1.0, procChainMask: b.procChainMask });
                     if (deuxParried) { dead = true; break; }
                     if (b.isPodShot && b.hackAmt > 0 && e.hp > 0 && !e.invuln) {
                         applyEnemyHack(g, e, b.hackAmt);
+                    }
+                    if (b.isInterceptorShot && e.hp > 0 && !e.invuln) {
+                        applyAphemBuildup(g, e, b.aphemAmt, { isCrit: isCritHit });
                     }
                     if (b.pierceLeft > 0 && !e.invuln) {
                         b.pierceLeft -= 1;

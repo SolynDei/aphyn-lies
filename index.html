@@ -11,11 +11,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/base-and-hud.css?v=5.0.0">
-    <link rel="stylesheet" href="css/menus-and-modals.css?v=5.0.0">
-    <link rel="stylesheet" href="css/overlays-and-systems.css?v=5.0.0">
-    <link rel="stylesheet" href="css/vn-and-shops.css?v=5.0.0">
-    <link rel="stylesheet" href="css/mobile.css?v=5.0.0">
+    <link rel="stylesheet" href="css/base-and-hud.css?v=0.6.0">
+    <link rel="stylesheet" href="css/menus-and-modals.css?v=0.6.0">
+    <link rel="stylesheet" href="css/overlays-and-systems.css?v=0.6.0">
+    <link rel="stylesheet" href="css/vn-and-shops.css?v=0.6.0">
+    <link rel="stylesheet" href="css/mobile.css?v=0.6.0">
 </head>
 <body>
     <!-- FONDO AMBIENTAL SIN BORDES NEGROS (RELLENA PANTALLAS 20:9, 21:9, 4:3 SIN DAR VENTAJA DE VISIÓN) -->
@@ -406,12 +406,19 @@
                     </div>
                 </header>
 
+                <!-- PESTAÑAS ESCOTILLA A/B VS. EQUIPO DE CAMPO -->
+                <div class="upg-tabs" id="upg-tabs" role="tablist" aria-label="Secciones de la Escotilla">
+                    <button type="button" class="upg-tab-btn is-active" data-upg-tab="ab" role="tab" aria-selected="true">MATRIZ A/B (COMBATE)</button>
+                    <button type="button" class="upg-tab-btn" data-upg-tab="field" role="tab" aria-selected="false">EQUIPO DE CAMPO</button>
+                </div>
+
                 <!-- COMPUERTAS SELLADAS DEL REFUGIO (SOLO FLORES · SE OCULTA AL ABRIR AMBAS) -->
                 <div class="upg-doors-bar hidden" id="upg-doors-bar"></div>
 
                 <div class="upg-body">
-                    <!-- CUADRÍCULA 4x4 DE MÓDULOS PASIVOS -->
-                    <div class="upg-grid" id="upg-grid" role="listbox" aria-label="Mejoras pasivas"></div>
+                    <!-- CUADRÍCULA DUAL A/B (8 FILAS) O EQUIPO DE CAMPO (5 MÓDULOS) -->
+                    <div class="upg-ab-grid" id="upg-ab-grid" role="list" aria-label="Filas duales A/B"></div>
+                    <div class="upg-grid hidden" id="upg-grid" role="listbox" aria-label="Equipo de campo"></div>
 
                     <!-- PANEL INSPECTOR + TELEMETRÍA + REEMBOLSO GRATIS -->
                     <aside class="upg-sidebar">
@@ -500,7 +507,7 @@
                         <img id="menu-news-img" src="assets/img/patchnotes_banner.jpg" alt="Actualización">
                     </div>
                     <div class="menu-news-info">
-                        <span class="menu-news-badge" id="menu-news-ver">v4.3</span>
+                        <span class="menu-news-badge" id="menu-news-ver">v0.6.0</span>
                         <strong class="menu-news-title" id="menu-news-title">Notas del Parche</strong>
                     </div>
                 </button>
@@ -508,7 +515,7 @@
                     <span id="menu-update-label">ACTUALIZACIÓN DISPONIBLE</span>
                     <button type="button" class="hud-btn" id="menu-update-btn">ACTUALIZAR</button>
                 </div>
-                <button type="button" id="menu-version-btn" class="menu-ver-btn" aria-label="Versión del juego">v5.0</button>
+                <button type="button" id="menu-version-btn" class="menu-ver-btn" aria-label="Versión del juego">v0.6.0</button>
             </div>
         </div>
 
@@ -519,12 +526,12 @@
                     <img class="changelog-hero-img" id="changelog-hero-img" src="assets/img/patchnotes_banner.jpg" alt="Notas del Parche">
                     <div class="changelog-hero-shade"></div>
                     <div class="changelog-hero-top">
-                        <span class="changelog-ver-pill" id="changelog-hero-ver">v4.3 · ACTUAL</span>
+                        <span class="changelog-ver-pill" id="changelog-hero-ver">v0.6.0 · ACTUAL</span>
                         <button type="button" class="hud-btn" id="changelog-close-btn"><span data-ico="close"></span><span>CERRAR</span></button>
                     </div>
                     <div class="changelog-hero-bottom">
                         <div class="changelog-hero-kicker">LAMPYRIS GAMES // REGISTRO DE VERSIONES</div>
-                        <h2 id="changelog-hero-title">VERSIÓN 4.2</h2>
+                        <h2 id="changelog-hero-title">VERSIÓN 0.6.0</h2>
                         <p id="changelog-hero-sub"></p>
                     </div>
                 </div>
@@ -605,6 +612,7 @@
                     <div class="codex-head-right">
                         <nav class="codex-tabs" id="codex-tabs" aria-label="Secciones del códice">
                             <button type="button" class="codex-tab-btn is-active" data-tab="synergies">SINERGIAS</button>
+                            <button type="button" class="codex-tab-btn" data-tab="chips">CHIPS</button>
                             <button type="button" class="codex-tab-btn" data-tab="weapons">ARMAS</button>
                             <button type="button" class="codex-tab-btn" data-tab="skills">LUNARES</button>
                             <button type="button" class="codex-tab-btn" data-tab="achievements">LOGROS</button>
@@ -760,7 +768,7 @@
                     <div class="setting-row hidden" id="set-update-row">
                         <div>
                             <strong>Actualizaciones</strong>
-                            <small id="set-update-ver">Versión actual: v4.3</small>
+                            <small id="set-update-ver">Versión actual: v0.6.0</small>
                         </div>
                         <button type="button" class="hud-btn" id="set-update-btn">BUSCAR</button>
                     </div>
@@ -778,7 +786,7 @@
                         </div>
                         <button type="button" class="hud-btn" id="set-return-menu-btn">IR AL MENÚ</button>
                     </div>
-                    <button type="button" class="settings-ver-btn" id="set-version-btn" aria-label="Versión del juego">APHYN LIES · v5.0</button>
+                    <button type="button" class="settings-ver-btn" id="set-version-btn" aria-label="Versión del juego">APHYN LIES · v0.6.0</button>
                 </div>
             </div>
         </div>
@@ -1012,6 +1020,12 @@
                 </div>
                 <span class="mob-lbl" id="mob-b-lbl">DASH</span>
             </div>
+            <button type="button" class="mob-pad-btn mob-btn-d" id="mob-btn-d" aria-label="Botón Paso: Esquive rápido">
+                <div class="mob-cd-fill" id="mob-d-cd"></div>
+                <span class="mob-key-tag">D</span>
+                <span class="mob-ico" id="mob-d-ico" data-ico="dash"></span>
+                <span class="mob-lbl" id="mob-d-lbl">PASO</span>
+            </button>
             <div class="mob-stick-btn mob-btn-a" id="mob-btn-a" role="button" aria-label="Botón A: Ataque principal (arrastrar para apuntar)">
                 <span class="mob-key-tag">A</span>
                 <div class="mob-stick-nub" id="mob-a-nub">

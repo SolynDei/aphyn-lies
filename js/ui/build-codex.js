@@ -1,8 +1,10 @@
 // APHYN LIES — Discrete Build & Synergy Codex UI (js/ui/build-codex.js)
-// Displays Build Families, 6 Synergy Recipes (active / ready / locked), 5 Weapon Trees & 6 Lunar Skill Trees.
+// Displays 5 Build Families (20 boons / 4 roles), 10 Dúo Recipes, 8 Stackable Chips, Weapon Trees & Lunar Skill Trees.
 
 import { getBuildCodexModel } from "../data/builds.js";
 import { evaluateAchievements } from "../data/achievements.js";
+import { buildPixelSpriteSvg } from "../data/pixel-sprites.js";
+import { renderRichText } from "../data/rich-text.js";
 import { iconHtml } from "./icons.js";
 
 let activeGame = null;
@@ -62,7 +64,12 @@ function renderSynergiesTab(model) {
     const famMap = Object.fromEntries(model.families.map((f) => [f.id, f]));
 
     const famHtml = model.families.map((f) => {
-        const boonHtml = f.boons.map((b) => `<li><strong>${esc(b.title)}:</strong> ${esc(b.desc)}</li>`).join("");
+        const boonHtml = f.boons.map((b) => `
+            <li class="${b.owned ? "is-owned" : ""}">
+                <span class="px-ico codex-mini-ico">${buildPixelSpriteSvg(b.spriteId, { size: 15, animated: false })}</span>
+                <span><strong>${esc(b.title)}</strong> <em class="codex-role-tag">${esc(b.roleLabel || "")}</em>: ${renderRichText(b.desc, { spriteSize: 13 })}</span>
+            </li>
+        `).join("");
         return `
             <div class="codex-family-card ${f.active ? "is-active" : ""}" style="--fam-col:${esc(f.color)}">
                 <div class="codex-fam-head">
@@ -97,8 +104,11 @@ function renderSynergiesTab(model) {
                     <div class="codex-syn-req">${reqPills}</div>
                     <span class="codex-syn-status">${esc(statusTxt)}</span>
                 </div>
-                <h3 class="codex-syn-title">${esc(s.title)}</h3>
-                <p class="codex-syn-desc">${esc(s.desc)}</p>
+                <div class="codex-syn-head-row">
+                    <span class="px-ico codex-syn-ico">${buildPixelSpriteSvg(s.spriteId || "boon_syn_storm", { size: 28, animated: false })}</span>
+                    <h3 class="codex-syn-title">${esc(s.title)}</h3>
+                </div>
+                <p class="codex-syn-desc">${renderRichText(s.desc, { spriteSize: 13 })}</p>
             </article>
         `;
     }).join("");
@@ -130,24 +140,29 @@ function renderWeaponsTab(model) {
                         <strong>${esc(br.title)}</strong>
                         <span>${esc(badge)}</span>
                     </div>
-                    <p>${esc(br.desc)}</p>
+                    <p>${renderRichText(br.desc, { spriteSize: 13 })}</p>
                 </div>
             `;
         }).join("");
+
+        const modulesHtml = Array.isArray(w.modules) && w.modules.length > 0
+            ? `<div class="codex-modules-row">${w.modules.map((m) => `<span class="codex-mod-pill ${m.owned ? "is-owned" : ""}" title="${esc(m.desc)}">${m.owned ? "★ " : ""}${esc(m.title)}</span>`).join("")}</div>`
+            : "";
 
         return `
             <article class="codex-tree-card ${w.isEquipped ? "is-equipped" : ""}">
                 <div class="codex-tree-head">
                     <div class="codex-tree-title">
-                        ${iconHtml("railgun")}
+                        <span class="px-ico codex-syn-ico">${buildPixelSpriteSvg(w.spriteId || "mod_pulse", { size: 26, animated: false })}</span>
                         <div>
                             <strong>${esc(w.name.toUpperCase())}</strong>
-                            <small>ZONA ${w.unlockZone} · ${esc(w.tag)}</small>
+                            <small>ZONA ${w.unlockZone} · ${esc(w.tag)} · MÓDULOS ${w.pickedModulesCount || 0}/${w.maxModules || 2}</small>
                         </div>
                     </div>
                     ${w.isEquipped ? `<span class="codex-eq-badge">EQUIPADA</span>` : ""}
                 </div>
                 <div class="codex-branch-pair">${branchesHtml}</div>
+                ${modulesHtml}
             </article>
         `;
     }).join("");
@@ -173,24 +188,29 @@ function renderSkillsTab(model) {
                         <strong>${esc(m.title)}</strong>
                         <span>${esc(badge)}</span>
                     </div>
-                    <p>${esc(m.desc)}</p>
+                    <p>${renderRichText(m.desc, { spriteSize: 13 })}</p>
                 </div>
             `;
         }).join("");
+
+        const constHtml = Array.isArray(s.constellation) && s.constellation.length > 0
+            ? `<div class="codex-const-row">${s.constellation.map((n) => `<span class="codex-const-node is-${n.status}" title="${esc(n.desc)}">${n.status === "owned" ? "☾ " : (n.status === "ready" ? "◆ " : "")}${esc(n.title)}</span>`).join(`<span class="codex-const-sep">→</span>`)}</div>`
+            : "";
 
         return `
             <article class="codex-tree-card is-skill ${s.isEquipped ? "is-equipped" : ""}">
                 <div class="codex-tree-head">
                     <div class="codex-tree-title">
-                        ${iconHtml(s.icon || "railgun")}
+                        <span class="px-ico codex-syn-ico">${buildPixelSpriteSvg(s.spriteId || "lun_dash", { size: 26, animated: false })}</span>
                         <div>
                             <strong>${esc(s.name.toUpperCase())}</strong>
-                            <small>ZONA ${s.zoneExclusive} · ${esc(s.tag)}</small>
+                            <small>ZONA ${s.zoneExclusive} · ${esc(s.tag)} · NODOS ${s.unlockedCount || 0}/7</small>
                         </div>
                     </div>
                     ${s.isEquipped ? `<span class="codex-eq-badge is-lunar">EQUIPADA</span>` : ""}
                 </div>
                 <div class="codex-branch-pair">${modsHtml}</div>
+                ${constHtml}
             </article>
         `;
     }).join("");
@@ -201,6 +221,32 @@ function renderSkillsTab(model) {
                 <span>MEJORAS LUNARES DE HABILIDAD (1 MOD EXCLUSIVO POR INCURSIÓN)</span>
             </div>
             <div class="codex-tree-grid">${html}</div>
+        </section>
+    `;
+}
+
+function renderChipsTab(model) {
+    const chips = Array.isArray(model.chips) ? model.chips : [];
+    const html = chips.map((c) => `
+        <article class="codex-syn-card codex-chip-card ${c.active ? "is-active" : "is-locked"}" style="--fam-col:${esc(c.color || "#8ff0c2")}">
+            <div class="codex-syn-top">
+                <span class="codex-req-pill ${c.active ? "is-owned" : ""}" style="--fam-col:${esc(c.color || "#8ff0c2")}">${esc(c.shortTag)}</span>
+                <span class="codex-syn-status">${c.active ? `◈ ×${c.stacks} ACTIVO` : "SIN RECOGER"}</span>
+            </div>
+            <div class="codex-syn-head-row">
+                <span class="px-ico codex-syn-ico">${buildPixelSpriteSvg(c.spriteId || "boon_chip", { size: 28, animated: false })}</span>
+                <h3 class="codex-syn-title">${esc(c.title)}</h3>
+            </div>
+            <p class="codex-syn-desc">${renderRichText(c.desc, { spriteSize: 13 })}</p>
+        </article>
+    `).join("");
+
+    return `
+        <section class="codex-section">
+            <div class="codex-sec-head">
+                <span>CHIPS DE IMPACTO APILABLES (${chips.filter((c) => c.active).length}/${chips.length} ACTIVOS · ESCALAN CON procCoeff)</span>
+            </div>
+            <div class="codex-syn-grid codex-chips-grid">${html}</div>
         </section>
     `;
 }
@@ -249,6 +295,7 @@ function renderCodex(g) {
 
     if (activeTab === "weapons") body.innerHTML = renderWeaponsTab(model);
     else if (activeTab === "skills") body.innerHTML = renderSkillsTab(model);
+    else if (activeTab === "chips") body.innerHTML = renderChipsTab(model);
     else body.innerHTML = renderSynergiesTab(model);
 
     body.scrollTop = 0;
@@ -257,7 +304,7 @@ function renderCodex(g) {
 export function openBuildCodex(g, initialTab = "synergies") {
     ensureBound();
     activeGame = g || activeGame;
-    if (initialTab === "synergies" || initialTab === "weapons" || initialTab === "skills" || initialTab === "achievements") {
+    if (initialTab === "synergies" || initialTab === "chips" || initialTab === "weapons" || initialTab === "skills" || initialTab === "achievements") {
         activeTab = initialTab;
     }
     const modal = document.getElementById("codex-modal");

@@ -6,6 +6,7 @@ import { buildPixelSpriteSvg } from "./pixel-sprites.js";
 
 const MINI_CROWN_SVG = `<svg class="px-svg rt-crown-svg" viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="11" width="12" height="2" fill="#e5c158"/><rect x="2" y="6" width="2" height="5" fill="#ffe88e"/><rect x="7" y="4" width="2" height="7" fill="#ffe88e"/><rect x="12" y="6" width="2" height="5" fill="#ffe88e"/><rect x="4" y="8" width="3" height="3" fill="#e5c158"/><rect x="9" y="8" width="3" height="3" fill="#e5c158"/><rect x="7" y="7" width="2" height="2" fill="#e03256"/></svg>`;
 const MINI_SHIELD_SVG = `<svg class="px-svg rt-shield-svg" viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="2" width="10" height="2" fill="#9ce6f2"/><rect x="2" y="4" width="12" height="5" fill="#38bdf8"/><rect x="3" y="9" width="10" height="2" fill="#1d6ea8"/><rect x="5" y="11" width="6" height="2" fill="#1d6ea8"/><rect x="7" y="13" width="2" height="2" fill="#0e3a66"/><rect x="4" y="4" width="8" height="4" fill="#e8fbff" opacity="0.35"/><rect x="7" y="4" width="2" height="7" fill="#ffe88e"/></svg>`;
+const MINI_APHEM_SVG = `<svg class="px-svg rt-aphem-svg" viewBox="0 0 16 16" width="13" height="13" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="1" width="4" height="3" fill="#ff2644"/><rect x="4" y="4" width="8" height="3" fill="#ffdbe0"/><rect x="2" y="7" width="12" height="3" fill="#ff2644"/><rect x="4" y="10" width="8" height="3" fill="#b80d2d"/><rect x="6" y="13" width="4" height="2" fill="#4a0612"/><rect x="7" y="5" width="2" height="5" fill="#fcfaf2"/></svg>`;
 
 export function escapeRichHtml(str) {
     return String(str ?? "")
@@ -56,7 +57,52 @@ const EXPLICIT_TOKENS = {
     mapa_minijefe:   { kind: "sprite", sprite: "map_miniboss",  cls: "rt-heart",   label: "" },
     mapa_servidor:   { kind: "sprite", sprite: "map_server",    cls: "rt-dew",     label: "" },
     mapa_salida:     { kind: "sprite", sprite: "map_exit",      cls: "rt-flower",  label: "" },
-    mapa_pilar:      { kind: "sprite", sprite: "map_pillar",    cls: "rt-dew",     label: "" }
+    mapa_pilar:      { kind: "sprite", sprite: "map_pillar",    cls: "rt-dew",     label: "" },
+    gift_cinta_blanca:     { kind: "sprite", sprite: "gift_cinta_blanca",     cls: "rt-gold",   label: "" },
+    gift_lentes_lab:       { kind: "sprite", sprite: "gift_lentes_lab",       cls: "rt-gold",   label: "" },
+    gift_flor_cristal:     { kind: "sprite", sprite: "gift_flor_cristal",     cls: "rt-gold",   label: "" },
+    gift_reloj_roto:       { kind: "sprite", sprite: "gift_reloj_roto",       cls: "rt-gold",   label: "" },
+    gift_traje_gancho:     { kind: "sprite", sprite: "gift_traje_gancho",     cls: "rt-gold",   label: "" },
+    gift_llave_alada:      { kind: "sprite", sprite: "gift_llave_alada",      cls: "rt-aurora", label: "" },
+    gift_modulo_interceptor:{ kind: "sprite", sprite: "gift_modulo_interceptor", cls: "rt-aphem", label: "" },
+    modulo_interceptor:    { kind: "sprite", sprite: "gift_modulo_interceptor", cls: "rt-aphem", label: "" },
+    gift_cafe_lunar:       { kind: "sprite", sprite: "gift_cafe_lunar",       cls: "rt-gift",   label: "" },
+    gift_estrella_papel:   { kind: "sprite", sprite: "gift_estrella_papel",   cls: "rt-gift",   label: "" },
+    gift_broche_luna:      { kind: "sprite", sprite: "gift_broche_luna",      cls: "rt-gift",   label: "" },
+    gift_bufanda_tejida:   { kind: "sprite", sprite: "gift_bufanda_tejida",   cls: "rt-gift",   label: "" },
+    gift_termo_tibio:      { kind: "sprite", sprite: "gift_termo_tibio",      cls: "rt-gift",   label: "" },
+    gift_brujula_rota:     { kind: "sprite", sprite: "gift_brujula_rota",     cls: "rt-gift",   label: "" },
+    gift_cinta_casette:    { kind: "sprite", sprite: "gift_cinta_casette",    cls: "rt-gift",   label: "" },
+    gift_galleta_estrella: { kind: "sprite", sprite: "gift_galleta_estrella", cls: "rt-gift",   label: "" },
+    gift_dado_marfil:      { kind: "sprite", sprite: "gift_dado_marfil",      cls: "rt-gift",   label: "" },
+    gift_frasco_luciernaga:{ kind: "sprite", sprite: "gift_frasco_luciernaga",cls: "rt-gift",   label: "" },
+    gift_pluma_zafiro:     { kind: "sprite", sprite: "gift_pluma_zafiro",     cls: "rt-gift",   label: "" },
+    gift_campanita_plata:  { kind: "sprite", sprite: "gift_campanita_plata",  cls: "rt-gift",   label: "" },
+    gift_nota_doblada:     { kind: "sprite", sprite: "gift_nota_doblada",     cls: "rt-gift",   label: "" },
+    gift_peine_ambar:      { kind: "sprite", sprite: "gift_peine_ambar",      cls: "rt-gift",   label: "" },
+    gift_llavero_nave:     { kind: "sprite", sprite: "gift_llavero_nave",     cls: "rt-gift",   label: "" },
+    gift_canica_nebula:    { kind: "sprite", sprite: "gift_canica_nebula",    cls: "rt-gift",   label: "" },
+    // Build families, statuses & combat keywords (Nivel 5E)
+    tension:    { kind: "sprite", sprite: "boon_volt_rate",   cls: "rt-volt",   label: "" },
+    arco:       { kind: "sprite", sprite: "boon_volt_rate",   cls: "rt-volt",   label: "" },
+    escarcha:   { kind: "sprite", sprite: "boon_cryo_atk",    cls: "rt-cryo",   label: "" },
+    fisura:     { kind: "sprite", sprite: "boon_rupt_atk",    cls: "rt-rupt",   label: "" },
+    fractura:   { kind: "sprite", sprite: "boon_rupt_atk",    cls: "rt-rupt",   label: "" },
+    choque:     { kind: "sprite", sprite: "boon_rupt_atk",    cls: "rt-rupt",   label: "" },
+    eco:        { kind: "sprite", sprite: "boon_time_echo",   cls: "rt-time",   label: "" },
+    vigilia:    { kind: "sprite", sprite: "boon_time_echo",   cls: "rt-time",   label: "" },
+    oxido:      { kind: "sprite", sprite: "boon_oxido_atk",   cls: "rt-oxido",  label: "" },
+    enlace:     { kind: "sprite", sprite: "boon_enlace_atk",  cls: "rt-enlace", label: "" },
+    carga:      { kind: "sprite", sprite: "boon_estamp_atk",  cls: "rt-estamp", label: "" },
+    estampido:  { kind: "sprite", sprite: "boon_estamp_atk",  cls: "rt-estamp", label: "" },
+    bruma:      { kind: "sprite", sprite: "boon_bruma_atk",   cls: "rt-bruma",  label: "" },
+    aphem:      { kind: "svg",    svg: MINI_APHEM_SVG,        cls: "rt-aphem",  label: "" },
+    hemorragia: { kind: "sprite", sprite: "mod_lance",        cls: "rt-bleed",  label: "" },
+    critico:    { kind: "sprite", sprite: "boon_time_crit",   cls: "rt-crit",   label: "" },
+    paso:       { kind: "sprite", sprite: "lun_dash",         cls: "rt-paso",   label: "" },
+    proccoeff:  { kind: "sprite", sprite: "boon_chip",        cls: "rt-proc",   label: "" },
+    duo:        { kind: "sprite", sprite: "boon_syn_storm",   cls: "rt-duo",    label: "" },
+    modulo:     { kind: "sprite", sprite: "mod_pulse",        cls: "rt-mod",    label: "" }
 };
 
 const KNOWN_KEYS = new Set(["E", "Q", "SHIFT", "ESC", "SPACE", "ESPACIO", "TAB", "B", "T", "R", "DEBUG"]);
@@ -96,7 +142,29 @@ const AUTO_KEYWORD_RULES = [
     { key: "gift",            re: /obsequios?|reliquias?/giu,         sprite: "gift",          cls: "rt-gift" },
     { key: "pact",            re: /pactos?|calor/giu,                 svg: MINI_CROWN_SVG,     cls: "rt-pact" },
     { key: "bond",            re: /v[ií]nculo|afinidad/giu,           cls: "rt-bond" },
-    { key: "div",             re: /divergencia|inestabilidad/giu,     cls: "rt-div" }
+    { key: "div",             re: /divergencia|inestabilidad/giu,     cls: "rt-div" },
+    // Build families, statuses & combat triggers (Nivel 5E, longest-first!)
+    { key: "crit",            re: /probabilidad\s+de\s+cr[ií]tico/giu, sprite: "boon_time_crit",  cls: "rt-crit" },
+    { key: "aphem",           re: /a\.phem/giu,                        svg: MINI_APHEM_SVG,       cls: "rt-aphem" },
+    { key: "bleed",           re: /hemorragias?/giu,                   sprite: "mod_lance",       cls: "rt-bleed" },
+    { key: "proccoeff",       re: /proccoeff/giu,                      sprite: "boon_chip",       cls: "rt-proc" },
+    { key: "estampido",       re: /estampidos?/giu,                    sprite: "boon_estamp_atk", cls: "rt-estamp" },
+    { key: "escarcha",        re: /escarcha/giu,                       sprite: "boon_cryo_atk",   cls: "rt-cryo" },
+    { key: "fractura",        re: /fractura/giu,                       sprite: "boon_rupt_atk",   cls: "rt-rupt" },
+    { key: "tension",         re: /tensi[oó]n/giu,                     sprite: "boon_volt_rate",  cls: "rt-volt" },
+    { key: "vigilia",         re: /vigilia/giu,                        sprite: "boon_time_echo",  cls: "rt-time" },
+    { key: "choque",          re: /choques?/giu,                       sprite: "boon_rupt_atk",   cls: "rt-rupt" },
+    { key: "fisura",          re: /fisura/giu,                         sprite: "boon_rupt_atk",   cls: "rt-rupt" },
+    { key: "enlace",          re: /enlace/giu,                         sprite: "boon_enlace_atk", cls: "rt-enlace" },
+    { key: "oxido",           re: /[oó]xido/giu,                       sprite: "boon_oxido_atk",  cls: "rt-oxido" },
+    { key: "bruma",           re: /bruma/giu,                          sprite: "boon_bruma_atk",  cls: "rt-bruma" },
+    { key: "carga",           re: /cargas?/giu,                        sprite: "boon_estamp_atk", cls: "rt-estamp" },
+    { key: "crit",            re: /cr[ií]ticos?/giu,                   sprite: "boon_time_crit",  cls: "rt-crit" },
+    { key: "mod",             re: /m[oó]dulos?|aspectos?/giu,          sprite: "mod_pulse",       cls: "rt-mod" },
+    { key: "duo",             re: /d[uú]os?/giu,                       sprite: "boon_syn_storm",  cls: "rt-duo" },
+    { key: "arco",            re: /arcos?/giu,                         sprite: "boon_volt_rate",  cls: "rt-volt" },
+    { key: "paso",            re: /paso/giu,                           sprite: "lun_dash",        cls: "rt-paso" },
+    { key: "eco",             re: /ecos?/giu,                          sprite: "boon_time_echo",  cls: "rt-time" }
 ];
 
 // Single combined Unicode-boundary regex built safely from rules (longest patterns first)

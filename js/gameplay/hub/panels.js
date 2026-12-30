@@ -12,6 +12,7 @@ import { unlockNewAchievements } from "../../data/achievements.js";
 import { iconHtml } from "../../ui/icons.js";
 import { openUpgradesMatrix } from "../../ui/upgrades-menu.js";
 import { openM3RShop } from "../../ui/m3r-shop-ui.js";
+import { buildBoonPickerCard } from "../../ui/boon-picker-ui.js";
 import { openSaphyConsole } from "../../ui/saphy-console-ui.js";
 import { rebuildRefugioStations } from "./refugio.js";
 
@@ -171,52 +172,80 @@ export function openPactAltarPanel(g) {
     });
 }
 
-export function openBoonPicker(g, onDone = null) {
+export function openBoonPicker(g, onDone = null, opts = {}) {
+    const source = opts?.source || "any";
     const equippedSkill = g.getEquippedSkill?.() || g.save?.equippedSkill || null;
-    const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3, Math.random, equippedSkill);
+    const picks = rollBoonChoices(g.run, g.save?.equippedWeapon || "pulse", 3, Math.random, equippedSkill, source);
+    const metaBySource = {
+        saphy: {
+            kicker: `${iconHtml("saphy")} BENDICIÓN DE SAPHYNIEL`,
+            title: "ELIGE UNA BENDICIÓN",
+            desc: "Combina 5 familias para forjar Dúos de sinergia."
+        },
+        lunar: {
+            kicker: `${iconHtml("boon")} CONSTELACIÓN LUNAR`,
+            title: "ELIGE UN NODO LUNAR",
+            desc: "Avanza la constelación de 5 nodos de tu habilidad equipada (Inicio → Rama → Núcleo → Cumbre)."
+        },
+        module: {
+            kicker: `${iconHtml("railgun")} ARCA DE MÓDULOS`,
+            title: "ELIGE UN MÓDULO DE ARMA",
+            desc: "Equipa 1 Aspecto (A/B) y hasta 2 Módulos combinables para tu arma actual."
+        },
+        any: {
+            kicker: `${iconHtml("boon")} CALIBRACIÓN DE BUILD`,
+            title: "ELIGE UNA MEJORA",
+            desc: "Combina familias para desbloquear Dúos, evoluciona tu arma o avanza tu constelación lunar."
+        }
+    };
+    const head = metaBySource[source] || metaBySource.any;
     g.ui.openPanel({
-        kicker: `${iconHtml("boon")} CALIBRACIÓN DE BUILD`,
-        title: "ELIGE UNA MEJORA",
-        desc: "Combina familias para desbloquear Sinergias, evoluciona tu arma o potencia tu habilidad lunar.",
+        kicker: head.kicker,
+        title: head.title,
+        desc: head.desc,
         allowClose: false,
         headerAction: {
             label: "CÓDICE",
             icon: "news",
-            onClick: () => g.openBuildCodex?.("synergies")
+            onClick: () => g.openBuildCodex?.(source === "module" ? "weapons" : (source === "lunar" ? "skills" : "synergies"))
         },
-        cards: picks.map((b) => ({
-            cardClass: b.cardClass || "",
-            tagHtml: `${iconHtml("boon")} ${b.tag}`,
-            title: b.title,
-            desc: b.desc,
-            onSelect: () => {
-                applyBoonChoice(g.run, g.save, b);
-                if (b.kind === "synergy" || b.kind === "hammer" || b.kind === "lunar") {
-                    const sfxKey = b.kind === "synergy" ? "rarity_synergy" : (b.kind === "lunar" ? "rarity_lunar" : "rarity_epic");
-                    const flashRgb = b.kind === "synergy" ? "255, 226, 138" : (b.kind === "lunar" ? "156, 230, 242" : "255, 179, 107");
-                    g.audio.playSfx?.(sfxKey);
-                    g.r2d?.addFlash?.(0.16, flashRgb);
-                    if (g.save) {
-                        if (!g.save.stats) g.save.stats = {};
-                        g.save.stats.synergiesForged = (g.save.stats.synergiesForged || 0) + 1;
+        cards: picks.map((b) => {
+            const card = buildBoonPickerCard(b, g.run);
+            return {
+                cardClass: card.cardClass,
+                bodyHtml: card.bodyHtml,
+                tagHtml: card.tagHtml,
+                title: card.title,
+                desc: card.desc,
+                onSelect: () => {
+                    applyBoonChoice(g.run, g.save, b);
+                    if (b.kind === "synergy" || b.kind === "hammer" || b.kind === "module" || b.kind === "lunar") {
+                        const sfxKey = b.kind === "synergy" ? "rarity_synergy" : (b.kind === "lunar" ? "rarity_lunar" : "rarity_epic");
+                        const flashRgb = b.kind === "synergy" ? "255, 226, 138" : (b.kind === "lunar" ? "156, 230, 242" : "255, 179, 107");
+                        g.audio.playSfx?.(sfxKey);
+                        g.r2d?.addFlash?.(0.16, flashRgb);
+                        if (g.save) {
+                            if (!g.save.stats) g.save.stats = {};
+                            g.save.stats.synergiesForged = (g.save.stats.synergiesForged || 0) + 1;
+                        }
+                        g.events?.emit?.("build:celebrate", {
+                            kind: b.kind,
+                            tag: b.tag,
+                            title: b.title,
+                            color: b.rarity?.color || "#ffe28a"
+                        });
+                    } else if (b.rarity?.id === "epic") {
+                        g.audio.playSfx?.("rarity_epic");
+                    } else if (b.rarity?.id === "rare") {
+                        g.audio.beep(587, 0.12, "triangle", 0.05);
                     }
-                    g.events?.emit?.("build:celebrate", {
-                        kind: b.kind,
-                        tag: b.tag,
-                        title: b.title,
-                        color: b.rarity?.color || "#ffe28a"
-                    });
-                } else if (b.rarity?.id === "epic") {
-                    g.audio.playSfx?.("rarity_epic");
-                } else if (b.rarity?.id === "rare") {
-                    g.audio.beep(587, 0.12, "triangle", 0.05);
+                    persistSave(g.save); g.syncHUD(); g.ui.closePanel();
+                    if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
+                    onDone?.();
+                    g.ui.toast(`${b.rarity?.label || "MEJORA"}: ${b.title}`);
                 }
-                persistSave(g.save); g.syncHUD(); g.ui.closePanel();
-                if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
-                onDone?.();
-                g.ui.toast(`${b.rarity?.label || "MEJORA"}: ${b.title}`);
-            }
-        }))
+            };
+        })
     });
 }
 

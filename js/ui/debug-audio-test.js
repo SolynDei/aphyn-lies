@@ -372,7 +372,7 @@ export function mountDebugAudioTest(container, dbg) {
                             <div class="aud-card is-saphy ${activeId === c.id ? "is-playing" : ""}" data-sid="${c.id}">
                                 <div class="aud-card-top">
                                     <span class="aud-badge">P${c.priority}</span>
-                                    <span class="aud-prof">${c.tag || cat.label.toUpperCase()}</span>
+                                    <span class="aud-prof">${c.tag || cat.label.toUpperCase()}${Array.isArray(c.triggers) && c.triggers.length ? ` · ${c.triggers.join("/")}` : ""}</span>
                                     <span class="aud-dur">${c.durSec.toFixed(2)}s</span>
                                 </div>
                                 <div class="aud-text">${c.text}</div>

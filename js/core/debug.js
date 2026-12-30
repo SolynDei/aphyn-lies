@@ -542,10 +542,16 @@ export class DebugController {
                 g.save.llaveAladaBought = true;
                 persistSave(g.save); g.syncHUD(false);
                 g.ui.toast("+Llave Alada (entrégasela a Saphyniel en Obsequios)"); break;
+            case "give_modulo_interceptor":
+                if (!Array.isArray(g.save.gifts)) g.save.gifts = [];
+                if (!g.save.gifts.includes("modulo_interceptor")) g.save.gifts.push("modulo_interceptor");
+                g.save.moduloInterceptorBought = true;
+                persistSave(g.save); g.syncHUD(false);
+                g.ui.toast("+Módulo Interceptor MK. 02-B (entrégaselo a Saphyniel en Obsequios)"); break;
             case "unlock_armory":
                 g.save.unlockedGreenhouse = true; g.save.unlockedWing = true; g.save.unlockedLounge = true;
                 g.save.highestFloor = Math.max(g.save.highestFloor || 1, 3);
-                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod", "saphyros", "scarf"];
+                g.save.unlockedWeapons = ["pulse", "shotgun", "lance", "katana", "pod", "saphyros", "scarf", "interceptor"];
                 g.save.unlockedSkills = Object.keys(SKILLS_REGISTRY);
                 if (!g.save.equippedSkill) g.save.equippedSkill = "railgun";
                 g.save.skillParts = { shield: 3, flare: 3, greatsword: 3, emp: 3, chrono: 3 };

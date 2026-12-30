@@ -1,7 +1,7 @@
 // Interactive Room Elements: Explosive Chain Barrels, Floor Traps & Cracked Secret Walls + Lore Cache
 
 import { persistSave } from "../core/save.js";
-import { GIFT_CATALOG, RANDOM_GIFT_IDS } from "../data/catalog.js";
+import { GIFT_CATALOG, COMMON_GIFT_IDS, MEMORY_GIFT_IDS } from "../data/catalog.js";
 import { LORE_LOGS } from "../dialogue/endings.js";
 import { pushPickupPulse } from "../ui/hud-and-scanner.js";
 
@@ -172,10 +172,15 @@ export function claimSecretCache(g) {
     g.save.seeds = (g.save.seeds || 0) + 1;
     pushPickupPulse("seed", "+1", "seed");
     if (Math.random() < 0.45) {
-        const gId = RANDOM_GIFT_IDS[(Math.random() * RANDOM_GIFT_IDS.length) | 0];
+        const owned = new Set([...(g.save.gifts || []), ...Object.keys(g.save.stats?.giftsGiven || {})]);
+        const unownedMem = MEMORY_GIFT_IDS.filter((id) => !owned.has(id));
+        const gId = (unownedMem.length > 0 && Math.random() < 0.40)
+            ? unownedMem[(Math.random() * unownedMem.length) | 0]
+            : COMMON_GIFT_IDS[(Math.random() * COMMON_GIFT_IDS.length) | 0];
+        const gObj = GIFT_CATALOG[gId];
         g.save.gifts.push(gId);
-        pushPickupPulse("gift", GIFT_CATALOG[gId].name, "gift");
-        g.ui.toast(`Cámara secreta: ${GIFT_CATALOG[gId].name}`);
+        pushPickupPulse(gObj?.sprite || "gift", gObj?.name || gId, "gift");
+        g.ui.toast(`Cámara secreta: ${gObj?.name || gId}`);
     } else {
         g.ui.toast("Cámara secreta: Registro de Archivo");
     }

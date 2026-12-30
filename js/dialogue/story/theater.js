@@ -152,30 +152,30 @@ export function getCamerinoSaphyDialogue(intermissionNum = 1, save = {}) {
     if (intermissionNum === 1) {
         if (warm) {
             return [
-                { speaker: "SAPHYNIEL", portrait: "smug", text: "«La Princesa más terrible de todos los tiempos»... qué libreto tan cursi, ¿no?" },
-                { speaker: "SAPHYNIEL", portrait: "neutral", text: "Aunque... mira las invitaciones del tocador. Nadie pasó siquiera a recogerlas." },
-                { speaker: "SAPHYNIEL", portrait: "happy", text: "Descansa un segundo y habla con M3R. Yo quiero saber cómo termina esto." }
+                { speaker: "SAPHYNIEL", portrait: "smug",    voiceSrc: "assets/audio/voice/story/z2_cam1_warm_1.mp3", voiceDurationSec: 5.75, voiceVol: 1.12, radioStatic: false, text: "«La Princesa más terrible de todos los tiempos»... qué libreto tan cursi, ¿no?" },
+                { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam1_warm_2.mp3", voiceDurationSec: 5.94, voiceVol: 1.12, radioStatic: false, text: "Aunque... mira las invitaciones del tocador. Nadie pasó siquiera a recogerlas." },
+                { speaker: "SAPHYNIEL", portrait: "happy",   voiceSrc: "assets/audio/voice/story/z2_cam1_warm_3.mp3", voiceDurationSec: 5.15, voiceVol: 1.12, radioStatic: false, text: "Descansa un segundo y habla con M3R. Yo quiero saber cómo termina esto." }
             ];
         }
         return [
-            { speaker: "SAPHYNIEL", portrait: "neutral", text: "Vaya obra tan cursi. Ni siquiera tiene público real." },
-            { speaker: "SAPHYNIEL", portrait: "worried", text: "Es raro... las invitaciones están listas y la tinta apenas se corrió en la fecha." },
-            { speaker: "SAPHYNIEL", portrait: "neutral", text: "Pasa a prepararte. Cuando cruces esa cortina empezará el segundo acto." }
+            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam1_cold_1.mp3", voiceDurationSec: 4.18, voiceVol: 1.12, radioStatic: false, text: "Vaya obra tan cursi. Ni siquiera tiene público real." },
+            { speaker: "SAPHYNIEL", portrait: "worried", voiceSrc: "assets/audio/voice/story/z2_cam1_cold_2.mp3", voiceDurationSec: 5.60, voiceVol: 1.12, radioStatic: false, text: "Es raro... las invitaciones están listas y la tinta apenas se corrió en la fecha." },
+            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam1_cold_3.mp3", voiceDurationSec: 4.83, voiceVol: 1.12, radioStatic: false, text: "Pasa a prepararte. Cuando cruces esa cortina empezará el segundo acto." }
         ];
     }
 
     if (intermissionNum >= 3) {
         return [
-            { speaker: "SAPHYNIEL", portrait: "neutral", text: "Se oyen pasos ligeros allá arriba, detrás de la tramoya. Creo que ya nos estaba esperando." },
-            { speaker: "SAPHYNIEL", portrait: "sad", text: "No te apresures. Revisa tus cosas con M3R si te hace falta algo… y cuando estés listo, cruza hacia el escenario." },
-            { speaker: "SAPHYNIEL", portrait: "happy", text: "Voy a quedarme aquí escuchando todo. Pase lo que pase, quédate hasta el final." }
+            { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam3_1.mp3", voiceDurationSec: 5.93, voiceVol: 1.12, radioStatic: false, text: "Se oyen pasos ligeros allá arriba, detrás de la tramoya. Creo que ya nos estaba esperando." },
+            { speaker: "SAPHYNIEL", portrait: "sad",     voiceSrc: "assets/audio/voice/story/z2_cam3_2.mp3", voiceDurationSec: 8.53, voiceVol: 1.12, radioStatic: false, text: "No te apresures. Revisa tus cosas con M3R si te hace falta algo… y cuando estés listo, cruza hacia el escenario." },
+            { speaker: "SAPHYNIEL", portrait: "happy",   voiceSrc: "assets/audio/voice/story/z2_cam3_3.mp3", voiceDurationSec: 5.10, voiceVol: 1.12, radioStatic: false, text: "Voy a quedarme aquí escuchando todo. Pase lo que pase, quédate hasta el final." }
         ];
     }
     // Intermedio II — Saphyniel accidentally finishes a line from the script from memory!
     return [
-        { speaker: "SAPHYNIEL", portrait: "neutral", text: "El narrador dijo que nadie viene a ver a una princesa sola..." },
-        { speaker: "SAPHYNIEL", portrait: "sad", text: "«...pero siempre suben al escenario si les das una villana a quien detener»." },
-        { speaker: "SAPHYNIEL", portrait: "neutral", text: "...Es un cuento muy obvio. Cualquiera adivina la frase. Ve a cerrar el telón." }
+        { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam2_1.mp3", voiceDurationSec: 3.77, voiceVol: 1.12, radioStatic: false, text: "El narrador dijo que nadie viene a ver a una princesa sola..." },
+        { speaker: "SAPHYNIEL", portrait: "sad",     voiceSrc: "assets/audio/voice/story/z2_cam2_2.mp3", voiceDurationSec: 4.38, voiceVol: 1.12, radioStatic: false, text: "«...pero siempre suben al escenario si les das una villana a quien detener»." },
+        { speaker: "SAPHYNIEL", portrait: "neutral", voiceSrc: "assets/audio/voice/story/z2_cam2_3.mp3", voiceDurationSec: 4.98, voiceVol: 1.12, radioStatic: false, text: "...Es un cuento muy obvio. Cualquiera adivina la frase. Ve a cerrar el telón." }
     ];
 }
 

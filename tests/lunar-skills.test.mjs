@@ -197,7 +197,7 @@ test("RARITIES.lunar exists and SKILL_TREES covers all 6 SKILLS_REGISTRY entries
     }
 });
 
-test("rollBoonChoices offers lunar skill upgrades once when equippedSkill is provided and keeps 4-arg backwards compatibility", () => {
+test("rollBoonChoices advances 5-node lunar constellation and keeps 4-arg backwards compatibility", () => {
     const baseRun = {
         damageMult: 1, fireRateMult: 1, offCdMult: 1, defCdMult: 1,
         moveSpeed: 315, maxHp: 60, hp: 60, weaponMod: "pulse_calib", skillMod: null, boons: []
@@ -208,19 +208,43 @@ test("rollBoonChoices offers lunar skill upgrades once when equippedSkill is pro
     assert.equal(fourArgPicks.length, 3);
     assert.ok(!fourArgPicks.some((p) => p.kind === "lunar"), "4-arg callers should not receive lunar picks");
 
-    // 5-arg caller with equippedSkill offers a lunar upgrade
-    const picksWithSkill = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun");
-    const lunar = picksWithSkill.find((p) => p.kind === "lunar");
-    assert.ok(lunar, "Expected lunar skill upgrade when equippedSkill is provided and skillMod is null");
-    assert.ok(SKILL_TREES.railgun.some((m) => m.id === lunar.id));
-
-    applyBoonChoice(baseRun, {}, lunar);
-    assert.equal(baseRun.skillMod, lunar._raw.id);
+    // 1. Root node first
+    const picksRoot = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun");
+    const rootNode = picksRoot.find((p) => p.kind === "lunar");
+    assert.equal(rootNode?.id, "railgun_root");
+    applyBoonChoice(baseRun, {}, rootNode);
     assert.ok(baseRun.boons.some((b) => b.startsWith("☾ ")));
 
-    // Once skillMod is chosen, lunar upgrades exit the pool permanently for the run
+    // 2. Branch A/B (legacy SKILL_TREES ID sets run.skillMod!)
+    const picksBranch = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun");
+    const branchNode = picksBranch.find((p) => p.kind === "lunar");
+    assert.ok(branchNode && SKILL_TREES.railgun.some((m) => m.id === branchNode.id));
+    applyBoonChoice(baseRun, {}, branchNode);
+    assert.equal(baseRun.skillMod, branchNode.id);
+
+    // 3. Conduit -> 4. Core -> 5. Seal -> 6. Catalyst -> 7. Apex -> exits pool
+    const condNode = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun").find((p) => p.kind === "lunar");
+    assert.ok(condNode?.id.startsWith("railgun_cond_"));
+    applyBoonChoice(baseRun, {}, condNode);
+
+    const coreNode = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun").find((p) => p.kind === "lunar");
+    assert.equal(coreNode?.id, "railgun_core");
+    applyBoonChoice(baseRun, {}, coreNode);
+
+    const sealNode = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun").find((p) => p.kind === "lunar");
+    assert.ok(sealNode?.id.startsWith("railgun_seal_"));
+    applyBoonChoice(baseRun, {}, sealNode);
+
+    const catNode = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun").find((p) => p.kind === "lunar");
+    assert.equal(catNode?.id, "railgun_cat");
+    applyBoonChoice(baseRun, {}, catNode);
+
+    const apexNode = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun").find((p) => p.kind === "lunar");
+    assert.equal(apexNode?.id, "railgun_apex");
+    applyBoonChoice(baseRun, {}, apexNode);
+
     const picksAfter = rollBoonChoices(baseRun, "pulse", 3, () => 0.1, "railgun");
-    assert.ok(!picksAfter.some((p) => p.kind === "lunar"), "Completed skill tree must exit pool");
+    assert.ok(!picksAfter.some((p) => p.kind === "lunar"), "Completed 10-node constellation must exit pool");
 });
 
 test("Railgun lunar mods (rail_wide, rail_echo) apply single-source cooldowns and twin/wide beams", () => {
@@ -425,7 +449,7 @@ test("isCritShot triggers isCritHit in projectiles.js and damageEnemy voltChain 
     assert.equal(hits[0].isCrit, true, "isCritShot must propagate into damageEnemy isCrit=true");
     assert.ok(g._sfx.includes("crit"), "isCritShot impact should play crit SFX");
 
-    // voltChain: bounded to max 2 arcs, no infinite recursion, skips ally/museum/broken/dying/invuln
+    // voltChain: scales with voltChainRank (no hidden cap at 2), zero infinite recursion, skips ally/museum/broken/dying/invuln
     const gVolt = makeCombatGame("railgun", null, { voltChainRank: 5 });
     const voltHits = [];
     gVolt.events.on("onHitDealt", (ev) => voltHits.push(ev));
@@ -439,8 +463,8 @@ test("isCritShot triggers isCritHit in projectiles.js and damageEnemy voltChain 
     gVolt.enemies.push(primary, n1, n2, n3, n4, ...ignored);
 
     damageEnemy(gVolt, primary, 100, false, 1, 0);
-    assert.equal(voltHits.length, 3, "voltChain must hit primary + at most 2 chain arcs without infinite recursion");
+    assert.equal(voltHits.length, 5, "voltChain must hit primary + up to voltChainRank chain arcs without infinite recursion");
     for (const ig of ignored) assert.equal(ig.hp, 500, `voltChain must skip ${ig.id}`);
     const damagedNeighbors = [n1, n2, n3, n4].filter((n) => n.hp < 500);
-    assert.equal(damagedNeighbors.length, 2);
+    assert.equal(damagedNeighbors.length, 4);
 });

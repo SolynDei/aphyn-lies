@@ -20,10 +20,12 @@ import {
     triggerEmote,
     updateEmoteTick,
     cancelDanceEmote,
+    DUET_TIMELINE,
+    getSnowmanDuetChoreography,
     buildEmoteIconSvg as reexportedBuildEmoteIconSvg
 } from "../js/gameplay/emotes.js";
 import { computeHudResourceVisibility } from "../js/ui/hud-and-scanner.js";
-import { drawEmoteFx } from "../js/engine/render-layers/entities/emotes-fx.js";
+import { drawEmoteFx, drawSnowmanDuetStage } from "../js/engine/render-layers/entities/emotes-fx.js";
 import { DEFAULT_SAVE, loadSave, getSlotStorageKey } from "../js/core/save.js";
 
 test("emotes catalog & gameplay modules are DOM-free and complete", () => {
@@ -148,23 +150,68 @@ test("all 34 emotes tick cleanly with finite ship pose and cancel dance on move/
     }
 });
 
-test("drawEmoteFx renders snowman_duet headless without sprites or DOM errors", () => {
+test("drawEmoteFx and drawSnowmanDuetStage render snowman_duet headless with off-screen beams and balanced state", () => {
     const mockGrad = { addColorStop() {} };
+    const gradYs = [];
+    const stack = [];
+    let comp = "source-over";
     const ctx = {
-        save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
-        beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, ellipse() {},
+        get globalCompositeOperation() { return comp; },
+        set globalCompositeOperation(v) { comp = v; },
+        save() { stack.push({ comp, a: this.globalAlpha }); },
+        restore() { const s = stack.pop(); if (s) { comp = s.comp; this.globalAlpha = s.a; } },
+        translate() {}, rotate() {}, scale() {},
+        beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {},
         fill() {}, stroke() {}, fillRect() {}, setLineDash() {}, drawImage() {},
         createRadialGradient() { return mockGrad; },
-        createLinearGradient() { return mockGrad; },
+        createLinearGradient(_x1, y1) { gradYs.push(y1); return mockGrad; },
         fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1, imageSmoothingEnabled: false
     };
     const ship = { x: 400, y: 300, emoteOffX: -12, emoteOffY: -4, dead: false };
+    const fakeSpr = { complete: true, naturalWidth: 48, naturalHeight: 60 };
+    for (const t of [1.1, 4.2, 18.4, 34.0]) {
+        gradYs.length = 0;
+        assert.doesNotThrow(() => {
+            drawSnowmanDuetStage(ctx, ship, { id: "snowman_duet", cat: "dances", t, dur: 999 }, t);
+        });
+        assert.equal(stack.length, 0, "stage save/restore must stay balanced");
+        assert.equal(comp, "source-over", "stage must restore composite mode");
+        assert.ok(gradYs.some((y) => y < ship.y - 500), "spotlights must originate far off-screen above");
+
+        assert.doesNotThrow(() => {
+            drawEmoteFx(ctx, ship, { id: "snowman_duet", cat: "dances", t, dur: 999 }, t, { saphyIdle: fakeSpr, saphyBlink: null });
+        });
+        assert.equal(stack.length, 0, "fx save/restore must stay balanced");
+        assert.equal(comp, "source-over", "fx must restore composite mode");
+    }
     assert.doesNotThrow(() => {
         drawEmoteFx(ctx, ship, { id: "snowman_duet", cat: "dances", t: 4.2, dur: 999 }, 4.2, null);
     });
-    assert.doesNotThrow(() => {
-        drawEmoteFx(ctx, ship, { id: "snowman_duet", cat: "dances", t: 1.1, dur: 999 }, 1.1, { saphyIdle: null, saphyBlink: null });
-    });
+});
+
+test("getSnowmanDuetChoreography covers build, chorus angles, tag outro & finite spotlight FX", () => {
+    const build = getSnowmanDuetChoreography(2.0);
+    const chorusA = getSnowmanDuetChoreography(DUET_TIMELINE.buildEnd + 0.5);
+    const chorusB = getSnowmanDuetChoreography(DUET_TIMELINE.buildEnd + DUET_TIMELINE.beatDur * 4 + 0.5);
+    const chorusC = getSnowmanDuetChoreography(DUET_TIMELINE.buildEnd + DUET_TIMELINE.beatDur * 8 + 0.5);
+    const tag = getSnowmanDuetChoreography(DUET_TIMELINE.chorusEnd + 2.0);
+
+    assert.equal(build.phase, "build");
+    assert.equal(chorusA.phase, "chorus");
+    assert.equal(chorusB.phase, "chorus");
+    assert.equal(chorusC.phase, "chorus");
+    assert.equal(tag.phase, "tag");
+
+    // Distinct camera tilts and stronger zoom/dim during chorus drop!
+    assert.ok(chorusA.zoom > build.zoom, "chorus must zoom tighter than intro build");
+    assert.ok(chorusA.dimAlpha > build.dimAlpha, "chorus must dim stage deeper than intro");
+    assert.ok(chorusA.tiltDeg < 0 && chorusC.tiltDeg > 0, "chorus must cut between opposite Dutch angles");
+
+    for (const s of [build, chorusA, chorusB, chorusC, tag, getSnowmanDuetChoreography(DUET_TIMELINE.loopDur + 1.0)]) {
+        for (const k of ["zoom", "tilt", "panX", "panY", "dimAlpha", "spotIntensity", "shipOffX", "shipOffY", "holoOffX", "holoOffY"]) {
+            assert.ok(Number.isFinite(s[k]), `non-finite ${k}`);
+        }
+    }
 });
 
 test("HUD shows flowers/petals/tokens/gifts across all Refugio wings while seeds stay Greenhouse-only", () => {

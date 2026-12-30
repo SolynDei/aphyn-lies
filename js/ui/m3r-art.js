@@ -1,5 +1,6 @@
 // High-Craft Animated Pixel-Art SVGs for UNIDAD-M3R, Stall Items, Tent Discount Card & Gachapon Machine
 // Every SVG uses crispEdges integer grids for razor-sharp pixel art at any resolution.
+import { getPixelSpriteSpec, resolvePixelSpriteId } from "../data/pixel-sprites.js";
 
 function rle(rows, palette, ox = 0, oy = 0, override = null) {
     const out = [];
@@ -381,6 +382,23 @@ const ITEM_GRIDS = {
 };
 
 export function renderM3RItemSvg(iconKind = "boon", { size = 56 } = {}) {
+    if (typeof iconKind === "string" && (iconKind.startsWith("gift_") || iconKind === "llave_alada" || iconKind === "modulo_interceptor")) {
+        const pxId = resolvePixelSpriteId(iconKind);
+        const pxSpec = pxId ? getPixelSpriteSpec(pxId) : null;
+        if (pxSpec) {
+            // Match exact 24x22 viewBox pixel scale & y=20 shelf grounding of all other M3R shop items!
+            let maxY = 15;
+            for (let y = pxSpec.rows.length - 1; y >= 0; y--) {
+                if (/[^.\s]/.test(pxSpec.rows[y])) { maxY = y; break; }
+            }
+            const drawY = 20 - (maxY + 1);
+            return `<svg class="m3r-item-svg m3r-px-item" viewBox="0 0 24 22" width="${size}" height="${Math.round(size * 0.92)}" shape-rendering="crispEdges" aria-hidden="true">
+                <g class="m3r-item-float">
+                    ${rle(pxSpec.rows, pxSpec.palette, 4, drawY)}
+                </g>
+            </svg>`;
+        }
+    }
     let key = iconKind;
     let seedPal = null;
     if (iconKind === "seed_luna" || iconKind === "seed_aurora" || iconKind === "seed_eclipse") {

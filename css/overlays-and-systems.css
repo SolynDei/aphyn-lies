@@ -692,8 +692,8 @@
 /* Category Catalog Grid Drawer */
 .ew-catalog {
     position: relative;
-    width: min(760px, 92vw);
-    max-height: min(540px, 84vh);
+    width: min(760px, 94%);
+    max-height: min(560px, 88%);
     display: flex;
     flex-direction: column;
     background: linear-gradient(180deg, rgba(16, 18, 26, 0.98), rgba(8, 9, 14, 0.98));
@@ -1069,6 +1069,78 @@
     line-height: 1.38;
     color: var(--dim);
 }
+.codex-mini-ico {
+    vertical-align: middle;
+    margin-right: 5px;
+    flex-shrink: 0;
+}
+.codex-fam-boons li {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+}
+.codex-fam-boons li.is-owned {
+    color: #f4f2ea;
+}
+.codex-role-tag {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    padding: 0 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--fam-col, #9ce6f2);
+}
+.codex-syn-head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.codex-syn-ico {
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 0 rgba(5, 6, 12, 0.85));
+}
+.codex-chip-card.is-active {
+    border-color: var(--fam-col, #8ff0c2);
+    box-shadow: inset 0 0 0 1px rgba(143, 240, 194, 0.25), 0 0 16px rgba(143, 240, 194, 0.14);
+}
+.codex-chip-card.is-active .codex-syn-status {
+    color: var(--fam-col, #8ff0c2);
+}
+.codex-modules-row,
+.codex-const-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+}
+.codex-mod-pill,
+.codex-const-node {
+    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(10, 12, 20, 0.72);
+    color: var(--dim);
+}
+.codex-mod-pill.is-owned {
+    border-color: rgba(255, 179, 107, 0.72);
+    color: #ffc58f;
+    font-weight: 800;
+}
+.codex-const-node.is-owned {
+    border-color: rgba(156, 230, 242, 0.78);
+    color: #b6f0fa;
+    font-weight: 800;
+}
+.codex-const-node.is-ready {
+    border-color: rgba(255, 226, 138, 0.65);
+    color: #ffe28a;
+}
+.codex-const-node.is-blocked { opacity: 0.35; text-decoration: line-through; }
+.codex-const-sep { color: rgba(255, 255, 255, 0.28); }
 .codex-tree-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

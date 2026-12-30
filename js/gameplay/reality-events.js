@@ -386,8 +386,8 @@ function grantRewardBundle(g, reward, x, y) {
             g.save.gifts.push(giftId);
             persistSave(g.save);
         }
-        pushPickupPulse("gift", gift?.name || "OBSEQUIO", "gift");
-        g.r2d?.spawnFloatText?.(x, y - 28, gift?.name || "OBSEQUIO", "#f0a6ff", true);
+        pushPickupPulse(gift?.sprite || "gift", gift?.name || "OBSEQUIO", "gift");
+        g.r2d?.spawnFloatText?.(x, y - 28, gift?.name || "OBSEQUIO", gift?.tier === "memory" ? "#ffe28a" : "#a4f0c4", true);
         g.ui?.toast?.(`Almacén oculto: ¡${gift?.name || "Obsequio"} encontrado!`);
     }
     if (reward.bonusFlower && g.save) {
@@ -496,7 +496,7 @@ export function interactRealityEventStation(g, st, rebuildFn) {
         m.state = "active";
         g.nearestStation = null;
         const baseHp = getRealityEnemyBaseHp(g.reality.part);
-        const eliteHp = Math.round(baseHp * 2.6);
+        const eliteHp = Math.round(baseHp * 3.4);
         g.pendingSpawns.push({
             x: m.x, y: m.y - 36,
             kind: g.reality.part === 2 ? "pilot_sniper" : "pilot_blade",

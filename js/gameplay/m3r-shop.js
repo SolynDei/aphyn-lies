@@ -1,7 +1,9 @@
 // Pure DOM-free UNIDAD-M3R Shop Logic, Anti-Exploit Economy & Gachapon Roller (js/gameplay/m3r-shop.js)
 
-import { GIFT_CATALOG, RANDOM_GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
+import { GIFT_CATALOG, COMMON_GIFT_IDS, MEMORY_GIFT_IDS, SKILLS_REGISTRY } from "../data/catalog.js";
+import { rollCommonGiftId } from "../data/common-gifts.js";
 import { rollBoonChoices, applyBoonChoice } from "../data/builds.js";
+import { rollProcChipChoices } from "../data/proc-items.js";
 import { addSeedToSave } from "../data/flowers.js";
 import {
     M3R_DISCOUNT_MULT,
@@ -10,6 +12,11 @@ import {
     M3R_GACHA_FLOWER_COSTS,
     M3R_LOYALTY_STEP,
     LLAVE_ALADA_GOLD_COST,
+    LLAVE_ALADA_FLOWER_COST,
+    MODULO_INTERCEPTOR_GOLD_COST,
+    MODULO_INTERCEPTOR_FLOWER_COST,
+    MEMORY_GIFT_GOLD_COST,
+    MEMORY_GIFT_FLOWER_COST,
     M3R_TAQUERO_CHANCE,
     M3R_OUTFITS,
     M3R_COLLECTIBLES,
@@ -62,11 +69,13 @@ function getBoonShopCost(choice, mult = 1) {
     return Math.max(1, Math.round(base * mult));
 }
 
-function pickRandomGift(save, rng = Math.random) {
+function pickShopGift(save, rng = Math.random, { allowMemory = true, memoryChance = 0.35 } = {}) {
     const owned = new Set([...(save?.gifts || []), ...Object.keys(save?.stats?.giftsGiven || {})]);
-    const unowned = RANDOM_GIFT_IDS.filter((id) => !owned.has(id));
-    const pool = unowned.length ? unowned : RANDOM_GIFT_IDS;
-    return pool[Math.floor(rng() * pool.length) % pool.length];
+    const unownedMem = MEMORY_GIFT_IDS.filter((id) => !owned.has(id));
+    if (allowMemory && unownedMem.length > 0 && rng() < memoryChance) {
+        return unownedMem[Math.floor(rng() * unownedMem.length) % unownedMem.length];
+    }
+    return rollCommonGiftId(save, rng);
 }
 
 export function canOfferLlaveAladaInShop(save, zone = 1) {
@@ -76,6 +85,17 @@ export function canOfferLlaveAladaInShop(save, zone = 1) {
         && !(save.gifts || []).includes("llave_alada")
         && !save.stats?.giftsGiven?.llave_alada
         && !save.unlockedWeapons?.includes("saphyros")
+    );
+}
+
+export function canOfferInterceptorModuleInShop(save, zone = 1) {
+    if (zone < 3 || !save) return false;
+    if (canOfferLlaveAladaInShop(save, zone)) return false;
+    return Boolean(
+        !save.moduloInterceptorBought
+        && !(save.gifts || []).includes("modulo_interceptor")
+        && !save.stats?.giftsGiven?.modulo_interceptor
+        && !save.unlockedWeapons?.includes("interceptor")
     );
 }
 
@@ -89,13 +109,20 @@ export function generateBunkerM3RStock({ run = null, save = null, zone = 1, shop
     const wep = save?.equippedWeapon || "pulse";
     const sk = save?.equippedSkill || null;
 
-    // 0 & 1: 2 distinct real boons from builds.js
-    const boonPicks = rollBoonChoices(run, wep, 2, rng, sk);
-    const items = boonPicks.slice(0, 2).map((b, idx) => ({
+    // 0 & 1: 2 distinct real boons from builds.js (32% chance slot 1 offers a stackable Impact Chip!)
+    const offerChipSlot = rng() < 0.32;
+    const boonPicks = rollBoonChoices(run, wep, offerChipSlot ? 1 : 2, rng, sk);
+    const slotChoices = [...boonPicks];
+    if (offerChipSlot) {
+        const [chipChoice] = rollProcChipChoices(run, 1, rng);
+        if (chipChoice) slotChoices.push(chipChoice);
+    }
+    const items = slotChoices.slice(0, 2).map((b, idx) => ({
         slot: idx,
         id: `m3r_boon_${b.id}_${idx}`,
         kind: "boon",
-        icon: "boon",
+        isChip: b.kind === "chip",
+        icon: b.kind === "chip" ? (b.spriteId || "boon_chip") : "boon",
         rarity: b.rarity?.id || "common",
         rarityLabel: b.rarity?.label || "COMÚN",
         rarityColor: b.rarity?.color || "#dad4bb",
@@ -184,8 +211,9 @@ export function generateBunkerM3RStock({ run = null, save = null, zone = 1, shop
         });
     }
 
-    // 4: 1 Caja de Obsequios — OR the unique 1-of-1 «Llave Alada» in Zona 3!
+    // 4: 1 Caja de Obsequios — OR unique 1-of-1 «Llave Alada» / «Módulo Interceptor MK. 02-B» in Zona 3!
     const offerLlaveAlada = canOfferLlaveAladaInShop(save, z);
+    const offerInterceptorMod = !offerLlaveAlada && canOfferInterceptorModuleInShop(save, z);
     if (offerLlaveAlada) {
         items.push({
             slot: 4,
@@ -193,38 +221,66 @@ export function generateBunkerM3RStock({ run = null, save = null, zone = 1, shop
             kind: "gift",
             isGift: true,
             isUnique: true,
+            giftTier: "unique",
             giftId: "llave_alada",
             icon: "llave_alada",
             rarity: "jackpot",
-            rarityLabel: "RELIQUIA ÚNICA",
+            rarityLabel: "ÚNICA · 1/1",
             rarityColor: "#7dd3fc",
             title: "Llave Alada",
-            desc: "Pieza única de la consola principal. Entrégasela a Saphyniel en el Refugio.",
+            desc: "Pieza única de la consola principal. Desbloquea cinemática y Saphyros en el Refugio.",
             baseCost: Math.max(1, Math.round(LLAVE_ALADA_GOLD_COST * mult)),
+            flowerCost: LLAVE_ALADA_FLOWER_COST,
+            sold: false
+        });
+    } else if (offerInterceptorMod) {
+        items.push({
+            slot: 4,
+            id: "m3r_gift_modulo_interceptor",
+            kind: "gift",
+            isGift: true,
+            isUnique: true,
+            giftTier: "unique",
+            giftId: "modulo_interceptor",
+            icon: "gift_modulo_interceptor",
+            rarity: "jackpot",
+            rarityLabel: "ÚNICA · 1/1",
+            rarityColor: "#ff5c72",
+            title: "Módulo Interceptor MK. 02-B",
+            desc: "Cartucho único del protocolo A.PHEM. Entrégaselo a Saphyniel para desbloquear el arma Interceptor.",
+            baseCost: Math.max(1, Math.round(MODULO_INTERCEPTOR_GOLD_COST * mult)),
+            flowerCost: MODULO_INTERCEPTOR_FLOWER_COST,
             sold: false
         });
     } else {
-        const giftId = pickRandomGift(save, rng);
+        const giftId = pickShopGift(save, rng, { allowMemory: true, memoryChance: 0.36 });
         const gift = GIFT_CATALOG[giftId];
+        const isMem = gift?.tier === "memory";
         items.push({
             slot: 4,
             id: `m3r_gift_${giftId}`,
             kind: "gift",
             isGift: true,
+            isMemory: isMem,
+            isCommonGift: !isMem,
+            giftTier: isMem ? "memory" : "common",
             giftId,
-            icon: "gift",
-            rarity: "jackpot",
-            rarityLabel: "OBJETOS PERDIDOS",
-            rarityColor: "#ddb4e8",
-            title: `Caja: ${gift?.name || "Reliquia"}`,
-            desc: "Entrega discreta rescatada de los sectores sellados. Úsala en el Refugio.",
-            baseCost: Math.max(1, Math.round(46 * mult)),
+            icon: gift?.sprite || "gift",
+            rarity: isMem ? "jackpot" : "uncommon",
+            rarityLabel: isMem ? "RECUERDO · CG" : "DETALLE · BUFF",
+            rarityColor: isMem ? "#ffe28a" : "#a4f0c4",
+            title: isMem ? `Reliquia: ${gift?.name || "Recuerdo"}` : (gift?.name || "Detalle"),
+            desc: isMem
+                ? "Reliquia especial de Objetos Perdidos. Desbloquea una escena de Recuerdo con Saphyniel."
+                : `${gift?.desc || "Detalle cotidiano para Saphyniel."}`,
+            baseCost: Math.max(1, Math.round((isMem ? MEMORY_GIFT_GOLD_COST : (gift?.costGold || 28)) * mult)),
+            ...(isMem ? { flowerCost: MEMORY_GIFT_FLOWER_COST } : {}),
             sold: false
         });
     }
 
-    // Mark exactly 1 item as OFERTA -30% (never discount the unique Llave Alada!)
-    const discountCount = offerLlaveAlada ? 4 : items.length;
+    // Mark exactly 1 item as OFERTA -30% (never discount unique 1/1 relics!)
+    const discountCount = (offerLlaveAlada || offerInterceptorMod) ? 4 : items.length;
     const discountIdx = Math.floor(rng() * discountCount) % discountCount;
     items.forEach((it, idx) => {
         const isOffer = idx === discountIdx;
@@ -267,9 +323,15 @@ export function purchaseBunkerItem(state, slotIdx, run, save) {
     ensureM3RSaveState(save);
     const item = state?.items?.find((it) => it.slot === slotIdx);
     if (!item || item.sold) return { ok: false, reason: "sold" };
+    const flCost = Math.max(0, Math.floor(Number(item.flowerCost) || 0));
     if (!run || (run.gold || 0) < item.cost) return { ok: false, reason: "broke", cost: item.cost, gold: run?.gold || 0 };
+    if (flCost > 0 && (save.flores || 0) < flCost) return { ok: false, reason: "broke_flowers", flowerCost: flCost, flores: save.flores || 0 };
 
     run.gold -= item.cost;
+    if (flCost > 0) {
+        save.flores = (save.flores || 0) - flCost;
+        save.m3rFlowersSpent = (save.m3rFlowersSpent || 0) + flCost;
+    }
     item.sold = true;
 
     if (item.kind === "boon" && item._boon) {
@@ -292,6 +354,7 @@ export function purchaseBunkerItem(state, slotIdx, run, save) {
         if (!Array.isArray(save.gifts)) save.gifts = [];
         save.gifts.push(item.giftId);
         if (item.giftId === "llave_alada") save.llaveAladaBought = true;
+        if (item.giftId === "modulo_interceptor") save.moduloInterceptorBought = true;
     }
 
     if (!save.stats) save.stats = {};
@@ -397,10 +460,16 @@ export function spinM3RGachapon(mode, state, { run = null, save = null, zone = 1
             result.finalTitle = "Pieza Repetida (+1 Flor y +15 Oro)";
         }
     } else if (picked.kind === "gift") {
-        const gId = pickRandomGift(save, rng);
+        const gId = pickShopGift(save, rng, { allowMemory: mode === "bunker", memoryChance: 0.28 });
+        const gObj = GIFT_CATALOG[gId];
+        const isMem = gObj?.tier === "memory";
         if (!Array.isArray(save.gifts)) save.gifts = [];
         save.gifts.push(gId);
-        result.finalTitle = `Obsequio: ${GIFT_CATALOG[gId]?.name || gId}`;
+        result.icon = gObj?.sprite || "gift";
+        result.giftTier = isMem ? "memory" : "common";
+        result.finalTitle = isMem
+            ? `Reliquia CG: ${gObj?.name || gId}`
+            : `Detalle: ${gObj?.name || gId} (${gObj?.buff?.shortTag || "buff"})`;
     }
 
     save.m3rCapsulesOpened = (save.m3rCapsulesOpened || 0) + 1;
@@ -436,8 +505,8 @@ export function generateRefugioM3RStock(save) {
     // 3: Unowned outfit (permanent collectible!)
     const nextOutfit = Object.values(M3R_OUTFITS).find((o) => !o.unlockedByDefault && !save.m3rOutfits.includes(o.id)) || null;
 
-    // 4: Lost & Found Gift (expensive flower sink, max 1 per cycle)
-    const giftId = RANDOM_GIFT_IDS[cycle % RANDOM_GIFT_IDS.length];
+    // 4: Rotating Common Buff Gift (Refugio sells everyday details for Flowers; Memory Relics come from Zones 1-3!)
+    const giftId = COMMON_GIFT_IDS[cycle % COMMON_GIFT_IDS.length];
     const gift = GIFT_CATALOG[giftId];
 
     return [
@@ -539,14 +608,17 @@ export function generateRefugioM3RStock(save) {
             id: `ref_gift_${giftId}`,
             limitKey: `gift_${giftId}`,
             kind: "gift",
+            isGift: true,
+            isCommonGift: true,
+            giftTier: "common",
             giftId,
-            icon: "gift",
-            rarity: "jackpot",
-            rarityLabel: "1 / INTENTO",
-            rarityColor: "#ddb4e8",
-            title: `Recuerdo: ${gift?.name || "Paquete"}`,
-            desc: "Objeto perdido del Búnker disponible a cambio de Flores Lunares.",
-            cost: 9,
+            icon: gift?.sprite || "gift",
+            rarity: "uncommon",
+            rarityLabel: "DETALLE · BUFF",
+            rarityColor: "#a4f0c4",
+            title: gift?.name || "Detalle Lunar",
+            desc: gift?.desc || "Detalle cotidiano con buff único para tu próximo descenso.",
+            cost: gift?.costFlowers || 3,
             currency: "flores",
             sold: Boolean(bought[`gift_${giftId}`])
         }

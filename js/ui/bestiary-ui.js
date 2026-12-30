@@ -114,8 +114,9 @@ function ensureBound() {
             setBestiaryHoloKind(activeGame, selectedKind);
             activeGame?.ui?.toast?.("Holograma actualizado en el proyector central");
             closeBestiaryModal(activeGame);
-        } else if (act === "duel") {
-            if (startBestiaryDuel(activeGame, selectedKind, selectedLevelIdx)) {
+        } else if (act === "duel" || act === "duel2" || act === "duel3") {
+            const count = act === "duel3" ? 3 : (act === "duel2" ? 2 : 1);
+            if (startBestiaryDuel(activeGame, selectedKind, selectedLevelIdx, count)) {
                 closeBestiaryModal(activeGame);
             }
         }
@@ -240,7 +241,9 @@ function renderBestiaryDetail(g) {
         </div>`;
 
     const duelBtn = isDef && meta.canDuel
-        ? `<button type="button" class="bst-action-btn primary" data-bst-act="duel">⚔ DUELO 1 vs 1</button>`
+        ? `<button type="button" class="bst-action-btn primary" data-bst-act="duel">⚔ DUELO 1 vs 1</button>
+           <button type="button" class="bst-action-btn" data-bst-act="duel2">⚔ RONDA ×2</button>
+           <button type="button" class="bst-action-btn" data-bst-act="duel3">⚔ RONDA ×3</button>`
         : `<button type="button" class="bst-action-btn" disabled>${isUnseen ? "BLOQUEADO · NO VISTO" : (isSeen ? "BLOQUEADO · DERROTALO" : "SOLO CONSULTA (JEFE)")}</button>`;
 
     detail.innerHTML = `

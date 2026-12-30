@@ -18,9 +18,9 @@ export const DEUX_H = 380;
 export const DEUX_WALL_PAD = 42;
 export const DEUX_NORTH_WALL_Y = -288; // Panoramic 04:17 monitor wall edge (Phase 1)
 
-// Buffed HP: 3x Phase 1 (4500 -> 13500) & 4x Phase 2 (6500 -> 26000)!
-export const DEUX_P1_HP = 13500;
-export const DEUX_P2_HP = 26000;
+// Nivel 5D calibrated HP: 11,500 P1 + 20,500 P2 = 32,000 total (matches real v2 DPS TTK curve!)
+export const DEUX_P1_HP = 11500;
+export const DEUX_P2_HP = 20500;
 
 export const DEUX_CAM_DEFAULTS = {
     p1Zoom: 0.93,     // Zoomed-out framing so player reads full 1v1 arena clearly

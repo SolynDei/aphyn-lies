@@ -10,8 +10,9 @@ import { MEMORY_CG_MAP } from "../js/data/saphy-console.js";
 import { LLAVE_ALADA_GOLD_COST } from "../js/data/m3r-shop.js";
 import { generateBunkerM3RStock, purchaseBunkerItem, canOfferLlaveAladaInShop } from "../js/gameplay/m3r-shop.js";
 import {
-    clampSaphyrosVector, distancePointToSegment, beginSaphyrosDrag, updateSaphyrosDrag,
-    releaseSaphyrosDrag, trySaphyrosActiveReload, updateSaphyrosTick, executeSaphyrosCut, getSaphyrosSpec
+    clampSaphyrosVector, distancePointToSegment, projectPointOnSegment, getSaphyrosTipRadius, computeSaphyrosTipCrit,
+    beginSaphyrosDrag, updateSaphyrosDrag, releaseSaphyrosDrag, trySaphyrosActiveReload,
+    updateSaphyrosTick, executeSaphyrosCut, getSaphyrosSpec
 } from "../js/gameplay/saphyros.js";
 import { drawStationProp } from "../js/engine/render-layers/props.js";
 import { drawSaphyrosWorldFx, drawSaphyrosReloadBar } from "../js/engine/render-layers/entities/saphyros-fx.js";
@@ -19,7 +20,8 @@ import { enterRefugio } from "../js/gameplay/hub/refugio.js";
 import { SAPHYROS_VOICE_CLIPS, SAPHYROS_VOICE_CATEGORIES } from "../js/data/saphyros-voices.js";
 import {
     createSaphyrosDirectorState, getAdaptiveGlobalCooldown, drawFromShuffleBag,
-    pickSaphyrosVoiceClip, resolveSaphyrosReferenceContext, resolveSaphyrosLegendaryContext
+    pickSaphyrosVoiceClip, resolveSaphyrosReferenceContext, resolveSaphyrosLegendaryContext,
+    clipMatchesTriggers, RECENT_LRU_SIZE
 } from "../js/gameplay/saphyros-director.js";
 
 function makeMockGame(save, enemies = []) {
@@ -51,7 +53,7 @@ function makeMockGame(save, enemies = []) {
 test("Llave Alada is strictly 1-of-1, sold only by M3R in Zona 3 without discount, excluded from random pools", () => {
     assert.ok(GIFT_CATALOG.llave_alada?.unique);
     assert.equal(RANDOM_GIFT_IDS.includes("llave_alada"), false);
-    assert.equal(WEAPON_TREES.saphyros?.length, 2);
+    assert.equal(WEAPON_TREES.saphyros?.length, 3);
     assert.equal(WEAPONS_REGISTRY.saphyros?.isSaphyros, true);
     assert.equal(MEMORY_CG_MAP.llave_alada?.lines?.length, 6);
 
@@ -63,17 +65,25 @@ test("Llave Alada is strictly 1-of-1, sold only by M3R in Zona 3 without discoun
     const z1Stock = generateBunkerM3RStock({ run: { gold: 400 }, save, zone: 1, rng: () => 0.1 });
     assert.equal(z1Stock.some((i) => i.giftId === "llave_alada"), false);
 
-    const z3Stock = generateBunkerM3RStock({ run: { gold: 400 }, save, zone: 3, rng: () => 0.99 });
+    const z3Stock = generateBunkerM3RStock({ run: { gold: 500 }, save, zone: 3, rng: () => 0.99 });
     const llave = z3Stock.find((i) => i.giftId === "llave_alada");
     assert.ok(llave);
     assert.equal(llave.baseCost, LLAVE_ALADA_GOLD_COST);
+    assert.equal(llave.flowerCost, 12);
     assert.equal(llave.isOffer, false);
     assert.equal(llave.icon, "llave_alada");
 
-    // Buying it flips llaveAladaBought and prevents it from ever appearing again!
-    const run = { gold: 400, maxHp: 60, hp: 60, boons: [] };
+    // Requires BOTH Gold AND Flowers to purchase!
+    const run = { gold: 500, maxHp: 60, hp: 60, boons: [] };
+    save.flores = 4;
+    assert.equal(purchaseBunkerItem({ items: z3Stock }, llave.slot, run, save).reason, "broke_flowers");
+    assert.equal(llave.sold, false);
+
+    // Buying it with Gold + Flowers flips llaveAladaBought and prevents it from ever appearing again!
+    save.flores = 20;
     const buy = purchaseBunkerItem({ items: z3Stock }, llave.slot, run, save);
     assert.equal(buy.ok, true);
+    assert.equal(save.flores, 8);
     assert.equal(save.llaveAladaBought, true);
     assert.ok(save.gifts.includes("llave_alada"));
     assert.equal(canOfferLlaveAladaInShop(save, 3), false);
@@ -163,10 +173,21 @@ test("Saphyros supports Viktor-E vector drag, wall penetration with cooling scar
 });
 
 test("Saphyros Priority Voice Director handles adaptive cooldown, shuffle bags, LRU anti-repeat & bosses", () => {
-    assert.equal(SAPHYROS_VOICE_CLIPS.length, 135);
-    assert.ok(SAPHYROS_VOICE_CATEGORIES.length >= 22);
+    assert.equal(SAPHYROS_VOICE_CLIPS.length, 275);
+    assert.equal(SAPHYROS_VOICE_CATEGORIES.length, 31);
+    assert.equal(RECENT_LRU_SIZE, 28);
     assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_lref_spree"));
     assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_lref_baron"));
+    assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_ref_operator" && c.triggers.includes("tip_crit")));
+    assert.ok(SAPHYROS_VOICE_CLIPS.some((c) => c.id === "sp_lref_operator_eco" && c.triggers.includes("wallbang")));
+    // Verify multi-trigger references & new categories match cleanly
+    const op = SAPHYROS_VOICE_CLIPS.find((c) => c.id === "sp_ref_operator");
+    assert.equal(clipMatchesTriggers(op, new Set(["long_shot"])), true);
+    assert.equal(clipMatchesTriggers(op, new Set(["miss"])), false);
+    assert.equal(resolveSaphyrosReferenceContext("tip_crit"), "tip_crit");
+    assert.equal(resolveSaphyrosReferenceContext("clutch_save"), "clutch_save");
+    assert.equal(resolveSaphyrosReferenceContext("idle_shot"), "idle_shot");
+    assert.equal(resolveSaphyrosReferenceContext("jam_redemption"), "jam_redemption");
     // Reload streaks must NEVER trigger Pentakill / Baron / Ace / Spree!
     assert.deepEqual(resolveSaphyrosLegendaryContext("multi_5", { kills: 5, roomCleared: true }), ["penta", "spree", "ace", "baron", "room_clear"]);
     assert.deepEqual(resolveSaphyrosLegendaryContext("multi_5", { kills: 2, roomCleared: true }), ["ace", "baron", "room_clear"]);
@@ -175,6 +196,10 @@ test("Saphyros Priority Voice Director handles adaptive cooldown, shuffle bags, 
     assert.equal(resolveSaphyrosLegendaryContext("miss", { hasLiveHostiles: false }), null);
     assert.deepEqual(resolveSaphyrosLegendaryContext("miss", { hasLiveHostiles: true }), ["miss"]);
     assert.equal(SAPHYROS_VOICE_CLIPS.find((c) => c.id === "sp_lref_pentakill")?.text, "Pe-pe-pe-pentakill.");
+    // Verify every single voice clip has its MP3 on disk!
+    for (const c of SAPHYROS_VOICE_CLIPS) {
+        assert.ok(fs.existsSync(path.resolve(c.src)), `Missing audio file: ${c.src}`);
+    }
 
     // All permanent flower upgrades actively buff Saphyros!
     const upSave = makeDefaultSave();
@@ -245,22 +270,22 @@ test("Saphyros Priority Voice Director handles adaptive cooldown, shuffle bags, 
     updateSaphyrosTick(upGame, 4.0, 24.92);
     assert.equal(upGame.ship.saphyAmmo, 3);
 
-    // Adaptive cooldown scales cleanly by clip duration
-    assert.equal(getAdaptiveGlobalCooldown(0.9), 3.4);
-    assert.equal(getAdaptiveGlobalCooldown(3.0), 6.2);
+    // Adaptive cooldown scales cleanly by clip duration (v2 breathing room!)
+    assert.equal(getAdaptiveGlobalCooldown(0.9), 5.5);
+    assert.equal(getAdaptiveGlobalCooldown(3.0), 8.5);
     assert.equal(getAdaptiveGlobalCooldown(5.0), 11.5);
     assert.equal(resolveSaphyrosReferenceContext("streak_4"), "four");
     assert.equal(resolveSaphyrosReferenceContext("wallbang"), "wallbang");
 
-    // Shuffle bag exhausts all 8 'fire' clips with zero repeats before refilling
+    // Shuffle bag exhausts all 18 'fire' clips with zero repeats before refilling
     const dir = createSaphyrosDirectorState();
     const seen = new Set();
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 18; i++) {
         const picked = drawFromShuffleBag(dir, "fire", { rng: () => 0.3 });
         assert.ok(picked && !seen.has(picked.id), `Duplicate before exhausting shuffle bag: ${picked?.id}`);
         seen.add(picked.id);
     }
-    assert.equal(seen.size, 8);
+    assert.equal(seen.size, 18);
 
     // Higher-priority event (P5 boss) bypasses P1 cooldown after 1.2s and speaks only once per fight
     const g = makeMockGame(makeDefaultSave());
@@ -270,6 +295,39 @@ test("Saphyros Priority Voice Director handles adaptive cooldown, shuffle bags, 
     const boss = pickSaphyrosVoiceClip(g, "boss_deux", {}, 12.0, () => 0.5);
     assert.ok(boss && boss.cat === "boss_deux");
     assert.equal(pickSaphyrosVoiceClip(g, "boss_deux", {}, 99.0, () => 0.5), null);
+
+    // Verify tip-crit math: guaranteed crit on tip + 1:1 critChance -> critMult conversion!
+    assert.deepEqual(projectPointOnSegment(180, 0, 0, 0, 200, 0), { dist: 0, t: 0.9 });
+    assert.equal(getSaphyrosTipRadius(200), 38);
+    assert.equal(getSaphyrosTipRadius(420), 62);
+    assert.equal(computeSaphyrosTipCrit(0).critMult, 1.5);
+    assert.equal(Math.round(computeSaphyrosTipCrit(0.35).critMult * 100), 185);
+    assert.equal(Math.round(computeSaphyrosTipCrit(1.0).critMult * 100), 220); // soft-cap beyond 50%: 1.5 + 0.5 + 0.4*0.5 = 2.20
+
+    // Shaft hit (far from tip) uses normal crit roll; tip hit (at x1,y1) ALWAYS crits and converts critChance!
+    const tipFoe = { kind: "pilot_bastion", x: 300, y: 0, radius: 18, hp: 5000, maxHp: 5000, visibleInLight: true };
+    const shaftFoe = { kind: "pilot_bastion", x: 100, y: 0, radius: 18, hp: 5000, maxHp: 5000, visibleInLight: true };
+    const tipSave = makeDefaultSave();
+    tipSave.unlockedWeapons = ["pulse", "saphyros"];
+    tipSave.equippedWeapon = "saphyros";
+    const tipGame = makeMockGame(tipSave, [shaftFoe, tipFoe]);
+    tipGame.run = { ...tipGame.run, critChance: 0.5, bonusPierce: 0, damageMult: 1, weaponMod: null };
+    const tipSfx = [];
+    tipGame.audio.playSfx = (name) => tipSfx.push(name);
+    tipGame.saphyrosImpacts = [];
+    const prevRand = Math.random;
+    Math.random = () => 0.99; // force shaft hit NOT to crit!
+    try {
+        executeSaphyrosCut(tipGame, { x0: 0, y0: 0, x1: 300, y1: 0, len: 300, ang: 0 }, { nowSec: 40 });
+    } finally {
+        Math.random = prevRand;
+    }
+    const shaftDmg = 5000 - shaftFoe.hp;
+    const tipDmg = 5000 - tipFoe.hp;
+    assert.equal(shaftDmg, 96, "Shaft hit should not crit when random roll misses");
+    assert.equal(tipDmg, 192, "Tip hit must ALWAYS crit and convert +50% critChance -> 2.0x (96 * 2.0 = 192)");
+    assert.ok(tipSfx.includes("saphyros_tip_crit"), "Tip hit must trigger saphyros_tip_crit SFX");
+    assert.equal(tipGame.saphyrosImpacts[tipGame.saphyrosImpacts.length - 1].tipCrit, true);
 
     // saphyros-voices.js & saphyros-director.js stay 100% DOM-free
     for (const rel of ["js/data/saphyros-voices.js", "js/gameplay/saphyros-director.js"]) {

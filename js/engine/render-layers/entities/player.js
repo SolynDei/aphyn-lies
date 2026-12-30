@@ -97,11 +97,15 @@ function drawVirtuousTreatyBlade(ctx, scale = 1, glowPower = 0, nowSec = 0) {
 }
 
 import { drawRoyalScarfBehindShip } from "./scarf-fx.js";
+import { drawInterceptorShipBarrel } from "./interceptor-fx.js";
 
 export function draw9SShip(ctx, ship, nowSec, equippedWeapon = "pulse") {
     drawRoyalScarfBehindShip(ctx, ship, nowSec, equippedWeapon);
     ctx.save();
     ctx.translate(ship.x, ship.y);
+    if ((ship.stealthTimer || 0) > 0) {
+        ctx.globalAlpha = 0.28 + Math.sin(nowSec * 11) * 0.06;
+    }
 
     if (ship.shieldTimer > 0) {
         ctx.save();
@@ -266,6 +270,8 @@ export function draw9SShip(ctx, ship, nowSec, equippedWeapon = "pulse") {
     ctx.fillStyle = "#262b38";
     ctx.fillRect(-11, 2, 2, 4); ctx.fillRect(9, 2, 2, 4);
     ctx.fillRect(-6, -2, 2, 2); ctx.fillRect(4, -2, 2, 2);
+
+    drawInterceptorShipBarrel(ctx, ship, nowSec, equippedWeapon);
 
     ctx.restore();
 }

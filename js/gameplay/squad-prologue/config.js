@@ -111,9 +111,9 @@ export const SQUAD_TUNING = {
 };
 
 export const GLOBAL_DASH_TUNING = {
-    speed: 620,
-    iFrames: 0.20,
-    cooldown: 1.85
+    speed: 720,
+    iFrames: 0.24,
+    cooldown: 1.55
 };
 
 export const SCROLL_SPEEDS = {

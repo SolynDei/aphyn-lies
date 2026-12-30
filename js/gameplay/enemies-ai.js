@@ -4,19 +4,39 @@ import { getSecretRevealDialogue, SAPHY_FINALE_PHASE_LINES } from "../dialogue/e
 import { updateChessBoss } from "./chess-boss.js";
 import { updateTheaterEnemy } from "./theater-mode.js";
 import { updatePilotEnemy } from "./reality-enemies.js";
+import { damageEnemy } from "./combat.js";
+import { tickEnemyStatuses, getStatusSpeedMult } from "./combat/status-runtime.js";
+import { getStatusOptsForRun, tickRunProcTimers, checkEnemyWallSlam } from "./combat/run-procs.js";
 
 export function updateEnemies(g, dt, nowSec) {
     const espr = Math.exp(-14 * dt);
     const kbdamp = Math.exp(-11 * dt);
     const chronoActive = (g.chronoTimer || 0) > 0;
+    const onProcDmg = (fo, dmg, dOpts) => damageEnemy(g, fo, dmg, false, 0, -1, dOpts);
+    tickRunProcTimers(g, dt, onProcDmg);
+    const statusTickOpts = getStatusOptsForRun(g, { onDamage: onProcDmg });
     // Active Sonic Flare attracts non-boss enemy targeting!
     const activeFlare = g.activeFlares?.length ? g.activeFlares[g.activeFlares.length - 1] : null;
 
     for (const e of g.enemies) {
         const haste = (!e.isAlly && g.arenaMode !== "bestiary") ? Math.min(1.35, g.run?.pactEnemyHaste || 1) : 1;
-        const edt = (chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt) * haste;
+        if (e.wallSlamIcd > 0) e.wallSlamIcd = Math.max(0, e.wallSlamIcd - dt);
+        if (e.aphemSlowTimer > 0) e.aphemSlowTimer = Math.max(0, e.aphemSlowTimer - dt);
+        if (e.aphemBackstabIcd > 0) e.aphemBackstabIcd = Math.max(0, e.aphemBackstabIcd - dt);
+        if (e.aphemSilenceTimer > 0) e.aphemSilenceTimer = Math.max(0, e.aphemSilenceTimer - dt);
+        if (e.aphemBackstabVuln > 0) e.aphemBackstabVuln = Math.max(0, e.aphemBackstabVuln - dt);
+        if (e.statuses) {
+            tickEnemyStatuses(g, e, dt, statusTickOpts);
+        }
+        const statusSpd = e.statuses ? getStatusSpeedMult(e) : 1;
+        const aphemSpd = (e.aphemSlowTimer || 0) > 0 ? 0.22 : 1;
+        const edt = (chronoActive ? dt * (e.bossTitle ? 0.52 : 0.26) : dt) * haste * statusSpd * aphemSpd;
         if (e.hitFlash > 0) e.hitFlash -= dt;
         if (e.broken || e.museumDisplay || e.isDummy) continue;
+        if (e.statuses?.frozenTimer > 0) {
+            if (e.kind !== "aphyl" && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
+            continue;
+        }
         if (e.dying) {
             if (e.kind === "theater_princess") {
                 updateTheaterEnemy(g, e, dt, 0, 1, () => {}, nowSec);
@@ -38,10 +58,15 @@ export function updateEnemies(g, dt, nowSec) {
 
         if ((e.allyContactCd || 0) > 0) e.allyContactCd = Math.max(0, e.allyContactCd - dt);
 
-        // Allies target the nearest HOSTILE enemy (never the player!); Hostiles target active flare or player ship!
-        let targetX = (activeFlare && !e.bossTitle) ? activeFlare.x : g.ship.x;
-        let targetY = (activeFlare && !e.bossTitle) ? activeFlare.y : g.ship.y;
+        // Allies target the nearest HOSTILE enemy (never the player!); Hostiles target flare, lastSeen during stealth, or ship!
+        const playerStealthed = !e.isAlly && (g.ship?.stealthTimer || 0) > 0;
+        let targetX = (activeFlare && !e.bossTitle) ? activeFlare.x : (playerStealthed ? (g.ship.lastSeenX ?? g.ship.x) : g.ship.x);
+        let targetY = (activeFlare && !e.bossTitle) ? activeFlare.y : (playerStealthed ? (g.ship.lastSeenY ?? g.ship.y) : g.ship.y);
         let hasCombatTarget = true;
+        if (playerStealthed && !e.bossTitle && !activeFlare) {
+            hasCombatTarget = false;
+            e.hasLOS = false;
+        }
         if (e.isAlly) {
             let bestHostile = null, bestD = Infinity;
             for (const other of g.enemies) {
@@ -71,6 +96,8 @@ export function updateEnemies(g, dt, nowSec) {
                     dmg: allyDmg, radius: big ? 6 : 4.4, life: 3.6
                 });
             } else {
+                if ((e.aphemSilenceTimer || 0) > 0) return;
+                if (playerStealthed && !e.bossTitle && !activeFlare) return;
                 g.spawnEnemyBullet(sx, sy, vx, vy, big, dmgUnits);
             }
         };
@@ -204,7 +231,7 @@ export function updateEnemies(g, dt, nowSec) {
                     for (let k = 0; k < 8; k++) {
                         const a = (Math.PI * 2 * k) / 8 + rot;
                         const diag = k % 2 === 1;
-                        g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * (diag ? 265 : 215), Math.sin(a) * (diag ? 265 : 215), diag, diag ? 2 : 1);
+                        shoot(e.x, e.y, Math.cos(a) * (diag ? 265 : 215), Math.sin(a) * (diag ? 265 : 215), diag, diag ? 2 : 1);
                     }
                 }
             } else if (e.hasLOS) {
@@ -232,7 +259,7 @@ export function updateEnemies(g, dt, nowSec) {
                     for (let k = 0; k < 8; k++) {
                         const a = (Math.PI * 2 * k) / 8;
                         const isHeavy = (k % 2 === 0);
-                        g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * (isHeavy ? 255 : 225), Math.sin(a) * (isHeavy ? 255 : 225), isHeavy, isHeavy ? 2 : 1);
+                        shoot(e.x, e.y, Math.cos(a) * (isHeavy ? 255 : 225), Math.sin(a) * (isHeavy ? 255 : 225), isHeavy, isHeavy ? 2 : 1);
                     }
                 }
             } else {
@@ -250,7 +277,7 @@ export function updateEnemies(g, dt, nowSec) {
                             e.fireTimer = 1.4;
                             for (let k = -1; k <= 1; k++) {
                                 const a = Math.atan2(ny, nx) + k * 0.25;
-                                g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 245, Math.sin(a) * 245, false, 1);
+                                shoot(e.x, e.y, Math.cos(a) * 245, Math.sin(a) * 245, false, 1);
                             }
                         }
                     }
@@ -297,7 +324,7 @@ export function updateEnemies(g, dt, nowSec) {
                 for (let k = 0; k < count; k++) {
                     const a = (Math.PI * 2 * k) / count + nowSec * (1 + ph * 0.35);
                     const spd = 235 + ph * 22;
-                    g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, k % 2 === 0, (ph >= 2 && k % 3 === 0) ? 2 : 1);
+                    shoot(e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, k % 2 === 0, (ph >= 2 && k % 3 === 0) ? 2 : 1);
                 }
             }
         } else {
@@ -310,7 +337,7 @@ export function updateEnemies(g, dt, nowSec) {
                         e.fireTimer = 1.45;
                         for (let k = -2; k <= 2; k++) {
                             const a = Math.atan2(ny, nx) + k * 0.24;
-                            g.spawnEnemyBullet(e.x, e.y, Math.cos(a) * 240, Math.sin(a) * 240, true, k === 0 ? 2 : 1);
+                            shoot(e.x, e.y, Math.cos(a) * 240, Math.sin(a) * 240, true, k === 0 ? 2 : 1);
                         }
                     } else {
                         e.fireTimer = 2.05;
@@ -320,7 +347,11 @@ export function updateEnemies(g, dt, nowSec) {
             }
         }
 
-        if (e.kind !== "aphyl" && e.kind !== "chess_boss" && !isPrincessPart && (e.jumpOffset || 0) < 12) g.voxelMap.resolveCircleCollision(e, e.radius);
+        if (e.kind !== "aphyl" && e.kind !== "chess_boss" && !isPrincessPart && (e.jumpOffset || 0) < 12) {
+            const prevX = e.x, prevY = e.y;
+            g.voxelMap.resolveCircleCollision(e, e.radius);
+            if (e.statuses) checkEnemyWallSlam(g, e, prevX, prevY, onProcDmg);
+        }
         if (e.isAlly) {
             // Allied melee units damage hostile enemies on contact (NEVER harm the player!)
             if ((e.jumpOffset || 0) < 14 && (e.allyContactCd || 0) <= 0) {

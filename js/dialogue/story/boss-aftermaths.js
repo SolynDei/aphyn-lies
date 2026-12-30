@@ -63,12 +63,20 @@ export function getChessAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_confused",
                                 meta: "EL TABLERO // DUDA",
+                                voiceSrc: "assets/audio/voice/story/chess_aftermath_r1a.mp3",
+                                voiceDurationSec: 10.14,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "No tengo señal nítida al otro lado… solo un reflector encendido y un olor raro a madera vieja. Y una pista grabada en bucle que suena a aplausos."
                             },
                             {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_neutral",
                                 meta: "EL TABLERO // CONSEJO",
+                                voiceSrc: "assets/audio/voice/story/chess_aftermath_r1b.mp3",
+                                voiceDurationSec: 6.68,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Si alguna vez ves a alguien haciendo mucho ruido para no estar solo… escúchalo antes de juzgarlo."
                             }
                         ]
@@ -80,6 +88,10 @@ export function getChessAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_sad",
                                 meta: "EL TABLERO // ECO",
+                                voiceSrc: "assets/audio/voice/story/chess_aftermath_r2.mp3",
+                                voiceDurationSec: 9.12,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Tal vez porque los peones solo conocen una dirección: adelante. Hasta llegar al final del tablero… o hasta que alguien los detiene."
                             }
                         ]
@@ -91,6 +103,10 @@ export function getChessAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_happy",
                                 meta: "EL TABLERO // MARCHA",
+                                voiceSrc: "assets/audio/voice/story/chess_aftermath_r3.mp3",
+                                voiceDurationSec: 4.56,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Tómate tu tiempo para cruzar la puerta cuando quieras. Yo te sigo por el enlace."
                             }
                         ]
@@ -178,6 +194,10 @@ export function getTheaterAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_happy",
                                 meta: "EL GRAN TEATRO // ALIVIO",
+                                voiceSrc: "assets/audio/voice/story/theater_aftermath_r1.mp3",
+                                voiceDurationSec: 8.31,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Sí. Al final no quería ganar el duelo… solo no despedirse frente a puras sillas vacías. Y tú te quedaste hasta el cierre."
                             }
                         ]
@@ -189,6 +209,10 @@ export function getTheaterAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_serious",
                                 meta: "EL GRAN TEATRO // ADVERTENCIA",
+                                voiceSrc: "assets/audio/voice/story/theater_aftermath_r2.mp3",
+                                voiceDurationSec: 9.97,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "A partir de aquí el aire huele a ozono y estática. Prométeme que si algo empieza a sentirse demasiado real… no te sueltes de mi señal."
                             }
                         ]
@@ -200,6 +224,10 @@ export function getTheaterAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_neutral",
                                 meta: "EL GRAN TEATRO // SIEMPRE",
+                                voiceSrc: "assets/audio/voice/story/theater_aftermath_r3.mp3",
+                                voiceDurationSec: 5.39,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Cuando quieras cruzar al fondo, ahí estaré. Sin máscaras, sin altavoz."
                             }
                         ]
@@ -285,6 +313,10 @@ export function getDeuxAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_neutral",
                                 meta: "PLAZA 04:17 // MEMORIA",
+                                voiceSrc: "assets/audio/voice/story/deux_aftermath_r1.mp3",
+                                voiceDurationSec: 6.89,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "Sí… al menos se apagó mirando un cielo de verdad, sin pantallas mintiéndole. Eso ya vale mucho."
                             }
                         ]
@@ -296,6 +328,10 @@ export function getDeuxAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_serious",
                                 meta: "PLAZA 04:17 // JUNTO A TI",
+                                voiceSrc: "assets/audio/voice/story/deux_aftermath_r2.mp3",
+                                voiceDurationSec: 9.84,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "No del todo. Pero si tengo que cruzar el último umbral… prefiero cruzarlo contigo que volver a quedarme sola mirando el reloj en 04:17."
                             }
                         ]
@@ -307,6 +343,10 @@ export function getDeuxAftermathSaphyDialogue(save = null, talked = false) {
                                 speaker: "SAPHYNIEL",
                                 portrait: "saphy_happy",
                                 meta: "PLAZA 04:17 // CALMA",
+                                voiceSrc: "assets/audio/voice/story/deux_aftermath_r3.mp3",
+                                voiceDurationSec: 6.44,
+                                voiceVol: 1.12,
+                                radioStatic: false,
                                 text: "…Me encanta cómo suena eso. Tómate todo el tiempo que necesites. La puerta no se va a ningún lado."
                             }
                         ]

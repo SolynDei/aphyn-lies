@@ -15,6 +15,7 @@ import {
     getBestiaryEntryState,
     getBestiaryDefeatCount,
     getBestiaryProgress,
+    getZoneBestiaryProgress,
     markEnemySeen,
     markEnemyDefeated,
     unlockAllBestiaryEntries,
@@ -131,7 +132,7 @@ test("Bestiary 3-state transitions, defeat counters, and bosses wing rules work 
     // Stats ranges & unlock/reset helpers
     const pStats = computeBestiaryStats("pilot_sniper", 1);
     assert.ok(pStats.hpMax >= pStats.hpMin && pStats.hpMin > 0);
-    assert.equal(pStats.hackResistance, Math.round(pStats.hpAtLevel * 1.5));
+    assert.equal(pStats.hackResistance, Math.max(40, Math.round(10 + 9.5 * Math.sqrt(pStats.hpAtLevel))));
 
     const prog = getBestiaryProgress(save);
     assert.equal(prog.total, ALL_BESTIARY_ENTRIES.length);
@@ -208,14 +209,15 @@ test("Bestiary door sits inside Armería, integrates seamlessly inside Refugio &
     assert.equal(door.propKind, "sealed_gate");
     assert.equal(door.horizontal, true);
 
-    // Expanded Armory holds all 7 real weapon pedestals (incl. Saphyros & Bufanda Real) & 7 skill pedestals inside 472..1152 mat!
+    // Expanded Armory holds all 8 real weapon pedestals (incl. Saphyros, Bufanda Real & Interceptor) & 7 skill pedestals inside 472..1152 mat!
     const wepPeds = g.stations.filter((s) => s.propKind === "armory_weapon");
     const skPeds = g.stations.filter((s) => s.propKind === "armory_skill");
-    assert.equal(wepPeds.length, 7);
+    assert.equal(wepPeds.length, 8);
     assert.equal(skPeds.length, 7);
     assert.equal(wepPeds.filter((s) => s.mysterySlot).length, 0);
     assert.ok(wepPeds.some((s) => s.id === "ped_wep_saphyros" && !s.unlocked && !s.mysterySlot));
     assert.ok(wepPeds.some((s) => s.id === "ped_wep_scarf" && !s.unlocked && !s.mysterySlot));
+    assert.ok(wepPeds.some((s) => s.id === "ped_wep_interceptor" && !s.unlocked && !s.mysterySlot));
     for (const ped of [...wepPeds, ...skPeds]) {
         assert.ok(ped.x >= 472 && ped.x <= 1152, `Pedestal ${ped.id} out of mat bounds: ${ped.x}`);
     }
@@ -288,6 +290,44 @@ test("Bestiary door sits inside Armería, integrates seamlessly inside Refugio &
         drawStationProp(mockCtx, st, 1.0, {});
         assert.equal(depth, before, `drawStationProp leaked save/restore on ${st.id}`);
     }
+
+    // Multi-enemy sparring round (×2 and ×3) spawns symmetrically in central ring and finishes cleanly when ALL fall!
+    markEnemyDefeated(save, "chess_pawn");
+    enterBestiaryRoom(g);
+    assert.equal(startBestiaryDuel(g, "chess_pawn", 1, 3), true);
+    assert.equal(g.bestiary.duelEnemies.length, 3);
+    assert.equal(g.bestiary.duelWaveCount, 3);
+    assert.equal(g.enemies.filter((e) => e.isBestiaryDuel).length, 3);
+    // Kill first enemy -> round stays active with 2 left!
+    g.bestiary.duelEnemies[0].hp = 0;
+    updateBestiaryTick(g, 0.016);
+    assert.equal(g.bestiary.duelEnemies.length, 2);
+    assert.ok(g.bestiary.duelEnemy && g.bestiary.duelEnemy.hp > 0);
+    // Kill remaining 2 -> round completes cleanly!
+    for (const e of g.bestiary.duelEnemies) e.hp = 0;
+    updateBestiaryTick(g, 0.016);
+    assert.equal(g.bestiary.duelEnemy, null);
+    assert.equal(g.bestiary.duelEnemies.length, 0);
+    assert.match(g.ui.lastToast || "", /Ronda ×3 completada/i);
+
+    // Zone Trophy plaques reflect 100% completion per zone (Zone 3 excludes sealed Aphyn so all 3 are earnable today!)
+    resetBestiaryEntries(save);
+    assert.equal(getZoneBestiaryProgress(save, 1).complete, false);
+    for (const entry of ALL_BESTIARY_ENTRIES.filter((e) => e.zone === 1)) {
+        markEnemyDefeated(save, entry.kind);
+    }
+    assert.equal(getZoneBestiaryProgress(save, 1).complete, true);
+    assert.equal(getZoneBestiaryProgress(save, 2).complete, false);
+    for (const entry of ALL_BESTIARY_ENTRIES.filter((e) => e.zone === 3 && e.kind !== "aphyl")) {
+        markEnemyDefeated(save, entry.kind);
+    }
+    assert.equal(getZoneBestiaryProgress(save, 3).complete, true);
+    enterRefugio(g, false, false);
+    const plaques = g.stations.filter((s) => s.propKind === "armory_trophy");
+    assert.equal(plaques.length, 3);
+    assert.equal(plaques.find((s) => s.id === "trophy_bestiary_z1").complete, true);
+    assert.equal(plaques.find((s) => s.id === "trophy_bestiary_z2").complete, false);
+    assert.equal(plaques.find((s) => s.id === "trophy_bestiary_z3").complete, true);
 
     const mainSrc = fs.readFileSync(path.resolve("js/main.js"), "utf8");
     assert.match(mainSrc, /enterRefugio\([^)]*opts\s*=\s*null\)\s*\{\s*enterRefugio\(this,\s*triggerDialogue,\s*withReconstruct,\s*opts\)/);

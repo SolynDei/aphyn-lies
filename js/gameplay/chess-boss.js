@@ -16,8 +16,8 @@ export function createChessBoss(floor = 1, events = null) {
     const startCol = 0;
     const penultRow = BOSS_MIN_ROW + 1; // Penultimate top square (-3 -> y = -160)
     const pos = tileToWorld(startCol, penultRow);
-    const phase1Hp = (floor === 1 ? 165 : 215) * HP_PER_HEART;
-    const phase2Hp = (floor === 1 ? 210 : 275) * HP_PER_HEART;
+    const phase1Hp = (floor === 1 ? 130 : 170) * HP_PER_HEART;
+    const phase2Hp = (floor === 1 ? 170 : 220) * HP_PER_HEART;
 
     events?.emit("boss:letterbox", { active: true });
 

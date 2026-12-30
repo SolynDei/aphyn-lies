@@ -46,6 +46,26 @@ export function drawBullets(ctx, bullets, nowSec) {
             ctx.restore();
             continue;
         }
+        if (b.friendly && b.isInterceptorShot) {
+            const ang = Math.atan2(b.vy, b.vx);
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(ang);
+            const isCrit = Boolean(b.isCritShot);
+            const wake = ctx.createLinearGradient(-19, 0, 7, 0);
+            wake.addColorStop(0, "rgba(184, 13, 45, 0)");
+            wake.addColorStop(1, b.familyGlow || "rgba(255, 38, 68, 0.72)");
+            ctx.fillStyle = wake;
+            ctx.fillRect(-19, -2.0, 25, 4.0);
+            ctx.fillStyle = "#08090d";
+            ctx.fillRect(-5, -2.6, 13, 5.2);
+            ctx.fillStyle = isCrit ? "#ffe88e" : (b.familyTint || "#ff2644");
+            ctx.fillRect(-4, -1.6, 11, 3.2);
+            ctx.fillStyle = "#ffdbe0";
+            ctx.fillRect(2, -1.0, 5, 2.0);
+            ctx.restore();
+            continue;
+        }
         if (b.friendly && b.weaponId === "pulse") {
             const ang = Math.atan2(b.vy, b.vx);
             ctx.save();

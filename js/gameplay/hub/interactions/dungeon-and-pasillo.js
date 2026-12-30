@@ -58,7 +58,7 @@ export function tryInteractDungeonStation(g, st) {
         maybeDropZoneSkillPart(g, st.x, st.y, false, {
             fromChest: true, angle: -Math.PI * 0.5, popSpeed: 98, vz: 230, launchDelay: 0.24, delay: 1.18
         });
-        openBoonPicker(g);
+        openBoonPicker(g, null, { source: "module" });
         return true;
     }
     if (st.id === "dng_shop") {
@@ -100,7 +100,7 @@ export function tryInteractDungeonStation(g, st) {
                     st.blessingClaimed = true;
                     st.label = "HABLAR CON SAPHYNIEL";
                     g.saveRunCheckpoint();
-                });
+                }, { source: "saphy" });
             } : null,
             { inPerson: true }
         );
@@ -157,7 +157,7 @@ export function tryInteractDungeonStation(g, st) {
         });
         openBoonPicker(g, () => {
             if (rm) startMonolithChallenge(g, rm);
-        });
+        }, { source: "lunar" });
         return true;
     }
     if (st.id && st.id.startsWith("dng_rest_heal_")) {
@@ -281,7 +281,7 @@ export function tryInteractDungeonStation(g, st) {
                 g.syncHUD?.(true);
                 g.syncCrtVisibility?.();
                 if (typeof g.saveRunCheckpoint === "function") g.saveRunCheckpoint();
-                openBoonPicker(g);
+                openBoonPicker(g, null, { source: "module" });
             };
             if (typeof g.runStageTransition === "function") {
                 g.runStageTransition(
@@ -339,7 +339,7 @@ export function tryInteractPasilloStation(g, st) {
                 openBoonPicker(g, () => {
                     ps.boonClaimed = true; st.label = "HABLAR CON SAPHYNIEL";
                     g.saveRunCheckpoint(null, null, true);
-                });
+                }, { source: "saphy" });
             } : null,
             { inPerson: true }
         );
@@ -354,7 +354,7 @@ export function tryInteractPasilloStation(g, st) {
         openBoonPicker(g, () => {
             st.claimed = true; st.label = "AGOTADA";
             g.saveRunCheckpoint(null, null, true);
-        });
+        }, { source: "lunar" });
         return true;
     }
     if (st.id === "pasillo_reward") {

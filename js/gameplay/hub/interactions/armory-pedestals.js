@@ -4,8 +4,31 @@ import { persistSave } from "../../../core/save.js";
 import { WEAPONS_REGISTRY, SKILLS_REGISTRY, canUnlockWeaponInZone } from "../../../data/catalog.js";
 import { unlockNewAchievements } from "../../../data/achievements.js";
 import { rebuildRefugioStations } from "../refugio.js";
+import { getZoneBestiaryProgress, getBestiaryEntryState } from "../../bestiary-room.js";
+import { ENEMY_REGISTRY } from "../../../data/enemies-config.js";
 
 export function tryInteractArmoryPedestal(g, st) {
+    if (st.propKind === "armory_trophy") {
+        const zp = getZoneBestiaryProgress(g.save, st.zone || 1);
+        g.audio?.playSfx?.(zp.complete ? "crystal" : "holo_select");
+        if (zp.complete) g.r2d?.spawnRing?.(st.x, st.y, st.accent || "#ffe88e", 66);
+        const missingTxt = zp.missing.map((m) => {
+            const name = getBestiaryEntryState(g.save, m.kind) === "unseen"
+                ? "???"
+                : (ENEMY_REGISTRY[m.kind]?.name || m.kind);
+            return m.state === "seen" ? `${name} (visto)` : name;
+        }).join(", ");
+        const body = zp.complete
+            ? `Placa consagrada al 100% en la Armería del Relicario. Registraste y derrotaste los ${zp.total} especímenes de ${zp.name} (${zp.totalKills} bajas acumuladas).${zp.sealedNote ? ` ${zp.sealedNote}` : ""}`
+            : `Progreso de ${zp.name}: ${zp.defeated}/${zp.total} registros derrotados (${zp.seen}/${zp.total} avistados). Pendientes: ${missingTxt}.${zp.sealedNote ? ` ${zp.sealedNote}` : ""}`;
+        g.ui?.showVN?.([{
+            speaker: "OBSERVACIÓN",
+            portrait: "none",
+            meta: `ARMERÍA // ${zp.code} (${zp.complete ? "100%" : `${zp.defeated}/${zp.total}`})`,
+            text: body
+        }], `TROFEO // ${zp.name}`);
+        return true;
+    }
     if (st.mysterySlot) {
         g.audio?.beep?.(260, 0.05, "triangle", 0.025);
         g.ui.showVN([{
@@ -100,11 +123,14 @@ function interactWeaponPedestal(g, weaponId, st) {
 
     if (wep.specialUnlock) {
         g.audio?.playSfx?.("ui_error");
+        const slotDesc = wep.id === "saphyros"
+            ? "un alineador óptico de fase"
+            : "un armamento sellado";
         g.ui?.showVN?.([{
             speaker: "OBSERVACIÓN",
             portrait: "none",
             meta: `ARMERÍA // ${wep.name.toUpperCase()}`,
-            text: `Un pedestal sellado para el alineador óptico de fase. Pista de desbloqueo: ${wep.unlockHint || "requiere una reliquia única."}`
+            text: `Un pedestal sellado para ${slotDesc}. Pista de desbloqueo: ${wep.unlockHint || "requiere una reliquia única."}`
         }], `ARMERÍA // ${wep.name.toUpperCase()}`);
         return;
     }

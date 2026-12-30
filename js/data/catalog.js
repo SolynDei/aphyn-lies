@@ -3,6 +3,11 @@
 
 import { computePactProfile } from "./pacts.js";
 import { getDifficultySpec } from "./difficulty.js";
+import { COMMON_GIFT_CATALOG, COMMON_GIFT_IDS, rollCommonGiftId } from "./common-gifts.js";
+import { computeEscotillaRunBonuses } from "./escotilla.js";
+import { MEMORY_GIFT_GOLD_COST, MEMORY_GIFT_FLOWER_COST } from "./m3r-shop.js";
+
+export { COMMON_GIFT_CATALOG, COMMON_GIFT_IDS, rollCommonGiftId };
 
 export const WEAPONS_REGISTRY = {
     pulse: {
@@ -153,6 +158,35 @@ export const WEAPONS_REGISTRY = {
         flowerCost: 8,
         unlockZone: 2,
         unlockHint: "Exclusiva de Zona 2: alcanza El Gran Teatro (8 Flores)",
+        unlockedByDefault: false
+    },
+    interceptor: {
+        id: "interceptor",
+        name: "Interceptor MK. 02-B",
+        shortName: "INTERCEPTOR",
+        tag: "ARMA // MINIGUN · A.PHEM",
+        desc: "Módulo rotativo oculto de Saphyniel. Ráfagas ligeras de alta cadencia y bajo proc que acumulan A.PHEM (al 100% rompe escudos, silencia disparos y borra balas enemigas). M2 «Viraje 02-B»: cerca gira 180° a la espalda con parálisis en cámara lenta; lejos activa camuflaje y buff de emboscada de 1 s tras atacar.",
+        isInterceptor: true,
+        damage: 6,
+        fireInterval: 0.072,
+        bulletSpeed: 640,
+        spread: 0.09,
+        closeRange: 195,
+        m2Cooldown: 3.2,
+        stealthDur: 3.2,
+        ambushDur: 1.0,
+        ambushMult: 0.55,
+        aphemPerHit: 8,
+        aphemBurstDmg: 32,
+        aphemRadius: 110,
+        pellets: 1,
+        pierce: 0,
+        wallCarveR: 11,
+        radius: 2.9,
+        flowerCost: 0,
+        unlockZone: 3,
+        specialUnlock: "modulo_interceptor",
+        unlockHint: "Entrega el Módulo Interceptor MK. 02-B (único · M3R en Zona 3) a Saphyniel",
         unlockedByDefault: false
     }
 };
@@ -314,6 +348,8 @@ export const GIFT_CATALOG = {
     cinta_blanca: {
         id: "cinta_blanca",
         name: "Cinta Blanca",
+        tier: "memory",
+        sprite: "gift_cinta_blanca",
         hearts: 1,
         instability: 4,
         portrait: "neutral",
@@ -323,6 +359,8 @@ export const GIFT_CATALOG = {
     lentes_lab: {
         id: "lentes_lab",
         name: "Lentes de Laboratorio",
+        tier: "memory",
+        sprite: "gift_lentes_lab",
         hearts: 2,
         instability: 7,
         portrait: "actually",
@@ -332,6 +370,8 @@ export const GIFT_CATALOG = {
     flor_cristal: {
         id: "flor_cristal",
         name: "Flor de Cristal",
+        tier: "memory",
+        sprite: "gift_flor_cristal",
         hearts: 2,
         instability: 5,
         portrait: "surprised",
@@ -341,6 +381,8 @@ export const GIFT_CATALOG = {
     reloj_roto: {
         id: "reloj_roto",
         name: "Reloj Detenido",
+        tier: "memory",
+        sprite: "gift_reloj_roto",
         hearts: 3,
         instability: 8,
         portrait: "sad",
@@ -350,6 +392,8 @@ export const GIFT_CATALOG = {
     traje_gancho: {
         id: "traje_gancho",
         name: "Atuendo en el Gancho",
+        tier: "memory",
+        sprite: "gift_traje_gancho",
         hearts: 2,
         instability: 6,
         portrait: "confused",
@@ -359,16 +403,33 @@ export const GIFT_CATALOG = {
     llave_alada: {
         id: "llave_alada",
         name: "Llave Alada",
+        tier: "unique",
+        sprite: "gift_llave_alada",
         unique: true,
         hearts: 3,
         instability: 10,
         portrait: "surprised",
         desc: "Una llave de marfil y oro con dos alas talladas y un prisma de zafiro sintético en el eje. Abre el seguro de último recurso junto a la consola principal.",
         reaction: "…Esa llave llevaba sellada desde antes de que despertaras. Ven a la consola, piloto. Si vamos a abrirla, será contigo."
-    }
+    },
+    modulo_interceptor: {
+        id: "modulo_interceptor",
+        name: "Módulo Interceptor MK. 02-B",
+        tier: "unique",
+        sprite: "gift_modulo_interceptor",
+        unique: true,
+        hearts: 3,
+        instability: 10,
+        portrait: "serious",
+        desc: "Un cartucho blindado de carmesí y oro con el sello del protocolo A.PHEM. Desbloquea el módulo rotativo Interceptor en la Armería.",
+        reaction: "…MK. 02-B. Pensé que había enterrado este núcleo junto al antiguo protocolo A.PHEM. Pásalo por la escotilla, piloto… si vas a empuñarlo, úsalo antes de que te encuentren."
+    },
+    ...COMMON_GIFT_CATALOG
 };
 
 export const GIFT_IDS = Object.keys(GIFT_CATALOG);
+export const MEMORY_GIFT_IDS = GIFT_IDS.filter((id) => GIFT_CATALOG[id]?.tier === "memory");
+export const UNIQUE_GIFT_IDS = GIFT_IDS.filter((id) => GIFT_CATALOG[id]?.tier === "unique");
 export const RANDOM_GIFT_IDS = GIFT_IDS.filter((id) => !GIFT_CATALOG[id]?.unique);
 
 export const EXPLORE_SPEED_STEP = 0.06;
@@ -436,15 +497,19 @@ export function createBaseRunStats(save, opts = {}) {
     const lightRank = forceNightVision ? 4 : Math.max(0, Math.min(4, Math.floor(num(up.light))));
     const radarRank = forceNightVision ? 0 : Math.max(0, Math.min(4, Math.floor(num(up.radar))));
     const hasNightVision = Boolean(forceNightVision) || (lightRank >= 4 && radarRank >= 4 && num(up.nightVision) >= 1);
+    const esc = computeEscotillaRunBonuses(safeSave);
     const radarIntArr = [0, 2.2, 1.75, 1.35, 1.0];
     const pact = computePactProfile(safeSave);
     const diff = getDifficultySpec(safeSave.difficulty);
     const baseHalo = lightHaloScale[lightRank] ?? 140;
     const baseDark = lightDarkScale[lightRank] ?? 0.90;
 
+    const effMaxHp = maxHp + Math.round(esc.bonusMaxHp * hpScale);
+    const effCdMult = skillCdFactor * esc.cdFactor;
+
     const out = {
-        hp: maxHp,
-        maxHp,
+        hp: effMaxHp,
+        maxHp: effMaxHp,
         tookDamage: false,
         kills: 0,
         elapsedSec: 0,
@@ -464,41 +529,75 @@ export function createBaseRunStats(save, opts = {}) {
         pactBossHpMult: pact.bossHpMult * diff.bossHpMult,
         pactEnemyHaste: pact.enemyHaste * diff.enemyHaste,
         pactExtraFoe: pact.extraFoe + diff.extraFoe,
-        damageMult: (1 + dmgLvl * COMBAT_PERM_TUNING.damagePerLvl) * (hasBribe ? 1.25 : 1),
-        fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, fireRateLvl),
-        moveSpeed: Math.round(baseMoveSpeed * (1 + moveSpdLvl * 0.085)),
-        offCdMult: skillCdFactor,
-        defCdMult: skillCdFactor,
+        damageMult: (1 + dmgLvl * COMBAT_PERM_TUNING.damagePerLvl + esc.damageBonus) * (hasBribe ? 1.25 : 1),
+        fireRateMult: Math.pow(COMBAT_PERM_TUNING.fireRateFactor, fireRateLvl) * esc.fireRateFactor,
+        moveSpeed: Math.round(baseMoveSpeed * (1 + moveSpdLvl * 0.085 + esc.moveSpeedPct)),
+        offCdMult: effCdMult,
+        defCdMult: effCdMult,
         railDmgMult: 1,
         shieldDurBonus: 0,
-        accuracyFactor: Math.max(0.06, 1 - accLvl * 0.185),
+        accuracyFactor: Math.max(0.06, (1 - accLvl * 0.185) * esc.spreadMult),
         accuracyRank: accLvl,
-        spreadTighten: Math.max(0.58, 1 - accLvl * 0.08),
-        bonusProjectiles: amtLvl,
-        projSpeedMult: 1 + projSpdLvl * COMBAT_PERM_TUNING.projSpeedPerLvl,
-        bonusPierce: pierceLvl,
-        homingRate: COMBAT_PERM_TUNING.homingLevels[homingLvl] || 0,
+        spreadTighten: Math.max(0.45, (1 - accLvl * 0.08) * esc.spreadMult),
+        bonusProjectiles: amtLvl + esc.bonusProjectiles,
+        projSpeedMult: 1 + projSpdLvl * COMBAT_PERM_TUNING.projSpeedPerLvl + esc.projSpeedBonus,
+        bonusPierce: pierceLvl + esc.bonusPierce,
+        homingRate: (COMBAT_PERM_TUNING.homingLevels[homingLvl] || 0) + esc.homingRate,
         homingRank: homingLvl,
-        allyDamageMult: 1 + homingLvl * COMBAT_PERM_TUNING.allyDmgPerLvl,
-        bonusIFrames: armorLvl * COMBAT_PERM_TUNING.armorIFrames,
+        allyDamageMult: 1 + homingLvl * COMBAT_PERM_TUNING.allyDmgPerLvl + esc.allyEchoBonus,
+        bonusIFrames: armorLvl * COMBAT_PERM_TUNING.armorIFrames + esc.bonusIFrames,
         armorRank: armorLvl,
-        armorReduction: armorLvl * COMBAT_PERM_TUNING.armorPerLvl,
+        armorReduction: armorLvl * COMBAT_PERM_TUNING.armorPerLvl + esc.bonusArmor,
         lightRank,
         lightHaloR: forceNightVision ? 420 : Math.round(baseHalo * pact.lightHaloMult * diff.lightHaloMult),
         lightOuterHalf: forceNightVision ? 1.0 : (lightConeScale[lightRank] ?? 0.47),
         lightDarkAlpha: forceNightVision ? 0 : Math.max(0.55, Math.min(0.96, baseDark + pact.darkBonus + diff.darkBonus)),
         lightBoostAlpha: forceNightVision ? 0 : (0.16 + lightRank * 0.02),
         nightVision: hasNightVision,
+        siluetaEnabled: !forceNightVision && esc.siluetaEnabled,
         radarRank,
         radarRange: forceNightVision ? 0 : (radarRangeScale[radarRank] ?? 0),
         radarInterval: forceNightVision ? 2 : (radarIntArr[radarRank] ?? 2),
         boons: hasBribe ? ["Soborno +25%"] : [],
         boonFamilies: [],
+        boonRoles: [],
         synergies: [],
+        runChips: {},
+        rareConversions: [],
+        sobrepesoActive: false,
+        sobrepesoProgress: {},
+        escotillaRoomClearHeal: esc.roomClearHeal,
+        escotillaMultiStatusDmgBonus: esc.multiStatusDmgBonus,
+        escotillaFirstHitDmgBonus: esc.firstHitDmgBonus,
+        escotillaRerolls: esc.rerolls,
+        rarityLuckBonus: esc.rarityLuckBonus,
+        escotillaRevivePct: esc.revivePct,
+        escotillaReviveUsed: false,
         weaponMod: null,
+        weaponAspect: null,
+        weaponModules: [],
         skillMod: null,
-        critChance: 0,
+        skillNodes: {},
+        critChance: esc.critBonus,
+        critDmgBonus: 0,
         voltChainRank: 0,
+        knockbackMult: 1,
+        oxidoDmgMult: 1,
+        echoDmgMult: 1 + esc.allyEchoBonus,
+        slamDmgMult: 1,
+        dashVoltDmg: 0,
+        dashSlamDmg: 0,
+        dashHasteBonus: 0,
+        dashHasteTimer: 0,
+        siphonIcd: 0,
+        secondFallEchoes: [],
+        cryoBonusActive: false,
+        oxidoShredActive: false,
+        brumaAmpActive: false,
+        extraLinkTargets: 0,
+        linkShareBonus: 0,
+        blastRadiusMult: 1,
+        blastDmgMult: 1,
         shieldReflectBuff: 0,
         empMendUsedRoom: null
     };
@@ -533,14 +632,32 @@ export function createBaseRunStats(save, opts = {}) {
         }
         if (!Number.isFinite(p.hp)) out.hp = out.maxHp;
 
-        for (const k of ["tookDamage", "minigameDoneThisRun", "_saphyDeuxBuffApplied"]) {
+        for (const k of ["tookDamage", "minigameDoneThisRun", "_saphyDeuxBuffApplied", "sobrepesoActive", "escotillaReviveUsed"]) {
             if (typeof p[k] === "boolean") out[k] = p[k];
         }
-        for (const k of ["boons", "boonFamilies", "synergies", "pactIds"]) {
+        for (const k of ["boons", "boonFamilies", "boonRoles", "synergies", "pactIds", "rareConversions"]) {
             if (Array.isArray(p[k])) out[k] = [...p[k]];
         }
+        if (p.sobrepesoProgress && typeof p.sobrepesoProgress === "object") out.sobrepesoProgress = { ...p.sobrepesoProgress };
+        if (p.runChips && typeof p.runChips === "object") out.runChips = { ...p.runChips };
+        for (const k of ["critDmgBonus", "knockbackMult", "oxidoDmgMult", "echoDmgMult", "slamDmgMult", "dashVoltDmg", "dashSlamDmg", "dashHasteBonus", "extraLinkTargets", "linkShareBonus", "blastRadiusMult", "blastDmgMult"]) {
+            if (Number.isFinite(p[k])) out[k] = p[k];
+        }
+        for (const k of ["cryoBonusActive", "oxidoShredActive", "brumaAmpActive"]) {
+            if (typeof p[k] === "boolean") out[k] = p[k];
+        }
         if (typeof p.weaponMod === "string") out.weaponMod = p.weaponMod;
+        if (typeof p.weaponAspect === "string") out.weaponAspect = p.weaponAspect;
+        else if (out.weaponMod) out.weaponAspect = out.weaponMod;
+        if (Array.isArray(p.weaponModules)) out.weaponModules = [...p.weaponModules];
         if (typeof p.skillMod === "string") out.skillMod = p.skillMod;
+        if (p.skillNodes && typeof p.skillNodes === "object") {
+            const cleaned = {};
+            for (const [k, v] of Object.entries(p.skillNodes)) {
+                if (Array.isArray(v)) cleaned[k] = [...v];
+            }
+            out.skillNodes = cleaned;
+        }
         if (p.empMendUsedRoom !== undefined) out.empMendUsedRoom = p.empMendUsedRoom;
         if (p.intermissionGuests && typeof p.intermissionGuests === "object") out.intermissionGuests = p.intermissionGuests;
         if (p.blackBoxesRead && typeof p.blackBoxesRead === "object") out.blackBoxesRead = p.blackBoxesRead;
@@ -735,16 +852,6 @@ export const PERMANENT_UPGRADES = [
     }
 ];
 
-// Simple, clean stat upgrades (no rarity tiers yet — direct tactical impact!)
-export const BOONS_CATALOG = [
-    { id: "dmg_up", tag: "MEJORA // DAÑO", title: "+20% Daño", desc: "Aumenta un 20% el daño de tu arma principal y habilidades.", apply(run) { run.damageMult += 0.20; } },
-    { id: "cd_down", tag: "MEJORA // RECARGA", title: "-18% Cooldown", desc: "Reduce un 18% el tiempo de recarga de cualquier habilidad equipada.", apply(run) { run.offCdMult *= 0.82; run.defCdMult *= 0.82; } },
-    { id: "rate_up", tag: "MEJORA // CADENCIA", title: "+18% Cadencia", desc: "Disparas tu arma principal un 18% más rápido.", apply(run) { run.fireRateMult *= 0.82; } },
-    { id: "spd_up", tag: "MEJORA // MOTOR", title: "+15% Velocidad", desc: "Aumenta la velocidad de movimiento por habitaciones y canales.", apply(run) { run.moveSpeed = Math.round(run.moveSpeed * 1.15); } },
-    { id: "heal_hp", tag: "MEJORA // CHASIS", title: "+20 Vida Máxima", desc: "Aumenta +20 de vida máxima (+1 corazón) y repara 20 de vida al instante.", apply(run) { run.maxHp += 20; run.hp = Math.min(run.maxHp, run.hp + 20); } },
-    { id: "skill_amp", tag: "MEJORA // POTENCIA", title: "+25% Poder de Habilidad", desc: "Aumenta el daño o duración de tu habilidad equipada y da +15 Oro.", apply(run) { run.railDmgMult += 0.25; run.shieldDurBonus += 0.30; run.gold += 15; } }
-];
-
 export const SHOP_TACTICAL_POOL = [
     {
         id: "shop_heal",
@@ -787,8 +894,12 @@ export const SHOP_TACTICAL_POOL = [
 export function buildPasilloShopStock(shopMult = 1) {
     const mult = (Number.isFinite(Number(shopMult)) && Number(shopMult) > 0) ? Number(shopMult) : 1;
     const shuffled = [...SHOP_TACTICAL_POOL].sort(() => Math.random() - 0.5).slice(0, 2);
-    const giftId = RANDOM_GIFT_IDS[(Math.random() * RANDOM_GIFT_IDS.length) | 0];
+    const isMemoryRoll = Math.random() < 0.35;
+    const pool = isMemoryRoll ? MEMORY_GIFT_IDS : COMMON_GIFT_IDS;
+    const giftId = pool[(Math.random() * pool.length) | 0];
     const g = GIFT_CATALOG[giftId];
+    const isMem = g?.tier === "memory";
+    const baseCost = isMem ? MEMORY_GIFT_GOLD_COST : (g?.costGold || 28);
     return [
         { ...shuffled[0], cost: Math.round(shuffled[0].cost * mult), sold: false },
         { ...shuffled[1], cost: Math.round(shuffled[1].cost * mult), sold: false },
@@ -796,12 +907,19 @@ export function buildPasilloShopStock(shopMult = 1) {
             id: `shop_gift_${giftId}`,
             isGift: true,
             giftId,
-            title: `Paquete Sellado (${g.name})`,
-            cost: Math.round(46 * mult),
+            giftTier: g?.tier || "common",
+            sprite: g?.sprite || "gift",
+            title: isMem ? `Reliquia: ${g.name}` : `Detalle: ${g.name}`,
+            cost: Math.round(baseCost * mult),
+            ...(isMem ? { flowerCost: MEMORY_GIFT_FLOWER_COST } : {}),
             sold: false,
-            robotPitch: "Psst... entrega discreta para tu compartimento oculto. Nadie aquí notará qué guardas.",
-            saphyReact: "¿Qué le acabas de vender tan bajito, chatarra? ...Qué discreto.",
-            saphyPortrait: "neutral",
+            robotPitch: isMem
+                ? "Psst... reliquia especial de Objetos Perdidos. Esto sí guarda historia."
+                : `Un detalle para el Refugio (${g?.buff?.shortTag || "buff"}). Bueno, bonito y discreto.`,
+            saphyReact: isMem
+                ? "¿Dónde sacaste algo tan viejo, chatarra? …Tráemelo con cuidado."
+                : "¿Más chucherías para la consola? …Igual gracias, piloto.",
+            saphyPortrait: isMem ? "surprised" : "neutral",
             apply(run, save) { save.gifts.push(giftId); }
         }
     ];

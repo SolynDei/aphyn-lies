@@ -102,6 +102,17 @@ export function playSfxGroup(audio, ctx, sfx, name, now, v, opts) {
             }
             break;
         }
+        case "saphyros_tip_crit": {
+            // Razor golden crystal harmonic sweet-spot ping when landing a lethal tip hit!
+            const ov = Boolean(opts.overcharged);
+            const p = randRange(0.98, 1.04);
+            playNoiseAt(ctx, sfx, 0.036, ov ? 0.19 : 0.14, 5800 * p, now, "highpass", 1.8);
+            playToneAt(ctx, sfx, (ov ? 2093 : 1760) * p, 0.14, "triangle", ov ? 0.11 : 0.082, now, 1180 * p);
+            playCelestaAt(ctx, 2093.0 * p, 0.34, ov ? 0.10 : 0.078, sfx, now + 0.01, -0.14);
+            playCelestaAt(ctx, 2637.0 * p, 0.38, ov ? 0.095 : 0.070, sfx, now + 0.032, 0.14);
+            if (ov) playCelestaAt(ctx, 3136.0 * p, 0.44, 0.072, sfx, now + 0.056, 0);
+            break;
+        }
         case "saphyros_impact": {
             // Bullet slamming into floor/decking at end of vector: stone/metal thud + spall crunch + ricochet ZING!
             const ov = Boolean(opts.overcharged);
@@ -303,6 +314,45 @@ export function playSfxGroup(audio, ctx, sfx, name, now, v, opts) {
             chord.forEach((hz, i) => {
                 playCelestaAt(ctx, hz, isMax ? 0.72 : 0.42, isMax ? 0.072 : 0.056, sfx, now + 0.025 + i * 0.04, (i - 2) * 0.2);
             });
+            break;
+        }
+
+        // ==================== INTERCEPTOR MK. 02-B (MINIGUN & A.PHEM) ====================
+        case "shot_interceptor": {
+            const p = randRange(0.92, 1.11);
+            const ambush = Boolean(opts.ambush);
+            playNoiseAt(ctx, sfx, 0.026, ambush ? 0.092 : 0.058, (ambush ? 3600 : 2800) * p, now, "bandpass", 1.8, 1200 * p);
+            playToneAt(ctx, sfx, (ambush ? 420 : 320) * p, 0.042, "sawtooth", ambush ? 0.068 : 0.042, now, 110 * p);
+            playToneAt(ctx, sfx, (ambush ? 1680 : 1240) * p, 0.032, "triangle", ambush ? 0.038 : 0.020, now, 620 * p);
+            break;
+        }
+        case "aphem_burst": {
+            // Iconic crimson A.PHEM EMP bass-drop + shattered coil buzz + warning chime
+            audio.duckBrief(0.42, 0.34);
+            playNoiseAt(ctx, sfx, 0.075, 0.24, 5200, now, "highpass", 1.3, 1400);
+            playToneAt(ctx, sfx, 760, 0.34, "sawtooth", 0.11, now, 42);
+            playToneAt(ctx, sfx, 130, 0.38, "sine", 0.18, now, 28);
+            playNoiseAt(ctx, sfx, 0.24, 0.14, 1900, now + 0.03, "bandpass", 2.8, 360);
+            playToneAt(ctx, sfx, 1960, 0.14, "square", 0.042, now + 0.02, 480);
+            playCelestaAt(ctx, 1174.66, 0.28, 0.048, sfx, now + 0.04, 0);
+            break;
+        }
+        case "interceptor_flip": {
+            // Razor 180° whip-dash + time-freeze click + crimson blade flash
+            const p = randRange(0.96, 1.05);
+            audio.duckBrief(0.62, 0.20);
+            playNoiseAt(ctx, sfx, 0.14, 0.18, 1600 * p, now, "bandpass", 1.4, 5600 * p);
+            playToneAt(ctx, sfx, 280 * p, 0.12, "triangle", 0.09, now, 980 * p);
+            playToneAt(ctx, sfx, 1480 * p, 0.22, "sine", 0.072, now + 0.03, 440 * p);
+            playCelestaAt(ctx, 1760 * p, 0.26, 0.056, sfx, now + 0.045, 0.12);
+            break;
+        }
+        case "interceptor_stealth": {
+            // Silky optical cloak shimmer descending into sub-audible hum
+            playNoiseAt(ctx, sfx, 0.20, 0.095, 4200, now, "bandpass", 2.6, 680);
+            playToneAt(ctx, sfx, 880, 0.24, "sine", 0.055, now, 220);
+            playCelestaAt(ctx, 1318.5, 0.22, 0.034, sfx, now + 0.015, -0.15);
+            playCelestaAt(ctx, 659.25, 0.28, 0.038, sfx, now + 0.07, 0.15);
             break;
         }
         default:

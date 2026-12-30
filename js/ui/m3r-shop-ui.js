@@ -119,7 +119,11 @@ function setInspectDisplay(item = null) {
 
     if (item) {
         const isFl = item.currency === "flores";
+        const flCost = Number(item.flowerCost || 0);
         const curLbl = isFl ? (item.cost === 1 ? "FLOR" : "FLORES") : "ORO";
+        const priceSummary = flCost > 0
+            ? `${item.cost} ${curLbl} + ${flCost} ${flCost === 1 ? "FLOR" : "FLORES"}`
+            : `${item.cost} ${curLbl}`;
         if (tagEl) {
             tagEl.classList.remove("is-saphy");
             tagEl.textContent = item.sold ? "VENDIDO" : (item.isOffer ? "OFERTA -30%" : (item.rarityLabel || "ETIQUETA"));
@@ -128,10 +132,10 @@ function setInspectDisplay(item = null) {
         }
         if (titleEl) {
             titleEl.classList.remove("hidden");
-            titleEl.textContent = item.sold ? item.title : `${item.title} — ${item.cost} ${curLbl}`;
+            titleEl.textContent = item.sold ? item.title : `${item.title} — ${priceSummary}`;
         }
         const cameoNote = (activeCtx.saphyPresent && !item.sold)
-            ? (item.kind === "gift" ? activeCtx.hoverGiftNote : (item.isOffer ? activeCtx.hoverOfferNote : ""))
+            ? ((item.isMemory || item.isUnique) ? activeCtx.hoverGiftNote : (item.isOffer ? activeCtx.hoverOfferNote : ""))
             : "";
         bodyEl.textContent = cameoNote ? `${item.desc || ""} — Saphyniel: ${cameoNote}` : (item.desc || "");
     } else {
@@ -187,7 +191,8 @@ function updateGachaView(g) {
         if (activeCtx.lastPrize) {
             prizeEl.classList.remove("hidden");
             prizeEl.style.setProperty("--gp-col", activeCtx.lastPrize.color || "#ffe28a");
-            prizeEl.innerHTML = `<span class="m3r-gp-rar">${activeCtx.lastPrize.label}</span><strong>${activeCtx.lastPrize.finalTitle}</strong>`;
+            const pIcon = activeCtx.lastPrize.icon ? `${renderM3RItemSvg(activeCtx.lastPrize.icon, { size: 22 })} ` : "";
+            prizeEl.innerHTML = `<span class="m3r-gp-rar">${activeCtx.lastPrize.label}</span><strong>${pIcon}${activeCtx.lastPrize.finalTitle}</strong>`;
         } else {
             prizeEl.classList.add("hidden");
         }
@@ -265,27 +270,42 @@ function renderStall(g) {
     grid.innerHTML = items.map((it, idx) => {
         const spot = SHELF_SPOTS[idx] || SHELF_SPOTS[0];
         const isFl = it.currency === "flores";
-        const affordable = !it.sold && (isFl ? (g.save.flores || 0) >= it.cost : (g.run?.gold || 0) >= it.cost);
+        const flCost = Number(it.flowerCost || 0);
+        const affordable = !it.sold && (isFl
+            ? (g.save.flores || 0) >= it.cost
+            : ((g.run?.gold || 0) >= it.cost && (flCost <= 0 || (g.save.flores || 0) >= flCost)));
         const shortName = String(it.title || "")
-            .replace(/^(Sobre:\s*|Caja:\s*|Recuerdo:\s*)/i, "")
+            .replace(/^(Sobre:\s*|Caja:\s*|Recuerdo:\s*|Reliquia:\s*|Detalle:\s*)/i, "")
             .replace(/\s*\([^)]*\)\s*$/g, "")
             .trim();
         const fullLabel = String(it.title || shortName);
         const unit = isFl ? "FL." : "ORO";
+        const priceTxt = flCost > 0
+            ? `${it.isOffer ? `<s>${it.baseCost}</s> ` : ""}${it.cost} ${unit} + ${flCost} FL.`
+            : `${it.isOffer ? `<s>${it.baseCost}</s> ` : ""}${it.cost} ${unit}`;
+        const tierCls = it.sold ? "" : (it.isUnique ? " is-unique" : (it.isMemory ? " is-gift-memory" : (it.isCommonGift ? " is-gift-common" : "")));
+        const sparklesHtml = (!it.sold && (it.isUnique || it.isMemory))
+            ? `<span class="m3r-tier-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`
+            : "";
+        const badgePill = (!it.sold && (it.isUnique || it.isMemory))
+            ? `<span class="m3r-tier-pill ${it.isUnique ? "is-unique" : "is-memory"}">${it.isUnique ? "ÚNICA · 1/1" : "RECUERDO · CG"}</span>`
+            : (!it.sold && it.isCommonGift ? `<span class="m3r-tier-pill is-common">DETALLE</span>` : "");
         const tagHtml = it.sold
             ? `<div class="m3r-tag-label is-sold"><span>${it.cost === 0 ? "COMPLETO" : "VENDIDO"}</span></div>`
             : `<div class="m3r-tag-label${affordable ? "" : " is-broke"}" style="--m3r-rar:${it.rarityColor || "#e5c97a"}">
                 <span class="m3r-tag-pin"></span>
                 <span class="m3r-tag-name">${shortName}</span>
-                <span class="m3r-tag-price">${it.isOffer ? `<s>${it.baseCost}</s> ` : ""}${it.cost} ${unit}</span>
+                <span class="m3r-tag-price">${priceTxt}</span>
                </div>`;
 
         return `
-            <button type="button" class="m3r-shelf-item is-${spot.row}${it.sold ? " is-sold" : ""}${it.isOffer && !it.sold ? " is-offer" : ""}${it.isUnique && !it.sold ? " is-unique" : ""}" data-slot="${it.slot}" style="left:${spot.left}%; bottom:${spot.bottom}%;" ${it.sold ? "disabled" : ""} aria-label="${fullLabel} ${it.cost} ${unit}">
+            <button type="button" class="m3r-shelf-item is-${spot.row}${it.sold ? " is-sold" : ""}${it.isOffer && !it.sold ? " is-offer" : ""}${tierCls}" data-slot="${it.slot}" style="left:${spot.left}%; bottom:${spot.bottom}%;" ${it.sold ? "disabled" : ""} aria-label="${fullLabel} ${it.cost} ${unit}">
                 <span class="m3r-oot-cursor" aria-hidden="true"></span>
+                ${badgePill}
                 ${it.isOffer && !it.sold ? renderOfertaTentSvg() : ""}
                 <div class="m3r-shelf-sprite">
                     <span class="m3r-contact-shadow"></span>
+                    ${sparklesHtml}
                     ${it.sold ? `<span class="m3r-sold-plank">AGOTADO</span>` : renderM3RItemSvg(it.icon, { size: spot.size })}
                 </div>
                 ${tagHtml}
@@ -368,7 +388,7 @@ function renderStall(g) {
                     return;
                 }
                 persistSave(g.save);
-                g.audio?.playSfx?.(it.kind === "gift" || it.kind === "outfit" ? "seal" : "crystal");
+                g.audio?.playSfx?.(it.isMemory || it.isUnique || it.kind === "outfit" ? "seal" : "crystal");
                 g.syncHUD?.(false);
                 activeCtx.taqueroTemp = false;
                 const msg = it.kind === "outfit"
@@ -378,7 +398,7 @@ function renderStall(g) {
                 g.ui?.toast?.(`Obtenido: ${it.title}`);
                 renderStall(g);
                 if (!g.save.seenDialogues) g.save.seenDialogues = {};
-                if (it.kind === "gift" && activeCtx.saphyPresent) {
+                if ((it.isMemory || it.isUnique) && activeCtx.saphyPresent) {
                     showSaphyCameo(g, getSaphyShopCameo("buy_gift", { save: g.save }), { playVoice: true });
                 } else if (it.kind === "outfit" && it.outfitId === "glitch0417" && activeCtx.saphyPresent && !g.save.seenDialogues.m3r_outfit_glitch0417) {
                     g.save.seenDialogues.m3r_outfit_glitch0417 = true;
@@ -397,17 +417,18 @@ function renderStall(g) {
             const res = purchaseBunkerItem(activeCtx.state, slotIdx, g.run, g.save);
             if (!res.ok) {
                 if (res.reason === "broke") setBanter(g, pickRandomLine(M3R_BROKE_LINES), { pitch: 310 });
+                else if (res.reason === "broke_flowers") setBanter(g, `También necesito ${res.flowerCost} Flores Lunares para soltar esa pieza especial, piloto.`, { pitch: 320 });
                 return;
             }
             g.saveRunCheckpoint?.();
             persistSave(g.save);
-            g.audio?.playSfx?.(res.item.isGift ? "seal" : "crystal");
+            g.audio?.playSfx?.(res.item.isMemory || res.item.isUnique ? "seal" : "crystal");
             g.syncHUD?.(false);
             const bonusTxt = res.loyaltyBonus ? " ¡Bono de fidelidad: +2 Fichas M3R!" : " (+1 Ficha M3R)";
             setBanter(g, `${pickRandomLine(M3R_BUY_REACTIONS)}${res.loyaltyBonus ? " ¡Y otra por cliente frecuente!" : ""}`, { pitch: 600 });
             g.ui?.toast?.(`Comprado: ${res.item.title}${bonusTxt}`);
             renderStall(g);
-            if (res.item.kind === "gift" && activeCtx.saphyPresent) {
+            if ((res.item.isMemory || res.item.isUnique) && activeCtx.saphyPresent) {
                 showSaphyCameo(g, getSaphyShopCameo("buy_gift", { save: g.save }), { playVoice: true });
             } else if (res.loyaltyBonus && activeCtx.saphyPresent) {
                 showSaphyCameo(g, getSaphyShopCameo("loyalty", { save: g.save }));

@@ -42,8 +42,8 @@ export function styledShoot(g, shoot, sx, sy, vx, vy, big, dmgUnits, style) {
 export function createPrincessParts(g, coreHpOverride = null) {
     const mult = g.save?.theaterCleared ? 1.15 : 1;
     const pactBossMult = g?.run?.pactBossHpMult || 1;
-    const coreHp = coreHpOverride ?? Math.round(2350 * mult * pactBossMult);
-    const armHp = Math.round(820 * mult * pactBossMult);
+    const coreHp = coreHpOverride ?? Math.round(5600 * mult * pactBossMult);
+    const armHp = Math.round(1800 * mult * pactBossMult);
 
     const core = {
         kind: "theater_princess",

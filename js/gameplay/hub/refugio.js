@@ -12,7 +12,8 @@ import {
 import { REFUGIO_CURIOSITIES } from "../../dialogue/messages/curiosities.js";
 import { getRefugioAfterDeuxDialogue } from "../../dialogue/story/reality.js";
 import {
-    getBestiaryProgress, ARMORY_BESTIARY_DOOR, ARMORY_BESTIARY_RETURN, BESTIARY_FLOWER_COST,
+    getBestiaryProgress, getZoneBestiaryProgress, ARMORY_TROPHY_META,
+    ARMORY_BESTIARY_DOOR, ARMORY_BESTIARY_RETURN, BESTIARY_FLOWER_COST,
     buildRefugioMuseumProps, ensureRefugioMuseumActive, deactivateRefugioMuseum
 } from "../bestiary-room.js";
 import { resetSaphyrosRunFlags } from "../saphyros-director.js";
@@ -502,15 +503,15 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         });
     });
 
-    // 5. GRAN ARMERÍA (Sureste) — 7 Weapon slots (5 real + 2 mystery prototypes) & 7 Skill pedestals
+    // 5. GRAN ARMERÍA (Sureste) — 8 Weapon pedestals (536..1089, 79px spacing) & 7 Skill pedestals
     const unlockedWeps = g.save.unlockedWeapons || ["pulse"];
     const curWep = g.save.equippedWeapon || "pulse";
     const wepLayout = [
         ["pulse", 536, 185],
-        ["shotgun", 628, 185],
-        ["lance", 720, 185],
-        ["katana", 812, 185],
-        ["pod", 904, 185]
+        ["shotgun", 615, 185],
+        ["lance", 694, 185],
+        ["katana", 773, 185],
+        ["pod", 852, 185]
     ];
     wepLayout.forEach(([wId, wx, wy]) => {
         const w = WEAPONS_REGISTRY[wId];
@@ -534,7 +535,7 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         });
     });
 
-    // Saphyros Optical Sniper (996, 185): always shows its real rifle sprite (greyed out until «Llave Alada» is delivered!)
+    // Saphyros Optical Sniper (931, 185): always shows its real rifle sprite (greyed out until «Llave Alada» is delivered!)
     const hasSaphyros = unlockedWeps.includes("saphyros");
     const saphWep = WEAPONS_REGISTRY.saphyros;
     if (saphWep) {
@@ -542,14 +543,14 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         list.push({
             id: "ped_wep_saphyros", weaponId: "saphyros", propKind: "armory_weapon",
             unlocked: hasSaphyros, equipped: eq, zoneLocked: !hasSaphyros,
-            icon: hasSaphyros ? "railgun" : "lock", x: 996, y: 185,
+            icon: hasSaphyros ? "railgun" : "lock", x: 931, y: 185,
             color: eq ? "#e5c158" : (hasSaphyros ? "#38bdf8" : "#6c7082"),
             shortLabel: `${saphWep.name.toUpperCase()}${eq ? " [EQUIPADA]" : (!hasSaphyros ? " [RELIQUIA]" : "")}`,
             label: eq ? saphWep.desc : (hasSaphyros ? `CLIC PARA EQUIPAR · ${saphWep.desc}` : `BLOQUEADA · ${saphWep.unlockHint}`)
         });
     }
 
-    // Bufanda Real (1088, 185): Royal Guard billowing parry scarf!
+    // Bufanda Real (1010, 185): Royal Guard billowing parry scarf!
     const hasScarf = unlockedWeps.includes("scarf");
     const scarfWep = WEAPONS_REGISTRY.scarf;
     if (scarfWep) {
@@ -564,10 +565,25 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
         list.push({
             id: "ped_wep_scarf", weaponId: "scarf", propKind: "armory_weapon",
             unlocked: hasScarf, equipped: eq, zoneLocked: !hasScarf && !scarfGate.allowed,
-            icon: (!hasScarf && !scarfGate.allowed) ? "lock" : "shield", x: 1088, y: 185,
+            icon: (!hasScarf && !scarfGate.allowed) ? "lock" : "shield", x: 1010, y: 185,
             color: eq ? "#e5c158" : (hasScarf ? "#ff4568" : "#6c7082"),
             shortLabel: `${scarfWep.name.toUpperCase()}${eq ? " [EQUIPADA]" : (!hasScarf && !scarfGate.allowed ? ` [ZONA ${scarfWep.unlockZone}]` : "")}`,
             label: scarfSub
+        });
+    }
+
+    // Interceptor MK. 02-B (1089, 185): hidden rotary crimson minigun unlocked via «Módulo Interceptor MK. 02-B»!
+    const hasInterceptor = unlockedWeps.includes("interceptor");
+    const intWep = WEAPONS_REGISTRY.interceptor;
+    if (intWep) {
+        const eq = hasInterceptor && curWep === "interceptor";
+        list.push({
+            id: "ped_wep_interceptor", weaponId: "interceptor", propKind: "armory_weapon",
+            unlocked: hasInterceptor, equipped: eq, zoneLocked: !hasInterceptor,
+            icon: hasInterceptor ? "railgun" : "lock", x: 1089, y: 185,
+            color: eq ? "#e5c158" : (hasInterceptor ? "#ff2644" : "#6c7082"),
+            shortLabel: `${intWep.name.toUpperCase()}${eq ? " [EQUIPADA]" : (!hasInterceptor ? " [RELIQUIA]" : "")}`,
+            label: eq ? intWep.desc : (hasInterceptor ? `CLIC PARA EQUIPAR · ${intWep.desc}` : `BLOQUEADA · ${intWep.unlockHint}`)
         });
     }
 
@@ -610,6 +626,32 @@ export function rebuildRefugioStations(g, forceSaphyAwake = null) {
             label: subLbl
         });
     });
+
+    // 5A. PLACAS / TROFEOS DE BESTIARIO EN LA PARED NORTE DE LA ARMERÍA (100% por Zona!)
+    for (const z of [1, 2, 3]) {
+        const meta = ARMORY_TROPHY_META[z];
+        const zp = getZoneBestiaryProgress(g.save, z);
+        list.push({
+            id: `trophy_bestiary_z${z}`,
+            propKind: "armory_trophy",
+            zone: z,
+            complete: zp.complete,
+            defeated: zp.defeated,
+            total: zp.total,
+            totalKills: zp.totalKills,
+            accent: meta.accent,
+            velvet: meta.velvet,
+            icon: zp.complete ? "crown" : "lock",
+            x: meta.x, y: meta.y,
+            color: zp.complete ? meta.accent : "#5a6074",
+            shortLabel: zp.complete
+                ? `TROFEO ${meta.code} · ${meta.name} [100%]`
+                : `PLACA ${meta.code} (${zp.defeated}/${zp.total})`,
+            label: zp.complete
+                ? `ARCHIVO COMPLETO · ${zp.totalKills} BAJAS TOTALES · CLIC PARA INSPECCIONAR`
+                : `DERROTA A TODOS LOS REGISTROS DE ${meta.name} PARA CONSAGRAR ESTA PLACA`
+        });
+    }
 
     // 5B. SALA DEL BESTIARIO / MUSEO (Integrado al sur de la Armería — compuerta sellada estilo Refugio!)
     const bstProg = getBestiaryProgress(g.save);

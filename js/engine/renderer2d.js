@@ -2,6 +2,7 @@
 // Delegates floors, props, entities, and unified lighting to focused modular layers!
 
 import { LightingSystem } from "./lighting.js";
+import { getSnowmanDuetChoreography } from "../gameplay/emotes.js";
 import { drawCachedSpecimen } from "./holo-cache.js";
 import { drawPixelSprite } from "./render-layers/pixel-sprite-draw.js";
 import { drawGreenhouseWorldFx } from "./render-layers/greenhouse-art.js";
@@ -13,7 +14,7 @@ import {
     drawExplosiveBarrels, drawStationProp
 } from "./render-layers/props.js";
 import {
-    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx, drawSaphyrosWorldFx, drawSaphyrosReloadBar, drawScarfWorldFx
+    draw9SShip, drawPod153, drawSlashArcs, drawDelayedSlashes, drawChessBossBoardTelegraphs, drawEnemy, drawPendingSpawns, drawBullets, drawLastEnemyArrows, drawPrincessComposite, drawRealityHazards, drawDeuxOverlay, drawEmoteFx, drawSnowmanDuetStage, drawSaphyrosWorldFx, drawSaphyrosReloadBar, drawScarfWorldFx, drawInterceptorWorldFx
 } from "./render-layers/entities.js";
 
 const VIEW_W = 1280;
@@ -369,6 +370,15 @@ export class Renderer2D {
             }
         }
 
+        const duetCam = (state.emote?.id === "snowman_duet" && ship && !ship.dead)
+            ? getSnowmanDuetChoreography(state.emote.t || 0)
+            : null;
+        if (duetCam) {
+            viewScale *= duetCam.zoom;
+            camX = ship.x + 4 + duetCam.panX;
+            camY = ship.y - 6 + duetCam.panY;
+        }
+
         this.lastScale = viewScale;
         this.lastOffX = offX; this.lastOffY = offY;
         this.lastCamX = camX; this.lastCamY = camY;
@@ -380,13 +390,25 @@ export class Renderer2D {
         const originX = Math.round((offX - camX * viewScale) * bufRatio + shakeX);
         const originY = Math.round((offY - camY * viewScale) * bufRatio + shakeY);
 
+        // Helper pivots cleanly around screen center when duet Dutch-angle tilt is active!
+        const applyWorldTransform = (targetCtx) => {
+            if (duetCam?.tilt) {
+                targetCtx.translate(offX * bufRatio + shakeX, offY * bufRatio + shakeY);
+                targetCtx.rotate(duetCam.tilt);
+                targetCtx.scale(scale, scale);
+                targetCtx.translate(-camX, -camY);
+            } else {
+                targetCtx.translate(originX, originY);
+                if (arenaMode === "deux" && state.deux?.tiltAngle) {
+                    targetCtx.rotate(state.deux.tiltAngle);
+                }
+                targetCtx.scale(scale, scale);
+            }
+        };
+
         // === PRE-DARKNESS WORLD PASS ===
         ctx.save();
-        ctx.translate(originX, originY);
-        if (arenaMode === "deux" && state.deux?.tiltAngle) {
-            ctx.rotate(state.deux.tiltAngle);
-        }
-        ctx.scale(scale, scale);
+        applyWorldTransform(ctx);
 
         drawArenaFloor(ctx, state, nowSec);
         if (state.dungeon) drawDungeonRoomInteriors(ctx, state.dungeon, cam, nowSec);
@@ -570,11 +592,7 @@ export class Renderer2D {
 
         // === POST-DARKNESS PASS ===
         ctx.save();
-        ctx.translate(originX, originY);
-        if (arenaMode === "deux" && state.deux?.tiltAngle) {
-            ctx.rotate(state.deux.tiltAngle);
-        }
-        ctx.scale(scale, scale);
+        applyWorldTransform(ctx);
 
         if (arenaMode === "chess" && (state.prologue?.crushProgress || 0) > 0.005) {
             drawCrushingWalls(ctx, arenaW, arenaH, state.prologue.crushProgress, nowSec);
@@ -594,6 +612,7 @@ export class Renderer2D {
         drawSaphyrosWorldFx(ctx, state, nowSec);
         drawSaphyrosReloadBar(ctx, ship, nowSec);
         drawScarfWorldFx(ctx, ship, nowSec, state.equippedWeapon);
+        drawInterceptorWorldFx(ctx, ship, enemies, nowSec, state.equippedWeapon);
         drawBullets(ctx, bullets, nowSec);
 
         // Passive Radar Pulse System (subtle sonar sweep + faint light pings on hidden / behind-wall enemies!)
@@ -659,16 +678,25 @@ export class Renderer2D {
             }
         }
 
-        // Omnivisión Táctica: subtle tactical cyan lock-frame on enemies detected behind solid walls!
-        if (state.lightOptics?.nightVision && enemies?.length) {
+        // Omnivisión Táctica / Silueta (pulso de 1.4 s cada 4 s sin borrar la penumbra!)
+        if ((state.lightOptics?.nightVision || (state.siluetaFlashTimer || 0) > 0) && enemies?.length) {
+            const silAlpha = state.lightOptics?.nightVision
+                ? 0.58
+                : Math.min(0.88, (state.siluetaFlashTimer / 1.4) * 0.92);
             ctx.save();
-            ctx.strokeStyle = "rgba(156, 230, 242, 0.58)";
-            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = `rgba(156, 230, 242, ${silAlpha.toFixed(2)})`;
+            ctx.lineWidth = state.lightOptics?.nightVision ? 1.4 : 2.0;
             ctx.setLineDash([4, 3]);
             for (const e of enemies) {
-                if (e.hasLOS) continue;
+                if (!e || e.hp <= 0 || e.isAlly) continue;
+                if (state.lightOptics?.nightVision && e.hasLOS) continue;
                 const rr = (e.radius || 18) + 5;
                 ctx.strokeRect(e.x - rr, e.y - rr, rr * 2, rr * 2);
+                if (!state.lightOptics?.nightVision) {
+                    ctx.beginPath();
+                    ctx.arc(e.x, e.y - (e.jumpOffset || 0), rr * 0.55, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
             }
             ctx.restore();
         }
@@ -753,6 +781,30 @@ export class Renderer2D {
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(ship.x, ship.y, 48 + Math.sin(nowSec * 8) * 6, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
+        }
+        if (duetCam) {
+            // Deep midnight-indigo theatrical veil + bright radial pool leaving Pilot & Saphyniel glowing!
+            const spotX = ship.x + (duetCam.shipOffX + duetCam.holoOffX) * 0.5;
+            const spotY = ship.y + (duetCam.shipOffY + duetCam.holoOffY) * 0.5 - 6;
+            const innerR = 66 + duetCam.beatPulse * 14;
+            const outerR = 248 + duetCam.beatPulse * 24;
+            const dimA = Math.min(0.78, duetCam.dimAlpha * 1.12);
+            ctx.save();
+            const veil = ctx.createRadialGradient(spotX, spotY, innerR, spotX, spotY, outerR);
+            veil.addColorStop(0.0, "rgba(6, 9, 22, 0)");
+            veil.addColorStop(0.42, `rgba(6, 9, 22, ${(dimA * 0.58).toFixed(3)})`);
+            veil.addColorStop(1.0, `rgba(5, 7, 18, ${dimA.toFixed(3)})`);
+            ctx.fillStyle = veil;
+            ctx.fillRect(camX - 1800, camY - 1200, 3600, 2400);
+            ctx.restore();
+
+            // Feathered volumetric spotlights, Relicario mandala, holo pad & dust motes UNDER both dancers!
+            drawSnowmanDuetStage(ctx, ship, state.emote, nowSec);
+
+            // Re-draw Pilot ship brightly ABOVE the veil AND ABOVE the stage floor/beams!
+            if (!ship.dead) {
+                draw9SShip(ctx, ship, nowSec, state.equippedWeapon);
+            }
         }
         if (state.emote) {
             drawEmoteFx(ctx, ship, state.emote, nowSec, this.sprites);

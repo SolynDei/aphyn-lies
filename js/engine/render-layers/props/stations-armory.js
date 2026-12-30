@@ -142,6 +142,45 @@ export function drawArmoryPedestalProp(ctx, st, nowSec, bob) {
         ctx.fillStyle = unlocked ? "#ffe88e" : "#808aa0";
         ctx.fillRect(-10.5, -3, 2, 3);
         ctx.restore();
+    } else if (st.weaponId === "interceptor") {
+        // Interceptor MK. 02-B — Rotary crimson A.PHEM minigun!
+        ctx.save();
+        ctx.rotate(-0.22);
+        ctx.scale(1.12, 1.12);
+        if (unlocked) {
+            const sp = 0.25 + Math.sin(nowSec * 5.2) * 0.14;
+            const sg = ctx.createRadialGradient(4, -1, 2, 4, -1, 18);
+            sg.addColorStop(0, `rgba(255, 38, 68, ${sp.toFixed(2)})`);
+            sg.addColorStop(1, "rgba(255, 38, 68, 0)");
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.arc(4, -1, 18, 0, Math.PI * 2); ctx.fill();
+        }
+        // Drum magazine / A.PHEM crimson core housing
+        ctx.fillStyle = unlocked ? "#1d1a26" : "#383c4c";
+        ctx.fillRect(-16, -6, 13, 12); ctx.strokeRect(-16, -6, 13, 12);
+        ctx.fillStyle = unlocked ? "#b80d2d" : "#56596a";
+        ctx.fillRect(-13, -3, 7, 6);
+        ctx.fillStyle = unlocked ? "#ff2644" : "#6c7082";
+        ctx.fillRect(-11.5, -1.5, 4, 3);
+        // Gold stabilizing collar + top handle
+        ctx.fillStyle = unlocked ? "#e5c158" : "#6f7384";
+        ctx.fillRect(-3.5, -6.5, 3, 13); ctx.strokeRect(-3.5, -6.5, 3, 13);
+        ctx.fillRect(-13, -9.5, 10, 3); ctx.strokeRect(-13, -9.5, 10, 3);
+        // Triple rotary steel barrels
+        const spinShift = unlocked ? Math.sin(nowSec * 6.5) * 0.8 : 0;
+        ctx.fillStyle = unlocked ? "#747f99" : "#4b4e5e";
+        ctx.fillRect(-0.5, -4.8 + spinShift * 0.4, 23, 2.5); ctx.strokeRect(-0.5, -4.8 + spinShift * 0.4, 23, 2.5);
+        ctx.fillRect(-0.5, 2.2 - spinShift * 0.4, 23, 2.5); ctx.strokeRect(-0.5, 2.2 - spinShift * 0.4, 23, 2.5);
+        ctx.fillStyle = unlocked ? "#c4cde0" : "#5c6072";
+        ctx.fillRect(-0.5, -1.3, 24, 2.6); ctx.strokeRect(-0.5, -1.3, 24, 2.6);
+        // Crimson heat-clamp muzzle ring
+        ctx.fillStyle = unlocked ? "#ff2644" : "#686c7e";
+        ctx.fillRect(19, -5.5, 3, 11); ctx.strokeRect(19, -5.5, 3, 11);
+        if (unlocked) {
+            ctx.fillStyle = "#ffdbe0";
+            ctx.fillRect(20, -1, 1.4, 2);
+        }
+        ctx.restore();
     } else if (st.weaponId === "saphyros") {
         // Rifle de Francotirador «Saphyros» — Porcelain Ivory, Obsidian, Gold Filigree & Synthetic Sapphire Lens!
         ctx.save();
@@ -924,5 +963,130 @@ export function drawPactAltarProp(ctx, st, nowSec, bob) {
     ctx.fillStyle = gold;
     ctx.fillRect(-1.5, -18, 3, 12);
     ctx.globalAlpha = 1;
+    ctx.restore();
+}
+
+// High-Craft Pixel-Art Wall-Mounted Zone Trophy Plaques in Armory (100% Bestiary Completion per Zone!)
+export function drawArmoryTrophyPlaqueProp(ctx, st, nowSec, bob) {
+    const complete = Boolean(st.complete);
+    const zone = st.zone || 1;
+    const total = Math.max(1, st.total || 1);
+    const defeated = Math.max(0, Math.min(total, st.defeated || 0));
+    const accent = complete ? (st.accent || "#ffe88e") : "#646c84";
+    const velvet = complete ? (st.velvet || "#1b2440") : "#121520";
+    const frameHi = complete ? "#ffe88e" : "#565e74";
+    const frameMid = complete ? "#e5c158" : "#3a4052";
+    const frameLo = complete ? "#a87828" : "#252936";
+    const p = (x, y, w, h, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    };
+
+    ctx.save();
+    // Subtle radiant wall halo when plaque is consecrated at 100%!
+    if (complete) {
+        const pulse = 0.24 + Math.sin(nowSec * 3.2 + zone * 1.4) * 0.12;
+        const g = ctx.createRadialGradient(0, -4, 4, 0, -4, 42);
+        g.addColorStop(0, zone === 2 ? `rgba(255,126,152,${pulse.toFixed(2)})` : (zone === 3 ? `rgba(156,230,242,${pulse.toFixed(2)})` : `rgba(255,232,142,${pulse.toFixed(2)})`));
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, -4, 42, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Drop shadow + beveled Relicario brass-obsidian plaque frame (56x46)
+    p(-25, -23, 54, 46, "rgba(0,0,0,0.48)");
+    p(-28, -28, 56, 48, "#090b12");
+    p(-26, -26, 52, 44, frameMid);
+    p(-26, -26, 52, 2, frameHi);
+    p(-26, 16, 52, 2, frameLo);
+    p(-26, -26, 2, 44, frameHi);
+    p(24, -26, 2, 44, frameLo);
+
+    // Recessed velvet showcase bay
+    p(-22, -22, 44, 36, "#090b12");
+    p(-21, -21, 42, 34, velvet);
+    p(-21, -21, 42, 2, complete ? "rgba(252,250,242,0.14)" : "rgba(255,255,255,0.04)");
+
+    // 4 Corner brass rivets
+    for (const [rx, ry] of [[-25, -25], [23, -25], [-25, 15], [23, 15]]) {
+        p(rx, ry, 2, 2, complete ? "#fcfaf2" : "#6c748c");
+    }
+
+    // Distinct high-craft pixel-art Zone Emblem hovering cleanly above progress bar!
+    ctx.save();
+    ctx.translate(0, -8 + (complete ? bob * 0.25 : 0));
+    if (zone === 1) {
+        // Z1 EL TABLERO — Crowned Golden Chess King/Pawn
+        const hi = complete ? "#fcfaf2" : "#444c62";
+        const body = complete ? "#e5c158" : "#2c3244";
+        const sh = complete ? "#a87828" : "#1e2230";
+        p(-2, -13, 4, 2, "#090b12"); p(-1, -12, 2, 5, hi); p(-3, -10, 6, 2, hi); // cross finial
+        p(-7, -7, 14, 10, "#090b12");
+        p(-6, -6, 12, 6, body); p(-6, -6, 10, 2, complete ? "#ffe88e" : hi);
+        p(-4, -2, 8, 4, sh);
+        p(-5, 2, 10, 6, "#090b12"); p(-4, 3, 8, 4, body); p(-3, 3, 4, 3, complete ? "#ffe88e" : hi);
+        p(-9, 7, 18, 5, "#090b12"); p(-8, 8, 16, 3, body); p(-8, 8, 14, 1, complete ? "#fcfaf2" : hi);
+    } else if (zone === 2) {
+        // Z2 EL GRAN TEATRO — Porcelain & Crimson Theater Mask
+        const mask = complete ? "#fcfaf2" : "#3a4052";
+        const trim = complete ? "#ff7e98" : "#2a3040";
+        const gold = complete ? "#ffe88e" : "#4a5268";
+        p(-10, -10, 20, 18, "#090b12");
+        p(-8, 7, 16, 3, "#090b12");
+        p(-9, -9, 18, 16, mask);
+        p(-7, 6, 14, 3, mask);
+        // Crimson crown & tear stripe
+        p(-9, -9, 18, 3, trim);
+        p(-2, -11, 4, 3, gold);
+        p(5, -1, 2, 6, trim);
+        // Hollow smiling mask eyes & mouth
+        p(-6, -3, 4, 3, "#090b12");
+        p(2, -3, 4, 3, "#090b12");
+        p(-4, 3, 8, 2, "#090b12");
+        p(-5, 2, 2, 2, "#090b12");
+        p(3, 2, 2, 2, "#090b12");
+    } else {
+        // Z3 LA REALIDAD — Chamfered Lunar Pocket Clock (04:17)
+        const rim = complete ? "#9ce6f2" : "#3c4458";
+        const face = complete ? "#0b1826" : "#181d2c";
+        const gold = complete ? "#ffe88e" : "#4a5268";
+        p(-3, -13, 6, 3, "#090b12"); p(-2, -12, 4, 2, gold); // crown stem
+        p(-8, -10, 16, 20, "#090b12");
+        p(-10, -8, 20, 16, "#090b12");
+        p(-7, -9, 14, 18, rim);
+        p(-9, -7, 18, 14, rim);
+        p(-6, -7, 12, 14, face);
+        p(-7, -6, 14, 12, face);
+        // Cardinal ticks
+        p(-1, -6, 2, 2, complete ? "#fcfaf2" : "#4a5268");
+        p(-1, 4, 2, 2, complete ? "#38bdf8" : "#4a5268");
+        p(-6, -1, 2, 2, complete ? "#38bdf8" : "#4a5268");
+        p(4, -1, 2, 2, complete ? "#38bdf8" : "#4a5268");
+        // Clock hands fixed on 04:17
+        p(0, -1, 5, 2, gold);
+        p(0, 0, 3, 4, complete ? "#fcfaf2" : "#565e74");
+    }
+    ctx.restore();
+
+    // Bottom progress bar / gleaming 100% strip (clean gap beneath emblem!)
+    p(-18, 7, 36, 4, "#090b12");
+    const frac = Math.max(0, Math.min(1, defeated / total));
+    if (complete) {
+        p(-17, 8, 34, 2, accent);
+        p(-15, 8, 30, 1, "#fcfaf2");
+        const tw = Math.sin(nowSec * 5 + zone) > 0;
+        p(tw ? 15 : -17, tw ? -18 : -16, 2, 2, "#fcfaf2");
+    } else if (frac > 0) {
+        p(-17, 8, Math.round(34 * frac), 2, "#7dd3fc");
+    }
+
+    // Engraved nameplate tab mounted cleanly at the lower brass rim
+    p(-15, 16, 30, 10, "#090b12");
+    p(-14, 17, 28, 8, complete ? "#e5c158" : "#2d3345");
+    p(-14, 17, 28, 1, complete ? "#ffe88e" : "#4c556e");
+    ctx.font = "900 8px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = complete ? "#090b12" : "#d0d8ec";
+    ctx.fillText(st.zone === 1 ? "Z-I" : (st.zone === 2 ? "Z-II" : "Z-III"), 0, 23);
     ctx.restore();
 }

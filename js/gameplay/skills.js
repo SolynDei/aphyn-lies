@@ -3,6 +3,15 @@
 // AND the new Greatsword Skill: TRATADO VIRTUOSO (Hold-to-Grow Charge -> Massive Paralyzing Slash -> Delayed Detonation!)
 
 import { SKILL_COOLDOWNS } from "../data/catalog.js";
+import { getSkillProcCoeff } from "../data/status-effects.js";
+import { getSkillConstellationBonuses } from "../data/skill-constellations.js";
+import { notifyDashProc } from "./combat/run-procs.js";
+
+function skillProc(g, skId, variant = null) {
+    const base = getSkillProcCoeff(skId, variant);
+    const bonus = getSkillConstellationBonuses(g?.run, skId).procBonus || 0;
+    return Math.min(3.0, base + bonus);
+}
 import { triggerHaptic } from "../core/touch-comfort.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { explodeBarrel, checkSecretWallBreach } from "./interactables.js";
@@ -159,6 +168,7 @@ export function unleashGreatswordSlash(g) {
             radius: 18 + Math.round(ch * 8),
             wallCarveR: 20,
             pierceLeft: 8,
+            procCoeff: getSkillProcCoeff("greatsword"),
             hitIds: new Set(),
             life: 0.95
         });
@@ -260,7 +270,7 @@ export function updateGreatswordSkill(g, dt, rawDt) {
                 g.r2d.spawnParticles(ds.x, ds.y, "#ffffff", ds.isFull ? 20 : 10, 250);
                 g.r2d.spawnParticles(ds.x, ds.y, "#e5c158", ds.isFull ? 14 : 6, 210);
                 if (ds.enemy && ds.enemy.hp > 0) {
-                    damageEnemy(g, ds.enemy, ds.dmg, true, ds.dirX, ds.dirY);
+                    damageEnemy(g, ds.enemy, ds.dmg, true, ds.dirX, ds.dirY, { isSkillHit: true, procCoeff: skillProc(g, "greatsword", ds.isFull ? "greatsword_full" : null) });
                 }
                 g.delayedSlashes.splice(i, 1);
             }
@@ -312,6 +322,7 @@ export function fireDashSkill(g) {
     }
     g.audio?.beep?.(isPhase ? 460 : 340, 0.075, "triangle", 0.032);
     triggerHaptic("dash", g.save?.settings);
+    notifyDashProc(g);
 
     if (isCryo) {
         const cryoR = 112;
@@ -322,7 +333,7 @@ export function fireDashSkill(g) {
             const d = Math.hypot(ex, ey);
             if (d <= cryoR + (e.radius || 16)) {
                 const len = d || 1;
-                damageEnemy(g, e, dmg, false, ex / len, ey / len);
+                damageEnemy(g, e, dmg, false, ex / len, ey / len, { isSkillHit: true, procCoeff: skillProc(g, "dash") });
             }
         }
     }
@@ -379,7 +390,7 @@ export function fireOffensiveSkill(g) {
             const proj = rx * dx + ry * dy;
             if (proj > -10 && proj < len && Math.abs(rx * (-dy) + ry * dx) < e.radius + hitHalfW) {
                 hitEnemies.add(e);
-                damageEnemy(g, e, dmg, true, dx, dy);
+                damageEnemy(g, e, dmg, true, dx, dy, { isSkillHit: true, procCoeff: skillProc(g, "railgun") });
             }
         });
     }
@@ -425,7 +436,7 @@ export function fireDefensiveSkill(g) {
             if (d <= novaR + (e.radius || 16)) {
                 const len = d || 1;
                 const nx = dx / len, ny = dy / len;
-                damageEnemy(g, e, novaDmg, false, nx, ny);
+                damageEnemy(g, e, novaDmg, false, nx, ny, { isSkillHit: true, procCoeff: skillProc(g, "shield") });
                 e.kbX = (e.kbX || 0) + nx * 280;
                 e.kbY = (e.kbY || 0) + ny * 280;
             }
@@ -498,7 +509,7 @@ function fireEmpSkill(g) {
         if (Math.hypot(e.x - g.ship.x, e.y - g.ship.y) <= empR) {
             hitCount++;
             e.stunTimer = e.bossTitle ? 1.15 : 2.1;
-            damageEnemy(g, e, empDmg, false, 0, -1);
+            damageEnemy(g, e, empDmg, false, 0, -1, { isSkillHit: true, procCoeff: skillProc(g, "emp") });
         }
     }
 
@@ -553,7 +564,7 @@ export function triggerChronoShatter(g) {
         const d = Math.hypot(dx, dy);
         if (d <= shatterR + (e.radius || 16)) {
             const len = d || 1;
-            damageEnemy(g, e, dmg, true, dx / len, dy / len);
+            damageEnemy(g, e, dmg, true, dx / len, dy / len, { isSkillHit: true, procCoeff: skillProc(g, "chrono") });
         }
     }
 }

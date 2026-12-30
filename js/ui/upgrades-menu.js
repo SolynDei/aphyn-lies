@@ -1,22 +1,30 @@
-// APHYN LIES — Vampire Survivors × NieR Passive Upgrade Matrix & Free Token Refund Menu
+// APHYN LIES — La Escotilla A/B (8 Dual Combat Rows) + Field Gear (incl. Silueta) & Free Token Refund Menu
 // - Fichas (save.upgradeTokens) ONLY exist here inside the Escotilla matrix (never in the HUD currency bar!).
-// - Buying upgrades spends Fichas FIRST (1:1 value), then Flores, and accumulates save.upgradeSpentTotal.
-// - Refunding is 100% FREE and converts all invested credits (save.upgradeSpentTotal) into Fichas!
-// - Sealed Refugio doors (Invernadero & Armería) remain Flores-only.
+// - Buying spends Fichas FIRST (1:1 value), then Flores, and accumulates save.upgradeSpentTotal.
+// - Refunding is 100% FREE and converts all invested credits into Fichas!
 
-import { PERMANENT_UPGRADES, COMBAT_PERM_TUNING } from "../data/catalog.js";
+import { COMBAT_PERM_TUNING } from "../data/catalog.js";
+import {
+    ESCOTILLA_ROWS,
+    FIELD_GEAR_UPGRADES,
+    ensureEscotillaState,
+    getEscotillaRowState,
+    setEscotillaRowSide,
+    getEscotillaTotalABRanks,
+    getFieldGearTotalRanks,
+    computeEscotillaRunBonuses,
+    computeEscotillaRefundSum
+} from "../data/escotilla.js";
 import { persistSave } from "../core/save.js";
 import { iconHtml } from "./icons.js";
 
-const GREENHOUSE_FLOWER_COST = 4;
-const ARMORY_FLOWER_COST = 6;
-
 let activeGame = null;
-let selectedKey = PERMANENT_UPGRADES[0]?.key || "accuracy";
+let activeTab = "ab"; // "ab" | "field"
+let selectedRowId = ESCOTILLA_ROWS[0]?.id || "esc_arsenal";
+let selectedFieldKey = FIELD_GEAR_UPGRADES[0]?.key || "light";
 let lastBoughtKey = "";
 let lastUnlockedKey = "";
 let listenersBound = false;
-let onDoorUnlockedCb = null;
 
 function getMissingRequirements(u, save) {
     if (!u?.requires) return [];
@@ -35,12 +43,7 @@ function formatMissingReqLabel(u, save) {
 }
 
 function getTotalActiveRanks(save) {
-    const up = save?.upgrades || {};
-    let sum = 0;
-    for (const u of PERMANENT_UPGRADES) {
-        sum += Math.max(0, Math.min(u.maxLevel, Number(up[u.key]) || 0));
-    }
-    return sum;
+    return getEscotillaTotalABRanks(save) + getFieldGearTotalRanks(save);
 }
 
 export function getUpgradeNextCost(u, lvl) {
@@ -68,8 +71,7 @@ function playUpgradeChord(audio, newRank, maxLevel) {
 
 function playRefundArpeggio(audio) {
     if (!audio) return;
-    const notes = [880, 740, 622, 523, 659];
-    notes.forEach((hz, idx) => {
+    [880, 740, 622, 523, 659].forEach((hz, idx) => {
         setTimeout(() => audio.beep(hz, 0.07, idx === 4 ? "sine" : "triangle", 0.045), idx * 42);
     });
 }
@@ -98,26 +100,30 @@ function ensureBound() {
     listenersBound = true;
 
     const modal = document.getElementById("upgrades-modal");
-    const closeBtn = document.getElementById("upg-close-btn");
-    const refundBtn = document.getElementById("upg-refund-btn");
-
-    closeBtn?.addEventListener("click", (e) => {
+    document.getElementById("upg-close-btn")?.addEventListener("click", (e) => {
         e.stopPropagation();
         closeUpgradesMatrix();
     });
-
     modal?.addEventListener("pointerdown", (e) => {
         if (e.button === 2 || e.target === modal) {
             e.stopPropagation();
             closeUpgradesMatrix();
         }
     });
-
-    refundBtn?.addEventListener("click", (e) => {
+    document.getElementById("upg-refund-btn")?.addEventListener("click", (e) => {
         e.stopPropagation();
         if (activeGame) handleRefundAll(activeGame);
     });
-
+    document.getElementById("upg-tabs")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".upg-tab-btn");
+        if (!btn) return;
+        e.stopPropagation();
+        const nextTab = btn.getAttribute("data-upg-tab") === "field" ? "field" : "ab";
+        if (nextTab === activeTab) return;
+        activeTab = nextTab;
+        activeGame?.audio?.beep?.(580, 0.03, "triangle", 0.025);
+        renderUpgradesMatrix(activeGame);
+    });
     window.addEventListener("keydown", (e) => {
         if (!isUpgradesMatrixOpen()) return;
         if (e.code === "Escape" && !e.repeat) {
@@ -128,9 +134,51 @@ function ensureBound() {
     });
 }
 
-function buyPassiveUpgrade(g, u) {
+function spendUpgradeCurrency(g, cost) {
     const save = g.save;
-    if (!save.upgrades) save.upgrades = {};
+    const tokens = Math.max(0, Number(save.upgradeTokens) || 0);
+    const flores = Math.max(0, Number(save.flores) || 0);
+    if (tokens + flores < cost) {
+        playDenyBuzz(g.audio);
+        pulseElement(document.getElementById("upg-tokens-pill"), "deny", 280);
+        pulseElement(document.getElementById("upg-flowers-pill"), "deny", 280);
+        g.ui.toast(`Recursos insuficientes: necesitas ${cost} Fichas o Flores`);
+        return null;
+    }
+    const usedTokens = Math.min(tokens, cost);
+    const usedFlowers = cost - usedTokens;
+    save.upgradeTokens = tokens - usedTokens;
+    save.flores = flores - usedFlowers;
+    save.upgradeSpentTotal = (Number(save.upgradeSpentTotal) || 0) + cost;
+    if (usedFlowers > 0) save.stats.flowersGiven = (save.stats.flowersGiven || 0) + usedFlowers;
+    return { usedTokens, usedFlowers };
+}
+
+function buyEscotillaABRank(g, rowId) {
+    const st = getEscotillaRowState(g.save, rowId);
+    if (!st || st.maxed) return;
+    const paid = spendUpgradeCurrency(g, st.nextCost);
+    if (!paid) return;
+
+    g.save.escotillaAB[rowId].level = st.level + 1;
+    persistSave(g.save);
+    g.syncHUD(false);
+
+    selectedRowId = rowId;
+    lastBoughtKey = rowId;
+    playUpgradeChord(g.audio, st.level + 1, st.maxLevel);
+    if (paid.usedTokens > 0) pulseElement(document.getElementById("upg-tokens-pill"), "pop", 300);
+    if (paid.usedFlowers > 0) pulseElement(document.getElementById("upg-flowers-pill"), "pop", 300);
+    if (g.mode === "REFUGIO" && g.r2d) {
+        g.r2d.spawnParticles(-985, -70, paid.usedTokens > 0 ? "#e5c158" : "#9ce6f2", 10, 130);
+    }
+    renderUpgradesMatrix(g);
+    lastBoughtKey = "";
+}
+
+function buyFieldGearUpgrade(g, u) {
+    const save = g.save;
+    ensureEscotillaState(save);
     if (isUpgradeLocked(u, save)) {
         playDenyBuzz(g.audio);
         g.ui.toast(`Bloqueada: requiere ${formatMissingReqLabel(u, save)}`);
@@ -138,60 +186,33 @@ function buyPassiveUpgrade(g, u) {
     }
     const lvl = Math.max(0, Number(save.upgrades[u.key]) || 0);
     if (lvl >= u.maxLevel) return;
+    const paid = spendUpgradeCurrency(g, getUpgradeNextCost(u, lvl));
+    if (!paid) return;
 
-    const cost = getUpgradeNextCost(u, lvl);
-    const tokens = Math.max(0, Number(save.upgradeTokens) || 0);
-    const flores = Math.max(0, Number(save.flores) || 0);
-
-    if (tokens + flores < cost) {
-        playDenyBuzz(g.audio);
-        pulseElement(document.getElementById("upg-tokens-pill"), "deny", 280);
-        pulseElement(document.getElementById("upg-flowers-pill"), "deny", 280);
-        g.ui.toast(`Recursos insuficientes: necesitas ${cost} Fichas o Flores`);
-        return;
-    }
-
-    // Spend Fichas FIRST (1:1 value), then Flores!
-    const usedTokens = Math.min(tokens, cost);
-    const usedFlowers = cost - usedTokens;
-
-    save.upgradeTokens = tokens - usedTokens;
-    save.flores = flores - usedFlowers;
     save.upgrades[u.key] = lvl + 1;
-    save.upgradeSpentTotal = (Number(save.upgradeSpentTotal) || 0) + cost;
-    if (usedFlowers > 0) {
-        save.stats.flowersGiven = (save.stats.flowersGiven || 0) + usedFlowers;
-    }
-
     persistSave(save);
     g.syncHUD(false);
 
-    selectedKey = u.key;
+    selectedFieldKey = u.key;
     lastBoughtKey = u.key;
     lastUnlockedKey = "";
 
-    // Check if maxing this passive just unlocked a mastery upgrade (e.g. Light 4/4 + Radar 4/4 -> Omnivisión!)
-    const newlyUnlocked = PERMANENT_UPGRADES.find((other) => {
+    const newlyUnlocked = FIELD_GEAR_UPGRADES.find((other) => {
         if (!other.requires || isUpgradeLocked(other, save)) return false;
-        const reqs = Array.isArray(other.requires) ? other.requires : [other.requires];
-        return reqs.some((r) => r.key === u.key && lvl + 1 === r.level);
+        return other.requires.some((r) => r.key === u.key && lvl + 1 === r.level);
     });
     if (newlyUnlocked) {
         lastUnlockedKey = newlyUnlocked.key;
         g.audio.playSfx("seal");
-        g.ui.toast(`¡${newlyUnlocked.title} desbloqueada para compra en la Matriz!`);
+        g.ui.toast(`¡${newlyUnlocked.title} desbloqueada en Equipo de Campo!`);
     } else {
         playUpgradeChord(g.audio, lvl + 1, u.maxLevel);
     }
-
-    if (usedTokens > 0) pulseElement(document.getElementById("upg-tokens-pill"), "pop", 300);
-    if (usedFlowers > 0) pulseElement(document.getElementById("upg-flowers-pill"), "pop", 300);
-
-    // Subtle world feedback on the Escotilla station while in Refugio
+    if (paid.usedTokens > 0) pulseElement(document.getElementById("upg-tokens-pill"), "pop", 300);
+    if (paid.usedFlowers > 0) pulseElement(document.getElementById("upg-flowers-pill"), "pop", 300);
     if (g.mode === "REFUGIO" && g.r2d) {
-        g.r2d.spawnParticles(-985, -70, usedTokens > 0 ? "#e5c158" : "#9ce6f2", 10, 130);
+        g.r2d.spawnParticles(-985, -70, paid.usedTokens > 0 ? "#e5c158" : "#9ce6f2", 10, 130);
     }
-
     renderUpgradesMatrix(g);
     lastBoughtKey = "";
     lastUnlockedKey = "";
@@ -199,92 +220,125 @@ function buyPassiveUpgrade(g, u) {
 
 function handleRefundAll(g) {
     const save = g.save;
+    ensureEscotillaState(save);
     const totalRanks = getTotalActiveRanks(save);
     if (totalRanks <= 0) return;
 
-    // Guarantee at least the base sum if upgradeSpentTotal was ever under-counted
-    let fallbackSum = 0;
-    for (const u of PERMANENT_UPGRADES) {
-        const lv = Math.max(0, Math.min(u.maxLevel, Number(save.upgrades?.[u.key]) || 0));
-        for (let i = 0; i < lv; i++) fallbackSum += (u.costs?.[i] ?? 2);
+    const refundAmount = computeEscotillaRefundSum(save);
+    for (const row of ESCOTILLA_ROWS) {
+        save.escotillaAB[row.id].level = 0;
     }
-    const refundAmount = Math.max(fallbackSum, Number(save.upgradeSpentTotal) || 0);
-
-    for (const u of PERMANENT_UPGRADES) {
+    for (const u of FIELD_GEAR_UPGRADES) {
         save.upgrades[u.key] = 0;
     }
+    // Also zero legacy nightVision on full refund so nothing silently persists
+    save.upgrades.nightVision = 0;
     save.upgradeTokens = (Number(save.upgradeTokens) || 0) + refundAmount;
     save.upgradeSpentTotal = 0;
 
     persistSave(save);
     g.syncHUD(false);
-
     playRefundArpeggio(g.audio);
     pulseElement(document.getElementById("upg-window"), "refund-flash", 440);
     pulseElement(document.getElementById("upg-tokens-pill"), "pop", 340);
-
     if (g.mode === "REFUGIO" && g.r2d) {
         g.r2d.spawnRing(-985, -70, "#e5c158", 86);
         g.r2d.spawnParticles(-985, -70, "#ffe596", 16, 165);
     }
-
     g.ui.toast(`Reembolso completado: +${refundAmount} Fichas listas para reasignar`);
     renderUpgradesMatrix(g);
 }
 
-function renderDoorsBar(g) {
+function renderDoorsBar() {
     const bar = document.getElementById("upg-doors-bar");
     if (!bar) return;
-    // Sealed Refugio doors now unlock directly by interacting with each gate (VN confirmation!)
     bar.classList.add("hidden");
     bar.innerHTML = "";
 }
 
 function formatPaymentLabel(cost, tokens) {
-    if (tokens >= cost) {
-        return `${iconHtml("token")}<span>${cost} ${cost === 1 ? "FICHA" : "FICHAS"}</span>`;
-    }
-    if (tokens > 0) {
-        const rem = cost - tokens;
-        return `${iconHtml("token")}<span>${tokens}</span> + ${iconHtml("flower")}<span>${rem}</span>`;
-    }
+    if (tokens >= cost) return `${iconHtml("token")}<span>${cost} ${cost === 1 ? "FICHA" : "FICHAS"}</span>`;
+    if (tokens > 0) return `${iconHtml("token")}<span>${tokens}</span> + ${iconHtml("flower")}<span>${cost - tokens}</span>`;
     return `${iconHtml("flower")}<span>${cost} ${cost === 1 ? "FLOR" : "FLORES"}</span>`;
 }
 
-function renderUpgradesMatrix(g) {
-    const save = g.save;
-    const tokens = Math.max(0, Number(save.upgradeTokens) || 0);
-    const flores = Math.max(0, Number(save.flores) || 0);
-    const budget = tokens + flores;
-    const totalRanks = getTotalActiveRanks(save);
+function renderABGrid(g, tokens, budget) {
+    const grid = document.getElementById("upg-ab-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    for (const row of ESCOTILLA_ROWS) {
+        const st = getEscotillaRowState(g.save, row.id);
+        const isSel = row.id === selectedRowId;
+        const canBuy = !st.maxed && budget >= st.nextCost;
+        let pips = "";
+        for (let i = 0; i < st.maxLevel; i++) pips += `<span class="upg-pip ${i < st.level ? "filled" : ""}"></span>`;
 
-    // 1. Header Currency Pills (Fichas ONLY live inside this menu!)
-    const tokVal = document.getElementById("upg-tokens-val");
-    const flwVal = document.getElementById("upg-flowers-val");
-    const tokPill = document.getElementById("upg-tokens-pill");
-    if (tokVal) tokVal.textContent = String(tokens);
-    if (flwVal) flwVal.textContent = String(flores);
-    tokPill?.classList.toggle("hidden", tokens <= 0);
-    tokPill?.classList.toggle("has-tokens", tokens > 0);
+        const el = document.createElement("div");
+        el.className = [
+            "upg-ab-row",
+            isSel ? "is-selected" : "",
+            st.level > 0 ? "is-owned" : "",
+            st.maxed ? "is-maxed" : "",
+            lastBoughtKey === row.id ? "just-bought" : ""
+        ].filter(Boolean).join(" ");
+        el.innerHTML = `
+            <div class="upg-ab-head">
+                <span class="upg-ab-title">${iconHtml(row.icon)}<span>${row.title.toUpperCase()}</span></span>
+                <span class="upg-ab-meta">${st.maxed ? "MÁX" : `NV ${st.level}/${st.maxLevel}`} · ${st.maxed ? "★" : `<span class="upg-tile-cost ${tokens > 0 && canBuy ? "uses-tokens" : ""}">${iconHtml(tokens > 0 ? "token" : "flower")}${st.nextCost}</span>`}</span>
+            </div>
+            <div class="upg-ab-sides">
+                <button type="button" class="upg-ab-side side-a ${st.side === "A" ? "is-active" : ""}" data-side="A">
+                    <strong>A · ${row.sideA.label}</strong>
+                    <small>${row.sideA.shortDesc}</small>
+                </button>
+                <button type="button" class="upg-ab-side side-b ${st.side === "B" ? "is-active" : ""}" data-side="B">
+                    <strong>B · ${row.sideB.label}</strong>
+                    <small>${row.sideB.shortDesc}</small>
+                </button>
+            </div>
+            <div class="upg-ab-foot">
+                <div class="upg-pips">${pips}</div>
+                <small style="font-family:var(--font-mono);font-size:9px;color:${st.level > 0 ? "#ffe88e" : "var(--dim)"}">${(st.side === "A" ? row.sideA : row.sideB).statFmt(st.level)}</small>
+            </div>
+        `;
+        el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sideBtn = e.target.closest("[data-side]");
+            if (sideBtn) {
+                const pick = sideBtn.getAttribute("data-side");
+                if (st.side !== pick) {
+                    setEscotillaRowSide(g.save, row.id, pick);
+                    persistSave(g.save);
+                    g.audio?.beep?.(pick === "A" ? 560 : 620, 0.03, "triangle", 0.025);
+                }
+                selectedRowId = row.id;
+                renderUpgradesMatrix(g);
+                return;
+            }
+            if (selectedRowId !== row.id) {
+                selectedRowId = row.id;
+                g.audio?.beep?.(540, 0.025, "triangle", 0.02);
+                renderUpgradesMatrix(g);
+            } else if (!st.maxed) {
+                buyEscotillaABRank(g, row.id);
+            }
+        });
+        grid.appendChild(el);
+    }
+}
 
-    // 2. Sealed Refugio Doors strip (Flores-only)
-    renderDoorsBar(g);
-
-    // 3. 4x4 Passive Upgrade Matrix
+function renderFieldGrid(g, tokens, budget) {
     const grid = document.getElementById("upg-grid");
     if (!grid) return;
     grid.innerHTML = "";
-
-    let selectedUpg = PERMANENT_UPGRADES.find((u) => u.key === selectedKey) || PERMANENT_UPGRADES[0];
-
-    PERMANENT_UPGRADES.forEach((u) => {
-        const locked = isUpgradeLocked(u, save);
-        const lvl = Math.max(0, Math.min(u.maxLevel, Number(save.upgrades?.[u.key]) || 0));
+    for (const u of FIELD_GEAR_UPGRADES) {
+        const locked = isUpgradeLocked(u, g.save);
+        const lvl = Math.max(0, Math.min(u.maxLevel, Number(g.save.upgrades?.[u.key]) || 0));
         const maxed = !locked && lvl >= u.maxLevel;
-        const cost = locked ? (u.costs?.[0] ?? 18) : getUpgradeNextCost(u, lvl);
+        const cost = locked ? (u.costs?.[0] ?? 14) : getUpgradeNextCost(u, lvl);
         const affordable = !locked && !maxed && budget >= cost;
         const usesTokens = !locked && !maxed && tokens > 0;
-        const isSel = u.key === selectedUpg.key;
+        const isSel = u.key === selectedFieldKey;
 
         const tile = document.createElement("button");
         tile.type = "button";
@@ -302,15 +356,10 @@ function renderUpgradesMatrix(g) {
         ].filter(Boolean).join(" ");
 
         let pipsHtml = "";
-        for (let i = 0; i < u.maxLevel; i++) {
-            pipsHtml += `<span class="upg-pip ${i < lvl ? "filled" : ""}"></span>`;
-        }
-
+        for (let i = 0; i < u.maxLevel; i++) pipsHtml += `<span class="upg-pip ${i < lvl ? "filled" : ""}"></span>`;
         const costBadge = locked
             ? `${iconHtml("lock")}`
-            : (maxed
-                ? `<span>MÁX</span>`
-                : `${iconHtml(usesTokens ? "token" : "flower")}<span>${cost}</span>`);
+            : (maxed ? `<span>MÁX</span>` : `${iconHtml(usesTokens ? "token" : "flower")}<span>${cost}</span>`);
 
         tile.innerHTML = `
             <div class="upg-tile-top">
@@ -321,133 +370,146 @@ function renderUpgradesMatrix(g) {
             <div class="upg-tile-name">${u.shortTitle}</div>
             <div class="upg-pips">${pipsHtml}</div>
         `;
-
-        tile.addEventListener("pointerenter", () => {
-            if (selectedKey !== u.key) {
-                g.audio.beep(610, 0.02, "triangle", 0.016);
-            }
-        });
-
         tile.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (selectedKey !== u.key) {
-                selectedKey = u.key;
+            if (selectedFieldKey !== u.key) {
+                selectedFieldKey = u.key;
                 g.audio.beep(560, 0.03, "triangle", 0.025);
                 renderUpgradesMatrix(g);
             } else if (!maxed) {
-                buyPassiveUpgrade(g, u);
+                buyFieldGearUpgrade(g, u);
             }
         });
-
         grid.appendChild(tile);
-    });
-
-    // 4. Right-Side Inspector for Selected Passive (strict fixed height -> zero layout shift!)
-    const insp = document.getElementById("upg-inspector");
-    if (insp && selectedUpg) {
-        const locked = isUpgradeLocked(selectedUpg, save);
-        const lvl = Math.max(0, Math.min(selectedUpg.maxLevel, Number(save.upgrades?.[selectedUpg.key]) || 0));
-        const maxed = !locked && lvl >= selectedUpg.maxLevel;
-        const cost = getUpgradeNextCost(selectedUpg, lvl);
-        const canBuy = !locked && !maxed && budget >= cost;
-
-        const curStat = selectedUpg.statFmt ? selectedUpg.statFmt(lvl) : `NV. ${lvl}`;
-        const nextStat = maxed
-            ? "CALIBRACIÓN COMPLETA"
-            : (selectedUpg.statFmt ? selectedUpg.statFmt(lvl + 1) : `NV. ${lvl + 1}`);
-
-        const reqText = locked ? formatMissingReqLabel(selectedUpg, save) : "";
-        const buyHtml = locked
-            ? `${iconHtml("lock")}<span>REQ: ${reqText}</span>`
-            : (maxed
-                ? `NIVEL MÁXIMO ALCANZADO`
-                : `ADQUIRIR · ${formatPaymentLabel(cost, tokens)}`);
-
-        insp.innerHTML = `
-            <div class="upg-insp-head">
-                <div class="upg-insp-ico">${iconHtml(selectedUpg.icon)}</div>
-                <div>
-                    <div class="upg-insp-tier">${selectedUpg.tier} · ${locked ? "BLOQUEADA" : `NIVEL ${lvl}/${selectedUpg.maxLevel}`}</div>
-                    <div class="upg-insp-title">${selectedUpg.title}</div>
-                </div>
-            </div>
-            <p class="upg-insp-desc">${selectedUpg.desc}</p>
-            <div class="upg-insp-compare">
-                <span>${locked ? "REQUISITO" : curStat}</span>
-                <strong class="${locked ? "locked-req" : ""}">${locked ? reqText : (maxed ? "★ MÁX" : `→ ${nextStat}`)}</strong>
-            </div>
-            <button type="button" class="upg-buy-btn" id="upg-buy-selected-btn" ${canBuy ? "" : "disabled"}>
-                ${buyHtml}
-            </button>
-        `;
-
-        document.getElementById("upg-buy-selected-btn")?.addEventListener("click", (e) => {
-            e.stopPropagation();
-            buyPassiveUpgrade(g, selectedUpg);
-        });
-    }
-
-    // 5. Live Universal Chassis Telemetry
-    const tel = document.getElementById("upg-telemetry");
-    if (tel) {
-        const up = save.upgrades || {};
-        const hpBase = 1 + (up.maxHp || 0) + (save.unlockedWing ? 1 : 0);
-        const stabPct = Math.min(99, 55 + (up.accuracy || 0) * 9);
-        const dmgPct = (up.damage || 0) * COMBAT_PERM_TUNING.damageLabelPct;
-        const ratePct = (up.fireRate || 0) * COMBAT_PERM_TUNING.fireRateLabelPct;
-        const cdPct = (up.skillCd || 0) * COMBAT_PERM_TUNING.skillCdLabelPct;
-        const amt = up.amount || 0;
-        const hom = up.homing || 0;
-        const lightLv = up.light || 0;
-        const radarLv = up.radar || 0;
-        const nvOn = lightLv >= 4 && radarLv >= 4 && (up.nightVision || 0) >= 1;
-
-        const row = (lbl, val, active) =>
-            `<div class="upg-tel-row"><span>${lbl}</span><b class="${active ? "active" : ""}">${val}</b></div>`;
-
-        tel.innerHTML = `
-            <div class="upg-tel-head">TELEMETRÍA GLOBAL (TODAS LAS ARMAS) · RANGOS: ${totalRanks}</div>
-            ${row("PRECISIÓN", `${stabPct}%`, (up.accuracy || 0) > 0)}
-            ${row("DAÑO GLOBAL", `+${dmgPct}%`, dmgPct > 0)}
-            ${row("CADENCIA", `+${ratePct}%`, ratePct > 0)}
-            ${row("PROYECTILES", `+${amt}`, amt > 0)}
-            ${row("CHASIS INICIAL", `${hpBase * 20} ♥`, (up.maxHp || 0) > 0)}
-            ${row("COOLDOWN HAB.", `-${cdPct}%`, cdPct > 0)}
-            ${row("GUIADO MISIL", hom > 0 ? `NV.${hom}` : "OFF", hom > 0)}
-            ${row("ÓPTICA LUZ", nvOn ? "OMNIVISIÓN" : (lightLv > 0 ? `+${lightLv * 30}%` : "BASE"), lightLv > 0)}
-            ${row("RADAR PULSO", radarLv > 0 ? `${[0, 310, 460, 640, 860][radarLv]}m` : "OFF", radarLv > 0)}
-            ${row("VEL. MOTOR", `+${Math.round((up.moveSpeed || 0) * 8.5)}%`, (up.moveSpeed || 0) > 0)}
-            ${row("VEL. EXPLORA", `+${(up.exploreSpeed || 0) * 6}%`, (up.exploreSpeed || 0) > 0)}
-            ${row("BLINDAJE", `-${(up.armor || 0) * COMBAT_PERM_TUNING.armorPerLvl} DAÑO`, (up.armor || 0) > 0)}
-        `;
-    }
-
-    // 6. Free Refund Box
-    const refundBtn = document.getElementById("upg-refund-btn");
-    const refundLbl = document.getElementById("upg-refund-lbl");
-    const refundSub = document.getElementById("upg-refund-sub");
-    const refundable = Math.max(0, Number(save.upgradeSpentTotal) || 0);
-    if (refundBtn) refundBtn.disabled = totalRanks <= 0;
-    if (refundLbl) {
-        refundLbl.textContent = totalRanks > 0
-            ? `REEMBOLSAR GRATIS (+${refundable} ${refundable === 1 ? "FICHA" : "FICHAS"})`
-            : "SIN MEJORAS ACTIVAS";
-    }
-    if (refundSub) {
-        refundSub.textContent = tokens > 0
-            ? `Tienes ${tokens} ${tokens === 1 ? "Ficha lista" : "Fichas listas"} (se usan antes que tus Flores, solo aquí)`
-            : "Reembolsa gratis cuando quieras: tus Flores invertidas vuelven como Fichas (1:1)";
     }
 }
 
-export function openUpgradesMatrix(g, { onDoorUnlocked = null } = {}) {
-    activeGame = g;
-    onDoorUnlockedCb = onDoorUnlocked;
-    ensureBound();
+function renderUpgradesMatrix(g) {
+    const save = g.save;
+    ensureEscotillaState(save);
+    const tokens = Math.max(0, Number(save.upgradeTokens) || 0);
+    const flores = Math.max(0, Number(save.flores) || 0);
+    const budget = tokens + flores;
+    const totalRanks = getTotalActiveRanks(save);
 
+    const tokVal = document.getElementById("upg-tokens-val");
+    const flwVal = document.getElementById("upg-flowers-val");
+    const tokPill = document.getElementById("upg-tokens-pill");
+    if (tokVal) tokVal.textContent = String(tokens);
+    if (flwVal) flwVal.textContent = String(flores);
+    tokPill?.classList.toggle("hidden", tokens <= 0);
+    tokPill?.classList.toggle("has-tokens", tokens > 0);
+
+    document.querySelectorAll("#upg-tabs .upg-tab-btn").forEach((b) => {
+        const isOn = b.getAttribute("data-upg-tab") === activeTab;
+        b.classList.toggle("is-active", isOn);
+        b.setAttribute("aria-selected", isOn ? "true" : "false");
+    });
+
+    const abEl = document.getElementById("upg-ab-grid");
+    const fgEl = document.getElementById("upg-grid");
+    abEl?.classList.toggle("hidden", activeTab !== "ab");
+    fgEl?.classList.toggle("hidden", activeTab !== "field");
+
+    renderDoorsBar();
+    if (activeTab === "ab") renderABGrid(g, tokens, budget);
+    else renderFieldGrid(g, tokens, budget);
+
+    const insp = document.getElementById("upg-inspector");
+    if (insp) {
+        if (activeTab === "ab") {
+            const st = getEscotillaRowState(save, selectedRowId) || getEscotillaRowState(save, ESCOTILLA_ROWS[0].id);
+            const sideCfg = st.side === "A" ? st.row.sideA : st.row.sideB;
+            const otherCfg = st.side === "A" ? st.row.sideB : st.row.sideA;
+            const canBuy = !st.maxed && budget >= st.nextCost;
+            insp.innerHTML = `
+                <div class="upg-insp-head">
+                    <div class="upg-insp-ico">${iconHtml(st.row.icon)}</div>
+                    <div>
+                        <div class="upg-insp-tier">ESCOTILLA A/B · LADO ${st.side} · NV ${st.level}/${st.maxLevel}</div>
+                        <div class="upg-insp-title">${st.row.title} — ${sideCfg.label}</div>
+                    </div>
+                </div>
+                <p class="upg-insp-desc">${sideCfg.shortDesc}. Puedes cambiar gratis al lado ${st.side === "A" ? "B" : "A"} (${otherCfg.label}) en cualquier momento conservando tus rangos.</p>
+                <div class="upg-insp-compare">
+                    <span>${sideCfg.statFmt(st.level)}</span>
+                    <strong>${st.maxed ? "★ MÁX" : `→ ${sideCfg.statFmt(st.level + 1)}`}</strong>
+                </div>
+                <button type="button" class="upg-buy-btn" id="upg-buy-selected-btn" ${canBuy ? "" : "disabled"}>
+                    ${st.maxed ? "NIVEL MÁXIMO ALCANZADO" : `MEJORAR (${st.side}) · ${formatPaymentLabel(st.nextCost, tokens)}`}
+                </button>
+            `;
+            document.getElementById("upg-buy-selected-btn")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                buyEscotillaABRank(g, st.row.id);
+            });
+        } else {
+            const selectedUpg = FIELD_GEAR_UPGRADES.find((u) => u.key === selectedFieldKey) || FIELD_GEAR_UPGRADES[0];
+            const locked = isUpgradeLocked(selectedUpg, save);
+            const lvl = Math.max(0, Math.min(selectedUpg.maxLevel, Number(save.upgrades?.[selectedUpg.key]) || 0));
+            const maxed = !locked && lvl >= selectedUpg.maxLevel;
+            const cost = getUpgradeNextCost(selectedUpg, lvl);
+            const canBuy = !locked && !maxed && budget >= cost;
+            const reqText = locked ? formatMissingReqLabel(selectedUpg, save) : "";
+            insp.innerHTML = `
+                <div class="upg-insp-head">
+                    <div class="upg-insp-ico">${iconHtml(selectedUpg.icon)}</div>
+                    <div>
+                        <div class="upg-insp-tier">${selectedUpg.tier} · ${locked ? "BLOQUEADA" : `NIVEL ${lvl}/${selectedUpg.maxLevel}`}</div>
+                        <div class="upg-insp-title">${selectedUpg.title}</div>
+                    </div>
+                </div>
+                <p class="upg-insp-desc">${selectedUpg.desc}</p>
+                <div class="upg-insp-compare">
+                    <span>${locked ? "REQUISITO" : selectedUpg.statFmt(lvl)}</span>
+                    <strong class="${locked ? "locked-req" : ""}">${locked ? reqText : (maxed ? "★ MÁX" : `→ ${selectedUpg.statFmt(lvl + 1)}`)}</strong>
+                </div>
+                <button type="button" class="upg-buy-btn" id="upg-buy-selected-btn" ${canBuy ? "" : "disabled"}>
+                    ${locked ? `${iconHtml("lock")}<span>REQ: ${reqText}</span>` : (maxed ? "NIVEL MÁXIMO ALCANZADO" : `ADQUIRIR · ${formatPaymentLabel(cost, tokens)}`)}
+                </button>
+            `;
+            document.getElementById("upg-buy-selected-btn")?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                buyFieldGearUpgrade(g, selectedUpg);
+            });
+        }
+    }
+
+    const tel = document.getElementById("upg-telemetry");
+    if (tel) {
+        const up = save.upgrades || {};
+        const esc = computeEscotillaRunBonuses(save);
+        const hpBase = (1 + (up.maxHp || 0) + (save.unlockedWing ? 1 : 0)) * 20 + esc.bonusMaxHp;
+        const row = (lbl, val, active) => `<div class="upg-tel-row"><span>${lbl}</span><b class="${active ? "active" : ""}">${val}</b></div>`;
+        tel.innerHTML = `
+            <div class="upg-tel-head">RESUMEN ESCOTILLA A/B · RANGOS: ${totalRanks}</div>
+            ${row("VIDA BASE", `${hpBase} ♥`, esc.bonusMaxHp > 0 || (up.maxHp || 0) > 0)}
+            ${row("DAÑO / CAD.", `+${Math.round(esc.damageBonus * 100 + (up.damage || 0) * COMBAT_PERM_TUNING.damageLabelPct)}% / +${Math.round((1 - esc.fireRateFactor) * 100)}%`, esc.damageBonus > 0 || esc.fireRateFactor < 1)}
+            ${row("SUTURA SALA", esc.roomClearHeal > 0 ? `+${esc.roomClearHeal} HP` : "OFF", esc.roomClearHeal > 0)}
+            ${row("CRÍT. / PERF.", `+${Math.round(esc.critBonus * 100)}% / +${esc.bonusPierce}`, esc.critBonus > 0 || esc.bonusPierce > 0)}
+            ${row("SALVA / MANDO", `+${esc.bonusProjectiles} / +${Math.round(esc.allyEchoBonus * 100)}%`, esc.bonusProjectiles > 0 || esc.allyEchoBonus > 0)}
+            ${row("SUERTE / REV.", `+${Math.round(esc.rarityLuckBonus * 100)}% / ${esc.revivePct > 0 ? `${Math.round(esc.revivePct * 100)}%` : "OFF"}`, esc.rarityLuckBonus > 0 || esc.revivePct > 0)}
+            ${row("ÓPTICA", esc.siluetaEnabled ? "SILUETA (4s)" : ((up.light || 0) > 0 ? `LUZ NV.${up.light}` : "BASE"), esc.siluetaEnabled || (up.light || 0) > 0)}
+            ${row("RADAR PULSO", (up.radar || 0) > 0 ? `${[0, 310, 460, 640, 860][up.radar]}m` : "OFF", (up.radar || 0) > 0)}
+        `;
+    }
+
+    const refundBtn = document.getElementById("upg-refund-btn");
+    const refundLbl = document.getElementById("upg-refund-lbl");
+    const refundSub = document.getElementById("upg-refund-sub");
+    const refundable = computeEscotillaRefundSum(save);
+    if (refundBtn) refundBtn.disabled = totalRanks <= 0;
+    if (refundLbl) refundLbl.textContent = totalRanks > 0 ? `REEMBOLSAR GRATIS (+${refundable} ${refundable === 1 ? "FICHA" : "FICHAS"})` : "SIN MEJORAS ACTIVAS";
+    if (refundSub) refundSub.textContent = tokens > 0
+        ? `Tienes ${tokens} ${tokens === 1 ? "Ficha lista" : "Fichas listas"} (se usan antes que tus Flores, solo aquí)`
+        : "Reembolsa gratis cuando quieras: tus Flores invertidas vuelven como Fichas (1:1)";
+}
+
+export function openUpgradesMatrix(g) {
+    activeGame = g;
+    ensureBound();
     const modal = document.getElementById("upgrades-modal");
     if (!modal) return;
-
     renderUpgradesMatrix(g);
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");

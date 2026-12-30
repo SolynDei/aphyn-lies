@@ -55,12 +55,12 @@ test("rollBoonChoices respects rarities, offers weapon trees once, and unlocks s
     const syn = picks3.find((p) => p.kind === "synergy");
     const prevDmg = run.damageMult;
     applyBoonChoice(run, {}, syn);
-    assert.ok(run.damageMult > prevDmg + 0.2);
+    assert.ok(run.damageMult >= prevDmg + 0.17);
 
     // Synergy never repeats once acquired
     const picks4 = rollBoonChoices(run, "shotgun", 3, () => 0.1);
     assert.ok(!picks4.some((p) => p.id === "syn_storm"));
-    assert.equal(Object.keys(WEAPON_TREES).length, 7);
+    assert.equal(Object.keys(WEAPON_TREES).length, 8);
     assert.ok(RARITIES.epic.mult > RARITIES.rare.mult && RARITIES.rare.mult > RARITIES.common.mult);
     assert.ok(FAMILY_BOONS.length >= 6 && SYNERGY_BOONS.length >= 3);
 });
@@ -95,21 +95,46 @@ test("Weapon evolutions physically change projectiles and slash behavior", () =>
     assert.ok(gCres.bullets.some((b) => b.isSlashWave && b.pierceLeft >= 3));
 });
 
-test("All 4 build families (including tiempo) and all 6 synergies unlock and apply cleanly", () => {
+test("All 8 build families (32 boons / 4 roles) and all 28 Dúos unlock and apply cleanly", () => {
     const families = new Set(FAMILY_BOONS.map((b) => b.family));
-    assert.deepEqual([...families].sort(), ["cryo", "ruptura", "tiempo", "volt"]);
+    assert.deepEqual([...families].sort(), ["bruma", "cryo", "enlace", "estampido", "oxido", "ruptura", "tiempo", "volt"]);
+    assert.equal(FAMILY_BOONS.length, 32);
     assert.ok(FAMILY_BOONS.some((b) => b.id === "time_crit" && b.family === "tiempo"));
-    assert.ok(FAMILY_BOONS.some((b) => b.id === "time_echo" && b.family === "tiempo"));
+    assert.ok(FAMILY_BOONS.some((b) => b.id === "enlace_atk" && b.family === "enlace"));
+    assert.ok(FAMILY_BOONS.some((b) => b.id === "estamp_atk" && b.family === "estampido"));
+    assert.ok(FAMILY_BOONS.some((b) => b.id === "bruma_atk" && b.family === "bruma"));
 
     const expectedSynergies = [
         ["syn_storm", ["volt", "cryo"]],
         ["syn_breaker", ["volt", "ruptura"]],
-        ["syn_glacier", ["cryo", "ruptura"]],
         ["syn_paradox", ["volt", "tiempo"]],
+        ["syn_acid_spark", ["volt", "oxido"]],
+        ["syn_glacier", ["cryo", "ruptura"]],
         ["syn_overclock", ["cryo", "tiempo"]],
-        ["syn_eclipse", ["ruptura", "tiempo"]]
+        ["syn_dry_rust", ["cryo", "oxido"]],
+        ["syn_second_fall", ["ruptura", "tiempo"]],
+        ["syn_ochre_shard", ["ruptura", "oxido"]],
+        ["syn_rust_echo", ["tiempo", "oxido"]],
+        ["syn_volt_enlace", ["volt", "enlace"]],
+        ["syn_volt_estamp", ["volt", "estampido"]],
+        ["syn_volt_bruma", ["volt", "bruma"]],
+        ["syn_cryo_enlace", ["cryo", "enlace"]],
+        ["syn_cryo_estamp", ["cryo", "estampido"]],
+        ["syn_cryo_bruma", ["cryo", "bruma"]],
+        ["syn_rupt_enlace", ["ruptura", "enlace"]],
+        ["syn_rupt_estamp", ["ruptura", "estampido"]],
+        ["syn_rupt_bruma", ["ruptura", "bruma"]],
+        ["syn_time_enlace", ["tiempo", "enlace"]],
+        ["syn_time_estamp", ["tiempo", "estampido"]],
+        ["syn_time_bruma", ["tiempo", "bruma"]],
+        ["syn_oxido_enlace", ["oxido", "enlace"]],
+        ["syn_oxido_estamp", ["oxido", "estampido"]],
+        ["syn_oxido_bruma", ["oxido", "bruma"]],
+        ["syn_enlace_estamp", ["enlace", "estampido"]],
+        ["syn_enlace_bruma", ["enlace", "bruma"]],
+        ["syn_estamp_bruma", ["estampido", "bruma"]]
     ];
-    assert.equal(SYNERGY_BOONS.length, 6);
+    assert.equal(SYNERGY_BOONS.length, 28);
 
     for (const [synId, pair] of expectedSynergies) {
         const found = SYNERGY_BOONS.find((s) => s.id === synId);

@@ -18,6 +18,7 @@ import {
     isSaphyrosEquipped, beginSaphyrosDrag, updateSaphyrosDrag, releaseSaphyrosDrag, cancelSaphyrosDrag
 } from "../gameplay/saphyros.js";
 import { isScarfEquipped, handleScarfPress, handleScarfRelease } from "../gameplay/royal-scarf.js";
+import { isInterceptorEquipped, getInterceptorSpec } from "../gameplay/interceptor.js";
 import { quantize8Way, nextScaleMode, computeViewportLayout } from "./auto-aim.js";
 import { clampTouchScale, clampTouchOpacity, triggerHaptic } from "./touch-comfort.js";
 
@@ -233,8 +234,16 @@ export function bindInputs(g) {
             if (g.mode === "COMBAT" && g.arenaMode === "deux" && g.deux?.clash?.active) {
                 e.preventDefault(); registerDeuxClashClick(g); return;
             }
-            if (activeWorldModes.has(g.mode) && !g.isTransitioningRoom) {
-                e.preventDefault(); g.openPauseMenu(); return;
+            if (g.mode === "SQUAD_PROLOGUE") {
+                e.preventDefault(); g.squadDashPressed = true; return;
+            }
+            const canPrologueDash = g.mode === "PROLOGUE" && (
+                g.prologue?.stage === "descent"
+                || g.prologue?.stage === "crush"
+                || (g.prologue?.stage === "vault" && g.prologue?.weaponPicked && !g.prologue?.doorSeqActive)
+            );
+            if ((isCombatActive(g) || canPrologueDash) && !g.isTransitioningRoom) {
+                e.preventDefault(); g.tryGlobalDash?.(); return;
             }
         }
         if (e.code === "KeyE" && !e.repeat && !e.ctrlKey && !e.metaKey) {
@@ -659,7 +668,7 @@ export function bindMobileTouch(g) {
             g.squadDashPressed = true;
             return;
         }
-        bIsChargeSkill = g.getEquippedSkill?.() === "greatsword" && isCombatActive(g);
+        bIsChargeSkill = !isInterceptorEquipped(g) && g.getEquippedSkill?.() === "greatsword" && isCombatActive(g);
         updateStickB(e.clientX, e.clientY);
         if (bIsChargeSkill) {
             g.isHoldingSkill = true;
@@ -707,6 +716,20 @@ export function bindMobileTouch(g) {
     btnC?.addEventListener("pointerup", releaseC);
     btnC?.addEventListener("pointercancel", releaseC);
 
+    // 4.5. BUTTON [D] — DEDICATED PASO (Global Dash, never conflicts with Skill B or Saphyros drag on A!)
+    const btnD = document.getElementById("mob-btn-d");
+    btnD?.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        g.audio.unlock();
+        btnD.classList.add("is-pressed");
+        if (g.ui.isBusy()) return;
+        if (g.mode === "SQUAD_PROLOGUE") { g.squadDashPressed = true; return; }
+        g.tryGlobalDash?.();
+    });
+    const releaseD = () => btnD?.classList.remove("is-pressed");
+    btnD?.addEventListener("pointerup", releaseD);
+    btnD?.addEventListener("pointercancel", releaseD);
+
     // 5. BUTTON [AUTO] — DEDICATED AUTO-AIM TOGGLE
     const btnAuto = document.getElementById("mob-btn-auto");
     btnAuto?.addEventListener("pointerdown", (e) => {
@@ -744,6 +767,15 @@ export function syncMobileButtons(g) {
         btnB?.classList.remove("hidden", "is-dim");
         if (lblB) lblB.textContent = "DASH";
         if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
+    } else if (isCombat && isInterceptorEquipped(g)) {
+        btnB?.classList.remove("hidden", "is-dim");
+        if (lblB) lblB.textContent = "VIRAJE";
+        if (icoB) icoB.innerHTML = ICONS.dash || ICONS.shield || "";
+        const maxCd = Math.max(0.1, getInterceptorSpec(g).m2Cooldown || 3.2);
+        const rem = Math.max(0, g.ship?.interceptorM2Cd || 0);
+        const pct = Math.max(0, Math.min(1, 1 - rem / maxCd));
+        if (cdB) cdB.style.height = `${Math.round((1 - pct) * 100)}%`;
+        btnB?.classList.toggle("is-cooling", pct < 0.99);
     } else if (skCfg && (isCombat || (g.mode === "PROLOGUE" && g.prologue?.weaponPicked))) {
         btnB?.classList.remove("hidden", "is-dim");
         if (lblB) lblB.textContent = skCfg.shortName;
@@ -769,6 +801,18 @@ export function syncMobileButtons(g) {
 
     const autoOn = Boolean(g.save?.settings?.autoAim);
     btnAuto?.classList.toggle("is-on", autoOn);
+
+    // Dedicated PASO button state (visible alongside combat & prologue dash; live cooldown fill)
+    const btnD = document.getElementById("mob-btn-d");
+    const cdD = document.getElementById("mob-d-cd");
+    const canDash = isCombat
+        || g.mode === "SQUAD_PROLOGUE"
+        || (g.mode === "PROLOGUE" && (g.prologue?.stage === "descent" || g.prologue?.stage === "crush" || g.prologue?.weaponPicked));
+    btnD?.classList.toggle("is-dim", !canDash);
+    const dCd = Math.max(0, Number(g.globalDashCd) || 0);
+    const dPct = canDash ? Math.max(0, Math.min(1, dCd / 1.55)) : 0;
+    if (cdD) cdD.style.height = `${Math.round(dPct * 100)}%`;
+    btnD?.classList.toggle("is-cooling", dCd > 0.05);
 }
 
 export function getMoveVector(g) {

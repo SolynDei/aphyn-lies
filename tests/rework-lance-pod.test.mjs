@@ -71,11 +71,11 @@ test("Reworked Lanza del Augurio spawns 1 giant trident, bleeds proportional to 
     assert.equal(applyBleedBuildup(g, fragile, 150, 100), true);
     assert.ok(g._floats.some((f) => f.txt.includes("HEMORRAGIA")));
 
-    // Campaign bosses have a capped bleed threshold so Hemorragia is genuinely achievable on huge HP pools!
+    // Campaign bosses use zone-scaled bleed thresholds (Z1: 720, Z2: 960, Z3: 1200)
     const boss = { kind: "deux_boss", x: 150, y: 0, hp: 26000, maxHp: 26000, radius: 28, bossTitle: "DEUX" };
     assert.equal(applyBleedBuildup(g, boss, 300, 120), false);
-    assert.ok(boss.bleedMax <= 500, `Boss bleed threshold should be capped fairly, got ${boss.bleedMax}`);
-    assert.equal(applyBleedBuildup(g, boss, 220, 120), true);
+    assert.equal(boss.bleedMax, 720, `Zone 1 boss bleed threshold should cap at 720, got ${boss.bleedMax}`);
+    assert.equal(applyBleedBuildup(g, boss, 430, 120), true);
 
     // Detonation hits BOTH the impact point and marked pierced enemies
     g.enemies = [
@@ -92,7 +92,7 @@ test("Reworked Lanza del Augurio spawns 1 giant trident, bleeds proportional to 
     assert.ok(g._rings.length >= 2, "Expected impact detonation ring + marked enemy ring");
 });
 
-test("Pod 9J uses 150% maxHP hack resistance and converts extra projectiles into rapid single shots", () => {
+test("Pod 9J uses sqrt HP hack resistance and converts extra projectiles into rapid single shots", () => {
     const g = makeTestGame("pod", { bonusProjectiles: 2, weaponMod: "pod_swarm" });
     firePodVolley(g);
     assert.equal(g.bullets.length, 1, "Pod fires 1 sleek shot at a time, never shotgun waves");
@@ -105,12 +105,12 @@ test("Pod 9J uses 150% maxHP hack resistance and converts extra projectiles into
     updatePrimaryWeaponInput(g, 0.016);
     assert.ok(g.ship.fireTimer < gSlow.ship.fireTimer * 0.5, "Extra projectiles speed up Pod cadence");
 
-    // 150% base HP hack resistance check
+    // sqrt(maxHp) hack resistance check: 10 + 9.5 * sqrt(200) ~= 144
     const target = { x: 0, y: 0, hp: 200, maxHp: 200, radius: 16, displayName: "BOT" };
-    applyEnemyHack(g, target, 150); // 150 / (200 * 1.5 = 300) -> 50%
+    applyEnemyHack(g, target, 72);
     assert.equal(target.hackPct, 50);
     assert.ok(!target.isAlly);
-    applyEnemyHack(g, target, 150); // 300 / 300 -> 100%!
+    applyEnemyHack(g, target, 72);
     assert.equal(target.isAlly, true);
 });
 

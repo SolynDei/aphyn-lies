@@ -15,6 +15,7 @@ import { pickAutoAimTarget } from "./core/auto-aim.js";
 import { resolveTouchComfort, triggerHaptic } from "./core/touch-comfort.js";
 import { getTreeStageInfo } from "./data/flowers.js";
 import { updateScarfPhysics, resetScarfRuntime } from "./gameplay/royal-scarf.js";
+import { isInterceptorEquipped, updateInterceptorTick, resetInterceptorRuntime, fireInterceptorM2 } from "./gameplay/interceptor.js";
 import { initAutoCacheUpdater } from "./core/cache-updater.js";
 import { GameAudio } from "./engine/audio.js";
 import { Renderer2D } from "./engine/renderer2d.js";
@@ -51,6 +52,7 @@ import {
     damageEnemy, damagePlayer, onRoomCleared, updateCombatTick
 } from "./gameplay/combat.js";
 import { getEffectiveFireRateMult, updatePrimaryWeaponInput } from "./gameplay/weapons.js";
+import { notifyDashProc } from "./gameplay/combat/run-procs.js";
 import { updateSaphyrosTick, cancelSaphyrosDrag } from "./gameplay/saphyros.js";
 import { updateGreatswordSkill } from "./gameplay/skills.js";
 import { updateBullets } from "./gameplay/projectiles.js";
@@ -161,6 +163,8 @@ class AphynLiesGame {
         this.radarPings = [];
         this.radarSweep = null;
         this.radarTimer = 0;
+        this.siluetaTimer = 0;
+        this.siluetaFlashTimer = 0;
         this.chronoTimer = 0;
         this.dungeon = null;
         this.bossCam = null;
@@ -431,11 +435,14 @@ class AphynLiesGame {
             this.ship.saphyOvercharged = false;
             this.ship.saphyPerfectFlash = 0;
             resetScarfRuntime(this.ship, true, Boolean(this.run));
+            resetInterceptorRuntime(this.ship);
         }
         this.isHoldingSkill = false;
         this.radarPings = [];
         this.radarSweep = null;
         this.radarTimer = 0;
+        this.siluetaTimer = 0;
+        this.siluetaFlashTimer = 0;
         this.chronoTimer = 0;
         this.minigame = null;
         this.chest = null;
@@ -561,11 +568,13 @@ class AphynLiesGame {
         this.ship.dashVy = dy * GLOBAL_DASH_TUNING.speed;
         this.ship.iFrames = Math.max(this.ship.iFrames || 0, GLOBAL_DASH_TUNING.iFrames);
         this.ship.scaleX = 1.24; this.ship.scaleY = 0.78;
-        this.globalDashCd = GLOBAL_DASH_TUNING.cooldown;
+        const dashCdMult = Math.max(0.60, Math.min(1.10, this.run?.defCdMult || 1));
+        this.globalDashCd = GLOBAL_DASH_TUNING.cooldown * dashCdMult;
         this.r2d?.spawnRing?.(this.ship.x, this.ship.y, "#6ee7ff", 46);
         this.r2d?.spawnParticles?.(this.ship.x, this.ship.y, "#9ce6f2", 7, 155);
         this.audio?.beep?.(340, 0.06, "triangle", 0.025);
         triggerHaptic("dash", this.save?.settings);
+        notifyDashProc(this);
         return true;
     }
     damagePrologueShip(dmg = 1) { damagePrologueShip(this, dmg); }
@@ -789,6 +798,11 @@ class AphynLiesGame {
         const inMuseum = this.mode === "REFUGIO" && Boolean(this.inRefugioMuseum);
         if (this.mode !== "COMBAT" && !inMuseum && !canPrologueSkill) return;
         if (this.arenaMode === "deux" && (this.deux?.clash?.active || this.deux?.introActive || this.deux?.transforming || this.deux?.spaceAscentActive)) return;
+        if (isInterceptorEquipped(this) && !canPrologueSkill) {
+            cancelDanceEmote(this);
+            fireInterceptorM2(this);
+            return;
+        }
         if (!this.getEquippedSkill()) return;
         cancelDanceEmote(this);
         fireEquippedSkill(this);
@@ -1029,6 +1043,7 @@ class AphynLiesGame {
         if ((this.save?.equippedWeapon || "pulse") === "scarf") {
             updateScarfPhysics(this.ship, rawDt, nowSec);
         }
+        updateInterceptorTick(this, rawDt);
         if (this.pod) {
             this.pod.orbitAng = (this.pod.orbitAng || 0) + rawDt * 1.85;
             if ((this.pod.recoil || 0) > 0) this.pod.recoil = Math.max(0, this.pod.recoil - rawDt);
@@ -1461,6 +1476,7 @@ class AphynLiesGame {
             greenhouseTreeLevel: getTreeStageInfo(this.save?.greenhouseTree?.xp || 0).level,
             radarSweep: this.radarSweep,
             radarPings: this.radarPings,
+            siluetaFlashTimer: this.siluetaFlashTimer || 0,
             lightOptics: this.run ? {
                 haloR: this.run.lightHaloR || 140,
                 outerHalf: this.run.lightOuterHalf || 0.47,

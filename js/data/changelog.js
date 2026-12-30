@@ -1,17 +1,37 @@
 // APHYN LIES — Patch Notes Registry (player-friendly mirror of PATCHNOTES.md)
 // Minor versions use "Versión X.Y"; only major releases carry a non-descriptive title (e.g. "Arsenal Lunar", "El Refugio").
+// REGLA PERMANENTE (numeración): TODAS las versiones (pasadas y futuras) llevan prefijo "0." (ej. 0.5.0, 0.6.0).
 // REGLA PERMANENTE (meme): la versión más reciente SIEMPRE cierra con dos entradas al final:
 //   1) { tag: "FIX", text: "Se solucionaron varios bugs." }
 //   2) { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
 
 export const PATCH_NOTES = [
     {
-        version: "v5.0",
+        version: "v0.6.0",
         date: "DIC 2026",
-        title: "Versión 5.0 — \"Saphy, reworkea todo\"",
-        tagline: "Gran rework visual y de sistemas: atlas pixel-art 16×16, Cofres Relicario y de Bendición, Invernadero Lunar con Árbol de Flores, Bufanda Real, Emotes de 4 categorías con Vals de Nieve, HUD renovado, texto enriquecido y confort táctil.",
+        title: "Versión 0.6.0 — \"Bendita Bendita Bendita Armeria!\"",
+        tagline: "Rework integral de builds N0→N5D: 8 familias (32 bendiciones), 28 Dúos, 87 sprites 16×16, Interceptor MK. 02-B, Paso desacoplado, Escotilla A/B con Silueta, 16 obsequios comunes, +162 voces y balance final de jefes.",
         banner: "assets/img/patchnotes_banner.jpg",
         isLatest: true,
+        changes: [
+            { tag: "NUEVO", text: "Rework completo de Builds (N0→N5D): 8 familias × 4 roles (32 bendiciones), 28 Dúos reales, 8 Chips apilables con motor procCoeff anti-bucles y Tarjetas Relicario ilustradas con sprite 48×48." },
+            { tag: "NUEVO", text: "Nueva arma Interceptor MK. 02-B (+ reliquia única Módulo Interceptor MK. 02-B en M3R Zona 3 tras Llave Alada): minigun rotativa con A.PHEM (rompe escudos, silencia disparos, borra balas y detona daño EM) y M2 Viraje 02-B dual (180° en corto / camuflaje + emboscada en largo), pedestal propio y 4 SFX." },
+            { tag: "NUEVO", text: "Paso desacoplado (Shift / Espacio / botón móvil D), 8 armas con 3 Aspectos + 6 Módulos combinables (3.ª ranura con adaptadores 1B↔2B) y 7 constelaciones lunares de 10 nodos." },
+            { tag: "NUEVO", text: "La Escotilla A/B (8 filas duales con cambio de lado gratuito y reembolso gratis a Fichas), Equipo de Campo separado con Silueta (pulso cada 4 s sin borrar penumbra), 8 conversiones raras 1B↔2B y reliquia rara Sobrepeso." },
+            { tag: "NUEVO", text: "Saphyros renovado (estela V única, Punta Crítica 1:1 y pixel-art Relicario), +140 voces nuevas de Saphyros (135→275) y +22 voces faltantes de Saphyniel en Zona 2 y epílogos." },
+            { tag: "NUEVO", text: "Obsequios de 3 niveles (16 comunes con buff único + 23 sprites 16×16, coste doble Oro + Flores en únicos/recuerdo), extras del Bestiario (3 placas de trofeo + rondas ×2/×3) y Rich Text seguro en tarjetas, Códice y pausa." },
+            { tag: "MEJORA", text: "Balance 5D: curva de jefes Rey+Reina 6,000 → La Princesa 9,200 → Deux 32,000 (SAN-TIER 67 en 11,500), Élites de Pilar ×3.4, Aphyn temporal 18,000/26,000, ajuste de DPS base de Interceptor y prefijo 0. en todas las versiones." },
+            { tag: "FIX", text: "Modales móviles convertidos de vw/vh a %, coreografía de Vals de Nieve pulida, alineación de textos/valores en bendiciones y limpieza de código muerto BOONS_CATALOG." },
+            { tag: "FIX", text: "Se solucionaron varios bugs." },
+            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
+        ]
+    },
+    {
+        version: "v0.5.0",
+        date: "DIC 2026",
+        title: "Versión 0.5.0 — \"Saphy, reworkea todo\"",
+        tagline: "Gran rework visual y de sistemas: atlas pixel-art 16×16, Cofres Relicario y de Bendición, Invernadero Lunar con Árbol de Flores, Bufanda Real, Emotes de 4 categorías con Vals de Nieve, HUD renovado, texto enriquecido y confort táctil.",
+        banner: "assets/img/patchnotes_banner.jpg",
         changes: [
             { tag: "NUEVO", text: "Rework completo del sistema de Emotes [B]: rueda radial pixel-art de 4 categorías (Expresiones, Bailes, Gestos y Favoritos persistentes), 34 emotes con iconos SVG 16×16 y FX propios, y el baile especial Vals de Nieve (Refugio al 100%) con holograma chibi de Saphyniel sincronizado a un vals original de 16 bits." },
             { tag: "NUEVO", text: "Nueva arma Bufanda Real (referencia a Royal Guard) en el último pedestal de la Armería 7×2 (8 Flores, Zona 2): doble cola física animada, Parry con reinicio instantáneo en Parry Perfecto, reflejo de proyectiles, Liberación Real / Juicio Real, 2 ramas y 5 SFX propios." },
@@ -22,17 +42,15 @@ export const PATCH_NOTES = [
             { tag: "NUEVO", text: "Desbloqueo Debug táctil con 7 toques rápidos sobre la versión, sliders de Escala (80–125%) y Opacidad (40–100%) para botones táctiles y vibración háptica en Ajustes." },
             { tag: "NUEVO", text: "Rework completo del minimapa (HUD y Pausa): 10 iconos pixel-art 16×16 compartidos con texto enriquecido, auto-encuadre 1:1 sin deformación, niebla de guerra estricta sin spoilers (solo salas y alas visitadas), leyenda dinámica SVG y fix del título NIVEL X/5." },
             { tag: "MEJORA", text: "Refactor modular de prioridad ALTA y MEDIA: css/ en 4 hojas, hub/interactions/, js/data/sprites/, js/engine/audio/sfx/ y js/ui/hud/ con compatibilidad total." },
-            { tag: "FIX", text: "Crash inmediato del APK en Android: eliminado el proveedor inválido android.content.FileProvider de AndroidManifest.xml (cerraba la app antes de iniciar MainActivity) y versión nativa alineada a 5.0.0." },
+            { tag: "FIX", text: "Crash inmediato del APK en Android: eliminado el proveedor inválido android.content.FileProvider de AndroidManifest.xml (cerraba la app antes de iniciar MainActivity) y versión nativa alineada a 0.5.0." },
             { tag: "FIX", text: "Bordes negros en teléfonos: soporte display cutout SHORT_EDGES en Android 9+, visualViewport/orientationchange/100dvh y relleno ambiental Relicario visible de borde a borde en modo EXPANDIDO." },
             { tag: "FIX", text: "Corrección de re-exportación faltante de buildEmoteIconSvg en emotes.js que impedía iniciar el juego tras el rework de emotes." },
-            { tag: "FIX", text: "Se solucionaron varios bugs." },
-            { tag: "NUEVO", text: "Se añadieron nuevos bugs para tener algo que solucionar en la próxima versión." }
         ]
     },
     {
-        version: "v4.8",
+        version: "v0.4.8",
         date: "DIC 2026",
-        title: "Versión 4.8 — Lente de Zafiro",
+        title: "Versión 0.4.8 — Lente de Zafiro",
         tagline: "Nueva arma insignia Rifle Saphyros (con Llave Alada única, 135 voces, VFX balísticos en V, cráteres y SFX dedicados) y Gran Armería 7×2 con Museo del Bestiario integrado.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -43,9 +61,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.7",
+        version: "v0.4.7",
         date: "DIC 2026",
-        title: "Versión 4.7",
+        title: "Versión 0.4.7",
         tagline: "Consola de Saphyniel integrada al motor Visual Novel, Registros del Piloto con Vínculo y Divergencia, 24 reacciones vocales estilo Zelda y pulido del Refugio.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -55,9 +73,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.6",
+        version: "v0.4.6",
         date: "DIC 2026",
-        title: "Versión 4.6",
+        title: "Versión 0.4.6",
         tagline: "APK de Android y EXE de Windows 100% offline con todos los archivos integrados, corrección de arranque en Android y auto-recarga de caché sin Ctrl+F5.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -67,9 +85,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.5",
+        version: "v0.4.5",
         date: "DIC 2026",
-        title: "Versión 4.5",
+        title: "Versión 0.4.5",
         tagline: "Controles táctiles pixel-art con botones A/B/C/AUTO y cruceta de 8 direcciones, Auto-Apuntar [Q], minimapa global arriba a la derecha y escalas sin bordes negros.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -79,9 +97,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.4",
+        version: "v0.4.4",
         date: "DIC 2026",
-        title: "Versión 4.4 — Ecos de la Fuente",
+        title: "Versión 0.4.4 — Ecos de la Fuente",
         tagline: "Renovación completa de voces en español LATAM, rework de la Consola de Saphyniel con Recuerdos CG y ajedrez, Pétalos Lunares y mejoras de audio/ecos.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -95,9 +113,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.3",
+        version: "v0.4.3",
         date: "DIC 2026",
-        title: "Versión 4.3 — El Ángel y la Chatarra",
+        title: "Versión 0.4.3 — El Ángel y la Chatarra",
         tagline: "Rework completo de la tienda de UNIDAD-M3R estilo diorama con Gachapon, dificultad y ranuras de guardado, historia doblada de Saphyniel y M3R (171 voces) y nueva caja de Visual Novel NieR × Relicario.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -111,9 +129,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.2",
+        version: "v0.4.2",
         date: "DIC 2026",
-        title: "Versión 4.2 — El Eco",
+        title: "Versión 0.4.2 — El Eco",
         tagline: "Rework cinematográfico del despertar en Almacén 00-B, Sector 1-1 y Refugio Lunar con voces serenas, despertar en 2 intentos y nueva portada.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -126,9 +144,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v4.17",
+        version: "v0.4.17",
         date: "DIC 2026",
-        title: "Versión 4.17 — Antes de Todo",
+        title: "Versión 0.4.17 — Antes de Todo",
         tagline: "Nuevo prólogo cinematográfico «Escuadrón 04:17» con doblaje continuo en español LATAM, Almacén 00-B renovado y rework visual de las Zonas 1 y 2.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -141,9 +159,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.9.5",
+        version: "v0.3.9.5",
         date: "DIC 2026",
-        title: "Versión 3.9.5 — Galería del Refugio",
+        title: "Versión 0.3.9.5 — Galería del Refugio",
         tagline: "Portales simétricos en el Refugio, epílogos explorables entre zonas, selector de vida para SAN-TIER 67 y mejoras visuales.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -156,9 +174,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.9.2",
+        version: "v0.3.9.2",
         date: "DIC 2026",
-        title: "Versión 3.9.2 — Edición Nativa",
+        title: "Versión 0.3.9.2 — Edición Nativa",
         tagline: "Lanzamiento de las versiones .exe (Windows) y .apk (Android) con auto-actualización, Discord Rich Presence y modo Betatester.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -169,9 +187,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.9.1",
+        version: "v0.3.9.1",
         date: "DIC 2026",
-        title: "Versión 3.9.1",
+        title: "Versión 0.3.9.1",
         tagline: "Taller de práctica rediseñado, hologramas mucho más fluidos y textos siempre nítidos.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -182,9 +200,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.9",
+        version: "v0.3.9",
         date: "DIC 2026",
-        title: "Versión 3.9 — Archivo Holográfico",
+        title: "Versión 0.3.9 — Archivo Holográfico",
         tagline: "Rework visual del Bestiario y llegada de SAN-TIER 67.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -195,9 +213,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.8",
+        version: "v0.3.8",
         date: "DIC 2026",
-        title: "Versión 3.8",
+        title: "Versión 0.3.8",
         tagline: "Armería renovada y sala del Bestiario integrada.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -207,9 +225,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.7",
+        version: "v0.3.7",
         date: "DIC 2026",
-        title: "Versión 3.7",
+        title: "Versión 0.3.7",
         tagline: "Rework de la Lanza del Augurio, iluminación real con resplandor y ajustes del Pod 9J.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -220,9 +238,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.6",
+        version: "v0.3.6",
         date: "DIC 2026",
-        title: "Versión 3.6 — Ecos y Sinergias",
+        title: "Versión 0.3.6 — Ecos y Sinergias",
         tagline: "Audio de combate más potente, nuevo fondo de registro de cambios y ajustes finos en Zona 2 y 3.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -232,9 +250,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.5",
+        version: "v0.3.5",
         date: "DIC 2026",
-        title: "Versión 3.5",
+        title: "Versión 0.3.5",
         tagline: "Ritmo más ágil en Zona 3 y combates más intensos en Zona 2.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -243,9 +261,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.4",
+        version: "v0.3.4",
         date: "DIC 2026",
-        title: "Versión 3.4",
+        title: "Versión 0.3.4",
         tagline: "Logros locales y evolución musical completa.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -254,9 +272,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.3",
+        version: "v0.3.3",
         date: "DIC 2026",
-        title: "Versión 3.3",
+        title: "Versión 0.3.3",
         tagline: "Botánica ampliada en el Invernadero y los Pasillos.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -265,9 +283,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.2",
+        version: "v0.3.2",
         date: "DIC 2026",
-        title: "Versión 3.2",
+        title: "Versión 0.3.2",
         tagline: "Retos opcionales post-victoria y minijuego renovado.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -276,9 +294,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.1",
+        version: "v0.3.1",
         date: "DIC 2026",
-        title: "Versión 3.1",
+        title: "Versión 0.3.1",
         tagline: "Rarezas, sinergias, evoluciones de armas y Códice en Pausa.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -287,9 +305,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v3.0",
+        version: "v0.3.0",
         date: "DIC 2026",
-        title: "Versión 3.0 — De Vuelta a la Realidad",
+        title: "Versión 0.3.0 — De Vuelta a la Realidad",
         tagline: "Zona 3 abierta, nuevos enemigos y música, sistema de emotes y mejoras de calidad de vida.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -302,9 +320,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v2.8",
+        version: "v0.2.8",
         date: "DIC 2026",
-        title: "Versión 2.8",
+        title: "Versión 0.2.8",
         tagline: "Evolución musical de Zona 2 y balance de mejoras.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -313,9 +331,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v2.6",
+        version: "v0.2.6",
         date: "DIC 2026",
-        title: "Versión 2.6",
+        title: "Versión 0.2.6",
         tagline: "Atmósfera nocturna en Zona 2 y limpieza técnica.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -324,9 +342,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v2.3",
+        version: "v0.2.3",
         date: "DIC 2026",
-        title: "Versión 2.3",
+        title: "Versión 0.2.3",
         tagline: "Barras de jefe unificadas y presentaciones más claras.",
         banner: "assets/img/patchnotes_banner.jpg",
         changes: [
@@ -335,9 +353,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v2.1",
+        version: "v0.2.1",
         date: "DIC 2026",
-        title: "Versión 2.1",
+        title: "Versión 0.2.1",
         tagline: "Ajustes visuales, mayor claridad en combate y correcciones en la Zona 2.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -348,9 +366,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v2.0",
+        version: "v0.2.0",
         date: "DIC 2026",
-        title: "Versión 2.0 — El Gran Teatro",
+        title: "Versión 0.2.0 — El Gran Teatro",
         tagline: "Nueva Zona 2 con escenarios, enemigos y descanso propios, además de mejoras de interfaz y audio.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -361,9 +379,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.5",
+        version: "v0.1.5",
         date: "DIC 2026",
-        title: "Versión 1.5 — Corona del Tablero",
+        title: "Versión 0.1.5 — Corona del Tablero",
         tagline: "5 niveles por zona con nuevas salas especiales, Jefe del Tablero renovado en 2 fases y el Espadón Tratado Virtuoso.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -376,9 +394,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.2.2",
+        version: "v0.1.2.2",
         date: "DIC 2026",
-        title: "Versión 1.2.2",
+        title: "Versión 0.1.2.2",
         tagline: "Juego más fluido en teléfonos y mejoras visuales en el menú y notas de parche.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -388,9 +406,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.2",
+        version: "v0.1.2",
         date: "DIC 2026",
-        title: "Versión 1.2",
+        title: "Versión 0.1.2",
         tagline: "Pantalla de carga inicial y bienvenida interactiva antes de entrar al menú.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -399,9 +417,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.1",
+        version: "v0.1.1",
         date: "DIC 2026",
-        title: "Versión 1.1 — Arsenal Lunar",
+        title: "Versión 0.1.1 — Arsenal Lunar",
         tagline: "Nuevas armas, menú de mejoras con reembolso gratis, salas más grandes y pausa completa.",
         banner: "assets/img/coshot.jpeg",
         changes: [
@@ -414,9 +432,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.0.1",
+        version: "v0.1.0.1",
         date: "DIC 2026",
-        title: "Versión 1.0.1",
+        title: "Versión 0.1.0.1",
         tagline: "Pausa automática al cambiar de pestaña y detalles en el Refugio.",
         banner: "assets/img/wallpaper.jpeg",
         changes: [
@@ -425,9 +443,9 @@ export const PATCH_NOTES = [
         ]
     },
     {
-        version: "v1.0",
+        version: "v0.1.0",
         date: "DIC 2026",
-        title: "Versión 1.0 — El Refugio",
+        title: "Versión 0.1.0 — El Refugio",
         tagline: "Refugio Lunar unificado, prólogo jugable y misión de restauración.",
         banner: "assets/img/wallpaper.jpeg",
         changes: [

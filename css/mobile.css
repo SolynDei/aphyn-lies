@@ -171,8 +171,16 @@ body.is-mobile .option-card.is-rarity-rare,
 body.is-mobile .option-card.is-rarity-epic,
 body.is-mobile .option-card.is-rarity-synergy,
 body.is-mobile .option-card.is-hammer,
-body.is-mobile .option-card.is-lunar {
+body.is-mobile .option-card.is-lunar,
+body.is-mobile .boon-rc-card {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+body.is-mobile .boon-rc-pedestal {
+    height: 60px;
+}
+body.is-mobile .boon-rc-sprite {
+    width: 42px;
+    height: 42px;
 }
 body.is-mobile .pause-modal {
     padding: 12px 14px;
@@ -261,6 +269,9 @@ body.is-mobile,
 body.is-mobile * {
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+}
+body.is-mobile .changelog-hero {
+    height: 270px;
 }
 body.is-mobile .changelog-scroll,
 body.is-mobile .vn-log-list,

@@ -5,6 +5,9 @@ import { persistSave } from "../../core/save.js";
 import { triggerHaptic } from "../../core/touch-comfort.js";
 import { tryScarfInterceptHit } from "../royal-scarf.js";
 import { SKILLS_REGISTRY } from "../../data/catalog.js";
+import { COMMON_GIFT_CATALOG, rollCommonGiftId } from "../../data/common-gifts.js";
+import { rollProcChipChoices, addChipToRun, getChipCount, computeHyperbolicDR } from "../../data/proc-items.js";
+import { rollRareRelicDrop, applyRareConversionToRun, grantSobrepeso } from "../../data/rare-relics.js";
 import { rollFlowerContainer, rollSeedVariety, addSeedToSave } from "../../data/flowers.js";
 import { HP_PER_HEART, getZoneDamageMult } from "../../data/enemies-config.js";
 import { CHEST_TIER_META, resolveChestTier } from "../../data/chest-sprites.js";
@@ -14,6 +17,9 @@ import { getPrincessDamageMult, breakPrincessArm } from "../theater-mode.js";
 import { markEnemySeen, onDummyDamaged, stopBestiaryDuel } from "../bestiary-room.js";
 import { pickNarratorLine } from "../../dialogue/story/theater.js";
 import { sayNarrator } from "../../ui/theater-ui.js";
+import { emitProcEvent } from "./proc-engine.js";
+import { getStatusDamageTakenMult } from "./status-runtime.js";
+import { syncRunProcHooks, getRunKnockbackMult, getRunBonusDmgMult, notifySkillHit } from "./run-procs.js";
 
 export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, opts = {}) {
     if (!e) return;
@@ -38,8 +44,26 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
     const isChainHit = Boolean(opts?.isChainHit);
     const ev = g.events.emit("onHitDealt", { enemy: e, amount, isCrit });
     let baseAmt = ev.amount ?? amount;
+    if (isCrit && (g.run?.critDmgBonus || 0) > 0) {
+        baseAmt = baseAmt * (1 + g.run.critDmgBonus);
+    }
     if (g.arenaMode === "theater" && g.theater?.inSpotlight) baseAmt = baseAmt * 1.15;
     if (e.kind === "theater_princess") baseAmt = baseAmt * getPrincessDamageMult(g);
+    const hasDryRust = Array.isArray(g.run?.synergies) && g.run.synergies.includes("syn_dry_rust");
+    baseAmt = baseAmt * getStatusDamageTakenMult(e, { dryRust: hasDryRust }) * getRunBonusDmgMult(g.run, e);
+    if ((e.aphemBackstabVuln || 0) > 0) baseAmt = baseAmt * 1.35;
+    if ((g.run?.escotillaFirstHitDmgBonus || 0) > 0 && e.hp >= e.maxHp) {
+        baseAmt = baseAmt * (1 + g.run.escotillaFirstHitDmgBonus);
+    }
+    if ((g.run?.escotillaMultiStatusDmgBonus || 0) > 0 && e.statuses) {
+        const st = e.statuses;
+        let activeCnt = 0;
+        for (const k of ["tension", "escarcha", "fisura", "eco", "oxido", "marca", "carga", "bruma"]) {
+            if ((st[k] || 0) > 0) activeCnt++;
+        }
+        if ((st.frozenTimer || 0) > 0 && !(st.escarcha > 0)) activeCnt++;
+        if (activeCnt >= 2) baseAmt = baseAmt * (1 + g.run.escotillaMultiStatusDmgBonus);
+    }
     if (e.isDummy) {
         const finalDummyAmt = g.debug?.flags?.oneHitKill ? Math.max(e.maxHp, amount) : Math.max(1, Math.round(amount));
         onDummyDamaged(g, e, finalDummyAmt, isCrit, dirX, dirY);
@@ -48,6 +72,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
     if (g.arenaMode !== "bestiary" && !g.inRefugioMuseum && !e.isAlly && !e.museumDisplay && g.save && markEnemySeen(g.save, e.kind)) {
         persistSave(g.save);
     }
+    const wasAlive = e.hp > 0;
     const finalAmt = g.debug?.flags?.oneHitKill ? Math.max(99999, baseAmt) : Math.max(1, Math.round(baseAmt));
     e.hp -= finalAmt;
     if ((e.kind === "princess_arm_left" || e.kind === "princess_arm_right") && e.hp <= 0 && !e.broken) {
@@ -59,7 +84,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
         e.squashX = isCrit ? 1.26 : 1.15; e.squashY = isCrit ? 0.76 : 0.86;
     }
 
-    const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind === "deux_boss" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100));
+    const kbMag = (e.kind === "chess_boss" || e.kind === "theater_princess" || e.kind === "deux_boss" || e.kind?.startsWith("princess_")) ? 0 : (e.bossTitle ? (isCrit ? 60 : 20) : (isCrit ? 210 : 100)) * getRunKnockbackMult(g.run, e);
     e.kbX = (e.kbX || 0) + dirX * kbMag; e.kbY = (e.kbY || 0) + dirY * kbMag;
 
     g.r2d.spawnFloatText(e.x + (Math.random() - 0.5) * 14, e.y - e.radius - 4, isCrit ? `★-${finalAmt}` : `-${finalAmt}`, isChainHit ? "#9ce6f2" : (isCrit ? "#e5c158" : "#f4f3ec"), isCrit);
@@ -87,7 +112,7 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
             candidates.sort((a, b) => a.d - b.d);
             const arcDmg = Math.max(1, Math.round(finalAmt * 0.25));
             g.audio?.playSfx?.("volt_arc");
-            for (const { o, d } of candidates.slice(0, Math.min(2, chainRank))) {
+            for (const { o, d } of candidates.slice(0, chainRank)) {
                 g.r2d?.spawnParticles?.(o.x, o.y, "#6ee7ff", 3, 95);
                 const len = d || 1;
                 damageEnemy(g, o, arcDmg, false, (o.x - e.x) / len, (o.y - e.y) / len, { isChainHit: true });
@@ -96,6 +121,31 @@ export function damageEnemy(g, e, amount, isCrit = false, dirX = 0, dirY = -1, o
     }
 
     if (e.kind === "chess_boss" && e.phase === 1 && e.hp <= 0) triggerChessBossPhase2(g, e);
+
+    // Pure proc engine hooks (5 families x 4 roles, 10 Dúos & 8 Impact Chips; chainMask prevents infinite loops!)
+    syncRunProcHooks(g, { onDamage: (fo, dmg, dOpts) => damageEnemy(g, fo, dmg, false, 0, -1, dOpts) });
+    const hitProcCoeff = opts?.procCoeff !== undefined ? opts.procCoeff : (isChainHit ? 0 : 1.0);
+    if (!e.isAlly && !e.museumDisplay && g._procHooks) {
+        if (opts?.isSkillHit) {
+            notifySkillHit(g, e, finalAmt, { procCoeff: hitProcCoeff });
+        }
+        emitProcEvent(g, "onHit", {
+            enemy: e,
+            dmg: finalAmt,
+            isCrit,
+            procCoeff: hitProcCoeff,
+            chainMask: opts?.procChainMask
+        });
+        if (wasAlive && e.hp <= 0 && !e.isDummy) {
+            emitProcEvent(g, "onKill", {
+                enemy: e,
+                dmg: finalAmt,
+                isCrit,
+                procCoeff: 1.0,
+                chainMask: opts?.procChainMask
+            });
+        }
+    }
 }
 
 export function damagePlayer(g, sourceName, dmg = 1) {
@@ -110,7 +160,9 @@ export function damagePlayer(g, sourceName, dmg = 1) {
     const diffIFrames = isBestiary ? 0 : (g.run?.difficultyIFramesBonus || 0);
     const rawScaled = dmg <= 4 ? Math.round(dmg * HP_PER_HEART * zoneMult) : Math.round(dmg);
     const scaledByDiff = Math.max(1, Math.round(rawScaled * diffDmgMult));
-    const amount = Math.max(4, scaledByDiff - (g.run.armorReduction || 0));
+    const springDR = computeHyperbolicDR(getChipCount(g.run, "chip_spring"));
+    const afterSpring = Math.max(1, Math.round(scaledByDiff * (1 - springDR)));
+    const amount = Math.max(4, afterSpring - (g.run.armorReduction || 0));
     const isHeavy = scaledByDiff >= 35;
 
     g.run.hp -= amount;
@@ -150,6 +202,16 @@ export function damagePlayer(g, sourceName, dmg = 1) {
         if (isBestiary) {
             stopBestiaryDuel(g, false);
             g.ui?.toast?.("Simulación reiniciada · HP restaurado");
+        } else if (!g.run.escotillaReviveUsed && (g.run.escotillaRevivePct || 0) > 0) {
+            g.run.escotillaReviveUsed = true;
+            g.run.hp = Math.max(1, Math.round(g.run.maxHp * g.run.escotillaRevivePct));
+            g.ship.iFrames = Math.max(g.ship.iFrames || 0, 1.8);
+            g.r2d?.spawnRing?.(g.ship.x, g.ship.y, "#ffe88e", 110);
+            g.r2d?.spawnParticles?.(g.ship.x, g.ship.y, "#ffe88e", 22, 220);
+            g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 32, "¡RESPALDO!", "#ffe88e", true);
+            g.audio?.playSfx?.("seal");
+            g.ui?.toast?.(`¡Respaldo activado! Chasis restaurado al ${Math.round(g.run.escotillaRevivePct * 100)}%`);
+            g.syncHUD(false);
         } else {
             g.triggerDeath(sourceName);
         }
@@ -246,6 +308,57 @@ export function openRewardChest(g) {
         }, { ...nextArc(1), sprite: seedSpec.sprite || "seed_luna", rarity: sRarity, size: sRarity === "epic" ? 30 : 26 });
     }
     maybeDropZoneSkillPart(g, g.chest.x, g.chest.y, isSpecial, nextArc(1));
+
+    // Common Gifts ONLY (never Memory CG relics or unique 1/1 relics!)
+    const commonGiftChance = isElite ? 0.65 : (isSpecial ? 0.42 : 0.18);
+    if (Math.random() < commonGiftChance) {
+        const cId = rollCommonGiftId(g.save);
+        const cg = COMMON_GIFT_CATALOG[cId];
+        if (cg) {
+            g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "gift", "#a4f0c4", () => {
+                if (!Array.isArray(g.save.gifts)) g.save.gifts = [];
+                g.save.gifts.push(cId);
+                persistSave(g.save);
+                g.audio.playSfx("loot_rare_chime");
+                pushPickupPulse(cg.sprite || "gift", `${cg.name} (${cg.buff?.shortTag || "buff"})`, "gift");
+                g.syncHUD(false);
+            }, { ...nextArc(1), sprite: cg.sprite || "gift", rarity: "rare", size: 28 });
+        }
+    }
+
+    // Run Chips (stackable Impact Chips in special/elite chests, alongside Common Gifts!)
+    const chipChance = isElite ? 0.48 : (isSpecial ? 0.25 : 0);
+    if (chipChance > 0 && Math.random() < chipChance) {
+        const [chipPick] = rollProcChipChoices(g.run, 1);
+        if (chipPick) {
+            g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "chip", "#8ff0c2", () => {
+                const stacks = addChipToRun(g.run, chipPick.id, 1);
+                if (Array.isArray(g.run.boons)) g.run.boons.push(`◈ ${chipPick.title}${stacks > 1 ? ` ×${stacks}` : ""}`);
+                syncRunProcHooks(g);
+                g.audio.playSfx("loot_rare_chime");
+                pushPickupPulse(chipPick.spriteId || "boon_chip", `${chipPick.title}${stacks > 1 ? ` ×${stacks}` : ""}`, "boon");
+                g.syncHUD(false);
+            }, { ...nextArc(1), sprite: chipPick.spriteId || "boon_chip", rarity: "rare", size: 28 });
+        }
+    }
+
+    // Rare Experimental Relics (Nivel 5C: Sobrepeso or 1B <-> 2B adapter in elite chests!)
+    if (isElite && Math.random() < 0.28) {
+        const rareDrop = rollRareRelicDrop(g.run, g.save?.equippedWeapon || "pulse");
+        if (rareDrop) {
+            const isSobr = rareDrop.kind === "sobrepeso";
+            const rTitle = isSobr ? rareDrop.relic.title : rareDrop.mod.title;
+            const rSprite = isSobr ? "chip_sobrepeso" : "boon_chip";
+            g.r2d.spawnTeleportOrb(g.chest.x, g.chest.y, "chip", "#f0b965", () => {
+                if (isSobr) grantSobrepeso(g.run);
+                else applyRareConversionToRun(g.run, rareDrop.mod.id);
+                g.audio.playSfx("loot_epic_chime");
+                pushPickupPulse(rSprite, rTitle, "boon");
+                g.ui?.toast?.(isSobr ? "Reliquia rara: ¡Sobrepeso!" : `Conversión rara: ${rTitle} (3.ª ranura de taller)`);
+                g.syncHUD(false);
+            }, { ...nextArc(1), sprite: rSprite, rarity: "epic", size: 30 });
+        }
+    }
 
     const healBonusChance = g.run?.difficultyHealDropBonus || 0;
     if (healBonusChance > 0 && g.run.hp < g.run.maxHp && Math.random() < healBonusChance) {

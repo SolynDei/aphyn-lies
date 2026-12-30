@@ -49,7 +49,7 @@ function makeMockGame(overrides = {}) {
 
 test("Bufanda Real registry, build branches, and DOM-free rule", () => {
     assert.ok(WEAPONS_REGISTRY.scarf?.isScarf);
-    assert.equal(WEAPON_TREES.scarf?.length, 2);
+    assert.equal(WEAPON_TREES.scarf?.length, 3);
     const src = fs.readFileSync(path.resolve("js/gameplay/royal-scarf.js"), "utf8");
     assert.equal(src.includes("document."), false);
     assert.equal(src.includes("window."), false);

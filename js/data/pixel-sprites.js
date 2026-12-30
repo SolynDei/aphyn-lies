@@ -6,6 +6,8 @@ import { CURRENCY_SPRITES } from "./sprites/currencies.js";
 import { UPGRADE_SPRITES } from "./sprites/upgrades.js";
 import { UI_AND_WORLD_SPRITES } from "./sprites/ui-and-world.js";
 import { MAP_ICON_SPRITES } from "./sprites/map-icons.js";
+import { GIFT_SPRITES } from "./sprites/gifts.js";
+import { BOON_SPRITES } from "./sprites/boons.js";
 
 export { PIXEL_PALETTE };
 
@@ -13,7 +15,9 @@ export const PIXEL_SPRITES = {
     ...CURRENCY_SPRITES,
     ...UPGRADE_SPRITES,
     ...UI_AND_WORLD_SPRITES,
-    ...MAP_ICON_SPRITES
+    ...MAP_ICON_SPRITES,
+    ...GIFT_SPRITES,
+    ...BOON_SPRITES
 };
 
 export const PIXEL_SPRITE_ALIASES = {
@@ -40,7 +44,14 @@ export const PIXEL_SPRITE_ALIASES = {
     mapa_servidor: "map_server",
     mapa_salida: "map_exit",
     mapa_pilar: "map_pillar",
-    mapa_incognita: "map_unknown"
+    mapa_incognita: "map_unknown",
+    llave_alada: "gift_llave_alada",
+    modulo_interceptor: "gift_modulo_interceptor",
+    cinta_blanca: "gift_cinta_blanca",
+    lentes_lab: "gift_lentes_lab",
+    flor_cristal: "gift_flor_cristal",
+    reloj_roto: "gift_reloj_roto",
+    traje_gancho: "gift_traje_gancho"
 };
 
 export function resolvePixelSpriteId(id) {

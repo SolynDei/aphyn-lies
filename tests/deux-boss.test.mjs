@@ -108,9 +108,9 @@ test("deux-boss.js and all modules in js/gameplay/deux-boss/ stay 100% DOM-free"
     }
 });
 
-test("Buffed HP (13,500 P1 / 26,000 P2) and Multi-Shot Intro Cinematic work cleanly", () => {
-    assert.equal(DEUX_P1_HP, 13500);
-    assert.equal(DEUX_P2_HP, 26000);
+test("Calibrated 5D HP (11,500 P1 / 20,500 P2) and Multi-Shot Intro Cinematic work cleanly", () => {
+    assert.equal(DEUX_P1_HP, 11500);
+    assert.equal(DEUX_P2_HP, 20500);
 
     const g = makeMockGame();
     startDeuxBoss(g, { startPhase: 1 });
@@ -118,7 +118,7 @@ test("Buffed HP (13,500 P1 / 26,000 P2) and Multi-Shot Intro Cinematic work clea
     assert.equal(g.deux.introActive, true);
     assert.equal(g.deux.introStage, 0);
     assert.equal(boss.visorOn, false);
-    assert.equal(boss.hp, 13500);
+    assert.equal(boss.hp, 11500);
 
     // Shot 1 -> Shot 2 pan -> Shot 3 visor ignition -> Shot 4 VN dialogue -> combat!
     updateDeuxTick(g, 1.15, 1.15, 1.15);

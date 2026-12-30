@@ -249,9 +249,10 @@ test("Shared Saphyniel+M3R module stays DOM-free, Nodo C avoids MK-02 spoiler, g
     assert.ok(buyCameo.voiceSrc.includes("shop_gift_1"));
     assert.ok(getOutfitReactionDialogue("glitch0417", DEFAULT_SAVE)[0].voiceSrc.includes("saphy_outfit_0417"));
 
-    // Combat chests no longer drop gifts
+    // Combat chests drop ONLY Common Buff Gifts (never Memory CG relics or unique 1/1 relics)
     const lootSrc = fs.readFileSync(path.resolve("js/gameplay/combat/damage-and-loot.js"), "utf8");
-    assert.equal(/giftChance|save\.gifts\.push/.test(lootSrc), false, "Chests must not drop gifts anymore");
+    assert.ok(/COMMON_GIFT_CATALOG|rollCommonGiftId/.test(lootSrc), "Chests must use common gift pool");
+    assert.equal(/MEMORY_GIFT_IDS|RANDOM_GIFT_IDS|llave_alada/.test(lootSrc), false, "Chests must never drop memory/unique relics");
 
     // Refugio Flower spending counter tracks purchases cleanly
     const s = structuredClone(DEFAULT_SAVE);

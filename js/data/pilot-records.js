@@ -63,9 +63,20 @@ export function getAffinityDisplayScore(save) {
 }
 
 export function countEscotillaUpgrades(save) {
+    let sum = 0;
     const up = save?.upgrades;
-    if (!up || typeof up !== "object") return 0;
-    return Object.values(up).reduce((sum, v) => sum + Math.max(0, Math.floor(Number(v) || 0)), 0);
+    if (up && typeof up === "object") {
+        for (const v of Object.values(up)) {
+            sum += Math.max(0, Math.floor(Number(v) || 0));
+        }
+    }
+    const ab = save?.escotillaAB;
+    if (ab && typeof ab === "object") {
+        for (const entry of Object.values(ab)) {
+            sum += Math.max(0, Math.floor(Number(entry?.level) || 0));
+        }
+    }
+    return sum;
 }
 
 export function getBondTier(save) {

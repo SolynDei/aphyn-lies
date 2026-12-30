@@ -787,7 +787,8 @@ export class UIController {
             b.type = "button";
             b.disabled = isDisabled;
             if (isDisabled) b.setAttribute("aria-disabled", "true");
-            b.className = `vn-choice-btn${idx === this.vnChoiceFocusIdx && !isDisabled ? " is-focused" : ""}${ch.priority ? " is-priority" : ""}${isDisabled ? " is-disabled" : ""}`;
+            const extraCls = ch.cls ? ` ${ch.cls}` : "";
+            b.className = `vn-choice-btn${idx === this.vnChoiceFocusIdx && !isDisabled ? " is-focused" : ""}${ch.priority ? " is-priority" : ""}${extraCls}${isDisabled ? " is-disabled" : ""}`;
             const isBack = /^\s*(olv[ií]dalo|salir|cerrar|volver|cancelar|despu[eé]s)/i.test(String(ch.label || ""));
             const hintTag = ch.hint || (isBack ? "VOLVER" : "");
             b.innerHTML = `
@@ -909,7 +910,7 @@ export class UIController {
             btn.type = "button";
             btn.className = `option-card rb-spotlight${c.cardClass ? ` ${c.cardClass}` : ""}`;
             btn.disabled = Boolean(c.disabled);
-            btn.innerHTML = `
+            btn.innerHTML = c.bodyHtml ? c.bodyHtml : `
                 <div class="option-card-tag">${c.tagHtml || c.tag || ""}</div>
                 <div class="option-card-title">${renderRichText(c.title || "", { spriteSize: 13 })}</div>
                 <div class="option-card-desc">${renderRichText(c.desc || "", { spriteSize: 13 })}</div>

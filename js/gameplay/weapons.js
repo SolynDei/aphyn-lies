@@ -3,16 +3,26 @@
 
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
 import { getBuildVisualTheme } from "../data/builds.js";
+import { getWeaponModuleBonuses } from "../data/weapon-modules.js";
+import { getWeaponProcCoeff, getLanceProcCoeff } from "../data/status-effects.js";
 import { ENEMY_REGISTRY, HP_PER_HEART, getEnemyPoolForRoom, getRoomHpScale } from "../data/enemies-config.js";
 import { explodeBarrel } from "./interactables.js";
 import { addEnemy, damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
 import { updateScarfWeapon } from "./royal-scarf.js";
+import { fireInterceptorShot, getInterceptorSpec } from "./interceptor.js";
+import { notifySobrepesoTrigger } from "../data/rare-relics.js";
+import { fireEquippedSkill } from "./skills.js";
 
 export function getEffectiveFireRateMult(g) {
     let mult = g?.run?.fireRateMult || 1;
-    if ((g?.run?.shieldReflectBuff || 0) > 0) mult *= 0.78;
-    if ((g?.chronoTimer || 0) > 0 && g?.run?.skillMod === "chrono_warp") mult *= 0.78;
+    const wepId = g?.save?.equippedWeapon || "pulse";
+    mult *= getWeaponModuleBonuses(g?.run, wepId).fireRateMult;
+    if ((g?.run?.shieldReflectBuff || 0) > 0) mult *= 0.80;
+    if ((g?.chronoTimer || 0) > 0 && g?.run?.skillMod === "chrono_warp") mult *= 0.80;
+    if ((g?.run?.dashHasteTimer || 0) > 0 && (g?.run?.dashHasteBonus || 0) > 0) {
+        mult *= Math.max(0.55, 1 - g.run.dashHasteBonus);
+    }
     return mult;
 }
 
@@ -34,25 +44,28 @@ export function summonZoneAlly(g, nearX, nearY) {
 
 // Mohgwyn-inspired Bloodflame Bleed:
 // - Normal foes: scales at 115% maxHP
-// - Minibosses & Campaign Bosses: capped threshold so Hemorragia actually triggers cleanly in boss fights!
-export function getBleedThreshold(e) {
+// - Minibosses & Elites: capped threshold so Hemorragia triggers steadily
+// - Campaign Bosses: zone-scaled cap (Z1: 720, Z2: 960, Z3: 1200) instead of flat 460!
+export function getBleedThreshold(e, zone = 1) {
+    const z = Math.max(1, Math.min(3, Math.floor(Number(zone) || 1)));
     const maxHp = Math.max(90, e?.maxHp || 90);
     const k = e?.kind || "";
     const isCampaignBoss = k === "chess_boss" || k === "theater_princess" || k === "deux_boss" || k === "aphyl" || k.startsWith("princess_");
-    if (isCampaignBoss) return Math.round(Math.max(180, Math.min(maxHp * 0.22, 460)));
+    if (isCampaignBoss) return Math.round(Math.max(180, Math.min(maxHp * 0.14, 480 + z * 240)));
     const isMini = Boolean(e?.bossTitle || e?.isRealityElite || k.includes("miniboss") || k.endsWith("_boss"));
-    if (isMini) return Math.round(Math.max(120, Math.min(maxHp * 0.55, 400)));
+    if (isMini) return Math.round(Math.max(120, Math.min(maxHp * 0.55, 420 + z * 90)));
     return Math.round(Math.max(90, maxHp * 1.15));
 }
 
 export function applyBleedBuildup(g, e, bleedAmt, refDmg) {
     if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.broken || e.dying || e.dummyBroken) return false;
-    const threshold = getBleedThreshold(e);
+    const zone = Math.max(1, Math.min(3, g?.roomState?.floor || 1));
+    const threshold = getBleedThreshold(e, zone);
     e.bleedMax = threshold;
     e.bleedBuild = (e.bleedBuild || 0) + Math.max(1, bleedAmt);
     if (e.bleedBuild >= threshold) {
         e.bleedBuild = 0;
-        const burstDmg = Math.max(24, Math.round(refDmg * 1.65));
+        const burstDmg = Math.max(24, Math.round(refDmg * 1.65 + zone * 65));
         g.r2d?.spawnRing?.(e.x, e.y, "#c81e3a", Math.max(58, (e.radius || 20) * 2.4));
         g.r2d?.spawnParticles?.(e.x, e.y, "#ff3b5c", 14, 210);
         g.r2d?.spawnParticles?.(e.x, e.y, "#e5c158", 6, 150);
@@ -64,11 +77,15 @@ export function applyBleedBuildup(g, e, bleedAmt, refDmg) {
     return false;
 }
 
-// Pod 9J Hack: Enemy resistance scales at 150% of base max HP (higher HP = harder to hack!)
+// Pod 9J Hack: sqrt HP scaling keeps Zone 3 enemies hackable (58->82, 224->152, 600->243, 1560->385)!
+export function getHackResistance(maxHp) {
+    return Math.max(40, Math.round(10 + 9.5 * Math.sqrt(Math.max(1, maxHp || 40))));
+}
+
 export function applyEnemyHack(g, e, hackAmt) {
     if (!e || e.isAlly || e.hp <= 0 || e.invuln || e.dummyBroken) return;
     const isBoss = Boolean(e.bossTitle);
-    const resistance = Math.max(40, (e.maxHp || 40) * 1.5);
+    const resistance = getHackResistance(e.maxHp || 40);
     e.hackAccum = (e.hackAccum || 0) + Math.max(1, hackAmt);
     e.hackPct = Math.min(100, (e.hackAccum / resistance) * 100);
 
@@ -89,7 +106,8 @@ export function applyEnemyHack(g, e, hackAmt) {
         if (isBoss) {
             e.hackAccum = 0;
             e.hackPct = 0;
-            damageEnemy(g, e, Math.round(45 * (g.run?.damageMult || 1)), true, 0, -1);
+            const bossHackDmg = Math.min(650, Math.round((45 + 0.015 * (e.maxHp || 0)) * (g.run?.damageMult || 1)));
+            damageEnemy(g, e, bossHackDmg, true, 0, -1);
             summonZoneAlly(g, e.x, e.y);
         } else {
             e.isAlly = true;
@@ -130,18 +148,20 @@ export function throwChargedLance(g, charge = 1) {
     const isCrit = Math.random() < (g.run?.critChance || 0);
     const theme = getBuildVisualTheme(g.run);
 
-    const spd = wep.bulletSpeed * (0.76 + 0.42 * c) * (g.run?.projSpeedMult || 1);
+    const wBon = getWeaponModuleBonuses(g.run, "lance");
+    const spd = wep.bulletSpeed * (0.76 + 0.42 * c) * (g.run?.projSpeedMult || 1) * wBon.projSpeedMult;
     const maxRange = (340 + 340 * c) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35);
     const dmg = Math.round(
         wep.damage * (0.65 + 1.45 * c)
         * (g.run?.damageMult || 1)
+        * wBon.dmgMult
         * (1 + bonusProj * 0.28)
         * (isCrimsonMod ? 1.28 : 1)
         * (isCrit ? 1.45 : 1)
     );
-    const pierceLeft = (wep.pierce ?? 2) + (g.run?.bonusPierce || 0) + bonusProj + (isOmenMod ? 2 : 0);
-    const blastRadius = Math.round((84 + 48 * c) * (isOmenMod ? 1.4 : 1) * (1 + bonusProj * 0.14));
-    const bleedPerHit = Math.round(dmg * (1.25 + 0.75 * c) * (isCrimsonMod ? 1.28 : 1));
+    const pierceLeft = (wep.pierce ?? 2) + (g.run?.bonusPierce || 0) + bonusProj + (isOmenMod ? 2 : 0) + wBon.pierce;
+    const blastRadius = Math.round((84 + 48 * c) * (isOmenMod ? 1.4 : 1) * (1 + bonusProj * 0.14) * wBon.blastMult);
+    const bleedPerHit = Math.round(dmg * (1.25 + 0.75 * c) * (isCrimsonMod ? 1.28 : 1) * wBon.bleedMult);
 
     g.ship.scaleX = 1.28;
     g.ship.scaleY = 0.76;
@@ -173,6 +193,7 @@ export function throwChargedLance(g, charge = 1) {
         radius: (wep.radius || 13.5) * (isOmenMod ? 1.28 : 1),
         wallCarveR: wep.wallCarveR || 22,
         pierceLeft,
+        procCoeff: getLanceProcCoeff(c),
         hitIds: new Set(),
         markedEnemies: new Set(),
         life: wep.life || 3.0
@@ -194,7 +215,8 @@ export function fireKatanaSlash(g) {
     const pierceLv = g.run?.bonusPierce || 0;
     const homingRank = g.run?.homingRank || 0;
 
-    const range = Math.round((wep.slashRange || 108) * (1 + amt * 0.24) * (1 + (spdMult - 1) * 1.15));
+    const kBon = getWeaponModuleBonuses(g.run, "katana");
+    const range = Math.round((wep.slashRange || 108) * (1 + amt * 0.24) * (1 + (spdMult - 1) * 1.15) * kBon.rangeMult);
     const arc = Math.min(Math.PI * 1.35, (wep.slashArc || 1.52) * (1 + amt * 0.18));
     const swingDir = (g.ship.katanaSwingDir || 1);
     g.ship.katanaSwingDir = -swingDir;
@@ -211,13 +233,14 @@ export function fireKatanaSlash(g) {
     if (counterBonus) g.run.katanaCounterCharge = 0;
     const critChance = (g.run?.critChance || 0) + accRank * 0.09 + (counterBonus ? 1.0 : 0);
     const isCrit = Math.random() < critChance;
-    const dmg = Math.round(wep.damage * (g.run?.damageMult || 1) * (isCrit ? (counterBonus ? 1.45 : 1.5) : 1));
+    const dmg = Math.round(wep.damage * (g.run?.damageMult || 1) * kBon.dmgMult * (isCrit ? (counterBonus ? 1.45 : 1.5) : 1));
     const theme = getBuildVisualTheme(g.run);
 
     g.ship.scaleX = 1.24;
     g.ship.scaleY = 0.8;
     g.r2d.addCameraPunch(nx, ny, 2.4);
     g.r2d.spawnSlashArc(g.ship.x, g.ship.y, baseAng, range, arc, swingDir, isCrit ? "#ffffff" : "#dcd6c2");
+    notifySobrepesoTrigger(g, "katana_slash", { fireAux: () => { fireEquippedSkill(g); return true; } });
     g.audio.playSfx("shot_katana", { crit: isCrit });
 
     // 1. Destroy all enemy projectiles inside the slash cone
@@ -256,7 +279,7 @@ export function fireKatanaSlash(g) {
         if (diff > Math.PI) diff = Math.PI * 2 - diff;
         if (diff <= arc * 0.54 || d < e.radius + 26) {
             const len = d || 1;
-            damageEnemy(g, e, dmg, isCrit, ex / len, ey / len);
+            damageEnemy(g, e, dmg, isCrit, ex / len, ey / len, { procCoeff: getWeaponProcCoeff("katana") });
         }
     }
 
@@ -316,6 +339,7 @@ export function fireKatanaSlash(g) {
             radius: 12 + amt * 3 + (wMod === "katana_crescent" ? 5 : 0),
             wallCarveR: 16,
             pierceLeft: Math.max(pierceLv, wMod === "katana_crescent" ? 3 : 0),
+            procCoeff: getWeaponProcCoeff("katana", "katana_wave"),
             hitIds: new Set(),
             life: wMod === "katana_crescent" ? 0.85 : 0.55
         });
@@ -331,11 +355,12 @@ export function firePodVolley(g) {
     const baseAng = g.ship.angle - Math.PI / 2;
 
     const wMod = g.run?.weaponMod || null;
-    const spd = (wep.bulletSpeed || 480) * (g.run?.projSpeedMult || 1);
-    const totalPierce = g.run?.bonusPierce || 0;
-    const hackPerHit = (wep.hackPerHit || 28) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1);
+    const pBon = getWeaponModuleBonuses(g.run, "pod");
+    const spd = (wep.bulletSpeed || 480) * (g.run?.projSpeedMult || 1) * pBon.projSpeedMult;
+    const totalPierce = (g.run?.bonusPierce || 0) + pBon.pierce;
+    const hackPerHit = (wep.hackPerHit || 28) * (1 + (g.run?.accuracyRank || 0) * 0.14) * (wMod === "pod_overclock" ? 1.8 : 1) * pBon.hackMult;
     const podHoming = 4.8 + (g.run?.homingRank || 0) * 1.15;
-    const podDmgMult = wMod === "pod_swarm" ? 1.2 : (wMod === "pod_overclock" ? 1.18 : 1.0);
+    const podDmgMult = (wMod === "pod_swarm" ? 1.2 : (wMod === "pod_overclock" ? 1.18 : 1.0)) * pBon.dmgMult;
     const theme = getBuildVisualTheme(g.run);
 
     if (g.pod) g.pod.recoil = 0.14;
@@ -366,6 +391,7 @@ export function firePodVolley(g) {
         radius: wep.radius || 2.8,
         wallCarveR: wep.wallCarveR || 13,
         pierceLeft: totalPierce,
+        procCoeff: getWeaponProcCoeff("pod"),
         hitIds: totalPierce > 0 ? new Set() : null,
         life: (wep.life || 2.2) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35)
     });
@@ -376,6 +402,7 @@ export function firePodVolley(g) {
 export function firePrimaryWeapon(g) {
     const wep = WEAPONS_REGISTRY[g.save.equippedWeapon] || WEAPONS_REGISTRY.pulse;
     if (wep.isSaphyros) return;
+    if (wep.isInterceptor) { fireInterceptorShot(g); return; }
     if (wep.isLance) { throwChargedLance(g, 0.55); return; }
     if (wep.isKatana) { fireKatanaSlash(g); return; }
     if (wep.isPod) { firePodVolley(g); return; }
@@ -390,10 +417,11 @@ export function firePrimaryWeapon(g) {
     const isShotgunSlug = wep.id === "shotgun" && wMod === "shotgun_slug";
     const isShotgunDual = wep.id === "shotgun" && wMod === "shotgun_double";
 
+    const wBon = getWeaponModuleBonuses(g.run, wep.id);
     const bonusProj = g.run?.bonusProjectiles || 0;
-    const pellets = isShotgunSlug ? 1 : ((wep.pellets || 1) + bonusProj + (isPulseCalib ? 2 : 0));
+    const pellets = isShotgunSlug ? 1 : ((wep.pellets || 1) + bonusProj + (isPulseCalib ? 2 : 0) + wBon.pellets);
     const accFactor = (g.run?.accuracyFactor ?? 1.0) * (isPulseCalib ? 0.25 : 1);
-    const spreadTighten = g.run?.spreadTighten ?? 1.0;
+    const spreadTighten = (g.run?.spreadTighten ?? 1.0) * wBon.spreadMult;
     const baseSpread = isShotgunSlug
         ? 0
         : (isPulseCalib
@@ -403,11 +431,11 @@ export function firePrimaryWeapon(g) {
                 : (bonusProj > 0 ? 0.075 * bonusProj * Math.max(0.45, accFactor) : 0)));
     const jitterAmp = (wep.jitter ?? 0.16) * accFactor;
 
-    const spd = wep.bulletSpeed * (g.run?.projSpeedMult || 1) * (isShotgunSlug ? 1.28 : 1);
-    const totalPierce = (wep.pierce || 0) + (g.run?.bonusPierce || 0) + (isShotgunSlug ? 2 : 0);
+    const spd = wep.bulletSpeed * (g.run?.projSpeedMult || 1) * wBon.projSpeedMult * (isShotgunSlug ? 1.28 : 1);
+    const totalPierce = (wep.pierce || 0) + (g.run?.bonusPierce || 0) + wBon.pierce + (isShotgunSlug ? 2 : 0);
     const homingRate = g.run?.homingRate || 0;
     const dupScale = (wep.pellets || 1) === 1 && bonusProj > 0 ? (1 - bonusProj * 0.12) : 1;
-    const slugScale = isShotgunSlug ? 2.8 * (1 + bonusProj * 0.25) : 1;
+    const slugScale = (isShotgunSlug ? 2.8 * (1 + bonusProj * 0.25) : 1) * wBon.dmgMult;
 
     g.ship.scaleX = (pellets > 1 || isShotgunSlug) ? 1.22 : 1.13;
     g.ship.scaleY = (pellets > 1 || isShotgunSlug) ? 0.8 : 0.88;
@@ -451,6 +479,7 @@ export function firePrimaryWeapon(g) {
                 radius: isShotgunSlug ? 9.5 : (wep.radius + (isPulseRicochet ? 0.8 : 0)),
                 wallCarveR: wep.wallCarveR || 15,
                 pierceLeft: totalPierce,
+                procCoeff: getWeaponProcCoeff(wep.id, isShotgunSlug ? "shotgun_slug" : null),
                 hitIds: totalPierce > 0 ? new Set() : null,
                 life: (wep.life || 1.65) * (1 + ((g.run?.projSpeedMult || 1) - 1) * 0.35) * (isPulseRicochet ? 1.35 : 1)
             });
@@ -517,7 +546,9 @@ export function updatePrimaryWeaponInput(g, dt) {
         if (g.isFiringPrimary && g.ship.fireTimer <= 0) {
             firePrimaryWeapon(g);
             // Pod 9J turns extra projectiles / swarm evolution into rapid sequential fire rate!
-            let interval = (activeWep.fireInterval || 0.34) * effFireRate;
+            let interval = activeWep.isInterceptor
+                ? getInterceptorSpec(g).fireInterval
+                : (activeWep.fireInterval || 0.34) * effFireRate;
             if (activeWep.isPod) {
                 const extraRate = (g.run?.bonusProjectiles || 0) * 0.45 + (g.run?.weaponMod === "pod_swarm" ? 0.55 : 0);
                 interval = Math.max(0.085, interval / (1 + extraRate));

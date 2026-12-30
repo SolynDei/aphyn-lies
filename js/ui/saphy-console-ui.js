@@ -6,6 +6,7 @@
 
 import { persistSave, addInstability } from "../core/save.js";
 import { GIFT_CATALOG } from "../data/catalog.js";
+import { MAX_ACTIVE_GIFT_BUFFS, COMMON_GIFT_AFFINITY_EVERY, pickCommonGiftReaction } from "../data/common-gifts.js";
 import { M3R_COLLECTIBLES, M3R_OUTFITS } from "../data/m3r-shop.js";
 import { ACHIEVEMENTS_REGISTRY, unlockNewAchievements } from "../data/achievements.js";
 import {
@@ -354,16 +355,82 @@ function openSaphyGiftsMenuVN(g) {
         }
     ];
 
-    for (const [id, count] of Object.entries(giftCounts)) {
+    const activeBuffs = Array.isArray(save.activeGiftBuffs) ? save.activeGiftBuffs : [];
+    const sortedEntries = Object.entries(giftCounts).sort(([idA], [idB]) => {
+        const gA = GIFT_CATALOG[idA];
+        const gB = GIFT_CATALOG[idB];
+        const tA = gA?.tier === "unique" ? 0 : (gA?.tier === "memory" && !(save.memoriesUnlocked?.[idA] || save.stats?.giftsGiven?.[idA]) ? 1 : (gA?.tier === "common" ? 2 : 3));
+        const tB = gB?.tier === "unique" ? 0 : (gB?.tier === "memory" && !(save.memoriesUnlocked?.[idB] || save.stats?.giftsGiven?.[idB]) ? 1 : (gB?.tier === "common" ? 2 : 3));
+        if (tA !== tB) return tA - tB;
+        return String(gA?.name || idA).localeCompare(String(gB?.name || idB));
+    });
+
+    for (const [id, count] of sortedEntries) {
         const gift = GIFT_CATALOG[id];
         if (!gift) continue;
-        const alreadyUnlocked = Boolean(save.memoriesUnlocked?.[id] || save.stats?.giftsGiven?.[id]);
+        const spriteTok = gift.sprite ? `[${gift.sprite}] ` : "";
+        const isCommon = gift.tier === "common";
+        const isUnique = gift.tier === "unique";
+        const alreadyUnlocked = !isCommon && Boolean(save.memoriesUnlocked?.[id] || save.stats?.giftsGiven?.[id]);
+        const isActiveBuff = isCommon && activeBuffs.includes(id);
+
+        const hint = isCommon
+            ? (isActiveBuff ? "BUFF ACTIVO" : (gift.buff?.shortTag || "DETALLE"))
+            : (alreadyUnlocked ? `+${GIFT_DUPLICATE_TOKEN_REWARD} FICHAS` : (isUnique ? "ÚNICA · 1/1" : "CG NUEVA"));
+        const cls = isCommon
+            ? "is-gift-common"
+            : (alreadyUnlocked ? "is-gift-dup" : (isUnique ? "is-gift-unique" : "is-gift-memory"));
+
         choices.push({
-            label: `${gift.name} (×${count})`,
-            hint: alreadyUnlocked ? `+${GIFT_DUPLICATE_TOKEN_REWARD} FICHAS` : "CG NUEVA",
+            label: `${spriteTok}${gift.name} (×${count})`,
+            hint,
+            cls,
+            priority: !isCommon && !alreadyUnlocked,
             onPick: () => {
                 const pos = (save.gifts || []).indexOf(id);
                 if (pos >= 0) save.gifts.splice(pos, 1);
+
+                // COMMON BUFF GIFT — NO Memory CG, NO full voice MP3 (strictly Saphy vocal reaction + unique buff!)
+                if (isCommon) {
+                    if (!save.stats) save.stats = {};
+                    save.stats.commonGiftsGiven = (save.stats.commonGiftsGiven || 0) + 1;
+                    const n = save.stats.commonGiftsGiven;
+                    const gainedAff = n === 1 || n % COMMON_GIFT_AFFINITY_EVERY === 0;
+                    if (gainedAff) save.affinity = (save.affinity || 0) + 1;
+
+                    if (!Array.isArray(save.activeGiftBuffs)) save.activeGiftBuffs = [];
+                    let buffMsg = "";
+                    if (save.activeGiftBuffs.includes(id)) {
+                        save.m3rTokens = (save.m3rTokens || 0) + 1;
+                        buffMsg = `Buff ya activo · +1 Ficha M3R`;
+                    } else {
+                        if (save.activeGiftBuffs.length >= MAX_ACTIVE_GIFT_BUFFS) {
+                            const replacedId = save.activeGiftBuffs.shift();
+                            const repName = GIFT_CATALOG[replacedId]?.name || replacedId;
+                            buffMsg = `${gift.buff?.shortTag || "Buff"} activo (reemplazó ${repName})`;
+                        } else {
+                            buffMsg = `${gift.buff?.shortTag || "Buff"} activo (${save.activeGiftBuffs.length + 1}/${MAX_ACTIVE_GIFT_BUFFS})`;
+                        }
+                        save.activeGiftBuffs.push(id);
+                    }
+
+                    persistSave(save);
+                    g.audio?.playSfx?.("crystal");
+                    g.syncHUD?.(false);
+                    if (gainedAff) g.notifyBondShift?.();
+
+                    const affTxt = gainedAff ? " · +1 Afinidad" : "";
+                    g.ui?.toast?.(`${gift.name} entregado · ${buffMsg}${affTxt}`, 3200);
+                    const lineText = pickCommonGiftReaction(gift, save);
+                    g.ui.showVN([{
+                        speaker: "SAPHYNIEL",
+                        portrait: gift.portrait || saphyExprForAffinity(save, "happy"),
+                        vocal: gift.vocalFamily || true,
+                        text: lineText,
+                        choices: [{ label: "Seguir aquí", hint: "OBSEQUIOS", onPick: () => openSaphyGiftsMenuVN(g) }]
+                    }], `DETALLE // ${gift.name.toUpperCase()}`, null, { affinity: save.affinity || 0, seamless: true });
+                    return;
+                }
 
                 if (alreadyUnlocked) {
                     save.m3rTokens = (save.m3rTokens || 0) + GIFT_DUPLICATE_TOKEN_REWARD;
@@ -374,6 +441,7 @@ function openSaphyGiftsMenuVN(g) {
                     g.ui.showVN([{
                         speaker: "SAPHYNIEL",
                         portrait: "happy",
+                        vocal: "happy",
                         text: `Ya guardo ese recuerdo en la consola… pero te devuelvo ${GIFT_DUPLICATE_TOKEN_REWARD} Fichas M3R para que no pierdas el viaje.`,
                         choices: [{ label: "Volver", hint: "OBSEQUIOS", onPick: () => openSaphyGiftsMenuVN(g) }]
                     }], "RELIQUIA REPETIDA", null, { affinity: save.affinity || 0, seamless: true });
@@ -415,6 +483,17 @@ function openSaphyGiftsMenuVN(g) {
                         }
                     });
                 } else {
+                    if (id === "modulo_interceptor") {
+                        if (!Array.isArray(save.unlockedWeapons)) save.unlockedWeapons = ["pulse"];
+                        if (!save.unlockedWeapons.includes("interceptor")) save.unlockedWeapons.push("interceptor");
+                        save.equippedWeapon = "interceptor";
+                        persistSave(save);
+                        g.rebuildRefugioStations?.();
+                        g.audio?.playSfx?.("weapon_unlock");
+                        g.r2d?.addFlash?.(0.30, "255, 38, 68");
+                        g.ui?.toast?.("¡ARMA ÚNICA DESBLOQUEADA: INTERCEPTOR MK. 02-B! (Equipada)", 4600);
+                        g.syncHUD?.(false);
+                    }
                     const scene = getGiftReactionScene(id, gift, save);
                     g.ui.showVN(scene.lines, scene.meta || "OBSEQUIO", () => refreshRefugioNotif(g), { affinity: save.affinity || 0, seamless: true });
                 }
@@ -428,10 +507,16 @@ function openSaphyGiftsMenuVN(g) {
         onPick: () => openSaphyRootMenuVN(g)
     });
 
-    const bonusNote = save.petalGiftBonusActive ? " (Escudo lunar activo para el próximo descenso.)" : "";
+    const activeNames = activeBuffs
+        .map((bid) => GIFT_CATALOG[bid]?.buff?.shortTag)
+        .filter(Boolean);
+    const bonusNote = [
+        save.petalGiftBonusActive ? "Escudo lunar activo" : "",
+        activeNames.length ? `Buffs (${activeBuffs.length}/${MAX_ACTIVE_GIFT_BUFFS}): ${activeNames.join(", ")}` : ""
+    ].filter(Boolean).join(" · ");
     const text = (petals > 0 || Object.keys(giftCounts).length > 0)
-        ? `Selecciona qué quieres enviar a Saphyniel.${bonusNote}`
-        : "No llevas pétalos ni reliquias ahora mismo. Puedes cultivar Pétalos Lunares en el Invernadero o buscar objetos con UNIDAD-M3R.";
+        ? `Selecciona qué quieres enviar a Saphyniel.${bonusNote ? ` (${bonusNote})` : ""}`
+        : "No llevas pétalos ni detalles ahora mismo. Los detalles comunes salen en cofres y tiendas de M3R; las reliquias doradas desbloquean Recuerdos.";
 
     g.ui.showVN([{
         speaker: "CONSOLA",

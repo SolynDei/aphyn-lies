@@ -9,21 +9,23 @@ import { WEAPONS_REGISTRY, canUnlockWeaponInZone } from "../js/data/catalog.js";
 test("getBuildCodexModel computes families, synergies, weapon trees, and skill trees across states", () => {
     // 1. Null / empty state
     const emptyModel = getBuildCodexModel(null);
-    assert.equal(emptyModel.families.length, 4);
-    assert.deepEqual(emptyModel.families.map((f) => f.id).sort(), ["cryo", "ruptura", "tiempo", "volt"]);
+    assert.equal(emptyModel.families.length, 8);
+    assert.deepEqual(emptyModel.families.map((f) => f.id).sort(), ["bruma", "cryo", "enlace", "estampido", "oxido", "ruptura", "tiempo", "volt"]);
     for (const fam of emptyModel.families) {
         assert.equal(fam.active, false);
         assert.equal(fam.count, 0);
+        assert.equal(fam.boons.length, 4);
         assert.ok(fam.color, `Expected color on family ${fam.id}`);
     }
 
-    assert.equal(emptyModel.synergies.length, 6);
+    assert.equal(emptyModel.synergies.length, 28);
     for (const syn of emptyModel.synergies) {
         assert.equal(syn.status, "locked");
         assert.ok(syn.desc);
     }
+    assert.equal(emptyModel.chips.length, 8);
 
-    assert.equal(emptyModel.weapons.length, 7);
+    assert.equal(emptyModel.weapons.length, 8);
     assert.equal(emptyModel.weapons.filter((w) => w.isEquipped).length, 1);
     assert.equal(emptyModel.weapons.find((w) => w.isEquipped).id, "pulse");
     for (const w of emptyModel.weapons) {
@@ -73,7 +75,7 @@ test("getBuildCodexModel computes families, synergies, weapon trees, and skill t
     assert.equal(bySynId.syn_overclock.status, "ready");
     assert.equal(bySynId.syn_breaker.status, "locked");
     assert.equal(bySynId.syn_glacier.status, "locked");
-    assert.equal(bySynId.syn_eclipse.status, "locked");
+    assert.equal(bySynId.syn_ochre_shard.status, "locked");
 
     const katanaEntry = activeModel.weapons.find((w) => w.id === "katana");
     assert.equal(katanaEntry.isEquipped, true);

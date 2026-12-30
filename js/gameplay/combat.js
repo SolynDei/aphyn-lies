@@ -5,6 +5,7 @@
 import { VoxelMap, CELL_WALL } from "../engine/voxel-map.js";
 import { persistSave } from "../core/save.js";
 import { SKILL_COOLDOWNS, createBaseRunStats } from "../data/catalog.js";
+import { applyCommonGiftBuffsToRun } from "../data/common-gifts.js";
 import { unlockNewAchievements } from "../data/achievements.js";
 import { HP_PER_HEART } from "../data/enemies-config.js";
 import { getSecretFinaleChoiceDialogue } from "../dialogue/endings.js";
@@ -46,6 +47,8 @@ export function startRun(g) {
     g.save.petalGiftBonusActive = false;
     const ghBlessing = g.save.greenhouseBlessing || null;
     g.save.greenhouseBlessing = null;
+    const queuedGiftBuffs = Array.isArray(g.save.activeGiftBuffs) ? [...g.save.activeGiftBuffs] : [];
+    g.save.activeGiftBuffs = [];
 
     if (Array.isArray(g.save.garden)) {
         for (const p of g.save.garden) {
@@ -63,15 +66,25 @@ export function startRun(g) {
     g.ship.gsCharging = false; g.ship.gsCharge = 0;
     g.wasSkillCooling = false;
     if (hasPetalBuff) {
-        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 5.5);
+        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 3.5);
         g.ui?.toast?.("Pétalo Lunar: ánimo restaurado (+Escudo inicial)", 2800);
     }
     if (ghBlessing === "aurora") {
         g.run.gold = (g.run.gold || 0) + 25;
         g.ui?.toast?.("Bendición Aurora: +25 Oro inicial", 3000);
     } else if (ghBlessing === "eclipse") {
-        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 6.0);
-        g.ui?.toast?.("Bendición Eclipse: +6s de Escudo inicial", 3000);
+        g.ship.shieldTimer = Math.max(g.ship.shieldTimer || 0, 3.5);
+        g.ui?.toast?.("Bendición Eclipse: +3.5s de Escudo inicial", 3000);
+    }
+    if (queuedGiftBuffs.length > 0) {
+        const labels = applyCommonGiftBuffsToRun(g.run, g.ship, queuedGiftBuffs);
+        if (labels.length > 0) {
+            g.ui?.toast?.(`Obsequios activos: ${labels.join(" · ")}`, 3400);
+        }
+    }
+    // Hard cap on combined start-of-run shields so Petal + Eclipse + Broche never stack to 17.5s!
+    if ((g.ship.shieldTimer || 0) > 3.5) {
+        g.ship.shieldTimer = 3.5;
     }
     g.events.emit("onRunStarted", { run: g.run });
     if (unlockNewAchievements(g.save, g.run, g.events).length > 0) persistSave(g.save);
@@ -247,6 +260,14 @@ export function onRoomCleared(g) {
         return;
     }
 
+    if ((g.run?.escotillaRoomClearHeal || 0) > 0 && g.run.hp < g.run.maxHp) {
+        const sHeal = g.run.escotillaRoomClearHeal;
+        g.run.hp = Math.min(g.run.maxHp, g.run.hp + sHeal);
+        g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 26, `+${sHeal} SUTURA`, "#a4f0c4", false);
+        g.r2d?.spawnParticles?.(g.ship.x, g.ship.y, "#a4f0c4", 8, 120);
+        g.syncHUD?.(false);
+    }
+
     if (g.roomState.isBossRoom) {
         maybeDropZoneSkillPart(g, 0, 0, true);
         g.slowMoTimer = 0.7; g.r2d.addFlash(0.45, "255, 245, 215");
@@ -330,6 +351,16 @@ export function updateCombatTick(g, dt, rawDt, nowSec) {
     }
 
     if (g.radarSweep) { g.radarSweep.t += rawDt; if (g.radarSweep.t >= g.radarSweep.maxT) g.radarSweep = null; }
+    if ((g.siluetaFlashTimer || 0) > 0) g.siluetaFlashTimer = Math.max(0, g.siluetaFlashTimer - rawDt);
+    if (g.run?.siluetaEnabled && !g.run?.nightVision && g.enemies.length > 0 && !g.roomState.cleared) {
+        g.siluetaTimer = (g.siluetaTimer ?? 1.2) - rawDt;
+        if (g.siluetaTimer <= 0) {
+            g.siluetaTimer = 4.0;
+            g.siluetaFlashTimer = 1.4;
+            g.radarSweep = { x: g.ship.x, y: g.ship.y, t: 0, maxT: 0.72, range: 520 };
+            g.audio?.beep?.(980, 0.04, "sine", 0.014);
+        }
+    }
     if (g.radarPings?.length) {
         for (let i = g.radarPings.length - 1; i >= 0; i--) {
             const p = g.radarPings[i];

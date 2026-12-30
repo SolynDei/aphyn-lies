@@ -7,6 +7,9 @@
 //  - Rare voiced Saphyniel radio callouts on multi-kills, wall-pierce kills, or overcharged kills.
 
 import { WEAPONS_REGISTRY } from "../data/catalog.js";
+import { getWeaponModuleBonuses } from "../data/weapon-modules.js";
+import { notifySobrepesoTrigger } from "../data/rare-relics.js";
+import { fireEquippedSkill } from "./skills.js";
 import { getEffectiveFireRateMult } from "./weapons.js";
 import { damageEnemy } from "./combat.js";
 import { hitDeuxEchoPods } from "./deux-boss/arena.js";
@@ -29,20 +32,23 @@ export function getSaphyrosSpec(g) {
     const bonusPierce = Math.max(0, g?.run?.bonusPierce || 0);
     const homingRank = Math.max(0, g?.run?.homingRank || 0);
     const overcharged = Boolean(g?.ship?.saphyOvercharged);
+    const wBon = getWeaponModuleBonuses(g?.run, "saphyros");
 
     const magSize = Math.max(1, 1 + bonusProj); // Duplicador Balístico -> 1 / 2 / 3 chambered shots!
     const maxLen = Math.round(
         base.maxCutLength
         * (1 + (projSpeedMult - 1) * 1.12) // Velocidad Balística -> longer optical cut vector (+~10%/nv)
+        * wBon.beamLenMult
         * (overcharged && wMod === "saphyros_relay" ? 1.35 : 1.0)
     );
     const winHalf = (
         (base.perfectWindowEnd - base.perfectWindowStart) * 0.5
         + accRank * 0.0125 // Precisión Óptica widens the golden Active Reload sweet spot!
-    ) * (wMod === "saphyros_twin" ? 1.35 : 1.0);
+    ) * wBon.reloadWinMult * (wMod === "saphyros_twin" ? 1.35 : 1.0);
     const winMid = (base.perfectWindowStart + base.perfectWindowEnd) * 0.5;
     return {
         ...base,
+        damage: Math.round(base.damage * wBon.dmgMult),
         magSize,
         shotCycleDur: 0.25,
         maxCutLength: maxLen,
@@ -51,7 +57,7 @@ export function getSaphyrosSpec(g) {
         perfectEnd: Math.min(0.90, winMid + winHalf),
         dmgBonusFromProj: 1 + bonusProj * 0.10, // light bonus punch alongside bigger mag
         accCritBonus: accRank * 0.07, // +7% crit chance per rank (up to +35%)
-        wallbangMult: 1 + bonusPierce * 0.25, // Perforación -> +25%/nv damage through walls!
+        wallbangMult: 1 + bonusPierce * 0.25 + wBon.wallbangBonus, // Perforación -> +25%/nv damage through walls!
         chainBonusPerHit: bonusPierce * 0.12 // +12%/nv ramping cut damage per enemy pierced
     };
 }
@@ -79,13 +85,30 @@ export function clampSaphyrosVector(x0, y0, x1, y1, maxLen = 420, minLen = 90) {
     return { x0, y0, x1: x0 + dx, y1: y0 + dy, len: clamped, ang: Math.atan2(dy, dx) };
 }
 
-export function distancePointToSegment(px, py, x1, y1, x2, y2) {
+export function projectPointOnSegment(px, py, x1, y1, x2, y2) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const lenSq = dx * dx + dy * dy;
-    if (lenSq <= 0.0001) return Math.hypot(px - x1, py - y1);
+    if (lenSq <= 0.0001) return { dist: Math.hypot(px - x1, py - y1), t: 0 };
     const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    return { dist: Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)), t };
+}
+
+export function distancePointToSegment(px, py, x1, y1, x2, y2) {
+    return projectPointOnSegment(px, py, x1, y1, x2, y2).dist;
+}
+
+export function getSaphyrosTipRadius(vecLen = 0) {
+    return Math.round(Math.max(38, Math.min(62, (Number(vecLen) || 0) * 0.18)));
+}
+
+export function computeSaphyrosTipCrit(critChance = 0) {
+    const safeCrit = Math.max(0, Number(critChance) || 0);
+    // Soft-cap curve (REWORK_BUILDS §3.4): 1:1 up to 50% crit, 0.40x beyond 50%
+    return {
+        critChance: safeCrit,
+        critMult: 1.5 + Math.min(0.50, safeCrit) + 0.40 * Math.max(0, safeCrit - 0.50)
+    };
 }
 
 export function sampleSaphyrosWallMarks(voxelMap, x0, y0, x1, y1) {
@@ -245,6 +268,8 @@ export function trySaphyrosActiveReload(g) {
         // PERFECT ACTIVE RELOAD! Instant full magazine + SOBRECARGA ÓPTICA + Streak Voice Director!
         const spec = getSaphyrosSpec(g);
         const dir = ensureSaphyrosDirector(g);
+        const wasJammed = Boolean(dir.lastReloadJammed);
+        dir.lastReloadJammed = false;
         dir.perfectStreak = (dir.perfectStreak || 0) + 1;
         g.ship.saphyReload = null;
         g.ship.saphyMagSize = spec.magSize;
@@ -256,16 +281,19 @@ export function trySaphyrosActiveReload(g) {
         g.r2d?.spawnParticles?.(g.ship.x, g.ship.y, "#e0f2fe", 10, 175);
         g.r2d?.spawnFloatText?.(g.ship.x, g.ship.y - 28, "SOBRECARGA ÓPTICA", "#7dd3fc", true);
         g.audio?.playSfx?.("saphyros_perfect_reload");
-        const stCat = dir.perfectStreak >= 5 ? "streak_5"
-            : (dir.perfectStreak === 4 ? "streak_4"
-                : (dir.perfectStreak === 3 ? "streak_3"
-                    : (dir.perfectStreak === 2 ? "streak_2" : "perfect")));
+        const stCat = wasJammed ? "jam_redemption"
+            : (dir.perfectStreak >= 5 ? "streak_5"
+                : (dir.perfectStreak === 4 ? "streak_4"
+                    : (dir.perfectStreak === 3 ? "streak_3"
+                        : (dir.perfectStreak === 2 ? "streak_2" : "perfect"))));
         triggerSaphyrosVoice(g, stCat, { streak: dir.perfectStreak }, g._lastNowSec || 0);
+        notifySobrepesoTrigger(g, "saphyros_reload", { fireAux: () => { fireEquippedSkill(g); return true; } });
         return true;
     }
     // Early click -> brief optical jam + reset streak!
     const dir = ensureSaphyrosDirector(g);
     dir.perfectStreak = 0;
+    dir.lastReloadJammed = true;
     r.jammed = true;
     r.jamFlash = 0.45;
     r.dur += r.penalty || 0.62;
@@ -306,12 +334,17 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
     if (!Array.isArray(g.saphyrosImpacts)) g.saphyrosImpacts = [];
 
     const origin = computeOffscreenOrigin(g, vec.x0, vec.y0, vec.ang);
+    const vecLen = Math.hypot(vec.x1 - vec.x0, vec.y1 - vec.y0);
+    const tipRadius = getSaphyrosTipRadius(vecLen);
+    const tipCritInfo = computeSaphyrosTipCrit(critChance);
     const seed = Math.random() * 1000 + 1;
     const travelDur = isEcho ? 0.055 : (overcharged ? 0.068 : 0.082);
-    g.saphyrosBeams.push({
+    const beamObj = {
         x0: vec.x0, y0: vec.y0, x1: vec.x1, y1: vec.y1,
         originX: origin.x, originY: origin.y,
         width: beamHalfW * 2,
+        tipRadius,
+        tipHit: false,
         overcharged,
         isEcho,
         seed,
@@ -322,17 +355,19 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
         life: isEcho ? 0.46 : (overcharged ? 0.74 : 0.58),
         maxLife: isEcho ? 0.46 : (overcharged ? 0.74 : 0.58),
         age: 0
-    });
+    };
+    g.saphyrosBeams.push(beamObj);
 
     // Schedule floor impact crater + ricochet blast at end of trajectory (x1, y1) right as the bullet arrives!
-    g.saphyrosImpacts.push({
+    const impactObj = {
         x: vec.x1, y: vec.y1, ang: vec.ang,
-        overcharged, isEcho, seed: seed + 19.3,
+        overcharged, isEcho, tipCrit: false, seed: seed + 19.3,
         sfxPlayed: isEcho,
         age: -travelDur * 0.88,
         life: isEcho ? 1.4 : (overcharged ? 2.8 : 2.3),
         maxLife: isEcho ? 1.4 : (overcharged ? 2.8 : 2.3)
-    });
+    };
+    g.saphyrosImpacts.push(impactObj);
     if (g.saphyrosImpacts.length > 16) g.saphyrosImpacts.shift();
 
     // Stamp glowing fractured scars wherever the optical round sliced solid walls!
@@ -360,41 +395,73 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
 
     // Penetrating damage along the entire segment (ignores ALL walls, cover & front shields!)
     // Ordered front-to-back so Perforación Cinética ramps damage cleanly across pierced foes.
+    // Lethal Tip (x1, y1): GUARANTEED CRIT + converts critChance 1:1 into bonus crit damage!
     let kills = 0;
+    let tipHits = 0;
     let wallHits = 0;
     let eliteEvent = false;
+    let bossKilled = false;
+    let overkillKill = false;
+    let closeRangeHit = false;
     let hitPrincess = false;
     let hitDeux = false;
     let hitAny = false;
     const hitList = [];
     for (const e of (g.enemies || [])) {
         if (!e || e.isAlly || e.museumDisplay || e.broken || e.dying || e.hp <= 0) continue;
-        const d = distancePointToSegment(e.x, e.y, vec.x0, vec.y0, vec.x1, vec.y1);
-        if (d <= beamHalfW + (e.radius || 18)) {
+        const proj = projectPointOnSegment(e.x, e.y, vec.x0, vec.y0, vec.x1, vec.y1);
+        if (proj.dist <= beamHalfW + (e.radius || 18)) {
             const distFromStart = Math.hypot(e.x - vec.x0, e.y - vec.y0);
-            hitList.push({ e, distFromStart });
+            const distToTip = Math.hypot(e.x - vec.x1, e.y - vec.y1);
+            const isTipHit = distToTip <= tipRadius + (e.radius || 18);
+            hitList.push({ e, distFromStart, isTipHit });
         }
     }
     hitList.sort((a, b) => a.distFromStart - b.distFromStart);
     for (let idx = 0; idx < hitList.length; idx++) {
-        const e = hitList[idx].e;
+        const { e, isTipHit } = hitList[idx];
         hitAny = true;
+        if (Math.hypot(e.x - g.ship.x, e.y - g.ship.y) < 95) closeRangeHit = true;
         if (e.kind === "theater_princess" || e.kind?.startsWith("princess_")) hitPrincess = true;
         if (e.kind === "deux_boss") hitDeux = true;
         const throughWall = hasWallBetween(g.voxelMap, g.ship.x, g.ship.y, e.x, e.y);
         if (throughWall) wallHits++;
-        const isCrit = Math.random() < critChance;
+        const isCrit = isTipHit ? true : (Math.random() < critChance);
+        const critMult = isTipHit ? tipCritInfo.critMult : 1.5;
         const pierceRamp = 1 + idx * (spec.chainBonusPerHit || 0);
         const wallMult = throughWall ? (spec.wallbangMult || 1) : 1;
-        const dmg = Math.round(baseDmg * pierceRamp * wallMult * (isCrit ? 1.5 : 1));
-        const wasAlive = e.hp > 0;
-        const isHeavy = Boolean(e.bossTitle || e.isRealityElite || e.kind === "pilot_bastion" || e.kind?.includes("miniboss"));
-        damageEnemy(g, e, dmg, isCrit, nx, ny, { ignoreShield: true, isChainHit: isEcho });
+        // Combined wallbang + chain cap at +60% (1.60x) per REWORK_BUILDS §3.4
+        const combinedMult = Math.min(1.60, pierceRamp * wallMult);
+        const dmg = Math.round(baseDmg * combinedMult * (isCrit ? critMult : 1));
+        const hpBefore = e.hp;
+        const wasAlive = hpBefore > 0;
+        const isBoss = Boolean(e.bossTitle || e.kind === "theater_princess" || e.kind === "deux_boss" || e.kind?.includes("miniboss"));
+        const isHeavy = Boolean(isBoss || e.isRealityElite || e.kind === "pilot_bastion");
+        const saphyProc = isEcho ? 0.25 : (isTipHit ? 3.00 : 1.40);
+        damageEnemy(g, e, dmg, isCrit, nx, ny, { ignoreShield: true, isChainHit: isEcho, procCoeff: saphyProc });
+        if (isTipHit) {
+            tipHits++;
+            g.r2d?.spawnFloatText?.(e.x, e.y - (e.radius || 18) - 22, `¡PUNTA! ×${critMult.toFixed(2)}`, "#ffe88e", true);
+            g.r2d?.spawnParticles?.(e.x, e.y, "#ffe88e", 7, 175);
+        }
         if (wasAlive && e.hp <= 0 && !e.isDummy) {
             kills++;
+            if (isBoss) bossKilled = true;
             if (isHeavy) eliteEvent = true;
+            if (dmg >= hpBefore * 2) overkillKill = true;
         } else if (e.kind === "pilot_bastion" && throughWall) {
             eliteEvent = true;
+        }
+    }
+    if (tipHits > 0) {
+        beamObj.tipHit = true;
+        impactObj.tipCrit = true;
+        g.r2d?.spawnRing?.(vec.x1, vec.y1, "#ffe88e", overcharged ? 76 : 60);
+        g.r2d?.addShake?.(overcharged ? 9.0 : 6.2);
+        if (!isEcho) {
+            g.hitStop = Math.max(g.hitStop || 0, overcharged ? 0.056 : 0.036);
+            g.audio?.playSfx?.("saphyros_tip_crit", { overcharged });
+            notifySobrepesoTrigger(g, "saphyros_tip", { fireAux: () => { fireEquippedSkill(g); return true; } });
         }
     }
     if (g.arenaMode === "deux" && g.deux?.echoPods?.length) {
@@ -438,6 +505,9 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
             dir.pentaSpokenRoom = false;
         }
         if (kills > 0) dir.roomKills = (dir.roomKills || 0) + kills;
+        if (hitAny) dir.tipStreak = tipHits > 0 ? (dir.tipStreak || 0) + 1 : 0;
+        const lowHpClutch = kills > 0 && g.run?.maxHp > 0 && (g.run.hp / g.run.maxHp) <= 0.30;
+        const isLongShot = hitAny && vecLen >= 360;
 
         const hostilesLeft = (g.enemies || []).some((e) => e && !e.isAlly && !e.museumDisplay && !e.broken && !e.dying && !e.isDummy && e.hp > 0);
         const pendingLeft = (g.pendingSpawns?.length || 0) > 0;
@@ -459,15 +529,23 @@ export function executeSaphyrosCut(g, vec, { isEcho = false, dmgScale = 1, nowSe
             hasLiveHostiles,
             weaponMod: wMod
         };
-        if (hitDeux) triggerSaphyrosVoice(g, "boss_deux", vCtx, nowSec);
+        if (bossKilled) triggerSaphyrosVoice(g, "boss_kill", vCtx, nowSec);
+        else if (hitDeux) triggerSaphyrosVoice(g, "boss_deux", vCtx, nowSec);
         else if (hitPrincess) triggerSaphyrosVoice(g, "boss_princess", vCtx, nowSec);
         else if (kills >= 5 || roomCleared || (kills >= 1 && dir.roomKills >= 5 && !dir.pentaSpokenRoom)) triggerSaphyrosVoice(g, "multi_5", vCtx, nowSec);
         else if (kills === 4) triggerSaphyrosVoice(g, "multi_4", vCtx, nowSec);
         else if (kills === 3) triggerSaphyrosVoice(g, "multi_3", vCtx, nowSec);
         else if (kills === 2) triggerSaphyrosVoice(g, "multi_2", vCtx, nowSec);
+        else if (lowHpClutch) triggerSaphyrosVoice(g, "clutch_save", vCtx, nowSec);
+        else if (dir.tipStreak >= 2 && tipHits > 0) triggerSaphyrosVoice(g, "tip_streak", vCtx, nowSec);
+        else if (closeRangeHit) triggerSaphyrosVoice(g, "close_range", vCtx, nowSec);
+        else if (tipHits > 0) triggerSaphyrosVoice(g, "tip_crit", vCtx, nowSec);
         else if (eliteEvent) triggerSaphyrosVoice(g, "elite", vCtx, nowSec);
         else if (wallHits > 0) triggerSaphyrosVoice(g, "wallbang", vCtx, nowSec);
+        else if (overkillKill) triggerSaphyrosVoice(g, "overkill", vCtx, nowSec);
+        else if (isLongShot) triggerSaphyrosVoice(g, "long_shot", vCtx, nowSec);
         else if (overcharged && hitAny) triggerSaphyrosVoice(g, "overcharge", vCtx, nowSec);
+        else if (!hitAny && !hasLiveHostiles && g.roomState?.cleared) triggerSaphyrosVoice(g, "idle_shot", vCtx, nowSec);
         else if (!hitAny && marks.length > 0 && hasLiveHostiles && Math.random() < 0.45) triggerSaphyrosVoice(g, "lore", vCtx, nowSec);
         else if (!hitAny && hasLiveHostiles) triggerSaphyrosVoice(g, "miss", vCtx, nowSec);
         else if (hitAny) triggerSaphyrosVoice(g, "fire", vCtx, nowSec);

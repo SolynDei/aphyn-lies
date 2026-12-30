@@ -8,8 +8,8 @@ import {
     buildDiscordPresenceState
 } from "../js/core/native-bridge.js";
 
-test("APP_VERSION matches v4.3 and compareVersions handles multi-segment semver", () => {
-    assert.equal(APP_VERSION, "4.3");
+test("APP_VERSION matches 0.6.0 and compareVersions handles multi-segment semver", () => {
+    assert.equal(APP_VERSION, "0.6.0");
     assert.equal(compareVersions("4.3", "4.2"), 1);
     assert.equal(compareVersions("v4.3.1", "4.3"), 1);
     assert.equal(compareVersions("4.3", "4.3.0"), 0);

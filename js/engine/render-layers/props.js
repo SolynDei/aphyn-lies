@@ -4,7 +4,7 @@ import { drawLowPolyCube } from "./entities.js";
 import { drawPilotEnemy } from "./entities/reality-entities.js";
 import { drawRewardChest } from "./props/fixtures.js";
 import {
-    drawArmoryPedestalProp, drawWildForageProp, drawMonolithAltarProp, drawPactAltarProp
+    drawArmoryPedestalProp, drawArmoryTrophyPlaqueProp, drawWildForageProp, drawMonolithAltarProp, drawPactAltarProp
 } from "./props/stations-armory.js";
 import {
     drawStairsProp, drawFlowerChuteProp,
@@ -354,6 +354,12 @@ export function drawStationProp(ctx, st, nowSec, sprites) {
 
     if (kind === "armory_weapon" || kind === "armory_skill") {
         drawArmoryPedestalProp(ctx, st, nowSec, bob);
+        ctx.restore();
+        return;
+    }
+
+    if (kind === "armory_trophy") {
+        drawArmoryTrophyPlaqueProp(ctx, st, nowSec, bob);
         ctx.restore();
         return;
     }

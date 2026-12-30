@@ -57,7 +57,7 @@ export function tryInteractTheaterOrReality(g, st) {
                 openBoonPicker(g, () => {
                     ps.boonClaimed = true;
                     st.label = "HABLAR CON SAPHYNIEL";
-                });
+                }, { source: "saphy" });
             } : null,
             { inPerson: true, affinity: g.save.affinity || 0 }
         );
@@ -115,7 +115,7 @@ export function tryInteractTheaterOrReality(g, st) {
         g.r2d.spawnRing(st.x, st.y, "#e5c158", 76);
         g.r2d.spawnParticles(st.x, st.y, "#ffe596", 14, 165);
         if (g.run) { g.run.gold += 18; pushPickupPulse("gold", "+18", "gold"); }
-        openBoonPicker(g);
+        openBoonPicker(g, null, { source: "module" });
         return true;
     }
     if (st.id === "cam_clue") {

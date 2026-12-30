@@ -160,7 +160,7 @@ export function spawnFloorBoss(g, floor) {
         g.enemies.push(boss);
     } else {
         const truth = hasUnlockedSecretTruth(g.save);
-        const aphylHp = Math.round((truth ? 248 : 188) * HP_PER_HEART * bossMult);
+        const aphylHp = Math.round((truth ? 1300 : 900) * HP_PER_HEART * bossMult);
         addEnemy(g, "aphyl", 0, -g.arenaH + 95, aphylHp, "APHYN");
         const boss = g.enemies[g.enemies.length - 1];
         if (boss) { boss.secretTruth = truth; boss.secretPhase = 0; }
